@@ -18,17 +18,21 @@ fn temp_file(n: usize) -> PathBuf {
 pub fn capture(mode: ShotMode) -> Result<RgbaImage, String> {
     // Up to 8 displays: screencapture writes one file per display and ignores the extra names.
     let files: Vec<PathBuf> = match mode {
-        ShotMode::AllScreens => (0..8).map(temp_file).collect(),
+        ShotMode::AllScreens | ShotMode::Fixed(_) => (0..8).map(temp_file).collect(),
         _ => vec![temp_file(0)],
     };
     let mut command = std::process::Command::new("screencapture");
     command.arg("-x"); // no sound
+    if super::with_pointer() {
+        command.arg("-C");
+    }
     match mode {
-        ShotMode::AllScreens => {}
+        ShotMode::AllScreens | ShotMode::Fixed(_) => {}
         ShotMode::CurrentScreen => {
             command.arg("-m");
         }
-        ShotMode::ActiveWindow => {
+        // (It knows no window without its frame.)
+        ShotMode::ActiveWindow | ShotMode::WindowContent => {
             command.args(["-w", "-o"]); // click a window; without its shadow
         }
         ShotMode::Region => {

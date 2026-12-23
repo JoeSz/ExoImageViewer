@@ -63,6 +63,12 @@ struct Cli {
     /// Wait this many seconds before the screenshot.
     #[arg(long, default_value_t = 0)]
     delay: u32,
+    /// With --screenshot rect: the rectangle on the picture of all monitors (default: the one in the settings).
+    #[arg(long, value_name = "X,Y,WIDTH,HEIGHT", requires = "screenshot", value_parser = rectangle)]
+    rect: Option<[u32; 4]>,
+    /// The mouse pointer is on the screenshot, whatever the settings say.
+    #[arg(long, requires = "screenshot")]
+    pointer: bool,
     /// Linux: put the program into the start menu and "Open with" (a .desktop file and the icon in
     /// ~/.local/share), also needed for the multi-monitor screenshot on KDE. Then end.
     #[arg(long, conflicts_with = "remove_integration")]
@@ -104,7 +110,19 @@ enum ScreenshotMode {
     All,
     Monitor,
     Window,
+    /// The active window without its title bar and frame.
+    Content,
     Region,
+    /// A fixed rectangle, see --rect.
+    Rect,
+}
+
+fn rectangle(text: &str) -> Result<[u32; 4], String> {
+    let numbers: Result<Vec<u32>, _> = text.split(',').map(|part| part.trim().parse()).collect();
+    match numbers.ok().and_then(|numbers| <[u32; 4]>::try_from(numbers).ok()) {
+        Some(rect) if rect[2] > 0 && rect[3] > 0 => Ok(rect),
+        _ => Err("four numbers, for example 0,0,800,600".into()),
+    }
 }
 
 /// Linux: called by the starter. The result is the exit code of the program.
@@ -131,8 +149,11 @@ pub fn main() -> anyhow::Result<()> {
     if no_gui_task || cli.series || cli.probe_screen || cli.integrate || cli.remove_integration {
         attach_console();
     }
+    if cli.pointer {
+        screenshot::always_with_pointer();
+    }
     if let (true, Some(mode)) = (cli.series, cli.screenshot) {
-        let result = series(&cli, shot_mode(mode));
+        let result = series(&cli, mode);
         if let Err(err) = &result {
             // Started by a shortcut: nobody would see the error.
             if !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
@@ -168,7 +189,7 @@ pub fn main() -> anyhow::Result<()> {
     } else {
         None
     };
-    let screenshot = cli.screenshot.map(|mode| (shot_mode(mode), cli.delay));
+    let screenshot = cli.screenshot.map(|mode| (shot_mode(mode, &cli, &settings), cli.delay));
     let task = if cli.standby { app::StartTask::StandBy } else { app::StartTask::Screenshot(screenshot) };
     app::run(settings, cli.file, listener, task, started)
 }
@@ -184,8 +205,8 @@ fn no_gui(cli: &Cli) -> anyhow::Result<()> {
              --batch-resize 1920 --output-dir small (see --help)"
         );
     };
-    let mode = shot_mode(mode);
     let settings = settings::Settings::load();
+    let mode = shot_mode(mode, cli, &settings);
     screenshot::use_settings(&settings.screenshot);
     std::thread::sleep(std::time::Duration::from_secs(u64::from(cli.delay)));
     let shot = screenshot::capture(mode, is_kde()).map_err(|e| anyhow::anyhow!(e))?;
@@ -205,9 +226,11 @@ fn is_kde() -> bool {
 }
 
 /// --series: one picture, or one every --interval seconds.
-fn series(cli: &Cli, mode: platform::ShotMode) -> anyhow::Result<()> {
+fn series(cli: &Cli, mode: ScreenshotMode) -> anyhow::Result<()> {
     use screenshot::series::{Series, SeriesEvent, TimedSeries};
     let kde = is_kde();
+    let settings = settings::Settings::load();
+    let mode = shot_mode(mode, cli, &settings);
     let capture = move || {
         screenshot::capture(mode, kde).map(|shot| shot.image).map_err(|err| {
             if screenshot::is_spectacle_missing(&err) {
@@ -217,7 +240,6 @@ fn series(cli: &Cli, mode: platform::ShotMode) -> anyhow::Result<()> {
             }
         })
     };
-    let settings = settings::Settings::load();
     screenshot::use_settings(&settings.screenshot);
     let mut series = Series::open(&settings, chrono::Local::now())?;
     let delay = std::time::Duration::from_secs(u64::from(cli.delay));
@@ -247,12 +269,14 @@ fn series(cli: &Cli, mode: platform::ShotMode) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn shot_mode(mode: ScreenshotMode) -> platform::ShotMode {
+fn shot_mode(mode: ScreenshotMode, cli: &Cli, settings: &settings::Settings) -> platform::ShotMode {
     match mode {
         ScreenshotMode::All => platform::ShotMode::AllScreens,
         ScreenshotMode::Monitor => platform::ShotMode::CurrentScreen,
         ScreenshotMode::Window => platform::ShotMode::ActiveWindow,
+        ScreenshotMode::Content => platform::ShotMode::WindowContent,
         ScreenshotMode::Region => platform::ShotMode::Region,
+        ScreenshotMode::Rect => platform::ShotMode::Fixed(cli.rect.unwrap_or(settings.screenshot.rect)),
     }
 }
 

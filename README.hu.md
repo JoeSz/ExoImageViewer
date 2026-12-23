@@ -2,6 +2,12 @@
 
 [English](README.md)
 
+![A főablak](docs/guide/pictures/main-hu.webp)
+
+| Kép javítása | Rajzolás a képre | Sok kép egyszerre |
+|---|---|---|
+| ![Kép javítása](docs/guide/pictures/adjust-hu.webp) | ![Rajzolás a képre](docs/guide/pictures/draw-hu.webp) | ![Sok kép egyszerre](docs/guide/pictures/batch-hu.webp) |
+
 Gyors képnézegető (Rust + Slint) Linuxra, Windowsra és macOS-re: zoom, kijelölés, vágás,
 mentés, fájlműveletek, többmonitoros képernyőkép. A 2016-os JSImageViewer utódja.
 

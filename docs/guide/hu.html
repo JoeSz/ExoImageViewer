@@ -95,15 +95,17 @@
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;Webre 1920&quot; ~/Képek/nyaralas
 </code></pre>
 <h2 id="képernyőkép">Képernyőkép</h2>
-<p>Az <strong>Eszközök → Képernyőkép</strong> az összes monitort, egy monitort, az aktív ablakot vagy egy területet fényképez le. A <strong>Beállítások → Képernyőkép</strong> fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.</p>
-<p><strong>Készenlét az óra mellett:</strong> az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból <strong>Ctrl+Print</strong>) minden lenyomása ment egy képet. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.</p>
-<p>Az <strong>Időzített sorozat…</strong> néhány másodpercenként készít egy képet.</p>
+<p>Az <strong>Eszközök → Képernyőkép</strong> az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A <strong>Beállítások → Képernyőkép</strong> fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.</p>
+<p><strong>Készenlét az óra mellett:</strong> az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból <strong>Ctrl+Print</strong>) minden lenyomása ment egy képet. A <strong>Beállítások → Készenlét</strong> fülön minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.</p>
+<p><strong>Rögzített téglalap:</strong> mindig a képernyőnek ugyanaz a része. Készíts egy képet az összes monitorról, jelöld ki rajta a részt a jobb egérgombbal, majd <strong>Beállítások → Képernyőkép → A kijelölésből</strong>.</p>
+<p>Az <strong>Időzített sorozat…</strong> néhány másodpercenként készít egy képet. Ha a <strong>Beállítások → Készenlét</strong> fülön kap billentyűt, az első lenyomás elindítja, a következő leállítja.</p>
 <h2 id="parancssor">Parancssor</h2>
 <div class="table"><table>
 <thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
 <tbody>
 <tr><td><code>exoimageviewer --screenshot all</code></td><td>képernyőkép az összes monitorról, az ablakban megjelenítve</td></tr>
 <tr><td><code>exoimageviewer --screenshot window --no-gui -o kep.png</code></td><td>elmenti az aktív ablakot, saját ablak nélkül</td></tr>
+<tr><td><code>exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer</code></td><td>rögzített téglalap, az egérmutatóval</td></tr>
 <tr><td><code>exoimageviewer --screenshot all --series</code></td><td>még egy sorszámozott kép a mai mappába</td></tr>
 <tr><td><code>exoimageviewer --standby</code></td><td>az óra mellett indul</td></tr>
 <tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir kicsi</code></td><td>kisebb képeket készít</td></tr>

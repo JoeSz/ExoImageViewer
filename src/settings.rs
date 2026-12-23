@@ -126,6 +126,16 @@ pub struct ScreenshotSettings {
     pub method: ShotMethod,
     /// For `ShotMethod::Command`: {file} = where to save, {what} = all, monitor, window or area.
     pub command: String,
+    /// The mouse pointer is on the picture.
+    pub pointer: bool,
+    /// Seconds for "Wait … seconds first" in the menu.
+    pub delay_s: u32,
+    /// The fixed rectangle: x, y, width, height on the picture of all monitors.
+    pub rect: [u32; 4],
+}
+
+impl ScreenshotSettings {
+    pub const DELAYS: std::ops::RangeInclusive<u32> = 1..=3600;
 }
 
 impl Default for ScreenshotSettings {
@@ -139,6 +149,9 @@ impl Default for ScreenshotSettings {
             name_pattern: "Screenshot_%Y-%m-%d_%H-%M-%S".to_string(),
             method: ShotMethod::Auto,
             command: String::new(),
+            pointer: false,
+            delay_s: 3,
+            rect: [0; 4],
         }
     }
 }
@@ -212,6 +225,8 @@ pub struct SeriesSettings {
     pub interval_s: u32,
     pub count: u32,
     pub minimize: bool,
+    /// Its place in `SHOT_KINDS`.
+    pub what: u8,
 }
 
 impl Default for SeriesSettings {
@@ -222,34 +237,82 @@ impl Default for SeriesSettings {
             interval_s: 5,
             count: 0,
             minimize: true,
+            what: 0,
         }
     }
 }
 
+/// What a key of the stand-by does, in the order of the lists of the window: all monitors, this monitor, active window,
+/// active window without frame, area, fixed rectangle, start and stop the timed series.
+pub const SHOT_KINDS: [&str; 7] = ["all", "monitor", "window", "content", "area", "rect", "series"];
+
 /// Screenshots by keyboard shortcut, with an icon next to the clock.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(from = "StandbyFile")]
 pub struct StandbySettings {
-    /// "Ctrl+Print"
-    pub shortcut: String,
-    /// 0 all monitors, 1 this monitor, 2 active window.
-    pub what: u8,
-    /// KDE only: the keys it was asked for last, and the number of the name they have there (`hotkey::Wish`).
-    pub asked_keys: String,
-    pub asked_round: u32,
+    /// The pictures get a number in the folder of the series.
+    pub into_series: bool,
+    /// "all" = "Ctrl+Print": one of `SHOT_KINDS` and its keys.
+    pub keys: BTreeMap<String, String>,
+    /// KDE only.
+    pub asked: BTreeMap<String, AskedKeys>,
+}
+
+/// The keys KDE was asked for last, and the number of the name they have there (`hotkey::Wish`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AskedKeys {
+    pub keys: String,
+    pub round: u32,
+}
+
+/// As it is in the file; up to version 0.6 there was one shortcut for one kind (0 to 2).
+#[derive(Deserialize)]
+struct StandbyFile {
+    #[serde(default)]
+    into_series: bool,
+    keys: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    asked: BTreeMap<String, AskedKeys>,
+    shortcut: Option<String>,
+    what: Option<usize>,
+    asked_keys: Option<String>,
+    asked_round: Option<u32>,
+}
+
+impl From<StandbyFile> for StandbySettings {
+    fn from(file: StandbyFile) -> Self {
+        let StandbyFile { into_series, keys: Some(keys), asked, .. } = file else {
+            let mut new = StandbySettings { into_series: file.into_series, ..StandbySettings::default() };
+            if let Some(shortcut) = file.shortcut {
+                let kind = SHOT_KINDS[file.what.unwrap_or(0).min(2)];
+                new.keys = BTreeMap::from([(kind.to_string(), shortcut)]);
+            }
+            // (KDE knew it by the name that belongs to all monitors now.)
+            let asked =
+                AskedKeys { keys: file.asked_keys.unwrap_or_default(), round: file.asked_round.unwrap_or(0) };
+            if asked != AskedKeys::default() {
+                new.asked.insert(SHOT_KINDS[0].to_string(), asked);
+            }
+            return new;
+        };
+        StandbySettings { into_series, keys, asked }
+    }
 }
 
 impl StandbySettings {
     /// The number for the next question: KDE gives a name it knows no other keys, so other keys need a new one.
-    pub fn next_round(&self) -> u32 {
-        let others = !self.asked_keys.is_empty() && self.asked_keys != self.shortcut;
-        self.asked_round.saturating_add(u32::from(others))
+    pub fn next_round(&self, kind: &str) -> u32 {
+        let Some(asked) = self.asked.get(kind) else { return 0 };
+        let others = !asked.keys.is_empty() && self.keys.get(kind) != Some(&asked.keys);
+        asked.round.saturating_add(u32::from(others))
     }
 }
 
 impl Default for StandbySettings {
     fn default() -> Self {
-        Self { shortcut: "Ctrl+Print".to_string(), what: 0, asked_keys: String::new(), asked_round: 0 }
+        let keys = BTreeMap::from([(SHOT_KINDS[0].to_string(), "Ctrl+Print".to_string())]);
+        Self { into_series: false, keys, asked: BTreeMap::new() }
     }
 }
 
@@ -471,6 +534,8 @@ impl Settings {
         }
         let sizes = MagnifierSettings::SIZES;
         self.magnifier.size = self.magnifier.size.clamp(*sizes.start(), *sizes.end());
+        let delays = ScreenshotSettings::DELAYS;
+        self.screenshot.delay_s = self.screenshot.delay_s.clamp(*delays.start(), *delays.end());
         self.least_canvas = [self.least_canvas[0].clamp(480, 4000), self.least_canvas[1].clamp(100, 4000)];
         // The one external editor of earlier versions is the first program of the list, for every type.
         if let Some(command) = self.external_editor.take().filter(|c| !c.trim().is_empty()) {
@@ -686,6 +751,22 @@ mod tests {
     }
 
     #[test]
+    fn keys_of_the_standby() {
+        let read = |text: &str| toml::from_str::<Settings>(text).unwrap().standby;
+        assert_eq!(read(""), StandbySettings::default());
+        // Version 0.6: one shortcut.
+        let old = read("[standby]\nshortcut = \"F9\"\nwhat = 2\nasked_keys = \"F9\"\nasked_round = 3\n");
+        assert_eq!(old.keys, BTreeMap::from([("window".to_string(), "F9".to_string())]));
+        assert_eq!((old.asked["all"].round, old.next_round("window")), (3, 0));
+        let mut same = read("[standby]\nshortcut = \"F9\"\nasked_keys = \"F9\"\nasked_round = 3\n");
+        assert_eq!(same.next_round("all"), 3);
+        same.keys.insert("all".into(), "F8".into());
+        assert_eq!(same.next_round("all"), 4);
+        // No keys at all is also a choice.
+        assert!(read("[standby.keys]\n").keys.is_empty());
+    }
+
+    #[test]
     fn roundtrip() {
         let dir = temp_dir("roundtrip");
         let path = dir.join("sub").join("settings.toml");
@@ -733,13 +814,11 @@ mod tests {
         settings.screenshot.name_pattern = "shot_%H%M".into();
         settings.series.interval_s = 60;
         settings.series.minimize = false;
-        settings.standby = StandbySettings {
-            shortcut: "Ctrl+Alt+P".into(),
-            what: 2,
-            asked_keys: "Ctrl+Print".into(),
-            asked_round: 3,
-        };
-        assert_eq!(settings.standby.next_round(), 4);
+        settings.screenshot.pointer = true;
+        settings.screenshot.rect = [10, 20, 300, 200];
+        settings.standby.into_series = true;
+        settings.standby.keys.insert("series".into(), "F9".into());
+        settings.standby.asked.insert("all".into(), AskedKeys { keys: "Ctrl+Print".into(), round: 3 });
         let style = crate::edit::ToolStyle {
             color: [1, 2, 3],
             size: 7.0,

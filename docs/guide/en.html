@@ -94,15 +94,17 @@
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;For the web 1920&quot; ~/Pictures/holiday
 </code></pre>
 <h2 id="screenshots">Screenshots</h2>
-<p><strong>Tools → Screenshot</strong> takes all monitors, one monitor, the active window or an area. In <strong>Settings → Screenshot</strong> you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. On Linux &quot;Taken by&quot; sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.</p>
-<p><strong>Standing by next to the clock:</strong> the window goes away and an icon stays next to the clock. Every press of the keys (<strong>Ctrl+Print</strong> unless changed) saves a picture. This needs &quot;Save it to a file&quot;, a folder and a file name. A click on the icon brings the window back and ends the stand-by.</p>
-<p><strong>Timed series…</strong> takes a picture every few seconds.</p>
+<p><strong>Tools → Screenshot</strong> takes all monitors, one monitor, the active window (with or without its frame), an area or a fixed rectangle. In <strong>Settings → Screenshot</strong> you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. The mouse pointer can be on the picture, and the program can wait some seconds first (switch it on in the menu). On Linux &quot;Taken by&quot; sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.</p>
+<p><strong>Standing by next to the clock:</strong> the window goes away and an icon stays next to the clock. Every press of the keys (<strong>Ctrl+Print</strong> unless changed) saves a picture. In <strong>Settings → Stand-by</strong> every kind of screenshot can have its own keys. This needs &quot;Save it to a file&quot;, a folder and a file name. A click on the icon brings the window back and ends the stand-by.</p>
+<p><strong>Fixed rectangle:</strong> always the same part of the screen. Take all monitors, select the part with the right mouse button, then press <strong>Settings → Screenshot → From the selection</strong>.</p>
+<p><strong>Timed series…</strong> takes a picture every few seconds. With keys in <strong>Settings → Stand-by</strong>, one press starts the series and the next one stops it.</p>
 <h2 id="command-line">Command line</h2>
 <div class="table"><table>
 <thead><tr><th>Command</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>exoimageviewer --screenshot all</code></td><td>screenshot of all monitors, shown in the window</td></tr>
 <tr><td><code>exoimageviewer --screenshot window --no-gui -o shot.png</code></td><td>saves the active window without opening a window</td></tr>
+<tr><td><code>exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer</code></td><td>a fixed rectangle, with the mouse pointer</td></tr>
 <tr><td><code>exoimageviewer --screenshot all --series</code></td><td>one more numbered picture in the folder of the day</td></tr>
 <tr><td><code>exoimageviewer --standby</code></td><td>starts next to the clock</td></tr>
 <tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir small</code></td><td>makes pictures smaller</td></tr>

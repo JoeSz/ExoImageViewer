@@ -37,6 +37,97 @@ component BrowseField inherits HorizontalLayout {
     }
 }
 
+// The keys of a shortcut: typed, or pressed after a click on the button.
+component KeysRow inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <string> text <=> field.text;
+    callback typed(string);
+    // What was pressed as text; "" while it is no complete combination.
+    callback caught(string, bool, bool, bool, bool) -> string;
+    property <string> pressed;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+    }
+
+    field := LineEdit {
+        width: 180px;
+        accessible-label: root.label;
+        edited(text) => {
+            root.typed(text);
+        }
+    }
+
+    catcher := FocusScope {
+        property <bool> catching;
+        // Only by the button, not with Tab.
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        changed has-focus => {
+            if (!self.has-focus) {
+                self.catching = false;
+            }
+        }
+        key-pressed(event) => {
+            if (!self.catching) {
+                return reject;
+            }
+            if (event.text == Key.Escape) {
+                self.catching = false;
+                return accept;
+            }
+            root.pressed = root.caught(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+            if (root.pressed != "") {
+                field.text = root.pressed;
+                root.typed(root.pressed);
+                self.catching = false;
+            }
+            accept
+        }
+        HorizontalLayout {
+            Button {
+                text: catcher.catching ? @tr("Press the keys now…") : @tr("Press them");
+                clicked => {
+                    catcher.catching = true;
+                    catcher.focus();
+                }
+            }
+        }
+    }
+}
+
+// A rectangle in pixels.
+export struct RectField {
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+}
+
+component PixelBox inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <int> value <=> box.value;
+    spacing: 4px;
+    horizontal-stretch: 0;
+    Text {
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+    }
+
+    box := SpinBox {
+        width: 104px;
+        minimum: 0;
+        maximum: 100000;
+        accessible-label: root.label;
+    }
+}
+
 // A program for "Edit": name, command, file types ("" = all).
 export struct ProgramRow {
     name: string,
@@ -54,7 +145,8 @@ export struct TypeRow {
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 740px;
+    // (Nine tabs beside each other, in German.)
+    preferred-width: 860px;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -107,6 +199,9 @@ export component SettingsWindow inherits Window {
     public function show-screenshots() {
         tabs.current-index = 5;
     }
+    public function show-standby() {
+        tabs.current-index = 6;
+    }
     // Command of the image browser (Ctrl+Shift+B), started with the image's folder.
     in-out property <string> image-browser;
     // Saving
@@ -130,9 +225,17 @@ export component SettingsWindow inherits Window {
     in-out property <string> shot-pattern;
     in-out property <string> series-folder;
     in-out property <string> series-name;
-    // Standing by next to the clock: the keys, and what is taken (0 all monitors, 1 this monitor, 2 active window).
-    in-out property <string> standby-shortcut;
-    in-out property <int> standby-what;
+    // The mouse pointer on the picture, the seconds to wait, the fixed rectangle.
+    in-out property <bool> shot-pointer;
+    in-out property <int> shot-delay: 3;
+    in-out property <RectField> rect;
+    // The button was pressed without a selection in the picture.
+    in-out property <bool> no-selection;
+    callback rect-from-selection();
+    // Standing by next to the clock: the keys of each kind, "" = none.
+    in-out property <[string]> standby-keys;
+    in-out property <bool> standby-into-series;
+    private property <[string]> kinds: [@tr("All monitors"), @tr("This monitor"), @tr("Active window"), @tr("Active window without its frame"), @tr("Area"), @tr("Fixed rectangle"), @tr("Start and stop the timed series")];
     // The ten favourite folders (Ctrl+1..0 copy, Alt+1..0 move); "" = not set.
     in property <[string]> favorites;
     // System integration (Linux)
@@ -556,6 +659,18 @@ export component SettingsWindow inherits Window {
                             text: @tr("Save it to a file");
                             checked <=> root.shot-save;
                         }
+                        CheckBox {
+                            text: @tr("With the mouse pointer");
+                            checked <=> root.shot-pointer;
+                        }
+                        SettingRow {
+                            label: @tr("Seconds to wait (when switched on in the menu)");
+                            SpinBox {
+                                minimum: 1;
+                                maximum: 3600;
+                                value <=> root.shot-delay;
+                            }
+                        }
                         SettingRow {
                             label: @tr("File type (quality: \"Saving\" tab)");
                             ComboBox {
@@ -578,6 +693,49 @@ export component SettingsWindow inherits Window {
                                 text <=> root.shot-pattern;
                             }
                         }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: @tr("Fixed rectangle");
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            PixelBox {
+                                label: "X";
+                                value <=> root.rect.x;
+                            }
+                            PixelBox {
+                                label: "Y";
+                                value <=> root.rect.y;
+                            }
+                            PixelBox {
+                                label: @tr("W");
+                                value <=> root.rect.w;
+                            }
+                            PixelBox {
+                                label: @tr("H");
+                                value <=> root.rect.h;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: root.no-selection ? @tr("There is no selection in the picture.") : @tr("In pixels, on the picture of all monitors: take one, select the part, and press the button.");
+                                color: Palette.foreground;
+                                opacity: root.no-selection ? 1 : 0.7;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                text: @tr("From the selection");
+                                clicked => {
+                                    root.rect-from-selection();
+                                }
+                            }
+                        }
                         Text {
                             text: @tr("Series (--screenshot all --series, or timed from the menu):");
                             color: Palette.foreground;
@@ -598,63 +756,45 @@ export component SettingsWindow inherits Window {
                                 text <=> root.series-name;
                             }
                         }
+                    }
+                }
+
+                Tab {
+                    title: @tr("Stand-by");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        alignment: start;
                         Text {
-                            text: @tr("Standing by next to the clock (every press of the keys saves a picture):");
+                            text: @tr("Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it.");
                             color: Palette.foreground;
                             wrap: word-wrap;
                         }
-                        SettingRow {
-                            label: @tr("Keys, for example Ctrl+Print or Ctrl+Alt+F9");
-                            LineEdit {
-                                text <=> root.standby-shortcut;
+                        for combination[index] in root.standby-keys: KeysRow {
+                            label: root.kinds[index];
+                            text: combination;
+                            typed(text) => {
+                                combination = text;
                             }
-                            catcher := FocusScope {
-                                property <bool> catching;
-                                // Only by the button, not with Tab.
-                                focus-on-click: false;
-                                focus-on-tab-navigation: false;
-                                changed has-focus => {
-                                    if (!self.has-focus) {
-                                        self.catching = false;
-                                    }
-                                }
-                                key-pressed(event) => {
-                                    if (!self.catching) {
-                                        return reject;
-                                    }
-                                    if (event.text == Key.Escape) {
-                                        self.catching = false;
-                                        return accept;
-                                    }
-                                    if (root.keys-caught(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) != "") {
-                                        root.standby-shortcut = root.keys-caught(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
-                                        self.catching = false;
-                                    }
-                                    accept
-                                }
-                                HorizontalLayout {
-                                    Button {
-                                        text: catcher.catching ? @tr("Press the keys now…") : @tr("Press them");
-                                        clicked => {
-                                            catcher.catching = true;
-                                            catcher.focus();
-                                        }
-                                    }
-                                }
+                            caught(text, ctrl, alt, shift, meta) => {
+                                root.keys-caught(text, ctrl, alt, shift, meta)
                             }
                         }
                         Text {
-                            text: @tr("The Print key does not reach the window: type it, or choose another one.");
+                            text: @tr("Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one.");
                             color: Palette.foreground;
                             opacity: 0.7;
                             wrap: word-wrap;
                         }
-                        SettingRow {
-                            label: @tr("It takes");
-                            ComboBox {
-                                model: [@tr("All monitors"), @tr("This monitor"), @tr("Active window")];
-                                current-index <=> root.standby-what;
-                            }
+                        CheckBox {
+                            text: @tr("Number the pictures in the folder of the series");
+                            checked <=> root.standby-into-series;
+                        }
+                        Text {
+                            text: @tr("The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…");
+                            color: Palette.foreground;
+                            opacity: 0.7;
+                            wrap: word-wrap;
                         }
                     }
                 }

@@ -240,10 +240,29 @@ export global Tr {
         @tr("The series was stopped after {} screenshots: {}", count, reason)
     }
     public pure function standby-needs-saving() -> string {
-        @tr("Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot.")
+        @tr("Standing by next to the clock needs \"Save it to a file\", a folder and a file name: Settings → Screenshot.")
     }
-    public pure function standby-what() -> string {
-        @tr("Save a screenshot")
+    public pure function standby-needs-keys() -> string {
+        @tr("Standing by next to the clock needs keys for at least one kind of screenshot: Settings → Stand-by.")
+    }
+    // For the desktop's list of shortcuts.
+    public pure function standby-what(kind: int) -> string {
+        kind == 0 ? @tr("Screenshot: all monitors")
+            : kind == 1 ? @tr("Screenshot: this monitor")
+            : kind == 2 ? @tr("Screenshot: active window")
+            : kind == 3 ? @tr("Screenshot: active window without its frame")
+            : kind == 4 ? @tr("Screenshot: area")
+            : kind == 5 ? @tr("Screenshot: fixed rectangle")
+            : @tr("Start and stop the timed series")
+    }
+    public pure function standby-partly(keys: string) -> string {
+        @tr("These keys do not work, another program or the desktop keeps them: {}", keys)
+    }
+    public pure function rectangle-missing() -> string {
+        @tr("The fixed rectangle has no size yet: set it in Settings → Screenshot.")
+    }
+    public pure function shortcut-twice(keys: string) -> string {
+        @tr("{} was given to two kinds of screenshots: only the first one keeps it.", keys)
     }
     public pure function standby-state(keys: string, count: int) -> string {
         @tr("{} takes a picture. Saved: {}", keys, count)
@@ -256,7 +275,7 @@ export global Tr {
     }
     public pure function standby-failed(linux: bool, reason: string) -> string {
         linux ? @tr("The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series", reason)
-            : @tr("The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot.", reason)
+            : @tr("The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Stand-by.", reason)
     }
     public pure function no-shortcut(keys: string) -> string {
         @tr("\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9.", keys)

@@ -16,7 +16,12 @@ pub enum ShotMode {
     AllScreens,
     CurrentScreen,
     ActiveWindow,
+    /// The active window without its title bar and frame.
+    WindowContent,
+    /// The user drags it.
     Region,
+    /// x, y, width, height on the picture of all monitors.
+    Fixed([u32; 4]),
 }
 
 pub trait Platform {

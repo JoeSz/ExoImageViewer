@@ -92,11 +92,13 @@ exoimageviewer --no-gui --batch-recipe "Webre 1920" ~/Képek/nyaralas
 
 ## Képernyőkép
 
-Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot vagy egy területet fényképez le. A **Beállítások → Képernyőkép** fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
+Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A **Beállítások → Képernyőkép** fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
 
-**Készenlét az óra mellett:** az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból **Ctrl+Print**) minden lenyomása ment egy képet. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.
+**Készenlét az óra mellett:** az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból **Ctrl+Print**) minden lenyomása ment egy képet. A **Beállítások → Készenlét** fülön minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.
 
-Az **Időzített sorozat…** néhány másodpercenként készít egy képet.
+**Rögzített téglalap:** mindig a képernyőnek ugyanaz a része. Készíts egy képet az összes monitorról, jelöld ki rajta a részt a jobb egérgombbal, majd **Beállítások → Képernyőkép → A kijelölésből**.
+
+Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha a **Beállítások → Készenlét** fülön kap billentyűt, az első lenyomás elindítja, a következő leállítja.
 
 ## Parancssor
 
@@ -104,6 +106,7 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet.
 |---|---|
 | `exoimageviewer --screenshot all` | képernyőkép az összes monitorról, az ablakban megjelenítve |
 | `exoimageviewer --screenshot window --no-gui -o kep.png` | elmenti az aktív ablakot, saját ablak nélkül |
+| `exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer` | rögzített téglalap, az egérmutatóval |
 | `exoimageviewer --screenshot all --series` | még egy sorszámozott kép a mai mappába |
 | `exoimageviewer --standby` | az óra mellett indul |
 | `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir kicsi` | kisebb képeket készít |

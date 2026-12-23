@@ -8,7 +8,7 @@ component Label inherits Text {
 }
 
 export component SeriesDialog inherits Rectangle {
-    // 0 all monitors, 1 this monitor, 2 active window
+    // 0 all monitors, 1 this monitor, 2 active window, 3 without its frame, 4 fixed rectangle
     in-out property <int> what;
     in-out property <int> interval;
     // 0 = until stopped
@@ -46,7 +46,7 @@ export component SeriesDialog inherits Rectangle {
                     }
                     ComboBox {
                         enabled: !root.only-all;
-                        model: [@tr("All monitors"), @tr("This monitor"), @tr("Active window")];
+                        model: [@tr("All monitors"), @tr("This monitor"), @tr("Active window"), @tr("Active window without its frame"), @tr("Fixed rectangle")];
                         current-index <=> root.what;
                     }
                 }
@@ -76,7 +76,7 @@ export component SeriesDialog inherits Rectangle {
                 checked <=> root.minimize;
             }
             Text {
-                text: @tr("Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot.", root.folder);
+                text: @tr("Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot. A key that starts and stops it: Settings → Stand-by.", root.folder);
                 color: Palette.foreground;
                 opacity: 0.7;
                 wrap: word-wrap;

@@ -4,7 +4,7 @@
 import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox, Spinner } from "std-widgets.slint";
 import { Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ProgramRow, SettingsWindow, TypeRow } from "settings_window.slint";
+import { ProgramRow, RectField, SettingsWindow, TypeRow } from "settings_window.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -25,7 +25,7 @@ import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 
 // Re-exported so the Rust side can reach them.
-export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
+export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -166,10 +166,11 @@ export component MainWindow inherits Window {
     in property <length> canvas-image-y;
     // The next image is still loading (shown after a moment, over the old image).
     in property <bool> loading;
-    // Screenshot: 0 all monitors, 1 this monitor, 2 active window, 3 area.
+    // Screenshot: 0 all monitors, 1 this monitor, 2 active window, 3 without its frame, 4 area, 5 fixed rectangle.
     callback screenshot(int);
     in-out property <bool> screenshot-delay;
-    // Timed series of screenshots (task 22).
+    in property <int> screenshot-wait: 3;
+    // Timed series of screenshots (task 22): what = place in its list.
     in-out property <bool> series-open;
     in-out property <int> series-what;
     in-out property <int> series-interval: 5;
@@ -1441,16 +1442,28 @@ export component MainWindow inherits Window {
                     }
                 }
                 MenuItem {
-                    // Menu items have no tooltip: the reason is in the title.
-                    title: root.screenshot-area-enabled ? @tr("Area…") : @tr("Area… (needs Spectacle)");
-                    enabled: root.screenshot-area-enabled;
+                    title: @tr("Active window without its frame");
                     activated => {
                         root.screenshot(3);
                     }
                 }
+                MenuItem {
+                    // Menu items have no tooltip: the reason is in the title.
+                    title: root.screenshot-area-enabled ? @tr("Area…") : @tr("Area… (needs Spectacle)");
+                    enabled: root.screenshot-area-enabled;
+                    activated => {
+                        root.screenshot(4);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Fixed rectangle");
+                    activated => {
+                        root.screenshot(5);
+                    }
+                }
                 MenuSeparator { }
                 MenuItem {
-                    title: @tr("Wait 3 seconds first");
+                    title: @tr("Wait {} seconds first", root.screenshot-wait);
                     checkable: true;
                     checked <=> root.screenshot-delay;
                 }

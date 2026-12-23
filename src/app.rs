@@ -360,6 +360,7 @@ pub fn run(
     let flags: Vec<bool> = crate::wallpaper::ALL_MODES.iter().map(|m| wallpaper_modes.contains(m)).collect();
     ui.set_wallpaper_modes(ModelRc::new(VecModel::from(flags)));
     crate::screenshot::use_settings(&settings.screenshot);
+    ui.set_screenshot_wait(settings.screenshot.delay_s as i32);
     ui.set_screenshot_area_enabled(crate::screenshot::area_available(
         crate::platform::detect().name() == "linux-kde",
     ));
@@ -726,7 +727,11 @@ fn connect_callbacks(ui: &MainWindow) {
             return;
         }
         let mode = shot_mode(mode);
-        let delay = if ui.get_screenshot_delay() { 3 } else { 0 };
+        if matches!(mode, ShotMode::Fixed(_)) && rectangle_missing(&ui) {
+            return;
+        }
+        let delay =
+            if ui.get_screenshot_delay() { with_state(|st| st.settings.screenshot.delay_s) } else { 0 };
         take_screenshot(&ui, mode, delay);
     });
     ui.on_trash_current(when_free(ui, trash_current));
@@ -1832,13 +1837,38 @@ fn show_untitled(ui: &MainWindow, rgba: image::RgbaImage) {
 // ---------------------------------------------------------------------------------------------------------------
 // Screenshots (task 10)
 
-fn shot_mode(index: i32) -> ShotMode {
-    match index {
+/// By its place in `settings::SHOT_KINDS`, as in the menu.
+fn shot_mode(place: i32) -> ShotMode {
+    match place {
         1 => ShotMode::CurrentScreen,
         2 => ShotMode::ActiveWindow,
-        3 => ShotMode::Region,
+        3 => ShotMode::WindowContent,
+        4 => ShotMode::Region,
+        5 => ShotMode::Fixed(with_state(|st| st.settings.screenshot.rect)),
         _ => ShotMode::AllScreens,
     }
+}
+
+/// Where a single monitor or window can only be chosen by hand (`choice` is false), everything is taken instead.
+fn possible(mode: ShotMode, choice: bool) -> ShotMode {
+    match mode {
+        ShotMode::CurrentScreen | ShotMode::ActiveWindow | ShotMode::WindowContent if !choice => {
+            ShotMode::AllScreens
+        }
+        mode => mode,
+    }
+}
+
+/// True when the fixed rectangle has no size yet: the settings open where it is set.
+fn rectangle_missing(ui: &MainWindow) -> bool {
+    let [_, _, w, h] = with_state(|st| st.settings.screenshot.rect);
+    if w > 0 && h > 0 {
+        return false;
+    }
+    open_settings(ui);
+    SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_screenshots()));
+    ui.set_info_text(tr(ui).invoke_rectangle_missing());
+    true
 }
 
 fn set_area_texts(ui: &MainWindow) {
@@ -3184,6 +3214,45 @@ fn open_map(ui: &MainWindow, service: &str) {
     }
 }
 
+fn rect_field([x, y, w, h]: [u32; 4]) -> crate::RectField {
+    let number = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
+    crate::RectField { x: number(x), y: number(y), w: number(w), h: number(h) }
+}
+
+#[derive(Debug, PartialEq)]
+enum WrongKeys {
+    /// No key combination: the old one stays.
+    None(String),
+    /// Already used by one above it: the lower one gets none.
+    Twice(String),
+}
+
+type KeysOfKinds = std::collections::BTreeMap<String, String>;
+
+/// The keys of the stand-by as typed, one for each of `SHOT_KINDS` ("" = none), and what was wrong with them.
+fn typed_keys(typed: &[String], old: &KeysOfKinds) -> (KeysOfKinds, Option<WrongKeys>) {
+    let (mut keys, mut wrong) = (KeysOfKinds::new(), None);
+    for (kind, text) in crate::settings::SHOT_KINDS.iter().zip(typed) {
+        if text.trim().is_empty() {
+            continue;
+        }
+        let new = match crate::hotkey::Shortcut::parse(text) {
+            Some(shortcut) => shortcut.to_string(),
+            None => {
+                wrong = Some(WrongKeys::None(text.clone()));
+                let Some(old) = old.get(*kind) else { continue };
+                old.clone()
+            }
+        };
+        if keys.values().any(|used| *used == new) {
+            wrong = Some(WrongKeys::Twice(new));
+        } else {
+            keys.insert(kind.to_string(), new);
+        }
+    }
+    (keys, wrong)
+}
+
 fn browse(window: &SettingsWindow, field: i32) {
     let folder_field = |old: SharedString| {
         let old = crate::settings::expand_home(&old);
@@ -3285,6 +3354,15 @@ fn open_settings(ui: &MainWindow) {
             let caught = crate::hotkey::Shortcut::pressed(&text, [ctrl, alt, shift, logo]);
             caught.map(|keys| keys.to_string()).unwrap_or_default().into()
         });
+        let weak = window.as_weak();
+        window.on_rect_from_selection(move || {
+            let Some(window) = weak.upgrade() else { return };
+            let selection = with_state(|st| st.selection);
+            window.set_no_selection(selection.is_none());
+            if let Some(s) = selection {
+                window.set_rect(rect_field([s.x, s.y, s.w, s.h]));
+            }
+        });
         window.set_settings_file(Settings::path().display().to_string().into());
         window.on_open_settings_folder(|| {
             let path = Settings::path();
@@ -3356,8 +3434,15 @@ fn open_settings(ui: &MainWindow) {
         window.set_shot_pattern(settings.screenshot.name_pattern.clone().into());
         window.set_series_folder(settings.series.folder.display().to_string().into());
         window.set_series_name(settings.series.name_pattern.clone().into());
-        window.set_standby_shortcut(settings.standby.shortcut.clone().into());
-        window.set_standby_what(i32::from(settings.standby.what));
+        window.set_shot_pointer(settings.screenshot.pointer);
+        window.set_shot_delay(settings.screenshot.delay_s as i32);
+        window.set_rect(rect_field(settings.screenshot.rect));
+        window.set_no_selection(false);
+        let keys =
+            |kind: &&str| SharedString::from(settings.standby.keys.get(*kind).map_or("", String::as_str));
+        let keys: Vec<SharedString> = crate::settings::SHOT_KINDS.iter().map(keys).collect();
+        window.set_standby_keys(ModelRc::new(VecModel::from(keys)));
+        window.set_standby_into_series(settings.standby.into_series);
         window.set_hud_date(settings.hud_date);
         window.set_prefetch_mb(settings.prefetch_mb as i32);
         window.set_wrap_around(settings.wrap_around);
@@ -3530,16 +3615,30 @@ fn apply_settings_window(ui: &MainWindow) {
             name_pattern: w.get_shot_pattern().trim().to_string(),
             method: ShotMethod::ALL.get(w.get_shot_method().max(0) as usize).copied().unwrap_or_default(),
             command: w.get_shot_command().trim().to_string(),
+            pointer: w.get_shot_pointer(),
+            delay_s: w.get_shot_delay().max(1) as u32,
+            rect: {
+                let r = w.get_rect();
+                [r.x, r.y, r.w, r.h].map(|n| n.max(0) as u32)
+            },
         })
     });
     let standby = SETTINGS_WINDOW.with(|cell| {
-        cell.borrow().as_ref().map(|w| (w.get_standby_shortcut().to_string(), w.get_standby_what()))
+        use slint::Model;
+        let keys = |w: &SettingsWindow| w.get_standby_keys().iter().map(String::from).collect::<Vec<_>>();
+        cell.borrow().as_ref().map(|w| (keys(w), w.get_standby_into_series()))
     });
-    if let Some((shortcut, what)) = standby {
-        with_state(|st| st.settings.standby.what = what.clamp(0, 2) as u8);
-        match crate::hotkey::Shortcut::parse(&shortcut) {
-            Some(shortcut) => with_state(|st| st.settings.standby.shortcut = shortcut.to_string()),
-            None => ui.set_info_text(tr(ui).invoke_no_shortcut(shortcut.into())),
+    if let Some((typed, into_series)) = standby {
+        let old = with_state(|st| st.settings.standby.keys.clone());
+        let (keys, wrong) = typed_keys(&typed, &old);
+        with_state(|st| {
+            st.settings.standby.keys = keys;
+            st.settings.standby.into_series = into_series;
+        });
+        match wrong {
+            Some(WrongKeys::None(keys)) => ui.set_info_text(tr(ui).invoke_no_shortcut(keys.into())),
+            Some(WrongKeys::Twice(keys)) => ui.set_info_text(tr(ui).invoke_shortcut_twice(keys.into())),
+            None => {}
         }
     }
     with_state(|st| editors::offer(ui, st));
@@ -3641,6 +3740,7 @@ fn apply_settings_window(ui: &MainWindow) {
     });
     let kde = with_state(|st| {
         crate::screenshot::use_settings(&st.settings.screenshot);
+        ui.set_screenshot_wait(st.settings.screenshot.delay_s as i32);
         st.platform.name() == "linux-kde"
     });
     ui.set_screenshot_area_enabled(crate::screenshot::area_available(kde));
@@ -4704,6 +4804,21 @@ mod tests {
             steps += wheel_steps(&mut sum, &mut last, 3.0, now);
         }
         assert_eq!(steps, 1);
+    }
+
+    #[test]
+    fn keys_typed_in_the_settings() {
+        let typed = |texts: [&str; 7]| texts.map(String::from);
+        let map = |pairs: &[(&str, &str)]| -> KeysOfKinds {
+            pairs.iter().map(|(kind, keys)| (kind.to_string(), keys.to_string())).collect()
+        };
+        let old = map(&[("all", "Ctrl+Print"), ("window", "F9")]);
+        let (keys, wrong) = typed_keys(&typed(["ctrl+print", "", "f8", "", "", "", "F7"]), &old);
+        assert_eq!((keys, wrong), (map(&[("all", "Ctrl+Print"), ("window", "F8"), ("series", "F7")]), None));
+        let (keys, wrong) = typed_keys(&typed(["F6", "x", "y", "", "F6", "", ""]), &old);
+        assert_eq!(keys, map(&[("all", "F6"), ("window", "F9")]));
+        assert_eq!(wrong, Some(WrongKeys::Twice("F6".into())));
+        assert!(typed_keys(&typed([""; 7]), &old).0.is_empty());
     }
 
     #[test]

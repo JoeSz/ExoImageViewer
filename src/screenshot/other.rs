@@ -6,14 +6,16 @@ use image::RgbaImage;
 use super::spectacle::in_path;
 use crate::platform::ShotMode;
 
-/// Program, then its arguments for all monitors, the active window and an area. (None of them takes one monitor: all.)
-type Known = (&'static str, [&'static [&'static str]; 3]);
+/// Program, its switch for the mouse pointer, then its arguments for all monitors, the active window and an area. (None
+/// of them takes one monitor: all.)
+type Known = (&'static str, &'static str, [&'static [&'static str]; 3]);
 
 const KNOWN: [Known; 5] = [
     // Hyprland, Sway and others
-    ("grim", [&["grim", "{file}"], &[], &["sh", "-c", "exec grim -g \"$(slurp)\" \"$0\"", "{file}"]]),
+    ("grim", "-c", [&["grim", "{file}"], &[], &["sh", "-c", "exec grim -g \"$(slurp)\" \"$0\"", "{file}"]]),
     (
         "gnome-screenshot",
+        "-p",
         [
             &["gnome-screenshot", "-f", "{file}"],
             &["gnome-screenshot", "-w", "-f", "{file}"],
@@ -22,6 +24,7 @@ const KNOWN: [Known; 5] = [
     ),
     (
         "xfce4-screenshooter",
+        "-m",
         [
             &["xfce4-screenshooter", "-f", "-s", "{file}"],
             &["xfce4-screenshooter", "-w", "-s", "{file}"],
@@ -30,6 +33,7 @@ const KNOWN: [Known; 5] = [
     ),
     (
         "spectacle",
+        "-p",
         [
             &["spectacle", "-b", "-n", "-f", "-o", "{file}"],
             &["spectacle", "-b", "-n", "-a", "-o", "{file}"],
@@ -38,23 +42,31 @@ const KNOWN: [Known; 5] = [
     ),
     (
         "scrot",
+        "-p",
         [&["scrot", "-o", "{file}"], &["scrot", "-u", "-o", "{file}"], &["scrot", "-s", "-o", "{file}"]],
     ),
 ];
 
 /// The command of the first known program that is installed and can take this.
 pub fn installed(mode: ShotMode) -> Option<Vec<String>> {
-    known(mode, &|name| in_path(name, std::env::var_os("PATH")))
+    known(mode, super::with_pointer(), &|name| in_path(name, std::env::var_os("PATH")))
 }
 
-fn known(mode: ShotMode, there: &dyn Fn(&str) -> bool) -> Option<Vec<String>> {
+fn known(mode: ShotMode, pointer: bool, there: &dyn Fn(&str) -> bool) -> Option<Vec<String>> {
     let kind = match mode {
-        ShotMode::AllScreens | ShotMode::CurrentScreen => 0,
-        ShotMode::ActiveWindow => 1,
+        ShotMode::AllScreens | ShotMode::CurrentScreen | ShotMode::Fixed(_) => 0,
+        ShotMode::ActiveWindow | ShotMode::WindowContent => 1,
         ShotMode::Region => 2,
     };
-    let able = |(name, commands): &&Known| !commands[kind].is_empty() && there(name);
-    KNOWN.iter().find(able).map(|(_, commands)| commands[kind].iter().map(|word| word.to_string()).collect())
+    let able = |(name, _, commands): &&Known| !commands[kind].is_empty() && there(name);
+    KNOWN.iter().find(able).map(|(name, switch, commands)| {
+        let mut words: Vec<String> = commands[kind].iter().map(|word| word.to_string()).collect();
+        // (Not inside of a shell command: there it is an area, which the user has just dragged.)
+        if pointer && words[0] == *name {
+            words.insert(1, switch.to_string());
+        }
+        words
+    })
 }
 
 /// Runs the command and reads the picture it saved. Without {file} the name comes last.
@@ -65,9 +77,9 @@ pub fn capture(words: &[String], mode: ShotMode) -> Result<RgbaImage, String> {
     let file = folder.join(format!("exoimageviewer-other-{}.png", std::process::id()));
     let _ = std::fs::remove_file(&file);
     let what = match mode {
-        ShotMode::AllScreens => "all",
+        ShotMode::AllScreens | ShotMode::Fixed(_) => "all",
         ShotMode::CurrentScreen => "monitor",
-        ShotMode::ActiveWindow => "window",
+        ShotMode::ActiveWindow | ShotMode::WindowContent => "window",
         ShotMode::Region => "area",
     };
     let name = file.to_string_lossy();
@@ -123,8 +135,10 @@ mod tests {
         assert!(run("exo-no-such-program", ShotMode::AllScreens).is_err());
         assert!(run("", ShotMode::AllScreens).is_err());
 
-        let first =
-            |mode, names: &[&str]| known(mode, &|name| names.contains(&name)).map(|words| words[0].clone());
+        let words = |mode, pointer, names: &[&str]| known(mode, pointer, &|name| names.contains(&name));
+        let first = |mode, names: &[&str]| words(mode, false, names).map(|words| words[0].clone());
+        assert_eq!(words(ShotMode::AllScreens, true, &["grim"]).unwrap(), ["grim", "-c", "{file}"]);
+        assert_eq!(words(ShotMode::Region, true, &["grim"]).unwrap()[..2], ["sh", "-c"]);
         assert_eq!(first(ShotMode::CurrentScreen, &["scrot", "grim"]).as_deref(), Some("grim"));
         // grim knows no windows.
         assert_eq!(first(ShotMode::ActiveWindow, &["scrot", "grim"]).as_deref(), Some("scrot"));

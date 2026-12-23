@@ -168,8 +168,10 @@ pub fn screenshot(interactive: bool) -> Result<image::RgbaImage, String> {
     let message = responses.next().ok_or("no answer from the screenshot portal")?;
     let (code, results): (u32, HashMap<String, OwnedValue>) =
         message.body().deserialize().map_err(|e| e.to_string())?;
-    if code != 0 {
-        return Err("no screenshot taken".into());
+    match code {
+        0 => {}
+        1 => return Err(crate::screenshot::CANCELLED.into()),
+        _ => return Err("no screenshot taken".into()),
     }
     let uri = results
         .get("uri")

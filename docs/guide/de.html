@@ -94,15 +94,17 @@
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;Fürs Web 1920&quot; ~/Bilder/urlaub
 </code></pre>
 <h2 id="bildschirmfotos">Bildschirmfotos</h2>
-<p><strong>Werkzeuge → Bildschirmfoto</strong> nimmt alle Monitore, einen Monitor, das aktive Fenster oder einen Bereich auf. Unter <strong>Einstellungen → Bildschirmfoto</strong> legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.</p>
-<p><strong>Bereitschaft neben der Uhr:</strong> Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (<strong>Strg+Druck</strong>, wenn nicht geändert) speichert ein Bild. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.</p>
-<p><strong>Zeitgesteuerte Serie…</strong> nimmt alle paar Sekunden ein Bild auf.</p>
+<p><strong>Werkzeuge → Bildschirmfoto</strong> nimmt alle Monitore, einen Monitor, das aktive Fenster (mit oder ohne Rahmen), einen Bereich oder ein festes Rechteck auf. Unter <strong>Einstellungen → Bildschirmfoto</strong> legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Der Mauszeiger kann mit auf das Bild, und das Programm kann vorher einige Sekunden warten (im Menü einschalten). Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.</p>
+<p><strong>Bereitschaft neben der Uhr:</strong> Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (<strong>Strg+Druck</strong>, wenn nicht geändert) speichert ein Bild. Unter <strong>Einstellungen → Bereitschaft</strong> kann jede Art von Bildschirmfoto eigene Tasten bekommen. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.</p>
+<p><strong>Festes Rechteck:</strong> immer derselbe Teil des Bildschirms. Nehmen Sie alle Monitore auf, wählen Sie den Teil mit der rechten Maustaste aus, dann <strong>Einstellungen → Bildschirmfoto → Aus der Auswahl</strong>.</p>
+<p><strong>Zeitgesteuerte Serie…</strong> nimmt alle paar Sekunden ein Bild auf. Mit Tasten unter <strong>Einstellungen → Bereitschaft</strong> startet der erste Druck die Serie, der nächste hält sie an.</p>
 <h2 id="befehlszeile">Befehlszeile</h2>
 <div class="table"><table>
 <thead><tr><th>Befehl</th><th>Wirkung</th></tr></thead>
 <tbody>
 <tr><td><code>exoimageviewer --screenshot all</code></td><td>Bildschirmfoto aller Monitore, im Fenster gezeigt</td></tr>
 <tr><td><code>exoimageviewer --screenshot window --no-gui -o foto.png</code></td><td>speichert das aktive Fenster, ohne ein eigenes zu öffnen</td></tr>
+<tr><td><code>exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer</code></td><td>ein festes Rechteck, mit dem Mauszeiger</td></tr>
 <tr><td><code>exoimageviewer --screenshot all --series</code></td><td>noch ein nummeriertes Bild im Ordner des Tages</td></tr>
 <tr><td><code>exoimageviewer --standby</code></td><td>startet neben der Uhr</td></tr>
 <tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir klein</code></td><td>verkleinert Bilder</td></tr>

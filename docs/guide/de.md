@@ -91,11 +91,13 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ## Bildschirmfotos
 
-**Werkzeuge → Bildschirmfoto** nimmt alle Monitore, einen Monitor, das aktive Fenster oder einen Bereich auf. Unter **Einstellungen → Bildschirmfoto** legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.
+**Werkzeuge → Bildschirmfoto** nimmt alle Monitore, einen Monitor, das aktive Fenster (mit oder ohne Rahmen), einen Bereich oder ein festes Rechteck auf. Unter **Einstellungen → Bildschirmfoto** legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Der Mauszeiger kann mit auf das Bild, und das Programm kann vorher einige Sekunden warten (im Menü einschalten). Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.
 
-**Bereitschaft neben der Uhr:** Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (**Strg+Druck**, wenn nicht geändert) speichert ein Bild. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.
+**Bereitschaft neben der Uhr:** Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (**Strg+Druck**, wenn nicht geändert) speichert ein Bild. Unter **Einstellungen → Bereitschaft** kann jede Art von Bildschirmfoto eigene Tasten bekommen. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.
 
-**Zeitgesteuerte Serie…** nimmt alle paar Sekunden ein Bild auf.
+**Festes Rechteck:** immer derselbe Teil des Bildschirms. Nehmen Sie alle Monitore auf, wählen Sie den Teil mit der rechten Maustaste aus, dann **Einstellungen → Bildschirmfoto → Aus der Auswahl**.
+
+**Zeitgesteuerte Serie…** nimmt alle paar Sekunden ein Bild auf. Mit Tasten unter **Einstellungen → Bereitschaft** startet der erste Druck die Serie, der nächste hält sie an.
 
 ## Befehlszeile
 
@@ -103,6 +105,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 |---|---|
 | `exoimageviewer --screenshot all` | Bildschirmfoto aller Monitore, im Fenster gezeigt |
 | `exoimageviewer --screenshot window --no-gui -o foto.png` | speichert das aktive Fenster, ohne ein eigenes zu öffnen |
+| `exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer` | ein festes Rechteck, mit dem Mauszeiger |
 | `exoimageviewer --screenshot all --series` | noch ein nummeriertes Bild im Ordner des Tages |
 | `exoimageviewer --standby` | startet neben der Uhr |
 | `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir klein` | verkleinert Bilder |

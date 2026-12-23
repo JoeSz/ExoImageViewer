@@ -13,12 +13,13 @@ use zbus::zvariant::{Fd, OwnedValue, Value};
 const PATH: &str = "/org/kde/KWin/ScreenShot2";
 const INTERFACE: &str = "org.kde.KWin.ScreenShot2";
 
-fn options(window: bool) -> HashMap<&'static str, Value<'static>> {
+/// `frame`: for a window, with its title bar and frame.
+fn options(frame: Option<bool>) -> HashMap<&'static str, Value<'static>> {
     let mut options = HashMap::new();
     options.insert("native-resolution", Value::from(true));
-    options.insert("include-cursor", Value::from(false));
-    if window {
-        options.insert("include-decoration", Value::from(true));
+    options.insert("include-cursor", Value::from(super::with_pointer()));
+    if let Some(frame) = frame {
+        options.insert("include-decoration", Value::from(frame));
         options.insert("include-shadow", Value::from(false));
     }
     options
@@ -26,19 +27,19 @@ fn options(window: bool) -> HashMap<&'static str, Value<'static>> {
 
 /// One monitor by its name ("eDP-1", as kscreen-doctor shows it).
 pub fn capture_screen(name: &str) -> Result<RgbaImage, String> {
-    capture("CaptureScreen", Some(name), false)
+    capture("CaptureScreen", Some(name), None)
 }
 
 pub fn capture_active_screen() -> Result<RgbaImage, String> {
-    capture("CaptureActiveScreen", None, false)
+    capture("CaptureActiveScreen", None, None)
 }
 
-pub fn capture_active_window() -> Result<RgbaImage, String> {
-    capture("CaptureActiveWindow", None, true)
+pub fn capture_active_window(frame: bool) -> Result<RgbaImage, String> {
+    capture("CaptureActiveWindow", None, Some(frame))
 }
 
 /// Calls `method` with a pipe for the pixels and reads them while KWin writes.
-fn capture(method: &str, screen: Option<&str>, window: bool) -> Result<RgbaImage, String> {
+fn capture(method: &str, screen: Option<&str>, frame: Option<bool>) -> Result<RgbaImage, String> {
     let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
     let (mut reader, writer) = std::io::pipe().map_err(|e| e.to_string())?;
     // Read on another thread: KWin may write more than the pipe holds before the call returns.
@@ -54,10 +55,10 @@ fn capture(method: &str, screen: Option<&str>, window: bool) -> Result<RgbaImage
                 PATH,
                 Some(INTERFACE),
                 method,
-                &(name, options(window), fd),
+                &(name, options(frame), fd),
             ),
             None => {
-                conn.call_method(Some("org.kde.KWin"), PATH, Some(INTERFACE), method, &(options(window), fd))
+                conn.call_method(Some("org.kde.KWin"), PATH, Some(INTERFACE), method, &(options(frame), fd))
             }
         }
     };

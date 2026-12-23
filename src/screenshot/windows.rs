@@ -9,16 +9,18 @@ use super::{Shot, ShotNote};
 use windows_sys::Win32::Foundation::{BOOL, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows_sys::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, EnumDisplayMonitors, GetDC,
-    GetDIBits, GetMonitorInfoW, MonitorFromPoint, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER,
-    BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HDC, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST, SRCCOPY,
+    BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject,
+    EnumDisplayMonitors, GetDC, GetDIBits, GetMonitorInfoW, MonitorFromPoint, ReleaseDC, SelectObject,
+    BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HDC, HMONITOR, MONITORINFO,
+    MONITOR_DEFAULTTONEAREST, SRCCOPY,
 };
 use windows_sys::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetForegroundWindow, GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    DrawIconEx, GetClientRect, GetCursorInfo, GetCursorPos, GetForegroundWindow, GetIconInfo,
+    GetSystemMetrics, CURSORINFO, CURSOR_SHOWING, DI_NORMAL, ICONINFO, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
 };
 
 /// Native pixels without the window system's scaling (also when no window was created, --no-gui).
@@ -66,6 +68,9 @@ fn grab(r: RECT) -> Result<RgbaImage, String> {
         let bitmap = CreateCompatibleBitmap(screen, w, h);
         let old = SelectObject(mem, bitmap);
         let copied = BitBlt(mem, 0, 0, w, h, screen, r.left, r.top, SRCCOPY | CAPTUREBLT);
+        if super::with_pointer() {
+            draw_pointer(mem, r);
+        }
         let mut info: BITMAPINFO = std::mem::zeroed();
         info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
         info.bmiHeader.biWidth = w;
@@ -93,6 +98,33 @@ fn grab(r: RECT) -> Result<RgbaImage, String> {
         pixel[3] = 255;
     }
     RgbaImage::from_raw(w as u32, h as u32, data).ok_or_else(|| "bad picture size".into())
+}
+
+/// The mouse pointer onto the copy of `r` (the copy itself never contains it).
+///
+/// # Safety
+/// `copy` is a device context with a bitmap in it.
+unsafe fn draw_pointer(copy: HDC, r: RECT) {
+    // SAFETY: the structures live on the stack; the two bitmaps of the pointer belong to us and are released.
+    unsafe {
+        let mut cursor: CURSORINFO = std::mem::zeroed();
+        cursor.cbSize = std::mem::size_of::<CURSORINFO>() as u32;
+        if GetCursorInfo(&mut cursor) == 0 || cursor.flags & CURSOR_SHOWING == 0 {
+            return;
+        }
+        let mut icon: ICONINFO = std::mem::zeroed();
+        if GetIconInfo(cursor.hCursor, &mut icon) == 0 {
+            return;
+        }
+        for bitmap in [icon.hbmMask, icon.hbmColor] {
+            if !bitmap.is_null() {
+                DeleteObject(bitmap);
+            }
+        }
+        let x = cursor.ptScreenPos.x - icon.xHotspot as i32 - r.left;
+        let y = cursor.ptScreenPos.y - icon.yHotspot as i32 - r.top;
+        DrawIconEx(copy, x, y, cursor.hCursor, 0, 0, 0, std::ptr::null_mut(), DI_NORMAL);
+    }
 }
 
 /// The rectangle around all monitors.
@@ -163,13 +195,23 @@ pub fn current_monitor() -> Result<RgbaImage, String> {
     grab(r)
 }
 
-pub fn active_window() -> Result<RgbaImage, String> {
+/// `frame`: with its title bar and frame. (A program that draws its title bar itself has it inside.)
+pub fn active_window(frame: bool) -> Result<RgbaImage, String> {
     dpi_aware();
     // SAFETY: the window handle is only used for reading its frame.
     let r = unsafe {
         let window = GetForegroundWindow();
         if window.is_null() {
             return Err("no active window".into());
+        }
+        if !frame {
+            let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+            let mut corner = POINT { x: 0, y: 0 };
+            if GetClientRect(window, &mut r) == 0 || ClientToScreen(window, &mut corner) == 0 {
+                return Err("the window could not be read".into());
+            }
+            let (left, top) = (corner.x, corner.y);
+            return grab(RECT { left, top, right: left + r.right, bottom: top + r.bottom });
         }
         // The visible frame (without the invisible resize borders of Windows 10/11).
         let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
