@@ -1,0 +1,336 @@
+// Changing single fields of an EXIF block (a small TIFF structure; a TIFF file has the same structure, so it works
+// on those too). Only the fields in question are touched: everything else keeps its place, so the maker notes of the
+// cameras (they contain positions counted from the start of the block) stay readable. That is why this is not left
+// to a library that writes the whole block anew.
+//
+// Removed data is overwritten with zeros, not only unlinked: a removed position must not stay in the file.
+
+use std::ops::Range;
+
+pub const TAG_ORIENTATION: u16 = 0x0112;
+/// Pixels per unit, across and down, and the unit.
+const TAG_X_RESOLUTION: u16 = 0x011A;
+const TAG_Y_RESOLUTION: u16 = 0x011B;
+const TAG_RESOLUTION_UNIT: u16 = 0x0128;
+pub const TAG_ARTIST: u16 = 0x013B;
+pub const TAG_XMP: u16 = 0x02BC;
+pub const TAG_COPYRIGHT: u16 = 0x8298;
+pub const TAG_EXIF_IFD: u16 = 0x8769;
+pub const TAG_GPS_IFD: u16 = 0x8825;
+/// Windows' own author field; the Explorer shows it instead of the artist.
+pub const TAG_XP_AUTHOR: u16 = 0x9C9D;
+
+/// The colour profile (TIFF files).
+pub const TAG_ICC: u16 = 0x8773;
+
+const ASCII: u16 = 2;
+const UNDEFINED: u16 = 7;
+const SHORT: u16 = 3;
+const RATIONAL: u16 = 5;
+
+/// One field as stored: tag, type, count, value (or its position).
+type Entry = [u8; 12];
+
+/// Where the table of a list of fields (IFD) is and what is in it.
+struct Ifd {
+    at: usize,
+    entries: Vec<Entry>,
+    next: usize,
+}
+
+pub struct Tiff {
+    data: Vec<u8>,
+    big_endian: bool,
+}
+
+impl Tiff {
+    /// None if this is no (readable) TIFF structure.
+    pub fn parse(data: &[u8]) -> Option<Tiff> {
+        let big_endian = match data.get(..4)? {
+            b"II*\0" => false,
+            b"MM\0*" => true,
+            _ => return None,
+        };
+        let tiff = Tiff { data: data.to_vec(), big_endian };
+        tiff.ifd(tiff.u32(4)? as usize)?;
+        Some(tiff)
+    }
+
+    /// A block without any field.
+    pub fn empty() -> Tiff {
+        Tiff { data: b"II*\0\x08\0\0\0\0\0\0\0\0\0".to_vec(), big_endian: false }
+    }
+
+    pub fn into_data(self) -> Vec<u8> {
+        self.data
+    }
+
+    fn u16(&self, at: usize) -> Option<u16> {
+        let b = self.data.get(at..at.checked_add(2)?)?.try_into().ok()?;
+        Some(if self.big_endian { u16::from_be_bytes(b) } else { u16::from_le_bytes(b) })
+    }
+
+    fn u32(&self, at: usize) -> Option<u32> {
+        let b = self.data.get(at..at.checked_add(4)?)?.try_into().ok()?;
+        Some(if self.big_endian { u32::from_be_bytes(b) } else { u32::from_le_bytes(b) })
+    }
+
+    fn bytes16(&self, v: u16) -> [u8; 2] {
+        if self.big_endian {
+            v.to_be_bytes()
+        } else {
+            v.to_le_bytes()
+        }
+    }
+
+    fn bytes32(&self, v: u32) -> [u8; 4] {
+        if self.big_endian {
+            v.to_be_bytes()
+        } else {
+            v.to_le_bytes()
+        }
+    }
+
+    fn ifd(&self, at: usize) -> Option<Ifd> {
+        let count = usize::from(self.u16(at)?);
+        let entries = (0..count)
+            .map(|i| self.data.get(at + 2 + i * 12..at + 14 + i * 12)?.try_into().ok())
+            .collect::<Option<_>>()?;
+        // Some programs leave out the "next" position at the very end of the block.
+        let next = self.u32(at + 2 + count * 12).unwrap_or(0) as usize;
+        Some(Ifd { at, entries, next })
+    }
+
+    /// The main list and those after it (thumbnail; further pages of a TIFF file).
+    fn chain(&self) -> Option<Vec<usize>> {
+        let mut found: Vec<usize> = Vec::new();
+        let mut at = self.u32(4)? as usize;
+        while at != 0 && !found.contains(&at) && found.len() < 1000 {
+            // A broken list after the first one is no reason to give up.
+            let Some(ifd) = self.ifd(at) else { break };
+            found.push(at);
+            at = ifd.next;
+        }
+        (!found.is_empty()).then_some(found)
+    }
+
+    /// Pages of a TIFF file; small previews of a page do not count.
+    pub fn pages(&self) -> usize {
+        const TAG_SUBFILE: u16 = 0x00FE;
+        let chain = self.chain().unwrap_or_default();
+        chain
+            .iter()
+            .filter_map(|at| self.ifd(*at))
+            .filter(|ifd| {
+                let kind = ifd.entries.iter().find(|e| self.tag(e) == TAG_SUBFILE);
+                kind.is_none_or(|e| self.part32(&e[8..12]) & 1 == 0)
+            })
+            .count()
+    }
+
+    /// Removes the small preview of an EXIF block: after a change of the image it would show the old one (also what
+    /// was cropped away).
+    pub fn drop_thumbnail(&mut self) -> Option<()> {
+        const JPEG_AT: u16 = 0x0201;
+        const JPEG_LEN: u16 = 0x0202;
+        let first = self.ifd(self.u32(4)? as usize)?;
+        if first.next == 0 {
+            return Some(());
+        }
+        if let Some(small) = self.ifd(first.next) {
+            let value = |tag| {
+                small.entries.iter().find(|e| self.tag(e) == tag).map(|e| self.part32(&e[8..12]) as usize)
+            };
+            if let (Some(at), Some(len)) = (value(JPEG_AT), value(JPEG_LEN)) {
+                if let Some(bytes) = at.checked_add(len).and_then(|end| self.data.get_mut(at..end)) {
+                    bytes.fill(0);
+                }
+            }
+            self.wipe_values(&small.entries, &[]);
+            let end = (small.at + 2 + small.entries.len() * 12 + 4).min(self.data.len());
+            self.data[small.at..end].fill(0);
+        }
+        let next = first.at + 2 + first.entries.len() * 12;
+        self.data.get_mut(next..next + 4)?.fill(0);
+        Some(())
+    }
+
+    fn part16(&self, b: &[u8]) -> u16 {
+        let b = [b[0], b[1]];
+        if self.big_endian {
+            u16::from_be_bytes(b)
+        } else {
+            u16::from_le_bytes(b)
+        }
+    }
+
+    fn part32(&self, b: &[u8]) -> u32 {
+        let b = [b[0], b[1], b[2], b[3]];
+        if self.big_endian {
+            u32::from_be_bytes(b)
+        } else {
+            u32::from_le_bytes(b)
+        }
+    }
+
+    fn tag(&self, entry: &Entry) -> u16 {
+        self.part16(&entry[..2])
+    }
+
+    /// Where the value of a field is, if it does not fit into the field itself.
+    fn outside(&self, entry: &Entry) -> Option<Range<usize>> {
+        let size = match self.part16(&entry[2..4]) {
+            1 | 2 | 6 | 7 => 1,
+            3 | 8 => 2,
+            4 | 9 | 11 | 13 => 4,
+            5 | 10 | 12 => 8,
+            _ => return None,
+        };
+        let len = (self.part32(&entry[4..8]) as usize).checked_mul(size)?;
+        let start = self.part32(&entry[8..12]) as usize;
+        let end = start.checked_add(len)?;
+        (len > 4 && end <= self.data.len()).then_some(start..end)
+    }
+
+    /// Zeros over the values of `entries`, except where a field that stays uses the same bytes.
+    fn wipe_values(&mut self, entries: &[Entry], kept: &[Range<usize>]) {
+        for range in entries.iter().filter_map(|e| self.outside(e)).collect::<Vec<_>>() {
+            if !kept.iter().any(|k| k.start < range.end && range.start < k.end) {
+                self.data[range].fill(0);
+            }
+        }
+    }
+
+    /// Removes the fields `which` names from the main list and the lists after it, with the lists they point to
+    /// (EXIF, GPS). None: the structure is damaged.
+    pub fn remove(&mut self, which: impl Fn(u16) -> bool) -> Option<()> {
+        for at in self.chain()? {
+            let ifd = self.ifd(at)?;
+            let (gone, kept): (Vec<Entry>, Vec<Entry>) =
+                ifd.entries.iter().copied().partition(|e| which(self.tag(e)));
+            if gone.is_empty() {
+                continue;
+            }
+            let kept_ranges: Vec<_> = kept.iter().filter_map(|e| self.outside(e)).collect();
+            for entry in &gone {
+                if matches!(self.tag(entry), TAG_EXIF_IFD | TAG_GPS_IFD) {
+                    // A pointer into nothing: nothing to wipe.
+                    if let Some(sub) = self.ifd(self.part32(&entry[8..12]) as usize) {
+                        self.wipe_values(&sub.entries, &kept_ranges);
+                        let end = (sub.at + 2 + sub.entries.len() * 12 + 4).min(self.data.len());
+                        self.data[sub.at..end].fill(0);
+                    }
+                }
+            }
+            self.wipe_values(&gone, &kept_ranges);
+            // The shorter list in the old place.
+            let old_end = (at + 2 + ifd.entries.len() * 12 + 4).min(self.data.len());
+            self.data[at..old_end].fill(0);
+            let table = self.table(&kept, ifd.next)?;
+            self.data[at..at + table.len().min(old_end - at)]
+                .copy_from_slice(&table[..table.len().min(old_end - at)]);
+        }
+        Some(())
+    }
+
+    fn table(&self, entries: &[Entry], next: usize) -> Option<Vec<u8>> {
+        let mut table = self.bytes16(u16::try_from(entries.len()).ok()?).to_vec();
+        entries.iter().for_each(|e| table.extend_from_slice(e));
+        table.extend_from_slice(&self.bytes32(u32::try_from(next).ok()?));
+        Some(table)
+    }
+
+    /// Adds data at the end (at an even position) and returns where.
+    fn append(&mut self, bytes: &[u8]) -> Option<u32> {
+        if self.data.len() % 2 == 1 {
+            self.data.push(0);
+        }
+        let at = u32::try_from(self.data.len()).ok()?;
+        u32::try_from(self.data.len() + bytes.len()).ok()?;
+        self.data.extend_from_slice(bytes);
+        Some(at)
+    }
+
+    /// Sets a field of the main list. The list grows, so it moves to the end; nothing else moves.
+    fn set(&mut self, tag: u16, kind: u16, count: usize, value: &[u8]) -> Option<()> {
+        let first = self.u32(4)? as usize;
+        let ifd = self.ifd(first)?;
+        let (old, mut entries): (Vec<Entry>, Vec<Entry>) =
+            ifd.entries.iter().copied().partition(|e| self.tag(e) == tag);
+        let kept: Vec<_> = entries.iter().filter_map(|e| self.outside(e)).collect();
+        self.wipe_values(&old, &kept);
+
+        let mut entry = [0u8; 12];
+        entry[..2].copy_from_slice(&self.bytes16(tag));
+        entry[2..4].copy_from_slice(&self.bytes16(kind));
+        entry[4..8].copy_from_slice(&self.bytes32(u32::try_from(count).ok()?));
+        if value.len() <= 4 {
+            entry[8..8 + value.len()].copy_from_slice(value);
+        } else {
+            let at = self.append(value)?;
+            entry[8..12].copy_from_slice(&self.bytes32(at));
+        }
+        entries.push(entry);
+        // The standard wants the fields in this order.
+        entries.sort_by_key(|e| self.tag(e));
+
+        let old_end = (first + 2 + ifd.entries.len() * 12 + 4).min(self.data.len());
+        self.data[first..old_end].fill(0);
+        let table = self.table(&entries, ifd.next)?;
+        let at = self.append(&table)?;
+        let at = self.bytes32(at);
+        self.data[4..8].copy_from_slice(&at);
+        Some(())
+    }
+
+    /// A text field (UTF-8, as most programs write it today).
+    pub fn set_text(&mut self, tag: u16, text: &str) -> Option<()> {
+        let mut value = text.replace('\0', " ").into_bytes();
+        value.push(0);
+        self.set(tag, ASCII, value.len(), &value)
+    }
+
+    pub fn set_orientation(&mut self, orientation: u8) -> Option<()> {
+        let value = self.bytes16(u16::from(orientation));
+        self.set(TAG_ORIENTATION, SHORT, 1, &value)
+    }
+
+    /// The resolution noted in the main list, in dots per inch.
+    pub fn dpi(&self) -> Option<f64> {
+        let ifd = self.ifd(self.u32(4)? as usize)?;
+        let entry = |tag| ifd.entries.iter().find(|e| self.tag(e) == tag);
+        let at = self.outside(entry(TAG_X_RESOLUTION)?)?.start;
+        let value = f64::from(self.u32(at)?) / f64::from(self.u32(at + 4)?.max(1));
+        match entry(TAG_RESOLUTION_UNIT).map_or(2, |e| self.part16(&e[8..10])) {
+            2 => Some(value),
+            3 => Some(value * 2.54),
+            _ => None,
+        }
+    }
+
+    pub fn set_dpi(&mut self, dpi: u16) -> Option<()> {
+        if self.dpi() == Some(f64::from(dpi)) {
+            return Some(());
+        }
+        let value = [self.bytes32(u32::from(dpi)), self.bytes32(1)].concat();
+        self.set(TAG_X_RESOLUTION, RATIONAL, 1, &value)?;
+        self.set(TAG_Y_RESOLUTION, RATIONAL, 1, &value)?;
+        let inch = self.bytes16(2);
+        self.set(TAG_RESOLUTION_UNIT, SHORT, 1, &inch)
+    }
+
+    pub fn set_icc(&mut self, profile: &[u8]) -> Option<()> {
+        self.set(TAG_ICC, UNDEFINED, profile.len(), profile)
+    }
+
+    /// Where the values of a field are, in every list (only values that are stored outside of the field).
+    pub fn value_ranges(&self, tag: u16) -> Vec<Range<usize>> {
+        let lists = self.chain().unwrap_or_default();
+        let entries = lists.iter().filter_map(|at| self.ifd(*at)).flat_map(|ifd| ifd.entries);
+        entries.filter(|e| self.tag(e) == tag).filter_map(|e| self.outside(&e)).collect()
+    }
+
+    pub fn bytes_mut(&mut self, range: Range<usize>) -> &mut [u8] {
+        &mut self.data[range]
+    }
+}

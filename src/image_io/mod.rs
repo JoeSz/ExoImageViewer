@@ -1,0 +1,31 @@
+// Reading and writing image files.
+
+mod anim;
+mod anim_write;
+mod exif_write;
+mod jpeg_lossless;
+mod jxl;
+mod load;
+pub mod meta_edit;
+mod metadata;
+mod resolution;
+mod save;
+mod svg;
+
+pub use anim::{animation_info, read_frames, time_on_screen, AnimationFrame, AnimationInfo, FrameReader};
+pub use anim_write::{AnimationFormat, AnimationOptions, AnimationWriter};
+pub use jpeg_lossless::{align_all_crops, mcu_size, transform_jpeg, LosslessError};
+pub use load::{
+    load_image, more_pictures, read_head, special_format, FileFormat, ImageHead, LoadError, LoadedImage,
+    MAX_PIXELS,
+};
+pub use meta_edit::{edit_metadata, jpeg_extras, Clean, JpegExtras, MetaEdit, MetaError};
+pub use metadata::{
+    embed_metadata, exif_orientation, exif_with_orientation_1, read_exif, read_metadata, Metadata,
+};
+pub use resolution::set_dpi;
+pub use save::{
+    copy_atomic, encode, format_for_path, save_image, save_image_with_progress, write_atomic, SaveError,
+    SaveOptions,
+};
+pub use svg::SvgImage;

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoImageViewer: Benutzerhandbuch</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav>
+<p class="languages"><a href="en.html" lang="en">English</a>
+<a href="hu.html" lang="hu">Magyar</a>
+<strong>Deutsch</strong>
+</p>
+<ul>
+<li><a href="#erste-schritte">Erste Schritte</a></li>
+<li><a href="#tasten-und-maus">Tasten und Maus</a></li>
+<li><a href="#bearbeiten">Bearbeiten</a></li>
+<li><a href="#animationen-pdf-und-raw">Animationen, PDF und RAW</a></li>
+<li><a href="#stapelverarbeitung">Stapelverarbeitung</a></li>
+<li><a href="#bildschirmfotos">Bildschirmfotos</a></li>
+<li><a href="#befehlszeile">Befehlszeile</a></li>
+<li><a href="#fragen-und-antworten">Fragen und Antworten</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="exoimageviewer-benutzerhandbuch">ExoImageViewer: Benutzerhandbuch</h1>
+<p>Sprachen: <a href="en.html">English</a> · <a href="hu.html">Magyar</a> · Deutsch</p>
+<p>ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und PDF-Dateien, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.</p>
+<p><img src="pictures/main-de.webp" alt="Das Hauptfenster mit der Eigenschaftenleiste"></p>
+<h2 id="erste-schritte">Erste Schritte</h2>
+<p>So öffnen Sie ein Bild: Doppelklick im Dateimanager, in das Fenster ziehen, <strong>Strg+O</strong> drücken oder <code>exoimageviewer bild.jpg</code> starten. Auch ein Ordner ist möglich: Dann erscheint sein erstes Bild. Zu den anderen Bildern des Ordners kommen Sie mit einem Tastendruck.</p>
+<p>Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: <strong>Werkzeuge → Einstellungen… → System → In das System integrieren</strong>. Unter KDE ist das auch für das Bildschirmfoto aller Monitore nötig. Es wird nichts installiert, und dieselbe Schaltfläche macht es wieder rückgängig.</p>
+<h2 id="tasten-und-maus">Tasten und Maus</h2>
+<div class="table"><table>
+<thead><tr><th>Taste</th><th>Wirkung</th></tr></thead>
+<tbody>
+<tr><td><strong>→ ↓ Bild ab</strong>, <strong>← ↑ Bild auf</strong></td><td>nächstes, voriges Bild</td></tr>
+<tr><td><strong>Pos1</strong>, <strong>Ende</strong></td><td>erstes, letztes Bild</td></tr>
+<tr><td><strong>+</strong>, <strong>-</strong></td><td>vergrößern, verkleinern</td></tr>
+<tr><td><strong>Strg+F</strong>, <strong>Strg+W</strong></td><td>an das Fenster, an die Breite anpassen</td></tr>
+<tr><td><strong>Strg+H</strong></td><td>tatsächliche Größe, noch einmal: anpassen</td></tr>
+<tr><td><strong>Z</strong> gedrückt halten</td><td>Lupe an der Maus</td></tr>
+<tr><td><strong>F5</strong></td><td>Ordner und Bild neu lesen</td></tr>
+<tr><td><strong>F11</strong></td><td>Vollbild</td></tr>
+<tr><td><strong>Strg+C</strong>, <strong>Strg+V</strong></td><td>Bild (oder den ausgewählten Teil) kopieren, Bild der Zwischenablage zeigen</td></tr>
+<tr><td><strong>Strg+S</strong>, <strong>Strg+Umschalt+S</strong></td><td>speichern, speichern unter</td></tr>
+<tr><td><strong>Strg+Z</strong>, <strong>Strg+Y</strong></td><td>rückgängig, wiederholen</td></tr>
+<tr><td><strong>R</strong>, <strong>L</strong></td><td>nach rechts, nach links drehen</td></tr>
+<tr><td><strong>H</strong>, <strong>V</strong></td><td>waagerecht, senkrecht spiegeln</td></tr>
+<tr><td><strong>T</strong></td><td>Licht und Farben anpassen</td></tr>
+<tr><td><strong>D</strong></td><td>zeichnen</td></tr>
+<tr><td><strong>C</strong></td><td>zwei Bilder vergleichen</td></tr>
+<tr><td><strong>B</strong></td><td>Stapelverarbeitung</td></tr>
+<tr><td><strong>Strg+Umschalt+X</strong>, <strong>Strg+Umschalt+R</strong></td><td>auf die Auswahl zuschneiden, Größe ändern</td></tr>
+<tr><td><strong>Strg+U</strong>, <strong>Strg+Umschalt+U</strong></td><td>Feindrehung, Dokument geraderichten</td></tr>
+<tr><td><strong>A</strong></td><td>was hinter durchsichtigen Stellen zu sehen ist</td></tr>
+<tr><td><strong>F2</strong>, <strong>Entf</strong></td><td>umbenennen, in den Papierkorb</td></tr>
+<tr><td><strong>Strg+1 … Strg+0</strong>, <strong>Alt+1 … Alt+0</strong></td><td>Datei in einen Lieblingsordner kopieren, verschieben</td></tr>
+<tr><td><strong>Strg+E</strong> oder <strong>F4</strong></td><td>in einem anderen Programm bearbeiten</td></tr>
+<tr><td><strong>Strg+P</strong></td><td>drucken</td></tr>
+<tr><td><strong>Alt+Eingabe</strong></td><td>Eigenschaftenleiste</td></tr>
+<tr><td><strong>Strg+M</strong> oder <strong>F10</strong></td><td>ausgeblendete Menüleiste wieder zeigen</td></tr>
+<tr><td><strong>F1</strong></td><td>dieses Handbuch</td></tr>
+<tr><td><strong>Esc</strong></td><td>schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar)</td></tr>
+</tbody></table></div>
+<p>Die Maus: Das Mausrad geht zum nächsten Bild, <strong>Strg</strong> + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus.</p>
+<h2 id="bearbeiten">Bearbeiten</h2>
+<p><img src="pictures/draw-de.webp" alt="Auf dem Bild zeichnen"></p>
+<ul>
+<li><strong>Zeichnen (D):</strong> Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen und andere Bilder. Jedes Element lässt sich verschieben und ändern, bis Sie <strong>OK</strong> drücken. Ein Bild fügen Sie mit der Schaltfläche, mit <strong>Strg+V</strong> oder durch Hineinziehen einer Datei ein.</li>
+<li><strong>Anpassen (T):</strong> Licht, Kontrast, Farben, Tonwerte und Kurven. <strong>Bild → Bild verbessern…</strong> macht es von selbst.</li>
+<li><strong>Dokument geraderichten…</strong> macht aus einer fotografierten Seite ein gerades Rechteck.</li>
+<li><strong>RAW entwickeln…</strong>, das Entfernen roter Augen, <strong>Text…</strong>, <strong>Wasserzeichen…</strong> und die Filter finden Sie im Menü <strong>Bild</strong>.</li>
+</ul>
+<p><img src="pictures/adjust-de.webp" alt="Licht und Farben in der Seitenleiste"></p>
+<p>JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne Qualitätsverlust gespeichert. Um Passwörter oder Namen zu verbergen, nehmen Sie den deckenden Balken und nicht Weichzeichnen oder Verpixeln: Beides lässt sich manchmal zurückrechnen.</p>
+<h2 id="animationen-pdf-und-raw">Animationen, PDF und RAW</h2>
+<p>Animationen (GIF, WebP, APNG) laufen von selbst. Die <strong>Leertaste</strong> hält sie an, <strong>,</strong> und <strong>.</strong> gehen Bild für Bild weiter. <strong>Werkzeuge → Animation erstellen…</strong> macht eine neue aus Bildern oder ändert eine vorhandene.</p>
+<p>PDF-Dateien werden Seite für Seite gezeigt; <strong>Strg+G</strong> springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.</p>
+<p>RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü <strong>Bild</strong> entwickeln.</p>
+<h2 id="stapelverarbeitung">Stapelverarbeitung</h2>
+<p><img src="pictures/batch-de.webp" alt="Viele Bilder auf einmal"></p>
+<p><strong>B</strong> öffnet ein Fenster, das viele Bilder auf einmal ändert: drehen, verkleinern, zuschneiden, verbessern, Wasserzeichen, umwandeln, umbenennen, Position entfernen. Die neuen Dateien kommen in einen eigenen Ordner, wenn Sie nichts anderes wählen. Die Einstellungen lassen sich als Rezept speichern und wieder verwenden, auch in der Befehlszeile:</p>
+<pre><code>exoimageviewer --no-gui --batch-recipe &quot;Fürs Web 1920&quot; ~/Bilder/urlaub
+</code></pre>
+<h2 id="bildschirmfotos">Bildschirmfotos</h2>
+<p><strong>Werkzeuge → Bildschirmfoto</strong> nimmt alle Monitore, einen Monitor, das aktive Fenster oder einen Bereich auf. Unter <strong>Einstellungen → Bildschirmfoto</strong> legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.</p>
+<p><strong>Bereitschaft neben der Uhr:</strong> Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (<strong>Strg+Druck</strong>, wenn nicht geändert) speichert ein Bild. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.</p>
+<p><strong>Zeitgesteuerte Serie…</strong> nimmt alle paar Sekunden ein Bild auf.</p>
+<h2 id="befehlszeile">Befehlszeile</h2>
+<div class="table"><table>
+<thead><tr><th>Befehl</th><th>Wirkung</th></tr></thead>
+<tbody>
+<tr><td><code>exoimageviewer --screenshot all</code></td><td>Bildschirmfoto aller Monitore, im Fenster gezeigt</td></tr>
+<tr><td><code>exoimageviewer --screenshot window --no-gui -o foto.png</code></td><td>speichert das aktive Fenster, ohne ein eigenes zu öffnen</td></tr>
+<tr><td><code>exoimageviewer --screenshot all --series</code></td><td>noch ein nummeriertes Bild im Ordner des Tages</td></tr>
+<tr><td><code>exoimageviewer --standby</code></td><td>startet neben der Uhr</td></tr>
+<tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir klein</code></td><td>verkleinert Bilder</td></tr>
+<tr><td><code>exoimageviewer --help</code></td><td>alle Schalter</td></tr>
+</tbody></table></div>
+<h2 id="fragen-und-antworten">Fragen und Antworten</h2>
+<h3 id="welche-dateien-öffnet-das-programm">Welche Dateien öffnet das Programm?</h3>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP und TIFF.</p>
+<h3 id="sendet-es-etwas-ins-internet">Sendet es etwas ins Internet?</h3>
+<p>Von selbst nicht. Zwei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap) sowie das Suchen und Laden einer neueren Version (GitHub).</p>
+<h3 id="unter-linux-startet-es-nicht">Unter Linux startet es nicht</h3>
+<p>Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: <code>chmod +x DATEI</code> oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6 und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.</p>
+<h3 id="normales-programm-oder-appimage">Normales Programm oder AppImage?</h3>
+<p>Beide sind eine einzige Datei. Das normale Programm ist kleiner, startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter <strong>Einstellungen → Aussehen von Schaltflächen und Listen</strong> ändern Sie das Aussehen.</p>
+<h3 id="wie-bekomme-ich-eine-neuere-version">Wie bekomme ich eine neuere Version?</h3>
+<p><strong>Hilfe → Über ExoImageViewer → Neuere Version suchen</strong>, dann <strong>Jetzt aktualisieren</strong>. Die neue Datei wird von GitHub geladen, geprüft und einmal probeweise gestartet. Erst danach ersetzt sie die alte. Geht etwas schief, bleibt die alte Version. Auf dem Mac und bei schreibgeschütztem Ordner führt die Schaltfläche nur zur Download-Seite.</p>
+<h3 id="wie-viel-speicher-braucht-es">Wie viel Speicher braucht es?</h3>
+<p>Ein offenes Bild liegt entpackt im Speicher und braucht deshalb viel mehr als seine Datei. Die zwei nächsten und die zwei vorigen Bilder werden vorab geladen. Ist der Speicher knapp, wird nichts vorab geladen. Die Grenze steht in den Einstellungen.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,914 @@
+// Batch window (round 2, tasks 19-20): the file list with the live preview of the new names (problems in red), the
+// recipes (saved settings, round 3, task 38), the operations (batch_steps.slint), the name pattern and the output on tabs; then the question before the start, the progress and
+// the report as panels over the window. Filled and read by Rust (src/app/batch_window.rs).
+
+import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
+import { BatchForm, StepText, StepsTab } from "batch_steps.slint";
+
+export struct BatchRow {
+    old-name: string,
+    new-name: string,
+    // 0 = none, 1 = another file gets the same name, 2 = empty name, 3 = already in the target folder.
+    problem: int,
+}
+
+export struct BatchReportRow {
+    name: string,
+    // 0 failed (detail), 1 skipped: same name, 2 skipped: empty name, 3 skipped: already exists,
+    // 4 JPEG compressed again, 5 original not in the trash (detail), 6 hidden extras removed with the position,
+    // 7 file time not set, 8 hidden video / HDR data not taken over, 9 only the first picture of an animation
+    kind: int,
+    detail: string,
+}
+
+// A label in front of a field, all labels of a tab the same width.
+component FieldLabel inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+    min-width: 150px;
+}
+
+component PlainText inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+}
+
+component Hint inherits Text {
+    color: Palette.foreground;
+    opacity: 0.7;
+    wrap: word-wrap;
+}
+
+component Filler inherits Rectangle {
+    horizontal-stretch: 1;
+}
+
+// A panel over the window; blocks what is below.
+component Overlay inherits Rectangle {
+    in property <length> panel-width: 560px;
+    background: #00000060;
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, root.panel-width);
+        height: min(parent.height - 40px, box.preferred-height);
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+        clip: true;
+        box := VerticalLayout {
+            padding: 16px;
+            spacing: 8px;
+            @children
+        }
+    }
+}
+
+export component BatchWindow inherits Window {
+    title: @tr("Batch processing");
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 940px;
+    preferred-height: 740px;
+
+    in property <[BatchRow]> rows;
+    in-out property <int> selected: -1;
+    in property <int> problem-count;
+    // 0 = by name, 1 = by modification time.
+    in-out property <int> sort-index;
+    // Dates and sizes of the files are still being read (the names are not final yet).
+    in property <bool> reading;
+    // Renaming
+    in-out property <bool> rename: true;
+    in-out property <string> pattern: "$F";
+    in-out property <int> counter-start: 1;
+    in-out property <int> counter-step: 1;
+    // 0 = EXIF date (else file date), 1 = file date.
+    in-out property <int> date-index;
+    in-out property <string> replace-from;
+    in-out property <string> replace-to;
+    // 0 = ask, 1 = add a number, 2 = skip, 3 = overwrite.
+    in-out property <int> collision-index;
+    // Operations and output
+    in-out property <BatchForm> form;
+    in property <bool> has-watermark;
+    // The numbers of the steps as they run (order of crate::batch::StepKind::ALL).
+    in property <[int]> order;
+    in property <bool> usual-order: true;
+    // Recipes: the first entry of the list stands for "none".
+    in property <[string]> recipes;
+    in-out property <int> recipe-index;
+    // The fields are not those of the recipe any more.
+    in property <bool> recipe-changed;
+    in-out property <string> recipe-name;
+    in property <bool> recipe-exists;
+    // 0 = editing, 1 = the question before the start, 2 = running, 3 = report, 4 = name of the recipe,
+    // 5 = delete the recipe?
+    in-out property <int> stage;
+    // An error before the start (missing watermark picture ...).
+    in property <string> error-text;
+    in property <int> done-count;
+    in property <int> total-count;
+    in property <bool> stopping;
+    in property <int> ok-count;
+    in property <int> skipped-count;
+    in property <int> failed-count;
+    in property <int> not-started-count;
+    in property <[BatchReportRow]> report;
+
+    callback add-files();
+    callback add-folder();
+    callback add-main-folder();
+    callback remove-selected();
+    callback clear-list();
+    callback sort-list();
+    // Any field changed: the preview is made again.
+    callback changed();
+    callback browse-folder();
+    callback move-step(int, int);
+    callback shift-step(int, int);
+    callback reset-order();
+    callback recipe-chosen();
+    callback recipe-name-edited();
+    // Under the name in `recipe-name`.
+    callback save-recipe();
+    callback delete-recipe();
+    // "Start…": checks, then the question.
+    callback prepare();
+    // The answer: start; the number is the way to handle taken names (as collision-index; -1 = as set).
+    callback start-run(int);
+    callback stop-run();
+    callback close-window();
+
+    pure function problem-text(problem: int) -> string {
+        problem == 1 ? @tr("same name as another file") : problem == 2 ? @tr("empty name") : @tr("already exists")
+    }
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 6px;
+            Button {
+                text: @tr("Add files…");
+                clicked => {
+                    root.add-files();
+                }
+            }
+            Button {
+                text: @tr("Add folder…");
+                clicked => {
+                    root.add-folder();
+                }
+            }
+            Button {
+                text: @tr("Main window's folder");
+                clicked => {
+                    root.add-main-folder();
+                }
+            }
+            Button {
+                text: @tr("Remove");
+                enabled: root.selected >= 0 && root.selected < root.rows.length;
+                clicked => {
+                    root.remove-selected();
+                }
+            }
+            Button {
+                text: @tr("Clear list");
+                enabled: root.rows.length > 0;
+                clicked => {
+                    root.clear-list();
+                }
+            }
+            Filler { }
+            PlainText {
+                text: @tr("Order:");
+            }
+            ComboBox {
+                model: [@tr("By name"), @tr("By date")];
+                current-index <=> root.sort-index;
+                selected => {
+                    root.sort-list();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            PlainText {
+                text: @tr("Recipe:");
+            }
+            ComboBox {
+                min-width: 220px;
+                enabled: root.recipes.length > 1;
+                model: root.recipes;
+                current-index <=> root.recipe-index;
+                selected => {
+                    root.recipe-chosen();
+                }
+            }
+            Button {
+                text: @tr("Save");
+                enabled: root.recipe-index > 0 && root.recipe-changed;
+                clicked => {
+                    root.recipe-name = root.recipes[root.recipe-index];
+                    root.save-recipe();
+                }
+            }
+            Button {
+                text: @tr("Save as…");
+                clicked => {
+                    root.recipe-name = root.recipe-index > 0 ? root.recipes[root.recipe-index] : "";
+                    root.recipe-name-edited();
+                    root.stage = 4;
+                }
+            }
+            Button {
+                text: @tr("Remove");
+                enabled: root.recipe-index > 0;
+                clicked => {
+                    root.stage = 5;
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+                vertical-alignment: center;
+                color: Palette.foreground;
+                opacity: 0.7;
+                text: root.recipe-index > 0 && root.recipe-changed ? @tr("changed, not saved")
+                    : root.recipe-index > 0 ? "" : @tr("All settings of this window under a name");
+            }
+        }
+
+        // The list: old name → new name.
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 160px;
+            border-color: Palette.border;
+            border-width: 1px;
+            VerticalLayout {
+                padding: 1px;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    height: 24px;
+                    spacing: 8px;
+                    Text {
+                        text: @tr("File");
+                        font-weight: 700;
+                        color: Palette.foreground;
+                        horizontal-stretch: 1;
+                        preferred-width: 1px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: @tr("New name");
+                        font-weight: 700;
+                        color: Palette.foreground;
+                        horizontal-stretch: 1;
+                        preferred-width: 1px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.rows.length == 0: Text {
+                    vertical-stretch: 1;
+                    text: @tr("Add images with the buttons above.");
+                    color: Palette.foreground;
+                    opacity: 0.6;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                if root.rows.length > 0: ListView {
+                    vertical-stretch: 1;
+                    for row[index] in root.rows: Rectangle {
+                        height: 24px;
+                        background: index == root.selected ? Palette.selection-background : transparent;
+                        TouchArea {
+                            clicked => {
+                                root.selected = index;
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            spacing: 8px;
+                            Text {
+                                text: row.old-name;
+                                color: index == root.selected ? Palette.selection-foreground : Palette.foreground;
+                                horizontal-stretch: 1;
+                                preferred-width: 1px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: row.problem == 0 ? row.new-name
+                                    : row.problem == 2 ? root.problem-text(2)
+                                    : row.new-name + "  (" + root.problem-text(row.problem) + ")";
+                                color: row.problem != 0 ? #e03030 : index == root.selected ? Palette.selection-foreground : Palette.foreground;
+                                horizontal-stretch: 1;
+                                preferred-width: 1px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        TabWidget {
+            Tab {
+                title: @tr("Operations");
+                StepsTab {
+                    form <=> root.form;
+                    order: root.order;
+                    usual-order: root.usual-order;
+                    has-watermark: root.has-watermark;
+                    changed => {
+                        root.changed();
+                    }
+                    move-step(from, to) => {
+                        root.move-step(from, to);
+                    }
+                    shift-step(kind, by) => {
+                        root.shift-step(kind, by);
+                    }
+                    reset-order => {
+                        root.reset-order();
+                    }
+                }
+            }
+            Tab {
+                title: "EXIF";
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+                    alignment: start;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Metadata:");
+                        }
+                        ComboBox {
+                            horizontal-stretch: 1;
+                            model: [@tr("Keep"), @tr("Remove the position (GPS)"), @tr("Remove everything (the colour profile stays)")];
+                            current-index <=> root.form.exif-clean;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Artist:");
+                        }
+                        LineEdit {
+                            placeholder-text: @tr("stays as it is");
+                            text <=> root.form.artist;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Copyright:");
+                        }
+                        LineEdit {
+                            placeholder-text: @tr("stays as it is");
+                            text <=> root.form.copyright;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    CheckBox {
+                        text: @tr("Set the file date to the date the photo was taken");
+                        checked <=> root.form.file-time;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    Hint {
+                        text: @tr("The image itself is not compressed again for this. The position is also removed from XMP data and from videos or second pictures hidden in the file (motion photo, HDR). Names of places typed in by hand stay.");
+                    }
+                }
+            }
+            Tab {
+                title: @tr("Rename");
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+                    alignment: start;
+                    CheckBox {
+                        text: @tr("Rename the files");
+                        checked <=> root.rename;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Name pattern:");
+                        }
+                        LineEdit {
+                            enabled: root.rename;
+                            text <=> root.pattern;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    Hint {
+                        text: @tr("$F name · $E extension · $Y $y year · $M month · $D day · $H hour · $m minute · $S second · $w $h width, height · ### counter · $$ = $");
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Counter starts at:");
+                        }
+                        SpinBox {
+                            enabled: root.rename;
+                            minimum: 0;
+                            maximum: 999999;
+                            value <=> root.counter-start;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        PlainText {
+                            text: @tr("step:");
+                        }
+                        SpinBox {
+                            enabled: root.rename;
+                            minimum: 1;
+                            maximum: 1000;
+                            value <=> root.counter-step;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        Filler { }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Date from:");
+                        }
+                        ComboBox {
+                            enabled: root.rename;
+                            horizontal-stretch: 1;
+                            model: [@tr("When the photo was taken (EXIF), else the file date"), @tr("The file date")];
+                            current-index <=> root.date-index;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Replace text:");
+                        }
+                        LineEdit {
+                            enabled: root.rename;
+                            text <=> root.replace-from;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        PlainText {
+                            text: @tr("with:");
+                        }
+                        LineEdit {
+                            enabled: root.rename;
+                            text <=> root.replace-to;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                    }
+                }
+            }
+            Tab {
+                title: @tr("Output");
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+                    alignment: start;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Convert to:");
+                        }
+                        ComboBox {
+                            model: [@tr("Keep the format"), "JPEG", "PNG", "WebP", "BMP", "TIFF"];
+                            current-index <=> root.form.format;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                        Filler { }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("JPEG / WebP quality:");
+                        }
+                        SpinBox {
+                            minimum: 1;
+                            maximum: 100;
+                            value <=> root.form.quality;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        CheckBox {
+                            text: @tr("WebP without loss");
+                            checked <=> root.form.webp-lossless;
+                            toggled => {
+                                root.changed();
+                            }
+                        }
+                        PlainText {
+                            text: "PNG:";
+                        }
+                        ComboBox {
+                            model: [@tr("Fast"), @tr("Normal"), @tr("Smallest file")];
+                            current-index <=> root.form.png-index;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                        Filler { }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        CheckBox {
+                            text: @tr("Note the resolution:");
+                            min-width: 150px;
+                            checked <=> root.form.dpi-on;
+                            toggled => {
+                                root.changed();
+                            }
+                        }
+                        SpinBox {
+                            enabled: root.form.dpi-on;
+                            minimum: 1;
+                            maximum: 9999;
+                            value <=> root.form.dpi;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        PlainText {
+                            text: @tr("DPI (how large it is printed; the pixels stay)");
+                        }
+                        Filler { }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("Output folder:");
+                        }
+                        LineEdit {
+                            enabled: !root.form.overwrite-originals;
+                            placeholder-text: @tr("“exo-batch” next to each image");
+                            text <=> root.form.folder;
+                            edited => {
+                                root.changed();
+                            }
+                        }
+                        Button {
+                            enabled: !root.form.overwrite-originals;
+                            text: @tr("Choose…");
+                            clicked => {
+                                root.browse-folder();
+                            }
+                        }
+                    }
+                    CheckBox {
+                        enabled: !root.form.overwrite-originals;
+                        text: @tr("Put the originals into the trash (only those whose new file was written)");
+                        checked <=> root.form.trash-originals;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    CheckBox {
+                        text: @tr("Replace the originals instead of writing into a folder");
+                        checked <=> root.form.overwrite-originals;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    if root.form.overwrite-originals: Hint {
+                        text: @tr("An image that keeps its name is overwritten for good. If its name or format changes, the old file goes to the trash.");
+                        color: #e03030;
+                        opacity: 1;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        FieldLabel {
+                            text: @tr("If the new name is taken:");
+                        }
+                        ComboBox {
+                            horizontal-stretch: 1;
+                            model: [@tr("Ask"), @tr("Add a number: name (2)"), @tr("Skip the file"), @tr("Overwrite")];
+                            current-index <=> root.collision-index;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                    }
+                    Hint {
+                        text: @tr("Images of the list and files written in the same run are never overwritten by another one: they get a number.");
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.error-text != "" ? root.error-text
+                    : @tr("Files: {}", root.rows.length) + (root.problem-count > 0 ? "   " + @tr("Problems: {}", root.problem-count) : "");
+                color: root.problem-count > 0 || root.error-text != "" ? #e03030 : Palette.foreground;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Button {
+                text: @tr("Close");
+                clicked => {
+                    root.close-window();
+                }
+            }
+            Button {
+                text: @tr("Start…");
+                primary: true;
+                enabled: root.rows.length > 0 && !root.reading && root.stage == 0;
+                clicked => {
+                    root.prepare();
+                }
+            }
+        }
+    }
+
+    // The question before the start: what will happen.
+    if root.stage == 1: Overlay {
+        Text {
+            text: @tr("Process {} files?", root.rows.length);
+            color: Palette.foreground;
+            font-weight: 700;
+        }
+        if root.form.fix-orientation: PlainText {
+            text: "• " + @tr("Fix the orientation");
+        }
+        // In the order they run in.
+        VerticalLayout {
+            for kind in root.order: VerticalLayout {
+                if StepText.is-on(kind, root.form): Text {
+                    property <string> detail: StepText.detail(kind, root.form);
+                    height: 22px;
+                    text: "• " + StepText.name(kind) + (self.detail != "" ? ": " + self.detail : "");
+                    color: Palette.foreground;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if root.form.format != 0: PlainText {
+            text: "• " + @tr("Convert to:") + " " + (root.form.format == 1 ? "JPEG" : root.form.format == 2 ? "PNG" : root.form.format == 3 ? "WebP" : root.form.format == 4 ? "BMP" : "TIFF");
+        }
+        if root.form.dpi-on: PlainText {
+            text: "• " + root.form.dpi + " DPI";
+        }
+        if root.form.exif-clean != 0: PlainText {
+            text: "• " + (root.form.exif-clean == 1 ? @tr("Remove the position (GPS)") : @tr("Remove everything (the colour profile stays)"));
+        }
+        if root.form.artist != "": Text {
+            text: "• " + @tr("Artist:") + " " + root.form.artist;
+            color: Palette.foreground;
+            overflow: elide;
+        }
+        if root.form.copyright != "": Text {
+            text: "• " + @tr("Copyright:") + " " + root.form.copyright;
+            color: Palette.foreground;
+            overflow: elide;
+        }
+        if root.form.file-time: PlainText {
+            text: "• " + @tr("Set the file date to the date the photo was taken");
+        }
+        if root.rename: PlainText {
+            text: "• " + @tr("Name pattern:") + " " + root.pattern;
+        }
+        if !root.form.overwrite-originals: Text {
+            text: "• " + @tr("Output folder:") + " " + (root.form.folder != "" ? root.form.folder : @tr("“exo-batch” next to each image"));
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+        if !root.form.overwrite-originals && root.form.trash-originals: PlainText {
+            text: "• " + @tr("The originals go to the trash.");
+        }
+        if root.form.overwrite-originals: Text {
+            text: @tr("The originals are replaced. An image that keeps its name is overwritten for good.");
+            color: #e03030;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        if root.problem-count > 0: Text {
+            text: root.collision-index == 0 ? @tr("{} new names cannot be used as they are (red in the list). What should happen to them?", root.problem-count)
+                : root.collision-index == 3 ? @tr("{} files that are already there are overwritten.", root.problem-count)
+                : @tr("{} files are skipped (red in the list).", root.problem-count);
+            color: #e03030;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Filler { }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+            if root.problem-count > 0 && root.collision-index == 0: Button {
+                text: @tr("Overwrite");
+                clicked => {
+                    root.start-run(3);
+                }
+            }
+            if root.problem-count > 0 && root.collision-index == 0: Button {
+                text: @tr("Skip");
+                clicked => {
+                    root.start-run(2);
+                }
+            }
+            if root.problem-count > 0 && root.collision-index == 0: Button {
+                text: @tr("Add a number");
+                primary: true;
+                clicked => {
+                    root.start-run(1);
+                }
+            }
+            if root.problem-count == 0 || root.collision-index != 0: Button {
+                text: @tr("Start");
+                primary: true;
+                clicked => {
+                    root.start-run(-1);
+                }
+            }
+        }
+    }
+
+    if root.stage == 2: Overlay {
+        panel-width: 420px;
+        PlainText {
+            text: root.stopping ? @tr("Stopping: the files in work are being finished…") : @tr("Processing: {} / {}", root.done-count, root.total-count);
+        }
+        ProgressIndicator {
+            progress: root.done-count / max(1, root.total-count);
+        }
+        HorizontalLayout {
+            Filler { }
+            Button {
+                text: @tr("Stop");
+                enabled: !root.stopping;
+                clicked => {
+                    root.stop-run();
+                }
+            }
+        }
+    }
+
+    if root.stage == 3: Overlay {
+        panel-width: 700px;
+        Text {
+            text: @tr("Done: {}", root.ok-count) + "   " + @tr("Skipped: {}", root.skipped-count) + "   " + @tr("Failed: {}", root.failed-count)
+                + (root.not-started-count > 0 ? "   " + @tr("Not started: {}", root.not-started-count) : "");
+            color: root.failed-count > 0 ? #e03030 : Palette.foreground;
+            font-weight: 700;
+        }
+        if root.report.length > 0: ListView {
+            height: min(320px, root.report.length * 24px + 4px);
+            for row in root.report: Rectangle {
+                height: 24px;
+                Text {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    text: row.name + ": " + (row.kind == 0 ? row.detail
+                        : row.kind == 4 ? @tr("could not be turned without loss, compressed again")
+                        : row.kind == 5 ? @tr("the original could not go to the trash ({})", row.detail)
+                        : row.kind == 6 ? @tr("hidden extras (XMP, motion photo video, HDR data) held a position and were removed")
+                        : row.kind == 8 ? @tr("the video or HDR data hidden in the photo could not be taken over")
+                        : row.kind == 9 ? @tr("only the first picture of the animation or of the pages; the original stays")
+                        : row.kind == 7 ? @tr("the file date could not be set")
+                        : @tr("skipped") + ", " + root.problem-text(row.kind));
+                    color: row.kind == 0 ? #e03030 : Palette.foreground;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        HorizontalLayout {
+            Filler { }
+            Button {
+                text: @tr("Close");
+                primary: true;
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+        }
+    }
+
+    if root.stage == 4: Overlay {
+        panel-width: 460px;
+        Text {
+            text: @tr("Save the settings as a recipe");
+            color: Palette.foreground;
+            font-weight: 700;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            PlainText {
+                text: @tr("Name:");
+            }
+            name-edit := LineEdit {
+                placeholder-text: @tr("For the web 1920");
+                text <=> root.recipe-name;
+                edited => {
+                    root.recipe-name-edited();
+                }
+                accepted => {
+                    if (root.recipe-name != "") {
+                        root.save-recipe();
+                    }
+                }
+                init => {
+                    self.focus();
+                }
+            }
+        }
+        Hint {
+            text: root.recipe-exists ? @tr("There is a recipe with this name: it is replaced.")
+                : @tr("Everything set in this window is saved, but not the list of images.");
+            color: root.recipe-exists ? #e03030 : Palette.foreground;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Filler { }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+            Button {
+                text: @tr("Save");
+                primary: true;
+                enabled: root.recipe-name != "";
+                clicked => {
+                    root.save-recipe();
+                }
+            }
+        }
+    }
+
+    if root.stage == 5: Overlay {
+        panel-width: 420px;
+        Text {
+            text: @tr("Remove the recipe “{}”? The settings in the window stay.", root.recipes[root.recipe-index]);
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Filler { }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+            Button {
+                text: @tr("Remove");
+                primary: true;
+                clicked => {
+                    root.delete-recipe();
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,2126 @@
+# ExoImageViewer: deutsche Übersetzung.
+# Licensed under the GNU GPL, version 3 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: exoimageviewer 0.1.0\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Menu: File
+msgid "File"
+msgstr "Datei"
+
+msgid "Open…"
+msgstr "Öffnen…"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save as…"
+msgstr "Speichern unter…"
+
+msgid "Quit"
+msgstr "Beenden"
+
+# Menu: Edit
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Move to trash"
+msgstr "In den Papierkorb verschieben"
+
+# Menu: View
+msgid "View"
+msgstr "Ansicht"
+
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgid "Fit to window"
+msgstr "An Fenster anpassen"
+
+msgid "Fit width"
+msgstr "An Breite anpassen"
+
+msgid "Actual size (100%)"
+msgstr "Originalgröße (100 %)"
+
+msgid "Full screen"
+msgstr "Vollbild"
+
+# Menu: Image
+msgid "Image"
+msgstr "Bild"
+
+msgid "Rotate left"
+msgstr "Nach links drehen"
+
+msgid "Rotate right"
+msgstr "Nach rechts drehen"
+
+msgid "Flip horizontally"
+msgstr "Horizontal spiegeln"
+
+msgid "Flip vertically"
+msgstr "Vertikal spiegeln"
+
+msgid "Crop to selection"
+msgstr "Auf Auswahl zuschneiden"
+
+msgid "Properties…"
+msgstr "Eigenschaften…"
+
+# Menu: Tools
+msgid "Tools"
+msgstr "Werkzeuge"
+
+msgid "Screenshot of all monitors"
+msgstr "Bildschirmfoto aller Monitore"
+
+msgid "Settings…"
+msgstr "Einstellungen…"
+
+# Menu: Help
+msgid "Help"
+msgstr "Hilfe"
+
+msgid "About ExoImageViewer"
+msgstr "Über ExoImageViewer"
+
+# Window
+msgid "Open an image with Ctrl+O or drop one here."
+msgstr "Öffnen Sie ein Bild mit Strg+O oder ziehen Sie es hierher."
+
+msgid "No image loaded"
+msgstr "Kein Bild geladen"
+
+msgid "Previous image"
+msgstr "Vorheriges Bild"
+
+msgid "Next image"
+msgstr "Nächstes Bild"
+
+msgid "Always on top"
+msgstr "Immer im Vordergrund"
+
+msgid "Loading {}…"
+msgstr "{} wird geladen…"
+
+msgid "There are no images in this folder."
+msgstr "In diesem Ordner gibt es keine Bilder."
+
+msgid "{} cannot be shown: {}"
+msgstr "{} kann nicht angezeigt werden: {}"
+
+msgid "the file cannot be read ({})"
+msgstr "die Datei kann nicht gelesen werden ({})"
+
+msgid "unsupported file format"
+msgstr "nicht unterstütztes Dateiformat"
+
+msgid "the image is damaged ({})"
+msgstr "das Bild ist beschädigt ({})"
+
+msgid "the image is too large ({} × {} pixels)"
+msgstr "das Bild ist zu groß ({} × {} Pixel)"
+
+msgid "The folder cannot be read: {}"
+msgstr "Der Ordner kann nicht gelesen werden: {}"
+
+msgid "Open image"
+msgstr "Bild öffnen"
+
+msgid "Color picker"
+msgstr "Farbpipette"
+
+msgid "Color"
+msgstr "Farbe"
+
+# Editing (task 7)
+msgid "Resize…"
+msgstr "Größe ändern…"
+
+msgid "Resize image"
+msgstr "Bildgröße ändern"
+
+msgid "Width"
+msgstr "Breite"
+
+msgid "Height"
+msgstr "Höhe"
+
+msgid "Keep proportions"
+msgstr "Seitenverhältnis beibehalten"
+
+msgid "Discard changes"
+msgstr "Änderungen verwerfen"
+
+msgid "The image has unsaved changes. Discard them?"
+msgstr "Das Bild hat ungespeicherte Änderungen. Möchten Sie sie verwerfen?"
+
+# Saving (task 8)
+msgid "The image has unsaved changes."
+msgstr "Das Bild hat ungespeicherte Änderungen."
+
+msgid "Overwrite the original file {}?"
+msgstr "Möchten Sie die Originaldatei {} überschreiben?"
+
+msgid "The crop does not start on the JPEG block grid ({} × {} pixels), so it cannot be saved without loss as it is. Move the crop start to the block grid (a few pixels more), or save with re-encoding?"
+msgstr "Der Zuschnitt beginnt nicht am JPEG-Blockraster ({} × {} Pixel) und kann so nicht verlustfrei gespeichert werden. Möchten Sie den Beginn des Zuschnitts auf das Blockraster verschieben (ein paar Pixel mehr) oder mit Neukomprimierung speichern?"
+
+msgid "Overwrite"
+msgstr "Überschreiben"
+
+msgid "Align to the block grid"
+msgstr "Am Blockraster ausrichten"
+
+msgid "Re-encode (quality {})"
+msgstr "Neu komprimieren (Qualität {})"
+
+msgid "Saved without quality loss: {}"
+msgstr "Ohne Qualitätsverlust gespeichert: {}"
+
+msgid "Saved: {}"
+msgstr "Gespeichert: {}"
+
+msgid "{} could not be saved: {}"
+msgstr "{} konnte nicht gespeichert werden: {}"
+
+msgid "This format cannot be saved. Choose JPEG, PNG, WebP, BMP or TIFF (file extension)."
+msgstr "Dieses Format kann nicht gespeichert werden. Wählen Sie JPEG, PNG, WebP, BMP oder TIFF (Dateiendung)."
+
+msgid "Save image as"
+msgstr "Bild speichern unter"
+
+msgid "JPEG quality"
+msgstr "JPEG-Qualität"
+
+msgid "PNG compression"
+msgstr "PNG-Komprimierung"
+
+msgid "Fast"
+msgstr "Schnell"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Best (slow)"
+msgstr "Beste (langsam)"
+
+msgid "Lossless (bigger file)"
+msgstr "Verlustfrei (größere Datei)"
+
+msgid "WebP quality"
+msgstr "WebP-Qualität"
+
+msgid "This format has no options."
+msgstr "Für dieses Format gibt es keine Optionen."
+
+# File operations, clipboard (task 9)
+msgid "Rename…"
+msgstr "Umbenennen…"
+
+msgid "New file name"
+msgstr "Neuer Dateiname"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Untitled"
+msgstr "Unbenannt"
+
+msgid "Image copied to the clipboard"
+msgstr "Bild in die Zwischenablage kopiert"
+
+msgid "There is no image on the clipboard."
+msgstr "In der Zwischenablage ist kein Bild."
+
+msgid "Copied: {}"
+msgstr "Kopiert: {}"
+
+msgid "Moved to the trash: {}"
+msgstr "In den Papierkorb verschoben: {}"
+
+msgid "The file operation failed: {}"
+msgstr "Der Dateivorgang ist fehlgeschlagen: {}"
+
+msgid "Favourite folder {} is not set. Set it in Tools → Settings."
+msgstr "Lieblingsordner {} ist nicht festgelegt. Legen Sie ihn unter Werkzeuge → Einstellungen fest."
+
+msgid "{} copied to {}"
+msgstr "{} kopiert nach {}"
+
+msgid "{} moved to {}"
+msgstr "{} verschoben nach {}"
+
+msgid "{} already exists there."
+msgstr "{} ist dort bereits vorhanden."
+
+msgid "Keep both (new name)"
+msgstr "Beide behalten (neuer Name)"
+
+msgid "Favourite folders: Ctrl+number copies the image there, Alt+number moves it."
+msgstr "Lieblingsordner: Strg+Zahl kopiert das Bild dorthin, Alt+Zahl verschiebt es."
+
+# Menu bar / properties panel
+msgid "Menu bar"
+msgstr "Menüleiste"
+
+msgid "Properties panel"
+msgstr "Eigenschaftenleiste"
+
+# Settings window
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "System language"
+msgstr "Systemsprache"
+
+msgid "Order of the images"
+msgstr "Reihenfolge der Bilder"
+
+msgid "By name"
+msgstr "Nach Name"
+
+msgid "By modification time"
+msgstr "Nach Änderungsdatum"
+
+msgid "Window size"
+msgstr "Fenstergröße"
+
+msgid "Fits the image (at most the free screen)"
+msgstr "Passt sich dem Bild an (höchstens bis zum freien Bildschirmbereich)"
+
+msgid "Stays as I set it"
+msgstr "Bleibt so, wie ich sie einstelle"
+
+msgid "JPEG quality when saving"
+msgstr "JPEG-Qualität beim Speichern"
+
+msgid "Memory for loading ahead (MB, from the next start)"
+msgstr "Speicher für das Vorladen (MB, ab dem nächsten Start)"
+
+msgid "After the last image, start again with the first"
+msgstr "Nach dem letzten Bild wieder mit dem ersten beginnen"
+
+msgid "Esc quits the program"
+msgstr "Esc beendet das Programm"
+
+msgid "Show the menu bar"
+msgstr "Menüleiste anzeigen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+# Properties panel labels
+msgid "Name"
+msgstr "Name"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "File size"
+msgstr "Dateigröße"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Dimensions"
+msgstr "Abmessungen"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Make"
+msgstr "Hersteller"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Lens"
+msgstr "Objektiv"
+
+msgid "Exposure"
+msgstr "Belichtung"
+
+msgid "Taken"
+msgstr "Aufgenommen"
+
+msgid "Exposure time"
+msgstr "Belichtungszeit"
+
+msgid "Aperture"
+msgstr "Blende"
+
+msgid "Focal length"
+msgstr "Brennweite"
+
+msgid "Focal length (35 mm)"
+msgstr "Brennweite (35 mm)"
+
+msgid "Flash"
+msgstr "Blitz"
+
+msgid "Orientation"
+msgstr "Ausrichtung"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Image description"
+msgstr "Bildbeschreibung"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Subject"
+msgstr "Betreff"
+
+msgid "Comment"
+msgstr "Kommentar"
+
+msgid "User comment"
+msgstr "Benutzerkommentar"
+
+msgid "Keywords"
+msgstr "Stichwörter"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Copyright"
+msgstr "Urheberrecht"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Location (GPS)"
+msgstr "Ort (GPS)"
+
+msgid "Latitude"
+msgstr "Breitengrad"
+
+msgid "Longitude"
+msgstr "Längengrad"
+
+msgid "Altitude"
+msgstr "Höhe"
+
+msgid "No EXIF data in this file."
+msgstr "Diese Datei enthält keine EXIF-Daten."
+
+msgid "Held. Click on the image to follow the mouse again."
+msgstr "Festgehalten. Klicken Sie auf das Bild, um wieder der Maus zu folgen."
+
+msgid "Follows the mouse. Click on the image to hold the color."
+msgstr "Folgt der Maus. Klicken Sie auf das Bild, um die Farbe festzuhalten."
+
+msgid "Color {} copied ({})"
+msgstr "Farbe {} kopiert ({})"
+
+msgid "Selection: {}, {} ({} × {})"
+msgstr "Auswahl: {}, {} ({} × {})"
+
+msgid "All files"
+msgstr "Alle Dateien"
+
+msgid "On KDE Plasma (Wayland) a program cannot put itself on top of the other windows. Switch it on in the window menu instead: Alt+F3 → More Actions → Keep Above Others."
+msgstr "Unter KDE Plasma (Wayland) kann sich ein Programm nicht selbst über andere Fenster legen. Schalten Sie es stattdessen im Fenstermenü ein: Alt+F3 → Weitere Aktionen → Im Vordergrund halten."
+
+# 2026-12-22: sidebar cards, background save, settings tabs, single instance, system integration
+msgid "Saving {}…"
+msgstr "{} wird gespeichert…"
+
+msgid "Saving {}… {}%"
+msgstr "{} wird gespeichert… {} %"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Copy all"
+msgstr "Alles kopieren"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "All properties copied as text"
+msgstr "Alle Eigenschaften als Text in die Zwischenablage kopiert"
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Saving"
+msgstr "Speichern"
+
+msgid "Favourite folders"
+msgstr "Lieblingsordner"
+
+msgid "System"
+msgstr "System"
+
+msgid "WebP without quality loss"
+msgstr "WebP ohne Qualitätsverlust"
+
+msgid "Ask for these options at \"Save as\""
+msgstr "Bei „Speichern unter“ nach diesen Optionen fragen"
+
+msgid "Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss."
+msgstr "Strg+S überschreibt das Original, ohne nach Optionen zu fragen. Ein nur gedrehtes, gespiegeltes oder zugeschnittenes JPEG wird ohne Qualitätsverlust gespeichert."
+
+msgid "Only one running program: a second start opens its image here (from the next start)"
+msgstr "Nur eine laufende Instanz: Ein weiterer Programmstart öffnet sein Bild hier (ab dem nächsten Start)"
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and to \"Open with\", and lets KDE allow the screenshot of all monitors. Removing it deletes these two files again."
+msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und „Öffnen mit“ hinzu und sorgt dafür, dass KDE das Bildschirmfoto aller Monitore erlaubt. Beim Entfernen werden diese beiden Dateien wieder gelöscht."
+
+msgid "Nothing to integrate on this system: the program runs as it is."
+msgstr "Auf diesem System gibt es nichts zu integrieren: Das Programm läuft so, wie es ist."
+
+msgid "Remove integration"
+msgstr "Integration entfernen"
+
+msgid "Integrate into the system"
+msgstr "In das System integrieren"
+
+msgid "Integrated into the system."
+msgstr "In das System integriert."
+
+msgid "Not integrated."
+msgstr "Nicht integriert."
+
+msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
+msgstr "Für eine andere Kopie des Programms integriert ({}). Integrieren Sie erneut, um diese Kopie zu verwenden."
+
+msgid "Type and position on the image"
+msgstr "Typ und Position auf dem Bild"
+
+msgid "File date on the image"
+msgstr "Dateidatum auf dem Bild"
+
+msgid "Load map"
+msgstr "Karte laden"
+
+msgid "Loading map…"
+msgstr "Karte wird geladen…"
+
+msgid "No connection to the map server"
+msgstr "Keine Verbindung zum Kartenserver"
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to \"Open with\", for your user only and without administrator rights. Removing it deletes these entries again."
+msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und „Öffnen mit“ hinzu, nur für Ihr Benutzerkonto und ohne Administratorrechte. Beim Entfernen werden diese Einträge wieder gelöscht."
+
+msgid "Screenshot"
+msgstr "Bildschirmfoto"
+
+msgid "All monitors"
+msgstr "Alle Monitore"
+
+msgid "This monitor"
+msgstr "Dieser Monitor"
+
+msgid "Active window"
+msgstr "Aktives Fenster"
+
+msgid "Area…"
+msgstr "Bereich…"
+
+msgid "Wait 3 seconds first"
+msgstr "Vorher 3 Sekunden warten"
+
+msgid "After a screenshot:"
+msgstr "Nach einem Bildschirmfoto:"
+
+msgid "Show it here"
+msgstr "Hier anzeigen"
+
+msgid "Copy it to the clipboard"
+msgstr "In die Zwischenablage kopieren"
+
+msgid "Save it to a file"
+msgstr "In eine Datei speichern"
+
+msgid "File name (date with %Y %m %d %H %M %S)"
+msgstr "Dateiname (Datum mit %Y %m %d %H %M %S)"
+
+msgid "Screenshot not possible: {}"
+msgstr "Bildschirmfoto nicht möglich: {}"
+
+msgid "Screenshot saved: {}"
+msgstr "Bildschirmfoto gespeichert: {}"
+
+msgid "The screenshot was taken by Spectacle, because KDE allows its own way only to integrated programs (Settings → System). With differently scaled monitors it may be slightly blurred."
+msgstr "Das Bildschirmfoto wurde mit Spectacle erstellt, weil KDE seine eigene Methode nur integrierten Programmen erlaubt (Einstellungen → System). Bei unterschiedlich skalierten Monitoren kann es leicht unscharf sein."
+
+msgid "All monitors are shown: select the area with the right mouse button and crop it (Ctrl+Shift+X)."
+msgstr "Alle Monitore werden angezeigt: Wählen Sie den Bereich mit der rechten Maustaste aus und schneiden Sie ihn zu (Strg+Umschalt+X)."
+
+msgid "Toolbar"
+msgstr "Werkzeugleiste"
+
+msgid "Status bar"
+msgstr "Statusleiste"
+
+msgid "Frame around the image"
+msgstr "Rahmen um das Bild"
+
+msgid "Open folder in image browser"
+msgstr "Ordner im Bildbrowser öffnen"
+
+msgid "No image browser set: Settings → General → Image browser."
+msgstr "Kein Bildbrowser festgelegt: Einstellungen → Allgemein → Bildbrowser."
+
+msgid "Fine rotation"
+msgstr "Feindrehung"
+
+msgid "−1°"
+msgstr "−1°"
+
+msgid "−0.1°"
+msgstr "−0,1°"
+
+msgid "+1°"
+msgstr "+1°"
+
+msgid "+0.1°"
+msgstr "+0,1°"
+
+msgid "Transparent corners"
+msgstr "Transparente Ecken"
+
+msgid "Corner colour:"
+msgstr "Eckenfarbe:"
+
+msgid "Colour correction"
+msgstr "Farbkorrektur"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Contrast"
+msgstr "Kontrast"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Saturation"
+msgstr "Sättigung"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Area… (needs Spectacle)"
+msgstr "Bereich… (benötigt Spectacle)"
+
+msgid "Fine rotation…"
+msgstr "Feindrehung…"
+
+msgid "Colour correction…"
+msgstr "Farbkorrektur…"
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Grayscale"
+msgstr "Graustufen"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Negative"
+msgstr "Negativ"
+
+msgid "Darker (10%)"
+msgstr "Dunkler (10 %)"
+
+msgid "Lighter (10%)"
+msgstr "Heller (10 %)"
+
+msgid "Screenshot not possible: Spectacle is not installed. On KDE it takes area screenshots, and the others when KWin refuses. It is in the package \"spectacle\"."
+msgstr "Bildschirmfoto nicht möglich: Spectacle ist nicht installiert. Unter KDE nimmt es Bereiche auf, und die anderen Bildschirmfotos, wenn KWin sie verweigert. Es ist im Paket „spectacle“."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Watermark"
+msgstr "Wasserzeichen"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "PNG with transparency"
+msgstr "PNG mit Transparenz"
+
+msgid "Bold"
+msgstr "Fett"
+
+msgid "Italic"
+msgstr "Kursiv"
+
+msgid "Colour:"
+msgstr "Farbe:"
+
+msgid "Background:"
+msgstr "Hintergrund:"
+
+msgid "None"
+msgstr "Keiner"
+
+msgid "Half transparent"
+msgstr "Halbtransparent"
+
+msgid "Solid"
+msgstr "Deckend"
+
+msgid "Place:"
+msgstr "Position:"
+
+msgid "Top left"
+msgstr "Oben links"
+
+msgid "Top right"
+msgstr "Oben rechts"
+
+msgid "Bottom left"
+msgstr "Unten links"
+
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+msgid "Centre"
+msgstr "Mitte"
+
+msgid "By hand (drag)"
+msgstr "Von Hand (ziehen)"
+
+msgid "Margin:"
+msgstr "Rand:"
+
+msgid "Width %:"
+msgstr "Breite %:"
+
+msgid "Opacity %:"
+msgstr "Deckkraft %:"
+
+msgid "Save as default"
+msgstr "Als Standard speichern"
+
+msgid "Text…"
+msgstr "Text…"
+
+msgid "Watermark…"
+msgstr "Wasserzeichen…"
+
+msgid "Saved as the default watermark."
+msgstr "Als Standard-Wasserzeichen gespeichert."
+
+msgid "The watermark picture cannot be loaded: {}"
+msgstr "Das Bild des Wasserzeichens kann nicht geladen werden: {}"
+
+msgid "No font found on the system."
+msgstr "Auf dem System wurde keine Schriftart gefunden."
+
+msgid "Show on map"
+msgstr "Auf der Karte zeigen"
+
+msgid "Copy GPS position"
+msgstr "GPS-Position kopieren"
+
+msgid "Set as wallpaper"
+msgstr "Als Hintergrundbild festlegen"
+
+msgid "Fill the screen (cut)"
+msgstr "Bildschirm füllen (beschnitten)"
+
+msgid "Fit (whole picture)"
+msgstr "Einpassen (ganzes Bild)"
+
+msgid "Stretch"
+msgstr "Strecken"
+
+msgid "Tile"
+msgstr "Kacheln"
+
+msgid "GPS position copied."
+msgstr "GPS-Position kopiert."
+
+msgid "Set as wallpaper."
+msgstr "Als Hintergrundbild festgelegt."
+
+msgid "The wallpaper cannot be set: {}"
+msgstr "Das Hintergrundbild kann nicht festgelegt werden: {}"
+
+msgid "Print…"
+msgstr "Drucken…"
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Placement:"
+msgstr "Platzierung:"
+
+msgid "Original size"
+msgstr "Originalgröße"
+
+msgid "Fit to page"
+msgstr "An Seite anpassen"
+
+msgid "Fill the page (cut off)"
+msgstr "Seite füllen (beschnitten)"
+
+msgid "Resolution (DPI):"
+msgstr "Auflösung (DPI):"
+
+msgid "Quick print"
+msgstr "Schnelldruck"
+
+msgid "Printed size: {} × {} mm (made smaller if it does not fit on the paper)."
+msgstr "Druckgröße: {} × {} mm (wird verkleinert, wenn sie nicht auf das Papier passt)."
+
+msgid "Sent to the printer."
+msgstr "An den Drucker gesendet."
+
+msgid "Printing failed: {}"
+msgstr "Drucken fehlgeschlagen: {}"
+
+# Batch window (task 19)
+msgid "Batch processing…"
+msgstr "Stapelverarbeitung…"
+
+msgid "Batch processing"
+msgstr "Stapelverarbeitung"
+
+msgid "Add files…"
+msgstr "Dateien hinzufügen…"
+
+msgid "Add folder…"
+msgstr "Ordner hinzufügen…"
+
+msgid "Main window's folder"
+msgstr "Ordner des Hauptfensters"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Clear list"
+msgstr "Liste leeren"
+
+msgid "Order:"
+msgstr "Reihenfolge:"
+
+msgid "By date"
+msgstr "Nach Datum"
+
+msgid "New name"
+msgstr "Neuer Name"
+
+msgid "Add images with the buttons above."
+msgstr "Fügen Sie Bilder mit den Schaltflächen oben hinzu."
+
+msgid "same name as another file"
+msgstr "gleicher Name wie eine andere Datei"
+
+msgid "empty name"
+msgstr "leerer Name"
+
+msgid "already exists"
+msgstr "existiert bereits"
+
+msgid "Rename the files"
+msgstr "Dateien umbenennen"
+
+msgid "Name pattern:"
+msgstr "Namensmuster:"
+
+msgid "$F name · $E extension · $Y $y year · $M month · $D day · $H hour · $m minute · $S second · $w $h width, height · ### counter · $$ = $"
+msgstr "$F Name · $E Endung · $Y $y Jahr · $M Monat · $D Tag · $H Stunde · $m Minute · $S Sekunde · $w $h Breite, Höhe · ### Zähler · $$ = $"
+
+msgid "Counter starts at:"
+msgstr "Zähler beginnt bei:"
+
+msgid "step:"
+msgstr "Schrittweite:"
+
+msgid "Date from:"
+msgstr "Datum aus:"
+
+msgid "When the photo was taken (EXIF), else the file date"
+msgstr "Aufnahmezeit (EXIF), sonst Dateidatum"
+
+msgid "The file date"
+msgstr "Dateidatum"
+
+msgid "Replace text:"
+msgstr "Text ersetzen:"
+
+msgid "with:"
+msgstr "durch:"
+
+msgid "If the new name is taken:"
+msgstr "Wenn der neue Name belegt ist:"
+
+msgid "Ask"
+msgstr "Nachfragen"
+
+msgid "Add a number: name (2)"
+msgstr "Nummer anhängen: Name (2)"
+
+msgid "Skip the file"
+msgstr "Datei überspringen"
+
+msgid "Files: {}"
+msgstr "Dateien: {}"
+
+msgid "Problems: {}"
+msgstr "Probleme: {}"
+
+msgid "Close"
+msgstr "Schließen"
+
+# Batch operations and run (task 20)
+msgid "Operations"
+msgstr "Aktionen"
+
+msgid "Fix the orientation (as the camera noted it; JPEG without loss)"
+msgstr "Ausrichtung korrigieren (wie von der Kamera vermerkt; JPEG verlustfrei)"
+
+msgid "Rotate / flip:"
+msgstr "Drehen / spiegeln:"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Rotate by 180°"
+msgstr "Um 180° drehen"
+
+msgid "pixels"
+msgstr "Pixel"
+
+msgid "percent"
+msgstr "Prozent"
+
+msgid "Only make smaller"
+msgstr "Nur verkleinern"
+
+msgid "Convert to:"
+msgstr "Umwandeln in:"
+
+msgid "Keep the format"
+msgstr "Format beibehalten"
+
+msgid "JPEG / WebP quality:"
+msgstr "JPEG- / WebP-Qualität:"
+
+msgid "WebP without loss"
+msgstr "WebP verlustfrei"
+
+msgid "Smallest file"
+msgstr "Kleinste Datei"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Output folder:"
+msgstr "Zielordner:"
+
+msgid "“exo-batch” next to each image"
+msgstr "„exo-batch“ neben jedem Bild"
+
+msgid "Choose…"
+msgstr "Auswählen…"
+
+msgid "Put the originals into the trash (only those whose new file was written)"
+msgstr "Originale in den Papierkorb (nur, wenn die neue Datei geschrieben wurde)"
+
+msgid "Replace the originals instead of writing into a folder"
+msgstr "Originale ersetzen statt in einen Ordner schreiben"
+
+msgid "An image that keeps its name is overwritten for good. If its name or format changes, the old file goes to the trash."
+msgstr "Ein Bild, das seinen Namen behält, wird endgültig überschrieben. Ändert sich Name oder Format, kommt die alte Datei in den Papierkorb."
+
+msgid "Images of the list and files written in the same run are never overwritten by another one: they get a number."
+msgstr "Bilder der Liste und im selben Durchlauf geschriebene Dateien werden nie von einem anderen Bild überschrieben: Der Name erhält dann eine Nummer."
+
+msgid "Start…"
+msgstr "Starten…"
+
+msgid "Process {} files?"
+msgstr "{} Dateien verarbeiten?"
+
+msgid "Fix the orientation"
+msgstr "Ausrichtung korrigieren"
+
+msgid "Rotate / flip"
+msgstr "Drehen / spiegeln"
+
+msgid "Resize"
+msgstr "Größe ändern"
+
+msgid "The originals go to the trash."
+msgstr "Die Originale kommen in den Papierkorb."
+
+msgid "The originals are replaced. An image that keeps its name is overwritten for good."
+msgstr "Die Originale werden ersetzt. Ein Bild, das seinen Namen behält, wird endgültig überschrieben."
+
+msgid "{} new names cannot be used as they are (red in the list). What should happen to them?"
+msgstr "{} neue Namen sind so nicht verwendbar (in der Liste rot). Was soll mit ihnen geschehen?"
+
+msgid "{} files that are already there are overwritten."
+msgstr "{} bereits vorhandene Dateien werden überschrieben."
+
+msgid "{} files are skipped (red in the list)."
+msgstr "{} Dateien werden übersprungen (in der Liste rot)."
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Add a number"
+msgstr "Nummer anhängen"
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Stopping: the files in work are being finished…"
+msgstr "Wird angehalten: Begonnene Dateien werden noch fertiggestellt…"
+
+msgid "Processing: {} / {}"
+msgstr "Verarbeitung: {} / {}"
+
+msgid "Stop"
+msgstr "Anhalten"
+
+msgid "Done: {}"
+msgstr "Fertig: {}"
+
+msgid "Skipped: {}"
+msgstr "Übersprungen: {}"
+
+msgid "Failed: {}"
+msgstr "Fehlgeschlagen: {}"
+
+msgid "Not started: {}"
+msgstr "Nicht begonnen: {}"
+
+msgid "could not be turned without loss, compressed again"
+msgstr "ließ sich nicht verlustfrei drehen, neu komprimiert"
+
+msgid "the original could not go to the trash ({})"
+msgstr "das Original konnte nicht in den Papierkorb verschoben werden ({})"
+
+msgid "skipped"
+msgstr "übersprungen"
+
+msgid "Batch processing is still running. Wait for it or stop it first."
+msgstr "Die Stapelverarbeitung läuft noch. Warten Sie, bis sie fertig ist, oder halten Sie sie zuerst an."
+
+msgid "No watermark is saved yet."
+msgstr "Es ist noch kein Wasserzeichen gespeichert."
+
+msgid "a file with this name already exists"
+msgstr "eine Datei mit diesem Namen existiert bereits"
+
+msgid "this format cannot be written, choose another one under “Convert to”"
+msgstr "dieses Format kann nicht geschrieben werden, wählen Sie unter „Umwandeln in“ ein anderes"
+
+# Batch EXIF (task 21)
+msgid "Metadata:"
+msgstr "Metadaten:"
+
+msgid "Keep"
+msgstr "Beibehalten"
+
+msgid "Remove the position (GPS)"
+msgstr "Standort (GPS) entfernen"
+
+msgid "Remove everything (the colour profile stays)"
+msgstr "Alles entfernen (das Farbprofil bleibt)"
+
+msgid "Artist:"
+msgstr "Urheber:"
+
+msgid "stays as it is"
+msgstr "bleibt unverändert"
+
+msgid "Copyright:"
+msgstr "Copyright:"
+
+msgid "Set the file date to the date the photo was taken"
+msgstr "Dateidatum auf das Aufnahmedatum setzen"
+
+msgid "The image itself is not compressed again for this. The position is also removed from XMP data and from videos or second pictures hidden in the file (motion photo, HDR). Names of places typed in by hand stay."
+msgstr "Das Bild wird dafür nicht neu komprimiert. Der Standort wird auch aus XMP-Daten und aus Videos oder zweiten Bildern entfernt, die in der Datei stecken (Bewegungsfoto, HDR). Von Hand eingetragene Ortsnamen bleiben."
+
+msgid "hidden extras (XMP, motion photo video, HDR data) held a position and were removed"
+msgstr "versteckte Zusätze (XMP, Bewegungsfoto-Video, HDR-Daten) konnten einen Standort enthalten und wurden entfernt"
+
+msgid "the file date could not be set"
+msgstr "das Dateidatum konnte nicht gesetzt werden"
+
+msgid "the metadata of this file format cannot be changed"
+msgstr "bei diesem Dateiformat können die Metadaten nicht geändert werden"
+
+msgid "the metadata is damaged and cannot be changed"
+msgstr "die Metadaten sind beschädigt und können nicht geändert werden"
+
+msgid "the metadata does not fit into the file"
+msgstr "die Metadaten passen nicht in die Datei"
+
+# Series of screenshots (task 22)
+msgid "Series (--screenshot all --series, or timed from the menu):"
+msgstr "Serie (--screenshot all --series oder zeitgesteuert über das Menü):"
+
+msgid "Folder of the series"
+msgstr "Ordner der Serie"
+
+msgid "File name (### = number)"
+msgstr "Dateiname (### = Nummer)"
+
+msgid "Series: {} / {}"
+msgstr "Serie: {} / {}"
+
+msgid "Series: {}"
+msgstr "Serie: {}"
+
+msgid "Series finished: {} screenshots in {}"
+msgstr "Serie beendet: {} Bildschirmfotos in {}"
+
+msgid "The series was stopped after {} screenshots: {}"
+msgstr "Die Serie wurde nach {} Bildschirmfotos beendet: {}"
+
+msgid "Series of screenshots"
+msgstr "Bildschirmfoto-Serie"
+
+msgid "What:"
+msgstr "Was:"
+
+msgid "Every … seconds:"
+msgstr "Alle … Sekunden:"
+
+msgid "How many (0 = until stopped):"
+msgstr "Anzahl (0 = bis zum Anhalten):"
+
+msgid "Minimise this window while it runs"
+msgstr "Dieses Fenster währenddessen minimieren"
+
+msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot."
+msgstr "Wird gespeichert in {}. Anhalten in der Statusleiste oder im Menü Werkzeuge → Bildschirmfoto."
+
+msgid "Stop the series"
+msgstr "Serie anhalten"
+
+msgid "Timed series…"
+msgstr "Zeitgesteuerte Serie…"
+
+# Improve image (task 23)
+msgid "Improve image…"
+msgstr "Bild verbessern…"
+
+msgid "Improve image"
+msgstr "Bild verbessern"
+
+msgid "Natural"
+msgstr "Natürlich"
+
+msgid "Wow"
+msgstr "WOW"
+
+msgid "Dark photo"
+msgstr "Dunkles Foto"
+
+msgid "Smooth noise"
+msgstr "Rauschen glätten"
+
+msgid "Strength"
+msgstr "Stärke"
+
+msgid "Strength (%):"
+msgstr "Stärke (%):"
+
+msgid "the video or HDR data hidden in the photo could not be taken over"
+msgstr "das im Foto versteckte Video oder die HDR-Daten konnten nicht übernommen werden"
+
+msgid "only the first picture of the animation or of the pages; the original stays"
+msgstr "nur das erste Bild der Animation oder der Seiten; das Original bleibt"
+
+msgid "it holds an animation or several pages, only the first would be left: write into a folder instead"
+msgstr "enthält eine Animation oder mehrere Seiten, nur die erste bliebe übrig: Schreiben Sie stattdessen in einen Ordner"
+
+msgid "The output folder needs its full path."
+msgstr "Der Zielordner braucht seinen vollständigen Pfad."
+
+# View options (task 25)
+msgid "Actual size (100%), again: fit"
+msgstr "Originalgröße (100%), nochmals: einpassen"
+
+msgid "Transparent areas"
+msgstr "Transparente Bereiche"
+
+msgid "Squares"
+msgstr "Karomuster"
+
+msgid "White"
+msgstr "Weiß"
+
+msgid "Black"
+msgstr "Schwarz"
+
+msgid "As around the image"
+msgstr "Wie um das Bild herum"
+
+msgid "Colours of the program"
+msgstr "Farben des Programms"
+
+msgid "As the system"
+msgstr "Wie das System"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Mouse wheel"
+msgstr "Mausrad"
+
+msgid "Wheel: next image, Ctrl + wheel: zoom"
+msgstr "Rad: nächstes Bild, Strg + Rad: Zoom"
+
+msgid "Wheel: zoom, Ctrl + wheel: next image"
+msgstr "Rad: Zoom, Strg + Rad: nächstes Bild"
+
+# Edit in other programs (task 26)
+msgid "Image browser (Ctrl+Shift+B)"
+msgstr "Bildbrowser (Strg+Umschalt+B)"
+
+msgid "Programs"
+msgstr "Programme"
+
+msgid "The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file."
+msgstr "Die Schaltfläche „Bearbeiten“ (Strg+E) öffnet die Datei im ersten Programm für ihren Typ, der Pfeil daneben zeigt alle. Ohne Typen gilt ein Programm für jede Datei."
+
+msgid "Command"
+msgstr "Befehl"
+
+msgid "File types (jpg png)"
+msgstr "Dateitypen (jpg png)"
+
+msgid "all"
+msgstr "alle"
+
+msgid "Add a program"
+msgstr "Programm hinzufügen"
+
+msgid "Edit in {}"
+msgstr "Bearbeiten in {}"
+
+msgid "Edit in another program"
+msgstr "In anderem Programm bearbeiten"
+
+msgid "Edit in"
+msgstr "Bearbeiten in"
+
+msgid "No program is set for this file type yet: add one here (e.g. gimp)."
+msgstr "Für diesen Dateityp ist noch kein Programm festgelegt: Fügen Sie hier eines hinzu (z. B. gimp)."
+
+msgid "{} was changed by another program and loaded again."
+msgstr "{} wurde von einem anderen Programm geändert und neu geladen."
+
+msgid "Another program changed {}. You have unsaved changes of your own. Load the file again and lose them?"
+msgstr "Ein anderes Programm hat {} geändert. Sie haben eigene ungespeicherte Änderungen. Datei neu laden und diese verwerfen?"
+
+msgid "Keep my changes"
+msgstr "Meine behalten"
+
+msgid "Load again"
+msgstr "Neu laden"
+
+# Area screenshot on Windows
+msgid "Drag to select an area   (Esc: cancel)"
+msgstr "Bereich mit der Maus aufziehen   (Esc: abbrechen)"
+
+msgid "Enter: OK   Esc: cancel"
+msgstr "Enter: übernehmen   Esc: abbrechen"
+
+# Blur, pixelate, sharpen (task 27)
+msgid "Blur…"
+msgstr "Weichzeichnen…"
+
+msgid "Pixelate…"
+msgstr "Verpixeln…"
+
+msgid "Sharpen…"
+msgstr "Schärfen…"
+
+msgid "Blur"
+msgstr "Weichzeichnen"
+
+msgid "Pixelate"
+msgstr "Verpixeln"
+
+msgid "Sharpen"
+msgstr "Schärfen"
+
+msgid "Radius:"
+msgstr "Radius:"
+
+msgid "Block size:"
+msgstr "Blockgröße:"
+
+msgid "Strength:"
+msgstr "Stärke:"
+
+msgid "Only the selected part is changed."
+msgstr "Nur der ausgewählte Bereich wird geändert."
+
+msgid "The whole image is changed. Drag with the right mouse button to select a part."
+msgstr "Das ganze Bild wird geändert. Ziehen Sie mit der rechten Maustaste, um einen Bereich auszuwählen."
+
+msgid "Not safe for passwords and names: blurred or pixelated text can sometimes be recovered. To hide something, use Draw → Redact (solid colour)."
+msgstr "Für Passwörter und Namen nicht sicher: Weichgezeichneter oder verpixelter Text lässt sich manchmal wiederherstellen. Zum Verbergen nutzen Sie Zeichnen → Schwärzen (Volltonfarbe)."
+
+# Drawing on the image (task 28)
+msgid "Draw…"
+msgstr "Zeichnen…"
+
+msgid "Draw on the image"
+msgstr "Auf das Bild zeichnen"
+
+msgid "Select and move"
+msgstr "Auswählen und verschieben"
+
+msgid "Arrow"
+msgstr "Pfeil"
+
+msgid "Line"
+msgstr "Linie"
+
+msgid "Rectangle"
+msgstr "Rechteck"
+
+msgid "Ellipse"
+msgstr "Ellipse"
+
+msgid "Highlighter"
+msgstr "Textmarker"
+
+msgid "Freehand"
+msgstr "Freihand"
+
+msgid "Number (counts itself)"
+msgstr "Nummer (zählt selbst weiter)"
+
+msgid "Redact (solid colour)"
+msgstr "Schwärzen (Volltonfarbe)"
+
+msgid "Delete element"
+msgstr "Element löschen"
+
+msgid "Click an element to select it, then drag it or its handles."
+msgstr "Klicken Sie auf ein Element, um es auszuwählen; dann ziehen Sie es oder seine Griffe."
+
+msgid "Size:"
+msgstr "Größe:"
+
+msgid "Thickness:"
+msgstr "Stärke:"
+
+msgid "Shadow"
+msgstr "Schatten"
+
+msgid "Type the text here"
+msgstr "Text hier eingeben"
+
+msgid "Click on the image where the text should be."
+msgstr "Klicken Sie im Bild auf die Stelle, an der der Text stehen soll."
+
+msgid "Throw the drawing away?"
+msgstr "Zeichnung verwerfen?"
+
+msgid "Keep drawing"
+msgstr "Weiterzeichnen"
+
+msgid "Throw away"
+msgstr "Verwerfen"
+
+# Straightening a document (task 29)
+msgid "Straighten document…"
+msgstr "Dokument geraderichten…"
+
+msgid "The sides cross each other like this. Please move the corners."
+msgstr "So kreuzen sich die Seiten. Bitte verschieben Sie die Ecken."
+
+msgid "The paper was found. Drag the corners if they are not exactly on it."
+msgstr "Das Papier wurde gefunden. Sitzt eine Ecke nicht genau, ziehen Sie sie an ihren Platz."
+
+msgid "Drag the four corners onto the corners of the paper."
+msgstr "Ziehen Sie die vier Ecken auf die Ecken des Papiers."
+
+msgid "Shape:"
+msgstr "Format:"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "A4 portrait"
+msgstr "A4 hoch"
+
+msgid "A4 landscape"
+msgstr "A4 quer"
+
+msgid "Free"
+msgstr "Frei"
+
+msgid "Width : height"
+msgstr "Breite : Höhe"
+
+msgid "Look:"
+msgstr "Aussehen:"
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "Document"
+msgstr "Dokument"
+
+msgid "Black and white"
+msgstr "Schwarz-weiß"
+
+msgid "Find the corners"
+msgstr "Ecken suchen"
+
+# The Adjust tab: levels, curve, colour correction (task 30)
+msgid "Information"
+msgstr "Informationen"
+
+msgid "Adjust"
+msgstr "Anpassen"
+
+msgid "Levels"
+msgstr "Tonwerte"
+
+msgid "Black point"
+msgstr "Schwarzpunkt"
+
+msgid "Midtones"
+msgstr "Mitteltöne"
+
+msgid "White point"
+msgstr "Weißpunkt"
+
+msgid "Auto contrast"
+msgstr "Auto-Kontrast"
+
+msgid "Auto levels"
+msgstr "Auto-Tonwerte"
+
+msgid "Curve"
+msgstr "Gradationskurve"
+
+msgid "Straight again"
+msgstr "Wieder gerade"
+
+msgid "Click: new point. Double click on a point: delete."
+msgstr "Klick: neuer Punkt. Doppelklick auf einen Punkt: löschen."
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "The image already goes from black to white."
+msgstr "Das Bild reicht bereits von Schwarz bis Weiß."
+
+# Magnifier, comparison, drawings (tasks 31 to 33)
+msgid "Side by side"
+msgstr "Nebeneinander"
+
+msgid "In turn (Space)"
+msgstr "Abwechselnd (Leertaste)"
+
+msgid "Move together"
+msgstr "Gemeinsam bewegen"
+
+msgid "Fit"
+msgstr "Einpassen"
+
+msgid "Move this to trash"
+msgstr "Dieses in den Papierkorb"
+
+msgid "Compare two images"
+msgstr "Zwei Bilder vergleichen"
+
+msgid "Magnifier"
+msgstr "Lupe"
+
+msgid "At the mouse (or hold down Z)"
+msgstr "Am Mauszeiger (oder Z gedrückt halten)"
+
+msgid "Round"
+msgstr "Rund"
+
+msgid "Square"
+msgstr "Eckig"
+
+msgid "There is no other image in this folder to compare with."
+msgstr "In diesem Ordner gibt es kein anderes Bild zum Vergleichen."
+
+msgid "The drawing is too complex or damaged."
+msgstr "Die Zeichnung ist zu komplex oder beschädigt."
+
+# Animations (task 34)
+msgid "Previous frame"
+msgstr "Vorheriges Bild"
+
+msgid "Play or stop"
+msgstr "Abspielen oder anhalten"
+
+msgid "Next frame"
+msgstr "Nächstes Bild"
+
+msgid "frame {} / {}"
+msgstr "Bild {} / {}"
+
+msgid "Make an animation"
+msgstr "Animation erstellen"
+
+msgid "Add pictures or an animation with the buttons above, or drop them here."
+msgstr "Fügen Sie Bilder oder eine Animation mit den Schaltflächen oben hinzu oder ziehen Sie sie hierher."
+
+msgid "Move to the front"
+msgstr "Nach vorne"
+
+msgid "Move to the back"
+msgstr "Nach hinten"
+
+msgid "Duplicate"
+msgstr "Verdoppeln"
+
+msgid "Backwards"
+msgstr "Rückwärts"
+
+msgid "There and back"
+msgstr "Hin und zurück"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "(reading: {} to go)"
+msgstr "(wird gelesen: noch {})"
+
+msgid "Remove the crop"
+msgstr "Zuschnitt entfernen"
+
+msgid "Drag on the picture with the mouse to cut all frames to that part."
+msgstr "Ziehen Sie mit der Maus einen Rahmen auf dem Bild: Von allen Bildern bleibt nur dieser Teil."
+
+msgid "Time of a frame"
+msgstr "Zeit pro Bild"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "frames / s"
+msgstr "Bilder / s"
+
+msgid "For all"
+msgstr "Für alle"
+
+msgid "For the selected ones"
+msgstr "Für ausgewählte"
+
+msgid "Twice as fast"
+msgstr "2× schneller"
+
+msgid "Half as fast"
+msgstr "2× langsamer"
+
+msgid "Repeat for ever"
+msgstr "Endlos wiederholen"
+
+msgid "Repeat, times:"
+msgstr "So oft abspielen:"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Largest width (0: any):"
+msgstr "Größte Breite (0: beliebig):"
+
+msgid "Largest height (0: any):"
+msgstr "Größte Höhe (0: beliebig):"
+
+msgid "Pictures of another shape than the first one:"
+msgstr "Bilder mit anderer Form als das erste:"
+
+msgid "fit in, transparent edge"
+msgstr "einpassen, transparenter Rand"
+
+msgid "fit in, black edge"
+msgstr "einpassen, schwarzer Rand"
+
+msgid "fit in, white edge"
+msgstr "einpassen, weißer Rand"
+
+msgid "fit in, edge in the fill colour"
+msgstr "einpassen, Rand in der Füllfarbe"
+
+msgid "fill, cut off the rest"
+msgstr "füllen, Rest abschneiden"
+
+msgid "GIF: opens everywhere"
+msgstr "GIF: lässt sich überall öffnen"
+
+msgid "APNG: all colours, larger"
+msgstr "APNG: alle Farben, größere Datei"
+
+msgid "WebP: smallest file"
+msgstr "WebP: kleinste Datei"
+
+msgid "Mix colours (smoother)"
+msgstr "Farben mischen (weichere Übergänge)"
+
+msgid "256 colours in a frame; a pixel is either transparent or not."
+msgstr "256 Farben pro Bild; ein Pixel ist entweder transparent oder nicht."
+
+msgid "Lossless"
+msgstr "Verlustfrei"
+
+msgid "Quality:"
+msgstr "Qualität:"
+
+msgid "Size: {}"
+msgstr "Größe: {}"
+
+msgid "File: working out the size…"
+msgstr "Datei: Größe wird geschätzt…"
+
+msgid "File: about {}"
+msgstr "Datei: ca. {}"
+
+msgid "Save the frames as pictures…"
+msgstr "Bilder einzeln speichern…"
+
+msgid "Save the animation…"
+msgstr "Animation speichern…"
+
+msgid "Stopping…"
+msgstr "Wird angehalten…"
+
+msgid "Saving: frame {} / {}"
+msgstr "Speichern: Bild {} / {}"
+
+msgid "Show it in the main window"
+msgstr "Im Hauptfenster zeigen"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "There are already {} frames in the list. What should happen with them?"
+msgstr "In der Liste sind bereits {} Bilder. Was soll mit ihnen geschehen?"
+
+msgid "Add to them"
+msgstr "Anhängen"
+
+msgid "Replace them"
+msgstr "Ersetzen"
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "Play or stop (Space)"
+msgstr "Abspielen oder anhalten (Leertaste)"
+
+msgid "Previous frame (,)"
+msgstr "Vorheriges Bild (,)"
+
+msgid "Next frame (.)"
+msgstr "Nächstes Bild (.)"
+
+msgid "Save this frame as…"
+msgstr "Dieses Bild speichern unter…"
+
+msgid "Edit this animation…"
+msgstr "Animation bearbeiten…"
+
+msgid "Make an animation…"
+msgstr "Animation erstellen…"
+
+msgid "An animation is still being saved. Wait for it or stop it first."
+msgstr "Eine Animation wird noch gespeichert. Bitte warten Sie oder halten Sie den Vorgang zuerst an."
+
+msgid "Saved: {} ({})"
+msgstr "Gespeichert: {} ({})"
+
+msgid "{} pictures saved in the folder {}"
+msgstr "{} Bilder gespeichert im Ordner {}"
+
+msgid "One of the frames comes from this file. Save the animation under another name."
+msgstr "Eines der Bilder stammt aus dieser Datei. Speichern Sie die Animation unter einem anderen Namen."
+
+msgid "{} already exists. Choose another name."
+msgstr "{} existiert bereits. Wählen Sie einen anderen Namen."
+
+msgid "The picture is too large for this format."
+msgstr "Das Bild ist zu groß für dieses Format."
+
+# PDF (task 35)
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+msgid "Next page"
+msgstr "Nächste Seite"
+
+msgid "Page"
+msgstr "Seite"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "This password is wrong. {} can only be opened with the right one."
+msgstr "Dieses Passwort ist falsch. {} lässt sich nur mit dem richtigen öffnen."
+
+msgid "{} is protected by a password."
+msgstr "{} ist mit einem Passwort geschützt."
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Save page {} as a picture"
+msgstr "Seite {} als Bild speichern"
+
+msgid "Format:"
+msgstr "Format:"
+
+msgid "96: as on the screen, 150: for reading, 300: for printing."
+msgstr "96: wie am Bildschirm, 150: zum Lesen, 300: zum Drucken."
+
+msgid "Save…"
+msgstr "Speichern…"
+
+msgid "Go to page…"
+msgstr "Gehe zu Seite…"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Page size"
+msgstr "Seitengröße"
+
+msgid "{} is encrypted in a way this program does not know."
+msgstr "{} ist auf eine Weise verschlüsselt, die dieses Programm nicht kennt."
+
+msgid "{} is too large (more than 2 GB)."
+msgstr "{} ist zu groß (mehr als 2 GB)."
+
+msgid "{} is damaged or is not a PDF file."
+msgstr "{} ist beschädigt oder keine PDF-Datei."
+
+msgid "Page {} cannot be shown."
+msgstr "Seite {} kann nicht angezeigt werden."
+
+msgid "Page {} is on the clipboard as a picture."
+msgstr "Seite {} liegt als Bild in der Zwischenablage."
+
+msgid "Images and PDF"
+msgstr "Bilder und PDF"
+
+# Camera RAW files (task 36), red eyes (task 37)
+msgid "Develop RAW…"
+msgstr "RAW entwickeln…"
+
+msgid "Develop RAW"
+msgstr "RAW entwickeln"
+
+msgid "Working…"
+msgstr "In Arbeit…"
+
+msgid "Zero everywhere: as the camera set it."
+msgstr "Überall null: wie von der Kamera eingestellt."
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Exposure:"
+msgstr "Belichtung:"
+
+msgid "Shadows:"
+msgstr "Schatten:"
+
+msgid "Cold / warm:"
+msgstr "Kalt / warm:"
+
+msgid "Green / pink:"
+msgstr "Grün / rosa:"
+
+msgid "The raw data of {} cannot be developed: {}"
+msgstr "Die Rohdaten von {} lassen sich nicht entwickeln: {}"
+
+msgid "Red-eye removal…"
+msgstr "Rote Augen entfernen…"
+
+msgid "Red-eye removal"
+msgstr "Rote Augen entfernen"
+
+msgid "No red pupil was found there. Zoom in, or draw a frame around it with the right mouse button."
+msgstr "Dort wurde keine rote Pupille gefunden. Vergrößern Sie das Bild, oder ziehen Sie mit der rechten Maustaste einen Rahmen darum."
+
+msgid "Eyes corrected: {}. Click on the next one, or close the panel."
+msgstr "Korrigierte Augen: {}. Klicken Sie auf das nächste, oder schließen Sie das Feld."
+
+msgid "Click on the red pupil, or draw a frame around it with the right mouse button."
+msgstr "Klicken Sie auf die rote Pupille, oder ziehen Sie mit der rechten Maustaste einen Rahmen darum."
+
+# Batch recipes and steps (task 38), drawing opacity, print orientation, steps in the Adjust tab
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Forward"
+msgstr "Vor"
+
+msgid "Recipe:"
+msgstr "Rezept:"
+
+msgid "changed, not saved"
+msgstr "geändert, nicht gespeichert"
+
+msgid "All settings of this window under a name"
+msgstr "Alle Einstellungen dieses Fensters unter einem Namen"
+
+msgid "Note the resolution:"
+msgstr "Auflösung eintragen:"
+
+msgid "DPI (how large it is printed; the pixels stay)"
+msgstr "DPI (wie groß gedruckt wird; die Pixel bleiben)"
+
+msgid "Save the settings as a recipe"
+msgstr "Einstellungen als Rezept speichern"
+
+msgid "Name:"
+msgstr "Name:"
+
+msgid "For the web 1920"
+msgstr "Fürs Web 1920"
+
+msgid "There is a recipe with this name: it is replaced."
+msgstr "Ein Rezept mit diesem Namen gibt es schon: Es wird ersetzt."
+
+msgid "Everything set in this window is saved, but not the list of images."
+msgstr "Gespeichert wird alles, was in diesem Fenster eingestellt ist, nur nicht die Liste der Bilder."
+
+msgid "Remove the recipe “{}”? The settings in the window stay."
+msgstr "Rezept „{}“ entfernen? Die Einstellungen im Fenster bleiben."
+
+msgid "Trim the edges"
+msgstr "Ränder abschneiden"
+
+msgid "Crop to a shape"
+msgstr "Auf ein Format zuschneiden"
+
+msgid "Reduce noise"
+msgstr "Rauschen verringern"
+
+msgid "Automatic contrast / levels"
+msgstr "Auto-Kontrast / -Tonwerte"
+
+msgid "Light and colours"
+msgstr "Licht und Farben"
+
+msgid "Grey, sepia, negative"
+msgstr "Grau, Sepia, Negativ"
+
+msgid "Fill transparent areas"
+msgstr "Transparente Stellen füllen"
+
+msgid "Canvas size"
+msgstr "Leinwandgröße"
+
+msgid "Frame"
+msgstr "Rahmen"
+
+msgid "Proportions"
+msgstr "Seitenverhältnis"
+
+msgid "Pixels"
+msgstr "Pixel"
+
+msgid "Swap the sides for portrait images"
+msgstr "Seiten bei Hochformat tauschen"
+
+msgid "Earlier"
+msgstr "Früher"
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Usual order"
+msgstr "Übliche Reihenfolge"
+
+msgid "They run from top to bottom; drag to reorder."
+msgstr "Ablauf von oben nach unten; zum Umordnen ziehen."
+
+msgid "Tolerance:"
+msgstr "Toleranz:"
+
+msgid "Cuts off edges in one colour (scans, black bars). More tolerance: also uneven edges. $w and $h in the new name do not know the size after trimming."
+msgstr "Schneidet einfarbige Ränder ab (Scans, schwarze Balken). Mehr Toleranz: auch ungleichmäßige Ränder. $w und $h im neuen Namen kennen die Größe nach dem Abschneiden nicht."
+
+msgid "What stays:"
+msgstr "Was bleibt:"
+
+msgid "Cuts the image to this shape. In pixels: a smaller image stays as it is; 0 = any."
+msgstr "Schneidet das Bild auf dieses Format zu. In Pixeln: Ein kleineres Bild bleibt, wie es ist; 0 = beliebig."
+
+msgid "Keep the proportions"
+msgstr "Seitenverhältnis beibehalten"
+
+msgid "The image fits into this box; 0 = any."
+msgstr "Das Bild passt in diesen Rahmen; 0 = beliebig."
+
+msgid "Smooths only as much as the image has noise; edges stay. An image without noise is left alone."
+msgstr "Glättet nur so stark, wie das Bild rauscht; Kanten bleiben. Ein Bild ohne Rauschen bleibt unverändert."
+
+msgid "The darkest becomes black, the lightest white; the colours stay."
+msgstr "Das Dunkelste wird schwarz, das Hellste weiß; die Farben bleiben."
+
+msgid "The same for red, green and blue alone: also takes a colour cast away."
+msgstr "Dasselbe einzeln für Rot, Grün und Blau: entfernt auch einen Farbstich."
+
+msgid "Best after resizing: smaller images look a little soft."
+msgstr "Am besten nach dem Verkleinern: Kleinere Bilder wirken etwas weich."
+
+msgid "Place of the image:"
+msgstr "Platz des Bildes:"
+
+msgid "Transparent (PNG, WebP, TIFF)"
+msgstr "Transparent (PNG, WebP, TIFF)"
+
+msgid "Adds room around the image; nothing is cut off."
+msgstr "Fügt Platz um das Bild hinzu; nichts wird abgeschnitten."
+
+msgid "Width:"
+msgstr "Breite:"
+
+msgid "The saved watermark is drawn. After resizing it has the same size on every image."
+msgstr "Das gespeicherte Wasserzeichen wird gezeichnet. Nach dem Ändern der Größe ist es auf jedem Bild gleich groß."
+
+msgid "None saved yet: Image → Watermark… → Save as default"
+msgstr "Noch keines gespeichert: Bild → Wasserzeichen… → Als Standard speichern"
+
+msgid "Opacity:"
+msgstr "Deckkraft:"
+
+msgid "Arrowhead:"
+msgstr "Pfeilspitze:"
+
+msgid "Orientation:"
+msgstr "Ausrichtung:"
+
+msgid "Landscape"
+msgstr "Querformat"
+
+msgid "Portrait"
+msgstr "Hochformat"
+
+msgid "A colour looks like this: #ffffff"
+msgstr "Eine Farbe sieht so aus: #ffffff"
+
+msgid "(none)"
+msgstr "(keines)"
+
+# Drawing: filled shapes
+msgid "Filled"
+msgstr "Gefüllt"
+
+# Effects tab of the sidebar
+msgid "Effects"
+msgstr "Effekte"
+
+msgid "Choose one: the result is seen at once, and stays only with “Apply”."
+msgstr "Wählen Sie einen aus: Das Ergebnis ist sofort zu sehen und bleibt nur mit „Anwenden“."
+
+# Pictures in the drawing, paper size, stand-by next to the clock
+msgid "Insert picture… (Ctrl+V: from the clipboard)"
+msgstr "Bild einfügen… (Strg+V: aus der Zwischenablage)"
+
+msgid "Insert picture"
+msgstr "Bild einfügen"
+
+msgid "Drag the picture or its corners (Shift: without keeping its proportions)."
+msgstr "Ziehen Sie das Bild oder seine Ecken (Umschalt: ohne die Proportionen beizubehalten)."
+
+msgid "Stand by next to the clock (by keyboard shortcut)"
+msgstr "Bereitschaft neben der Uhr (per Tastenkombination)"
+
+msgid "Paper:"
+msgstr "Papier:"
+
+msgid "Printer and copies are chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
+msgstr "Drucker und Anzahl der Exemplare wählen Sie im Druckdialog des Systems. Wird dort ein anderes Papier gewählt, passt sich das Bild diesem an."
+
+msgid "Show the window (ends the stand-by)"
+msgstr "Fenster anzeigen (beendet die Bereitschaft)"
+
+msgid "Standing by next to the clock (every press of the keys saves a picture):"
+msgstr "Bereitschaft neben der Uhr (jeder Tastendruck speichert ein Bild):"
+
+msgid "Keys, for example Ctrl+Print or Ctrl+Alt+F9"
+msgstr "Tasten, zum Beispiel Strg+Druck oder Strg+Alt+F9"
+
+msgid "It takes"
+msgstr "Aufgenommen wird"
+
+msgid "Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot."
+msgstr "Für die Bereitschaft neben der Uhr werden „In eine Datei speichern“, ein Ordner, ein Dateiname und die Tasten benötigt: Einstellungen → Bildschirmfoto."
+
+msgid "Save a screenshot"
+msgstr "Bildschirmfoto speichern"
+
+msgid "{} takes a picture. Saved: {}"
+msgstr "{} macht ein Bild. Gespeichert: {}"
+
+msgid "Stand-by ended: {} screenshots in {}"
+msgstr "Bereitschaft beendet: {} Bildschirmfotos in {}"
+
+msgid "The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series"
+msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Das Programm muss dafür in das System integriert sein (Einstellungen → System). Oder legen Sie in der Desktop-Umgebung eine Tastenkombination mit diesem Befehl an: exoimageviewer --screenshot all --series"
+
+msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot."
+msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Vielleicht gehört sie einem anderen Programm: Wählen Sie andere Tasten unter Einstellungen → Bildschirmfoto."
+
+msgid "\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9."
+msgstr "„{}“ ist keine Tastenkombination: Die alte bleibt. Beispiele: Strg+Druck, Strg+Alt+F9."
+
+msgid "{} (as set for the printer)"
+msgstr "{} (Einstellung des Druckers)"
+
+# Task 39 extras: About, guide, file type of screenshots
+msgid "File type (quality: \"Saving\" tab)"
+msgstr "Dateityp (Qualität: Reiter „Speichern“)"
+
+msgid "PNG (lossless)"
+msgstr "PNG (verlustfrei)"
+
+msgid "User guide"
+msgstr "Benutzerhandbuch"
+
+msgid "Cheese!"
+msgstr "Cheese!"
+
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "Fast image viewer: look at pictures, crop, draw on them, improve and convert them, and take screenshots of all monitors."
+msgstr "Schneller Bildbetrachter: Bilder ansehen, zuschneiden, darauf zeichnen, verbessern und umwandeln, dazu Bildschirmfotos aller Monitore."
+
+msgid "Look for a newer version"
+msgstr "Neuere Version suchen"
+
+msgid "Download page"
+msgstr "Download-Seite"
+
+msgid "There is a newer version: {}"
+msgstr "Es gibt eine neuere Version: {}"
+
+msgid "This is the newest version."
+msgstr "Dies ist die neueste Version."
+
+msgid "No answer about newer versions: {}"
+msgstr "Die Suche nach einer neueren Version ist fehlgeschlagen: {}"
+
+# Task 39 extras: refresh, look, who takes screenshots, update
+msgid "Refresh (read again from the disk)"
+msgstr "Aktualisieren (neu von der Platte lesen)"
+
+msgid "Refresh (F5)"
+msgstr "Aktualisieren (F5)"
+
+msgid "Look of buttons and lists"
+msgstr "Aussehen von Schaltflächen und Listen"
+
+msgid "Taken by"
+msgstr "Aufgenommen von"
+
+msgid "Automatic (best for this desktop)"
+msgstr "Automatisch (das Beste für diesen Desktop)"
+
+msgid "KWin directly (KDE)"
+msgstr "Direkt KWin (KDE)"
+
+msgid "Desktop portal (GNOME, COSMIC …)"
+msgstr "Desktop-Portal (GNOME, COSMIC …)"
+
+msgid "Another program"
+msgstr "Anderes Programm"
+
+msgid "Its command"
+msgstr "Sein Befehl"
+
+msgid "{{file}} = where to save, {{what}} = all, monitor, window or area"
+msgstr "{{file}} = Speicherort, {{what}} = all, monitor, window oder area"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "Downloading: {} %"
+msgstr "Herunterladen: {} %"
+
+msgid "Checking the new version…"
+msgstr "Die neue Version wird geprüft…"
+
+msgid "Version {} is in place. It is used from the next start."
+msgstr "Version {} ist eingerichtet und wird ab dem nächsten Start verwendet."
+
+msgid "The update did not work, this version stays: {}"
+msgstr "Die Aktualisierung ist fehlgeschlagen, diese Version bleibt: {}"
+
+msgid "The new version does not start on this computer (Windows blocks unknown programs, for example). This version stays."
+msgstr "Die neue Version startet auf diesem Computer nicht (Windows blockiert zum Beispiel unbekannte Programme). Diese Version bleibt."
+
+# Keys in the menu
+msgid "Previous image (←)"
+msgstr "Vorheriges Bild (←)"
+
+msgid "Next image (→)"
+msgstr "Nächstes Bild (→)"
+
+msgid "Zoom in (+)"
+msgstr "Vergrößern (+)"
+
+msgid "Zoom out (-)"
+msgstr "Verkleinern (-)"

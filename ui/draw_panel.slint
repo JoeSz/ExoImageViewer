@@ -1,0 +1,347 @@
+// The panel under the canvas while drawing on the image (round 3, task 28): tools, look, OK. The elements themselves
+// are drawn by Rust into the picture of the canvas.
+
+import { Button, CheckBox, LineEdit, Palette, Slider } from "std-widgets.slint";
+
+component PanelButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> enabled: true;
+    in property <bool> checked;
+    // A one-coloured icon in the colour of the text.
+    in property <bool> plain;
+    callback clicked();
+
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    border-width: (touch.has-hover || root.checked) && root.enabled ? 1px : 0px;
+    border-color: Palette.accent-background;
+    background: !root.enabled ? transparent
+        : root.checked ? Palette.accent-background.transparentize(0.7)
+        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+        : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Image {
+        source: root.icon;
+        width: 22px;
+        height: 22px;
+        colorize: root.plain ? Palette.foreground : transparent;
+        opacity: root.enabled ? 1 : 0.35;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Tooltip {
+        text: @markdown("\{root.hint}");
+    }
+}
+
+component PercentSlider inherits HorizontalLayout {
+    in property <string> label;
+    in property <float> minimum;
+    in property <float> maximum;
+    in-out property <float> value;
+    callback changed();
+    spacing: 6px;
+    Text {
+        text: root.label;
+        max-width: self.preferred-width;
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+    Slider {
+        min-width: 80px;
+        max-width: 160px;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        value <=> root.value;
+        changed => {
+            root.changed();
+        }
+    }
+    Text {
+        text: round(root.value) + "%";
+        width: 40px;
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+}
+
+export component DrawPanel inherits Rectangle {
+    // 0 select, 1 arrow, 2 line, 3 rectangle, 4 ellipse, 5 highlighter, 6 pen, 7 text, 8 number, 9 redact
+    // (as `kind` also 10: a picture)
+    in property <int> tool;
+    // Whose look is shown: the selected element, or the next one of the tool. 0 = none.
+    in property <int> kind;
+    in property <bool> has-selected;
+    in property <color> chosen-color;
+    in-out property <string> color-text;
+    in-out property <float> size;
+    in property <float> size-min: 1;
+    in property <float> size-max: 40;
+    in-out property <bool> shadow;
+    in-out property <float> opacity-percent: 100;
+    // The arrow's head: 100 = the usual size.
+    in-out property <float> head-percent: 100;
+    in-out property <bool> fill;
+    in-out property <string> text;
+    // Counts up: the text field takes the keyboard.
+    in property <int> text-focus;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    callback tool-chosen(int);
+    callback color-chosen(color);
+    callback color-typed(string);
+    callback size-changed();
+    callback shadow-changed();
+    callback opacity-changed();
+    callback head-changed();
+    callback fill-changed();
+    callback text-edited();
+    callback text-done();
+    callback undo();
+    callback redo();
+    callback delete();
+    callback insert-picture();
+    callback accepted();
+    callback cancelled();
+
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 3px;
+            for entry[index] in [
+                { icon: @image-url("icons/draw/select.svg"), hint: @tr("Select and move") },
+                { icon: @image-url("icons/draw/arrow.svg"), hint: @tr("Arrow") },
+                { icon: @image-url("icons/draw/line.svg"), hint: @tr("Line") },
+                { icon: @image-url("icons/draw/rect.svg"), hint: @tr("Rectangle") },
+                { icon: @image-url("icons/draw/ellipse.svg"), hint: @tr("Ellipse") },
+                { icon: @image-url("icons/draw/marker.svg"), hint: @tr("Highlighter") },
+                { icon: @image-url("icons/draw/pen.svg"), hint: @tr("Freehand") },
+                { icon: @image-url("icons/draw/text.svg"), hint: @tr("Text") },
+                { icon: @image-url("icons/draw/number.svg"), hint: @tr("Number (counts itself)") },
+                { icon: @image-url("icons/draw/redact.svg"), hint: @tr("Redact (solid colour)") },
+            ]: PanelButton {
+                icon: entry.icon;
+                hint: entry.hint;
+                checked: index == root.tool;
+                clicked => {
+                    root.tool-chosen(index);
+                }
+            }
+            PanelButton {
+                icon: @image-url("icons/draw/picture.svg");
+                hint: @tr("Insert picture… (Ctrl+V: from the clipboard)");
+                clicked => {
+                    root.insert-picture();
+                }
+            }
+            Rectangle {
+                width: 9px;
+                Rectangle {
+                    width: 1px;
+                    height: 22px;
+                    background: Palette.border;
+                }
+            }
+            PanelButton {
+                icon: @image-url("icons/papirus/edit-undo.svg");
+                plain: true;
+                hint: @tr("Undo") + " (Ctrl+Z)";
+                enabled: root.can-undo;
+                clicked => {
+                    root.undo();
+                }
+            }
+            PanelButton {
+                icon: @image-url("icons/papirus/edit-redo.svg");
+                plain: true;
+                hint: @tr("Redo") + " (Ctrl+Y)";
+                enabled: root.can-redo;
+                clicked => {
+                    root.redo();
+                }
+            }
+            PanelButton {
+                icon: @image-url("icons/papirus/edit-delete.svg");
+                plain: true;
+                hint: @tr("Delete element") + " (Del)";
+                enabled: root.has-selected;
+                clicked => {
+                    root.delete();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.cancelled();
+                }
+            }
+            Rectangle {
+                width: 3px;
+            }
+            Button {
+                text: "OK";
+                primary: true;
+                clicked => {
+                    root.accepted();
+                }
+            }
+        }
+        // Always the same height, so the image does not jump when something is selected.
+        HorizontalLayout {
+            height: 32px;
+            spacing: 6px;
+            if root.kind == 0: Text {
+                text: @tr("Click an element to select it, then drag it or its handles.");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.kind == 10: Text {
+                text: @tr("Drag the picture or its corners (Shift: without keeping its proportions).");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.kind != 0 && root.kind != 10: HorizontalLayout {
+                spacing: 3px;
+                for swatch in [
+                    #e53935, #fb8c00, #ffeb3b, #43a047, #1e88e5, #8e24aa, #000000, #ffffff,
+                ]: Rectangle {
+                    width: 20px;
+                    Rectangle {
+                        width: 20px;
+                        height: 20px;
+                        border-radius: 3px;
+                        background: swatch;
+                        border-width: swatch == root.chosen-color ? 3px : 1px;
+                        border-color: swatch == root.chosen-color ? Palette.accent-background : Palette.border;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.color-chosen(swatch);
+                            }
+                        }
+                    }
+                }
+            }
+            if root.kind != 0 && root.kind != 10: LineEdit {
+                width: 86px;
+                text <=> root.color-text;
+                edited => {
+                    root.color-typed(self.text);
+                }
+            }
+            if root.kind != 0 && root.kind < 9: Text {
+                text: root.kind == 7 || root.kind == 8 ? @tr("Size:") : @tr("Thickness:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.kind != 0 && root.kind < 9: Slider {
+                min-width: 90px;
+                max-width: 220px;
+                minimum: root.size-min;
+                maximum: root.size-max;
+                value <=> root.size;
+                changed => {
+                    root.size-changed();
+                }
+            }
+            if root.kind != 0 && root.kind < 9: Text {
+                text: round(root.size);
+                width: 26px;
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.kind == 7 && root.has-selected: LineEdit {
+                property <int> wish: root.text-focus;
+                min-width: 120px;
+                horizontal-stretch: 1;
+                placeholder-text: @tr("Type the text here");
+                text <=> root.text;
+                edited => {
+                    root.text-edited();
+                }
+                accepted => {
+                    root.text-done();
+                }
+                changed wish => {
+                    self.focus();
+                }
+                init => {
+                    self.focus();
+                }
+            }
+            if root.kind == 7 && !root.has-selected: Text {
+                text: @tr("Click on the image where the text should be.");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.kind != 7: Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            height: 32px;
+            spacing: 6px;
+            if root.kind != 0 && root.kind != 9: PercentSlider {
+                label: @tr("Opacity:");
+                minimum: 10;
+                maximum: 100;
+                value <=> root.opacity-percent;
+                changed => {
+                    root.opacity-changed();
+                }
+            }
+            if root.kind == 1: PercentSlider {
+                label: @tr("Arrowhead:");
+                minimum: 50;
+                maximum: 300;
+                value <=> root.head-percent;
+                changed => {
+                    root.head-changed();
+                }
+            }
+            // Rectangle and ellipse.
+            if root.kind == 3 || root.kind == 4: CheckBox {
+                text: @tr("Filled");
+                checked <=> root.fill;
+                toggled => {
+                    root.fill-changed();
+                }
+            }
+            if root.kind != 0 && root.kind != 5 && root.kind != 9: CheckBox {
+                text: @tr("Shadow");
+                checked <=> root.shadow;
+                toggled => {
+                    root.shadow-changed();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

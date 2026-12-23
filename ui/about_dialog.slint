@@ -1,0 +1,568 @@
+// Help > About. The picture on top is drawn here, not a file: a photo in a viewfinder, the sun and the moon go round,
+// the logo is written into the sky (by src/app/about.rs), and a penguin on the ice looks at the mouse. A click takes a photo.
+
+import { Button, Palette } from "std-widgets.slint";
+
+// One corner of the viewfinder.
+component Corner inherits Path {
+    in property <angle> turn;
+    width: 22px;
+    height: 22px;
+    viewbox-width: 22;
+    viewbox-height: 22;
+    commands: turn == 0deg ? "M 2 20 L 2 2 L 20 2" : turn == 90deg ? "M 2 2 L 20 2 L 20 20" : turn == 180deg ? "M 20 2 L 20 20 L 2 20" : "M 2 2 L 2 20 L 20 20";
+    stroke: white;
+    stroke-width: 3px;
+    fill: transparent;
+}
+
+component Eye inherits Rectangle {
+    in property <float> look-x;
+    in property <float> look-y;
+    // 0 = closed, 1 = open
+    in property <float> open;
+    width: 17px;
+    height: 17px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: max(2px, parent.height * root.open);
+        border-radius: self.height / 2;
+        background: root.open > 0.3 ? white : #252d40;
+        clip: true;
+        Rectangle {
+            width: 8px;
+            height: 10px;
+            x: (parent.width - self.width) / 2 + root.look-x * 4px;
+            y: (parent.height - self.height) / 2 + root.look-y * 3px;
+            border-radius: 4px;
+            background: #20242c;
+            visible: root.open > 0.3;
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: 3px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: white;
+            }
+        }
+    }
+}
+
+component Penguin inherits Rectangle {
+    // Where the mouse is, measured from the middle of the face.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    in property <bool> squint;
+    property <duration> now: animation-tick();
+    property <float> look-x: clamp(root.mouse-x / 160px, -1, 1);
+    property <float> look-y: clamp(root.mouse-y / 110px, -1, 1);
+    property <float> open: root.squint || mod(root.now, 4300ms) < 140ms ? 0 : 1;
+    // Flaps from time to time, and always while its photo is taken.
+    property <float> flap: root.squint || mod(root.now, 7s) < 1.4s ? 7 + 7 * sin(root.now / 0.35s * 360deg) : 0;
+    width: 84px;
+    height: 106px;
+
+    // Feet.
+    for side in [15px, 45px]: Rectangle {
+        x: side;
+        y: 95px;
+        width: 24px;
+        height: 10px;
+        border-radius: 5px;
+        background: #f59a2f;
+    }
+    // Flippers.
+    for side in [-1, 1]: Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        MoveTo { x: 42 + side * 25; y: 42; }
+        CubicTo { control-1-x: 42 + side * (35 + root.flap); control-1-y: 50 - root.flap; control-2-x: 42 + side * (41 + root.flap); control-2-y: 64 - root.flap; x: 42 + side * (38 + root.flap); y: 80 - 2 * root.flap; }
+        CubicTo { control-1-x: 42 + side * 32; control-1-y: 77; control-2-x: 42 + side * 27; control-2-y: 66; x: 42 + side * 24; y: 58; }
+        Close { }
+        fill: #1a2130;
+    }
+    // Body, belly, face.
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 42 4 C 61 4 68 19 68 34 C 75 48 77 66 74 81 C 70 96 58 100 42 100 C 26 100 14 96 10 81 C 7 66 9 48 16 34 C 16 19 23 4 42 4 Z";
+        fill: #252d40;
+    }
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 42 44 C 55 38 62 50 65 66 C 67 85 58 95 42 95 C 26 95 17 85 19 66 C 22 50 29 38 42 44 Z";
+        fill: #f7f9fc;
+    }
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 42 20 C 47 10 63 13 63 27 C 63 40 50 44 42 44 C 34 44 21 40 21 27 C 21 13 37 10 42 20 Z";
+        fill: #f7f9fc;
+    }
+    // Beak.
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 34 33 C 38 29 46 29 50 33 C 48 37 45 41 42 42 C 39 41 36 37 34 33 Z";
+        fill: #f59a2f;
+    }
+    // Scarf.
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 54 50 L 66 47 L 70 72 L 58 74 Z";
+        fill: #c22f4a;
+    }
+    Path {
+        width: 84px;
+        height: 106px;
+        viewbox-width: 84;
+        viewbox-height: 106;
+        commands: "M 15 40 C 28 50 56 50 69 40 L 71 48 C 57 59 27 59 13 48 Z";
+        fill: #e0435f;
+    }
+    for side in [23px, 45px]: Eye {
+        x: side;
+        y: 17px;
+        look-x: root.look-x;
+        look-y: root.look-y;
+        open: root.open;
+    }
+}
+
+component Photo inherits Rectangle {
+    in property <string> logo;
+    // The mouse, in the coordinates of this picture.
+    in property <length> mouse-x;
+    in property <length> mouse-y;
+    callback clicked();
+    property <duration> now: animation-tick();
+    // One day in 24 seconds, starting shortly after sunrise.
+    property <duration> began;
+    property <angle> hour: (root.now - root.began) / 24s * 360deg + 35deg;
+    // 1 by day, 0 at night
+    property <float> day: clamp(sin(root.hour) * 2.2 + 0.5, 0, 1);
+    property <float> flash;
+    property <bool> up;
+    clip: true;
+    border-radius: 8px;
+    background: @linear-gradient(180deg, #0f1b3d 0%, #34357a 65%, #6a4a86 100%);
+    init => {
+        root.began = animation-tick();
+        root.up = true;
+    }
+
+    // The sky by day.
+    Rectangle {
+        background: @linear-gradient(180deg, #2f7fd0 0%, #86c5ee 60%, #ffd9a8 100%);
+        opacity: root.day;
+    }
+    // Northern lights.
+    Path {
+        width: 100%;
+        height: 100%;
+        property <float> w: self.width / 1px;
+        property <float> h: self.height / 1px;
+        viewbox-width: self.w;
+        viewbox-height: self.h;
+        property <float> wave: 7 * sin(root.now / 9s * 360deg);
+        opacity: 1 - root.day;
+        MoveTo { x: parent.w * 0; y: parent.h * (48) / 100; }
+        LineTo { x: parent.w * 0; y: parent.h * (22) / 100; }
+        CubicTo { control-1-x: parent.w * 0.3; control-1-y: parent.h * (8 + parent.wave) / 100; control-2-x: parent.w * 0.55; control-2-y: parent.h * (40 - parent.wave) / 100; x: parent.w * 1; y: parent.h * (16) / 100; }
+        LineTo { x: parent.w * 1; y: parent.h * (42) / 100; }
+        CubicTo { control-1-x: parent.w * 0.55; control-1-y: parent.h * (66 - parent.wave) / 100; control-2-x: parent.w * 0.3; control-2-y: parent.h * (34 + parent.wave) / 100; x: parent.w * 0; y: parent.h * (48) / 100; }
+        Close { }
+        fill: @linear-gradient(180deg, #4dffb400 0%, #4dffb490 60%, #4dffb400 100%);
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        property <float> w: self.width / 1px;
+        property <float> h: self.height / 1px;
+        viewbox-width: self.w;
+        viewbox-height: self.h;
+        property <float> wave: 7 * sin(root.now / 13s * 360deg);
+        opacity: 1 - root.day;
+        MoveTo { x: parent.w * 0; y: parent.h * (34) / 100; }
+        LineTo { x: parent.w * 0; y: parent.h * (12) / 100; }
+        CubicTo { control-1-x: parent.w * 0.3; control-1-y: parent.h * (-2 + parent.wave) / 100; control-2-x: parent.w * 0.55; control-2-y: parent.h * (30 - parent.wave) / 100; x: parent.w * 1; y: parent.h * (6) / 100; }
+        LineTo { x: parent.w * 1; y: parent.h * (28) / 100; }
+        CubicTo { control-1-x: parent.w * 0.55; control-1-y: parent.h * (52 - parent.wave) / 100; control-2-x: parent.w * 0.3; control-2-y: parent.h * (20 + parent.wave) / 100; x: parent.w * 0; y: parent.h * (34) / 100; }
+        Close { }
+        fill: @linear-gradient(180deg, #8a7bff00 0%, #8a7bff90 60%, #8a7bff00 100%);
+    }
+    for star[i] in [
+        { x: 0.07, y: 0.2 }, { x: 0.16, y: 0.42 }, { x: 0.24, y: 0.12 }, { x: 0.33, y: 0.3 },
+        { x: 0.66, y: 0.14 }, { x: 0.74, y: 0.36 }, { x: 0.83, y: 0.1 }, { x: 0.93, y: 0.28 },
+    ]: Rectangle {
+        x: parent.width * star.x;
+        y: parent.height * star.y;
+        width: mod(i, 3) == 0 ? 3px : 2px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: white;
+        opacity: (1 - root.day) * (0.65 + 0.35 * sin(root.now / 1.9s * 360deg + i * 70deg));
+    }
+    // Sun and moon on opposite sides of the circle.
+    Rectangle {
+        width: 44px;
+        height: 44px;
+        x: parent.width / 2 - cos(root.hour) * parent.width * 0.42 - self.width / 2;
+        y: parent.height * 0.86 - sin(root.hour) * parent.height * 0.62 - self.height / 2;
+        border-radius: 22px;
+        background: #fff1a0;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #ffe066;
+    }
+    Rectangle {
+        width: 34px;
+        height: 34px;
+        x: parent.width / 2 + cos(root.hour) * parent.width * 0.42 - self.width / 2;
+        y: parent.height * 0.86 + sin(root.hour) * parent.height * 0.62 - self.height / 2;
+        border-radius: 17px;
+        background: #e9ecf5;
+        Rectangle {
+            x: 8px;
+            y: 9px;
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: #cdd3e4;
+        }
+        Rectangle {
+            x: 19px;
+            y: 17px;
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            background: #cdd3e4;
+        }
+    }
+    // Clouds.
+    for cloud[i] in [{ y: 0.16, size: 1.0, time: 34s }, { y: 0.42, size: 0.7, time: 23s }]: Rectangle {
+        width: 74px * cloud.size;
+        height: 18px * cloud.size;
+        x: mod((root.now - root.began) / cloud.time + 0.15 + i * 0.5, 1) * (parent.width + 2 * self.width) - self.width;
+        y: parent.height * cloud.y;
+        border-radius: self.height / 2;
+        background: white;
+        opacity: 0.25 + 0.5 * root.day;
+        Rectangle {
+            x: parent.width * 0.24;
+            y: -parent.height * 0.7;
+            width: parent.height * 1.7;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: white;
+        }
+    }
+    // The logo.
+    Path {
+        height: min(95px, parent.height * 0.5);
+        width: self.height * 1.227;
+        x: (parent.width - self.width) / 2;
+        y: parent.height * 0.08;
+        viewbox-x: -332.5;
+        viewbox-y: -271;
+        viewbox-width: 665;
+        viewbox-height: 542;
+        commands: root.logo;
+        stroke: white;
+        stroke-width: 5px;
+        fill: transparent;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    // Glaciers.
+    Path {
+        width: 100%;
+        height: 100%;
+        property <float> w: self.width / 1px;
+        property <float> h: self.height / 1px;
+        viewbox-width: self.w;
+        viewbox-height: self.h;
+        MoveTo { x: parent.w * 0; y: parent.h * 1; }
+        LineTo { x: parent.w * 0; y: parent.h * 0.62; }
+        LineTo { x: parent.w * 0.1; y: parent.h * 0.46; }
+        LineTo { x: parent.w * 0.16; y: parent.h * 0.52; }
+        LineTo { x: parent.w * 0.25; y: parent.h * 0.36; }
+        LineTo { x: parent.w * 0.36; y: parent.h * 0.6; }
+        LineTo { x: parent.w * 0.46; y: parent.h * 0.5; }
+        LineTo { x: parent.w * 0.55; y: parent.h * 0.64; }
+        LineTo { x: parent.w * 0.7; y: parent.h * 0.42; }
+        LineTo { x: parent.w * 0.77; y: parent.h * 0.5; }
+        LineTo { x: parent.w * 0.86; y: parent.h * 0.4; }
+        LineTo { x: parent.w * 1; y: parent.h * 0.6; }
+        LineTo { x: parent.w * 1; y: parent.h * 1; }
+        Close { }
+        fill: #5a6da3.mix(#b9d8ee, 1 - root.day);
+    }
+    // Their snow in the light.
+    Path {
+        width: 100%;
+        height: 100%;
+        property <float> w: self.width / 1px;
+        property <float> h: self.height / 1px;
+        viewbox-width: self.w;
+        viewbox-height: self.h;
+        MoveTo { x: parent.w * 0.25; y: parent.h * 0.36; }
+        LineTo { x: parent.w * 0.29; y: parent.h * 0.53; }
+        LineTo { x: parent.w * 0.33; y: parent.h * 0.49; }
+        LineTo { x: parent.w * 0.36; y: parent.h * 0.6; }
+        LineTo { x: parent.w * 0.46; y: parent.h * 0.5; }
+        LineTo { x: parent.w * 0.5; y: parent.h * 0.6; }
+        LineTo { x: parent.w * 0.55; y: parent.h * 0.64; }
+        LineTo { x: parent.w * 0.7; y: parent.h * 0.42; }
+        LineTo { x: parent.w * 0.73; y: parent.h * 0.56; }
+        LineTo { x: parent.w * 0.77; y: parent.h * 0.5; }
+        LineTo { x: parent.w * 0.86; y: parent.h * 0.4; }
+        LineTo { x: parent.w * 0.9; y: parent.h * 0.56; }
+        LineTo { x: parent.w * 1; y: parent.h * 0.6; }
+        LineTo { x: parent.w * 1; y: parent.h * 0.72; }
+        LineTo { x: parent.w * 0.2; y: parent.h * 0.72; }
+        LineTo { x: parent.w * 0.21; y: parent.h * 0.55; }
+        Close { }
+        fill: #8796c4.mix(#f3faff, 1 - root.day);
+    }
+    // The sea.
+    Rectangle {
+        y: parent.height * 0.68;
+        height: parent.height * 0.32;
+        background: @linear-gradient(180deg, #2b3f77 0%, #14214a 100%);
+        Rectangle {
+            background: @linear-gradient(180deg, #5fb3dc 0%, #2a78b0 100%);
+            opacity: root.day;
+        }
+    }
+    // Drifting floes.
+    for floe[i] in [{ x: 0.1, y: 0.74, size: 1.0 }, { x: 0.46, y: 0.71, size: 0.6 }, { x: 0.3, y: 0.86, size: 1.5 }]: Rectangle {
+        x: parent.width * floe.x + 9px * sin(root.now / 11s * 360deg + i * 120deg);
+        y: parent.height * floe.y + 1.5px * sin(root.now / 3.1s * 360deg + i * 80deg);
+        width: 52px * floe.size;
+        height: 9px * floe.size;
+        border-radius: self.height / 2;
+        background: #9fb2da.mix(#ffffff, 1 - root.day);
+    }
+    // The ice the penguin stands on.
+    Path {
+        width: 100%;
+        height: 100%;
+        property <float> w: self.width / 1px;
+        property <float> h: self.height / 1px;
+        viewbox-width: self.w;
+        viewbox-height: self.h;
+        MoveTo { x: parent.w * 0.56; y: parent.h * 1; }
+        LineTo { x: parent.w * 0.6; y: parent.h * 0.9; }
+        LineTo { x: parent.w * 0.68; y: parent.h * 0.87; }
+        LineTo { x: parent.w * 0.8; y: parent.h * 0.885; }
+        LineTo { x: parent.w * 0.92; y: parent.h * 0.86; }
+        LineTo { x: parent.w * 1; y: parent.h * 0.88; }
+        LineTo { x: parent.w * 1; y: parent.h * 1; }
+        Close { }
+        fill: #aebee3.mix(#ffffff, 1 - root.day);
+    }
+    // Snow.
+    for flake in 14: Rectangle {
+        width: mod(flake, 3) == 0 ? 4px : 3px;
+        height: self.width;
+        border-radius: self.width / 2;
+        x: mod(flake * 0.381 + 0.04 * sin(root.now / 5s * 360deg + flake * 50deg), 1) * parent.width;
+        y: mod((root.now - root.began) / (7s + mod(flake, 4) * 1.5s) + flake * 0.271, 1) * (parent.height + 8px) - 6px;
+        background: white;
+        opacity: 0.85;
+    }
+    penguin := Penguin {
+        x: parent.width - 134px;
+        // It waddles.
+        transform-rotation: 2.5deg * sin(root.now / 1.7s * 360deg);
+        // In a low window only its upper half is seen.
+        y: root.up ? max(parent.height * 0.94 - self.height, 14px) : parent.height + 4px;
+        animate y { duration: 700ms; delay: 600ms; easing: ease-out-back; }
+        mouse-x: root.mouse-x - self.x - self.width / 2;
+        mouse-y: root.mouse-y - self.y - 26px;
+        squint: root.flash > 0.05;
+    }
+    Rectangle {
+        x: penguin.x - self.width + 4px;
+        y: penguin.y - 4px;
+        width: cheese.preferred-width + 18px;
+        height: 24px;
+        border-radius: 12px;
+        background: white;
+        opacity: min(1, root.flash * 4);
+        cheese := Text {
+            text: @tr("Cheese!");
+            color: #20242c;
+            font-weight: 700;
+        }
+    }
+    Corner { x: 10px; y: 10px; turn: 0deg; }
+    Corner { x: parent.width - 32px; y: 10px; turn: 90deg; }
+    Corner { x: parent.width - 32px; y: parent.height - 32px; turn: 180deg; }
+    Corner { x: 10px; y: parent.height - 32px; turn: 270deg; }
+    Rectangle {
+        background: white;
+        opacity: max(0, root.flash * 2 - 1);
+    }
+    // Takes the light away again after the click.
+    Timer {
+        interval: 33ms;
+        running: root.flash > 0;
+        triggered => {
+            root.flash = max(0, root.flash - 0.025);
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.flash = 1;
+            root.clicked();
+        }
+    }
+    out property <length> own-mouse-x: touch.mouse-x;
+    out property <length> own-mouse-y: touch.mouse-y;
+    out property <bool> hovered: touch.has-hover;
+}
+
+export component AboutDialog inherits Rectangle {
+    in property <string> version;
+    // Empty as long as the project has no public page.
+    in property <string> repository;
+    in property <string> logo;
+    in property <string> news;
+    in property <bool> checking;
+    in property <bool> newer;
+    // This program file can be replaced by the newer one.
+    in property <bool> updatable;
+    callback update();
+    callback picture-clicked();
+    callback open-page();
+    callback check();
+    callback open-guide();
+    callback closed();
+
+    background: #00000060;
+    behind := TouchArea { }
+
+    box := Rectangle {
+        width: min(parent.width - 40px, 460px);
+        height: content.preferred-height;
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 10px;
+
+        content := VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            photo := Photo {
+                // Smaller in a low window: the buttons have to stay reachable.
+                height: clamp(root.height - 260px, 90px, 210px);
+                logo: root.logo;
+                mouse-x: self.hovered ? self.own-mouse-x : behind.mouse-x - box.x - self.x;
+                mouse-y: self.hovered ? self.own-mouse-y : behind.mouse-y - box.y - self.y;
+                clicked => {
+                    root.picture-clicked();
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Text {
+                    text: "ExoImageViewer";
+                    color: Palette.foreground;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: @tr("Version {}", root.version);
+                    color: Palette.foreground;
+                    opacity: 0.75;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            Text {
+                text: @tr("Fast image viewer: look at pictures, crop, draw on them, improve and convert them, and take screenshots of all monitors.");
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "© 2026 Joe Szalai  ·  GPL-3.0-or-later  ·  Rust + Slint";
+                color: Palette.foreground;
+                opacity: 0.75;
+            }
+            if root.repository != "": Text {
+                text: root.repository;
+                color: Palette.accent-background;
+                overflow: elide;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.open-page();
+                    }
+                }
+            }
+            if root.news != "": Text {
+                text: root.news;
+                color: Palette.foreground;
+                font-weight: root.newer ? 700 : 400;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                // (Gives its place to "Update now"; the guide is in the Help menu, too.)
+                if !(root.newer && root.updatable): Button {
+                    text: @tr("User guide");
+                    clicked => {
+                        root.open-guide();
+                    }
+                }
+                if root.repository != "" && !root.newer: Button {
+                    text: @tr("Look for a newer version");
+                    enabled: !root.checking;
+                    clicked => {
+                        root.check();
+                    }
+                }
+                if root.newer && root.updatable: Button {
+                    text: @tr("Update now");
+                    enabled: !root.checking;
+                    clicked => {
+                        root.update();
+                    }
+                }
+                if root.newer: Button {
+                    text: @tr("Download page");
+                    clicked => {
+                        root.open-page();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: @tr("Close");
+                    primary: true;
+                    clicked => {
+                        root.closed();
+                    }
+                }
+            }
+        }
+    }
+}

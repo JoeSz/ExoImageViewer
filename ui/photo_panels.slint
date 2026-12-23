@@ -1,0 +1,198 @@
+// Panels under the canvas for photos: developing a RAW file (task 36) and removing red eyes (task 37).
+
+import { Button, Palette, Slider } from "std-widgets.slint";
+
+component Value inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> shown;
+    in property <float> least;
+    in property <float> most;
+    in property <bool> enabled;
+    in-out property <float> value;
+    callback changed();
+    spacing: 6px;
+    Text {
+        text: root.name;
+        width: 96px;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Slider {
+        min-width: 110px;
+        horizontal-stretch: 1;
+        minimum: root.least;
+        maximum: root.most;
+        enabled: root.enabled;
+        value <=> root.value;
+        changed => {
+            root.changed();
+        }
+    }
+    Text {
+        text: root.shown;
+        width: 40px;
+        color: Palette.foreground;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+export component DevelopPanel inherits Rectangle {
+    // Reading the file or developing the whole photo.
+    in property <bool> busy;
+    in-out property <float> exposure;
+    in-out property <float> warmth;
+    in-out property <float> tint;
+    in-out property <float> shadows;
+    callback changed();
+    callback accepted();
+    callback cancelled();
+    pure function signed(value: float) -> string {
+        (value > 0 ? "+" : "") + value
+    }
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: @tr("Develop RAW");
+                color: Palette.foreground;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.busy ? @tr("Working…") : @tr("Zero everywhere: as the camera set it.");
+                horizontal-stretch: 1;
+                color: Palette.foreground;
+                opacity: 0.7;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Button {
+                text: @tr("Reset");
+                enabled: !root.busy;
+                clicked => {
+                    root.exposure = 0;
+                    root.warmth = 0;
+                    root.tint = 0;
+                    root.shadows = 0;
+                    root.changed();
+                }
+            }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.cancelled();
+                }
+            }
+            Button {
+                text: "OK";
+                primary: true;
+                enabled: !root.busy;
+                clicked => {
+                    root.accepted();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 18px;
+            Value {
+                name: @tr("Exposure:");
+                least: -3;
+                most: 3;
+                enabled: !root.busy;
+                value <=> root.exposure;
+                shown: root.signed(round(root.exposure * 10) / 10);
+                changed => {
+                    root.changed();
+                }
+            }
+            Value {
+                name: @tr("Shadows:");
+                least: 0;
+                most: 100;
+                enabled: !root.busy;
+                value <=> root.shadows;
+                shown: root.signed(round(root.shadows));
+                changed => {
+                    root.changed();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 18px;
+            Value {
+                name: @tr("Cold / warm:");
+                least: -100;
+                most: 100;
+                enabled: !root.busy;
+                value <=> root.warmth;
+                shown: root.signed(round(root.warmth));
+                changed => {
+                    root.changed();
+                }
+            }
+            Value {
+                name: @tr("Green / pink:");
+                least: -100;
+                most: 100;
+                enabled: !root.busy;
+                value <=> root.tint;
+                shown: root.signed(round(root.tint));
+                changed => {
+                    root.changed();
+                }
+            }
+        }
+    }
+}
+
+export component RedEyePanel inherits Rectangle {
+    in property <int> count;
+    in property <bool> missed;
+    callback undo();
+    callback closed();
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 8px;
+        Text {
+            text: @tr("Red-eye removal");
+            color: Palette.foreground;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.missed ? @tr("No red pupil was found there. Zoom in, or draw a frame around it with the right mouse button.")
+                : root.count > 0 ? @tr("Eyes corrected: {}. Click on the next one, or close the panel.", root.count)
+                : @tr("Click on the red pupil, or draw a frame around it with the right mouse button.");
+            horizontal-stretch: 1;
+            color: Palette.foreground;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        Button {
+            text: @tr("Undo");
+            enabled: root.count > 0;
+            clicked => {
+                root.undo();
+            }
+        }
+        Button {
+            text: @tr("Close");
+            primary: true;
+            clicked => {
+                root.closed();
+            }
+        }
+    }
+}

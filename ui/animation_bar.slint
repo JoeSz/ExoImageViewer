@@ -1,0 +1,79 @@
+// The buttons of an animation in the status bar: back, play / stop, on, and the place (task 34a).
+
+import { Palette } from "std-widgets.slint";
+
+export component SmallButton inherits Rectangle {
+    in property <string> name;
+    in property <string> commands;
+    callback clicked();
+    width: 22px;
+    height: 22px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: Palette.border;
+    background: touch.has-hover ? Palette.border : Palette.control-background;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Path {
+        width: 12px;
+        height: 12px;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: root.commands;
+        fill: Palette.control-foreground;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component AnimationBar inherits HorizontalLayout {
+    in property <bool> running;
+    in property <int> frame;
+    in property <int> frames;
+    callback toggle();
+    callback step(int);
+    spacing: 3px;
+
+    SmallButton {
+        name: @tr("Previous frame");
+        commands: "M 0 1 L 2 1 L 2 11 L 0 11 Z M 11 1 L 3 6 L 11 11 Z";
+        clicked => {
+            root.step(-1);
+        }
+    }
+    SmallButton {
+        name: @tr("Play or stop");
+        commands: root.running ? "M 1 1 L 5 1 L 5 11 L 1 11 Z M 7 1 L 11 1 L 11 11 L 7 11 Z" : "M 2 0 L 12 6 L 2 12 Z";
+        clicked => {
+            root.toggle();
+        }
+    }
+    SmallButton {
+        name: @tr("Next frame");
+        commands: "M 1 1 L 9 6 L 1 11 Z M 10 1 L 12 1 L 12 11 L 10 11 Z";
+        clicked => {
+            root.step(1);
+        }
+    }
+    // As wide as the longest text, so nothing moves while it plays.
+    Rectangle {
+        width: longest.preferred-width + 8px;
+        longest := Text {
+            visible: false;
+            text: @tr("frame {} / {}", root.frames, root.frames);
+        }
+        Text {
+            x: 5px;
+            height: parent.height;
+            text: @tr("frame {} / {}", root.frame, root.frames);
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+    }
+}

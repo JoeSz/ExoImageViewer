@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Menu bar on/off (ExoImageViewer, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="2" y="4" width="28" height="25" rx="2.5" opacity=".2"/>
+ <rect x="2" y="3" width="28" height="25" rx="2.5" fill="#455a64"/>
+ <rect x="4" y="6" width="24" height="5" rx="1" fill="#eceff1"/>
+ <path d="M6 8.5h4M12 8.5h4M18 8.5h4" stroke="#455a64" stroke-width="1.6" stroke-linecap="round"/>
+ <rect x="4" y="13" width="24" height="13" rx="1" fill="#42a5f5"/>
+ <path d="M4 23l6-6 4.5 4.5 3-3L28 26H4z" fill="#43a047"/>
+</svg>

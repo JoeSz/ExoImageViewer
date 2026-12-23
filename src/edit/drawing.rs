@@ -1,0 +1,938 @@
+// Drawing on the image (round 3, task 28): the elements, how they are drawn, and where the mouse finds them.
+//
+// The elements are kept in image pixels. The same code draws them on the canvas (with zoom and offset) and at the end
+// into the image, so what is seen is what is saved.
+
+use std::collections::BTreeMap;
+
+use ab_glyph::{Font, OutlineCurve, PxScale, ScaleFont};
+use image::{DynamicImage, RgbaImage};
+use serde::{Deserialize, Serialize};
+use tiny_skia::{
+    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, PixmapMut, PixmapPaint, Rect,
+    Stroke, Transform,
+};
+
+use super::filters::par_rows;
+use super::overlay::same_kind;
+use super::picture::Picture;
+use crate::fonts::{load_font, plain_font};
+
+/// A place on the image, in image pixels.
+pub type Point = (f64, f64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tool {
+    Arrow,
+    Line,
+    Rect,
+    Ellipse,
+    /// Highlighter: wide and half transparent.
+    Marker,
+    /// Freehand.
+    Pen,
+    Text,
+    /// A circle with a number that counts itself.
+    Number,
+    /// Solid colour, for hiding something.
+    Redact,
+    /// Another picture, pasted or from a file. (No tool to draw with, so it is not in `ALL`.)
+    Picture,
+}
+
+impl Tool {
+    /// Those the user draws with, in the order of the buttons.
+    pub const ALL: [Tool; 9] = [
+        Tool::Arrow,
+        Tool::Line,
+        Tool::Rect,
+        Tool::Ellipse,
+        Tool::Marker,
+        Tool::Pen,
+        Tool::Text,
+        Tool::Number,
+        Tool::Redact,
+    ];
+
+    pub fn is_freehand(self) -> bool {
+        matches!(self, Tool::Marker | Tool::Pen)
+    }
+
+    pub fn has_shadow(self) -> bool {
+        !matches!(self, Tool::Marker | Tool::Redact)
+    }
+
+    /// Has an inside that can be filled.
+    pub fn has_fill(self) -> bool {
+        matches!(self, Tool::Rect | Tool::Ellipse)
+    }
+
+    /// Can be see-through. What hides something never is.
+    pub fn has_opacity(self) -> bool {
+        self != Tool::Redact
+    }
+}
+
+/// How the next element of a tool looks. `size`: thickness of the line, or height of the letters.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ToolStyle {
+    pub color: [u8; 3],
+    pub size: f32,
+    pub shadow: bool,
+    /// Percent; 0 (older settings): the usual one of the tool.
+    #[serde(default)]
+    pub opacity: u8,
+    /// Size of the arrow's head in percent of the usual one.
+    #[serde(default = "usual_head")]
+    pub head: u16,
+    /// Rectangle and ellipse: filled, not only the line.
+    #[serde(default)]
+    pub fill: bool,
+}
+
+fn usual_head() -> u16 {
+    100
+}
+
+impl ToolStyle {
+    pub fn default_for(tool: Tool) -> ToolStyle {
+        let (color, size) = match tool {
+            Tool::Marker => ([255, 235, 59], 20.0),
+            Tool::Text | Tool::Number => ([229, 57, 53], 36.0),
+            Tool::Redact => ([0, 0, 0], 4.0),
+            _ => ([229, 57, 53], 4.0),
+        };
+        let opacity = if tool == Tool::Marker { 49 } else { 100 };
+        let shadow = tool.has_shadow() && tool != Tool::Picture;
+        ToolStyle { color, size, shadow, opacity, head: usual_head(), fill: false }
+    }
+}
+
+/// What the next drawing starts with.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DrawSettings {
+    pub tool: Tool,
+    /// The last look of every tool (only the changed ones are here).
+    pub styles: BTreeMap<Tool, ToolStyle>,
+}
+
+impl Default for DrawSettings {
+    fn default() -> Self {
+        Self { tool: Tool::Arrow, styles: BTreeMap::new() }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub tool: Tool,
+    /// Text: the top left corner. Number: the middle. Freehand: the whole way. The others: two ends or corners.
+    pub points: Vec<Point>,
+    pub text: String,
+    pub color: [u8; 3],
+    /// In image pixels.
+    pub size: f32,
+    pub shadow: bool,
+    /// Percent.
+    pub opacity: u8,
+    /// Size of the arrow's head in percent of the usual one.
+    pub head: u16,
+    pub fill: bool,
+    pub picture: Option<Picture>,
+}
+
+/// The numbers of the circles are not stored: they follow from the order.
+fn number_of(items: &[Item], index: usize) -> usize {
+    items[..=index].iter().filter(|item| item.tool == Tool::Number).count()
+}
+
+fn distance(a: Point, b: Point) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+fn distance_to_line(p: Point, a: Point, b: Point) -> f64 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let length2 = dx * dx + dy * dy;
+    let t = if length2 > 0.0 { ((p.0 - a.0) * dx + (p.1 - a.1) * dy) / length2 } else { 0.0 };
+    let t = t.clamp(0.0, 1.0);
+    distance(p, (a.0 + t * dx, a.1 + t * dy))
+}
+
+/// With Shift: lines in steps of 45 degrees.
+pub fn straight(from: Point, to: Point) -> Point {
+    let step = std::f64::consts::FRAC_PI_4;
+    let angle = ((to.1 - from.1).atan2(to.0 - from.0) / step).round() * step;
+    let (sin, cos) = angle.sin_cos();
+    let length = (to.0 - from.0) * cos + (to.1 - from.1) * sin;
+    (from.0 + length * cos, from.1 + length * sin)
+}
+
+/// With Shift: a regular square or circle.
+pub fn regular(from: Point, to: Point) -> Point {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let side = dx.abs().max(dy.abs());
+    (from.0 + side.copysign(dx), from.1 + side.copysign(dy))
+}
+
+impl Item {
+    /// Left, top, right, bottom of the element without the thickness of its line.
+    pub fn bounds(&self) -> (f64, f64, f64, f64) {
+        let first = self.points.first().copied().unwrap_or_default();
+        match self.tool {
+            Tool::Text => {
+                let (w, h) = text_size(&self.text, self.size);
+                (first.0, first.1, first.0 + f64::from(w), first.1 + f64::from(h))
+            }
+            Tool::Number => {
+                let r = circle_radius(self.size);
+                (first.0 - r, first.1 - r, first.0 + r, first.1 + r)
+            }
+            _ => self.points.iter().fold((first.0, first.1, first.0, first.1), |(l, t, r, b), p| {
+                (l.min(p.0), t.min(p.1), r.max(p.0), b.max(p.1))
+            }),
+        }
+    }
+
+    /// The points to pull it bigger or smaller.
+    pub fn handles(&self) -> Vec<Point> {
+        let (l, t, r, b) = self.bounds();
+        match self.tool {
+            _ if self.points.is_empty() => Vec::new(),
+            Tool::Text | Tool::Number => vec![(r, b)],
+            _ if self.points.len() < 2 => Vec::new(),
+            Tool::Arrow | Tool::Line => self.points.clone(),
+            _ => vec![(l, t), (r, t), (r, b), (l, b)],
+        }
+    }
+
+    pub fn moved(&self, dx: f64, dy: f64) -> Item {
+        let mut item = self.clone();
+        item.points.iter_mut().for_each(|p| *p = (p.0 + dx, p.1 + dy));
+        item
+    }
+
+    /// The element after its handle `index` was pulled to `to`; `shift`: straight, regular.
+    pub fn pulled(&self, index: usize, to: Point, shift: bool) -> Item {
+        let mut item = self.clone();
+        let handles = self.handles();
+        let Some(&handle) = handles.get(index) else { return item };
+        match self.tool {
+            Tool::Arrow | Tool::Line => {
+                let other = self.points[1 - index.min(1)];
+                item.points[index] = if shift { straight(other, to) } else { to };
+            }
+            Tool::Text | Tool::Number => {
+                // Text grows from its top left corner, a circle from its middle.
+                let fixed = self.points[0];
+                let before = distance(fixed, handle).max(1e-6);
+                let along = ((to.0 - fixed.0) * (handle.0 - fixed.0)
+                    + (to.1 - fixed.1) * (handle.1 - fixed.1))
+                    / before;
+                item.size = (self.size * (along / before) as f32).clamp(6.0, 4000.0);
+            }
+            Tool::Marker | Tool::Pen => {
+                let fixed = handles[(index + 2) % 4];
+                let factor = |to: f64, handle: f64, fixed: f64| {
+                    // A straight stroke has no height (or width) to change.
+                    if (handle - fixed).abs() < 0.5 {
+                        1.0
+                    } else {
+                        (to - fixed) / (handle - fixed)
+                    }
+                };
+                let (mut fx, mut fy) = (factor(to.0, handle.0, fixed.0), factor(to.1, handle.1, fixed.1));
+                if shift {
+                    let same = fx.abs().max(fy.abs());
+                    (fx, fy) = (same.copysign(fx), same.copysign(fy));
+                }
+                item.points
+                    .iter_mut()
+                    .for_each(|p| *p = (fixed.0 + (p.0 - fixed.0) * fx, fixed.1 + (p.1 - fixed.1) * fy));
+            }
+            Tool::Picture => {
+                // It keeps its proportions (Shift: it does not), and never turns over.
+                let fixed = handles[(index + 2) % 4];
+                let (w, h) = (handle.0 - fixed.0, handle.1 - fixed.1);
+                let part = |to: f64, whole: f64| {
+                    if whole == 0.0 {
+                        1.0
+                    } else {
+                        (to / whole).max(4.0 / whole.abs())
+                    }
+                };
+                let (mut fx, mut fy) = (part(to.0 - fixed.0, w), part(to.1 - fixed.1, h));
+                if !shift {
+                    fx = fx.max(fy);
+                    fy = fx;
+                }
+                item.points = vec![fixed, (fixed.0 + w * fx, fixed.1 + h * fy)];
+            }
+            Tool::Rect | Tool::Ellipse | Tool::Redact => {
+                let fixed = handles[(index + 2) % 4];
+                item.points = vec![fixed, if shift { regular(fixed, to) } else { to }];
+            }
+        }
+        item
+    }
+
+    /// The mouse is on the element; `slack`: how far beside it still counts.
+    pub fn is_hit(&self, p: Point, slack: f64) -> bool {
+        let reach = f64::from(self.size) / 2.0 + slack;
+        let (l, t, r, b) = self.bounds();
+        match self.tool {
+            Tool::Text | Tool::Number | Tool::Redact | Tool::Picture => {
+                p.0 >= l - slack && p.0 <= r + slack && p.1 >= t - slack && p.1 <= b + slack
+            }
+            Tool::Rect if self.fill => {
+                p.0 >= l - reach && p.0 <= r + reach && p.1 >= t - reach && p.1 <= b + reach
+            }
+            // Only the line: what is inside can still be reached.
+            Tool::Rect => {
+                let corners = [(l, t), (r, t), (r, b), (l, b)];
+                (0..4).any(|i| distance_to_line(p, corners[i], corners[(i + 1) % 4]) <= reach)
+            }
+            Tool::Ellipse => {
+                let (rx, ry) = (((r - l) / 2.0).max(0.5), ((b - t) / 2.0).max(0.5));
+                let away = ((p.0 - (l + r) / 2.0) / rx).hypot((p.1 - (t + b) / 2.0) / ry);
+                (self.fill && away <= 1.0) || (away - 1.0).abs() * rx.min(ry) <= reach
+            }
+            _ if self.points.len() < 2 => self.points.iter().any(|q| distance(*q, p) <= reach),
+            _ => self.points.windows(2).any(|w| distance_to_line(p, w[0], w[1]) <= reach),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Drawing
+
+fn circle_radius(size: f32) -> f64 {
+    f64::from(size) * 0.72
+}
+
+/// Width and height of a text with letters of this height.
+fn text_size(text: &str, size: f32) -> (f32, f32) {
+    match text_path(text, size, (0.0, 0.0)) {
+        Some((_, w, h)) => (w, h),
+        None => (size * 0.5, size),
+    }
+}
+
+/// The letters as one outline, the top left corner at `at`; with the width and height of the text.
+fn text_path(text: &str, size: f32, at: (f32, f32)) -> Option<(Path, f32, f32)> {
+    let loaded = load_font(plain_font(), true, false)?;
+    let font = &loaded.font;
+    let scaled = font.as_scaled(PxScale::from(size));
+    let (sx, sy) = (scaled.h_scale_factor(), scaled.v_scale_factor());
+    let mut path = PathBuilder::new();
+    let (mut x, baseline) = (at.0, at.1 + scaled.ascent());
+    let mut previous = None;
+    for ch in text.chars() {
+        let id = font.glyph_id(ch);
+        if let Some(previous) = previous {
+            x += scaled.kern(previous, id);
+        }
+        // In the font y points up.
+        let to = |p: ab_glyph::Point| (x + p.x * sx, baseline - p.y * sy);
+        let mut end = None;
+        for curve in font.outline(id).map(|outline| outline.curves).unwrap_or_default() {
+            let start = match curve {
+                OutlineCurve::Line(a, ..) | OutlineCurve::Quad(a, ..) | OutlineCurve::Cubic(a, ..) => a,
+            };
+            if end != Some(start) {
+                if end.is_some() {
+                    path.close();
+                }
+                let a = to(start);
+                path.move_to(a.0, a.1);
+            }
+            end = Some(match curve {
+                OutlineCurve::Line(_, b) => {
+                    let b1 = to(b);
+                    path.line_to(b1.0, b1.1);
+                    b
+                }
+                OutlineCurve::Quad(_, b, c) => {
+                    let (b, c1) = (to(b), to(c));
+                    path.quad_to(b.0, b.1, c1.0, c1.1);
+                    c
+                }
+                OutlineCurve::Cubic(_, b, c, d) => {
+                    let (b, c, d1) = (to(b), to(c), to(d));
+                    path.cubic_to(b.0, b.1, c.0, c.1, d1.0, d1.1);
+                    d
+                }
+            });
+        }
+        if end.is_some() {
+            path.close();
+        }
+        x += scaled.h_advance(id);
+        previous = Some(id);
+    }
+    Some((path.finish()?, x - at.0, scaled.height()))
+}
+
+/// A shape on the canvas: filled, or a line of some width.
+struct Shape {
+    path: Path,
+    width: Option<f32>,
+}
+
+impl Shape {
+    fn filled(path: Option<Path>) -> Option<Shape> {
+        path.map(|path| Shape { path, width: None })
+    }
+
+    fn line(path: Option<Path>, width: f32) -> Option<Shape> {
+        path.map(|path| Shape { path, width: Some(width) })
+    }
+}
+
+fn stroke(width: f32, cap: LineCap, join: LineJoin) -> Stroke {
+    Stroke { width, line_cap: cap, line_join: join, ..Stroke::default() }
+}
+
+fn paint(color: [u8; 3], alpha: u8) -> Paint<'static> {
+    let mut paint = Paint { anti_alias: true, ..Paint::default() };
+    paint.set_color_rgba8(color[0], color[1], color[2], alpha);
+    paint
+}
+
+/// An arrow as one polygon: shaft and head.
+/// `head`: 1.0 = the usual size.
+fn arrow_path(a: (f32, f32), b: (f32, f32), width: f32, head: f32) -> Option<Path> {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let length = dx.hypot(dy);
+    if length < 0.5 {
+        return None;
+    }
+    let (ux, uy) = (dx / length, dy / length);
+    // A short arrow gets a smaller head and a thinner shaft.
+    let head = (width * 4.5 * head).min(length * 0.7);
+    let half_head = head * 0.45;
+    let half = (width / 2.0).min(half_head * 0.6);
+    let base = length - head;
+    let at = |along: f32, side: f32| (a.0 + ux * along - uy * side, a.1 + uy * along + ux * side);
+    let mut path = PathBuilder::new();
+    let points = [
+        at(0.0, half),
+        at(base + head * 0.12, half),
+        at(base, half_head),
+        at(length, 0.0),
+        at(base, -half_head),
+        at(base + head * 0.12, -half),
+        at(0.0, -half),
+    ];
+    path.move_to(points[0].0, points[0].1);
+    points[1..].iter().for_each(|p| path.line_to(p.0, p.1));
+    path.close();
+    path.finish()
+}
+
+/// A freehand line, rounded between its points.
+fn freehand_path(points: &[(f32, f32)]) -> Option<Path> {
+    let (first, last) = (points.first()?, points.last()?);
+    let mut path = PathBuilder::new();
+    path.move_to(first.0, first.1);
+    for pair in points.get(1..).unwrap_or_default().windows(2) {
+        let (p, next) = (pair[0], pair[1]);
+        path.quad_to(p.0, p.1, (p.0 + next.0) / 2.0, (p.1 + next.1) / 2.0);
+    }
+    // (A single click is a dot.)
+    path.line_to(last.0 + 0.01, last.1);
+    path.finish()
+}
+
+/// Draws the elements from number `from` on (the ones before are already on the canvas, but they count for the
+/// numbers); an image pixel is `zoom` canvas pixels big, `origin` is the image place at the top left corner.
+pub fn draw_items(canvas: &mut PixmapMut, items: &[Item], from: usize, zoom: f64, origin: Point) {
+    for (index, item) in items.iter().enumerate().skip(from) {
+        draw_item(canvas, item, number_of(items, index), zoom, origin);
+    }
+}
+
+fn wider(rect: Option<Rect>, by: f32) -> Option<Rect> {
+    rect.and_then(|r| Rect::from_ltrb(r.left() - by, r.top() - by, r.right() + by, r.bottom() + by))
+}
+
+/// How far an element with its line, arrow head and shadow reaches over its ends, in image pixels.
+fn reach_over(item: &Item) -> f64 {
+    let head = if item.tool == Tool::Arrow { f64::from(item.head) / 100.0 } else { 1.0 };
+    f64::from(item.size) * 3.0 * head.max(1.0) + 60.0
+}
+
+fn draw_item(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, origin: Point) {
+    let opacity = if item.tool.has_opacity() { item.opacity.min(100) } else { 100 };
+    let shadow = item.shadow && item.tool.has_shadow();
+    // One shape alone is simply painted paler. With a shadow or a number under or over it, the parts would shine
+    // through each other: the finished element is laid on as a whole.
+    if opacity == 100 || !(shadow || item.tool == Tool::Number) {
+        return draw_parts(canvas, item, number, zoom, origin, opacity);
+    }
+    let (l, t, r, b) = item.bounds();
+    let more = reach_over(item);
+    let edge = |v: f64, max: u32| (v * zoom).clamp(0.0, f64::from(max));
+    let (left, top) = (
+        edge(l - more - origin.0, canvas.width()).floor(),
+        edge(t - more - origin.1, canvas.height()).floor(),
+    );
+    let (right, bottom) =
+        (edge(r + more - origin.0, canvas.width()).ceil(), edge(b + more - origin.1, canvas.height()).ceil());
+    // (Nothing of it is on the canvas.)
+    let Some(mut layer) = Pixmap::new((right - left) as u32, (bottom - top) as u32) else { return };
+    let corner = (origin.0 + left / zoom, origin.1 + top / zoom);
+    draw_parts(&mut layer.as_mut(), item, number, zoom, corner, 100);
+    let paler = PixmapPaint { opacity: f32::from(opacity) / 100.0, ..PixmapPaint::default() };
+    canvas.draw_pixmap(left as i32, top as i32, layer.as_ref(), &paler, Transform::identity(), None);
+}
+
+fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, origin: Point, opacity: u8) {
+    let to = |p: Point| (((p.0 - origin.0) * zoom) as f32, ((p.1 - origin.1) * zoom) as f32);
+    let size = item.size * zoom as f32;
+    let (l, t, r, b) = item.bounds();
+    let Some(&first) = item.points.first() else { return };
+    let last = item.points.last().copied().unwrap_or(first);
+    let rect = || {
+        let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
+        Rect::from_ltrb(l, t, r, b)
+    };
+    if let Some(picture) = &item.picture {
+        let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
+        let place = (l, t, r - l, b - t);
+        if item.shadow {
+            let soft = shadow_reach(item) * zoom as f32;
+            match Rect::from_ltrb(l, t, r, b).map(PathBuilder::from_rect) {
+                Some(path) if !picture.is_see_through() => {
+                    let shape = Shape { path, width: None };
+                    draw_shadow(canvas, &shape, item, zoom as f32, (LineCap::Butt, LineJoin::Round));
+                }
+                _ => picture.draw_shadow(canvas, place, soft),
+            }
+        }
+        return picture.draw(canvas, place, f32::from(opacity) / 100.0);
+    }
+    let shape = match item.tool {
+        Tool::Arrow => Shape::filled(arrow_path(to(first), to(last), size, f32::from(item.head) / 100.0)),
+        Tool::Line => Shape::line(freehand_path(&[to(first), to(last)]), size),
+        Tool::Pen | Tool::Marker => {
+            let points: Vec<(f32, f32)> = item.points.iter().map(|p| to(*p)).collect();
+            Shape::line(freehand_path(&points), size)
+        }
+        // As large as with the line alone.
+        Tool::Rect if item.fill => Shape::filled(wider(rect(), size / 2.0).map(PathBuilder::from_rect)),
+        Tool::Ellipse if item.fill => {
+            Shape::filled(wider(rect(), size / 2.0).and_then(PathBuilder::from_oval))
+        }
+        Tool::Rect => Shape::line(rect().map(PathBuilder::from_rect), size),
+        Tool::Ellipse => Shape::line(rect().and_then(PathBuilder::from_oval), size),
+        Tool::Number => Shape::filled(rect().and_then(PathBuilder::from_oval)),
+        Tool::Text => Shape::filled(text_path(&item.text, size, to(first)).map(|(path, ..)| path)),
+        Tool::Redact => {
+            // Whole image pixels, so nothing shines through at the edges.
+            let ((l, t), (r, b)) = (to((l.floor(), t.floor())), to((r.ceil(), b.ceil())));
+            Shape::filled(Rect::from_ltrb(l, t, r, b).map(PathBuilder::from_rect))
+        }
+        Tool::Picture => None,
+    };
+    let Some(shape) = shape else { return };
+    let (cap, join) = match item.tool {
+        Tool::Marker => (LineCap::Butt, LineJoin::Round),
+        Tool::Rect => (LineCap::Butt, LineJoin::Miter),
+        _ => (LineCap::Round, LineJoin::Round),
+    };
+    if item.shadow && item.tool.has_shadow() {
+        draw_shadow(canvas, &shape, item, zoom as f32, (cap, join));
+    }
+    let color = paint(item.color, (f32::from(opacity) * 2.55).round() as u8);
+    match shape.width {
+        Some(width) => {
+            canvas.stroke_path(&shape.path, &color, &stroke(width, cap, join), Transform::identity(), None)
+        }
+        None => canvas.fill_path(&shape.path, &color, FillRule::Winding, Transform::identity(), None),
+    }
+    if item.tool == Tool::Number {
+        draw_number(canvas, number, item.color, size, to(first));
+    }
+}
+
+/// How far the shadow reaches, in image pixels.
+fn shadow_reach(item: &Item) -> f32 {
+    let soft = match item.tool {
+        Tool::Text | Tool::Number => item.size * 0.07,
+        _ => item.size * 0.6,
+    };
+    soft.clamp(1.5, 30.0)
+}
+
+/// A soft dark edge, a little down to the right: the same shape a few times, each time wider and very pale.
+fn draw_shadow(
+    canvas: &mut PixmapMut,
+    shape: &Shape,
+    item: &Item,
+    zoom: f32,
+    (cap, join): (LineCap, LineJoin),
+) {
+    // Long freehand lines are slow to draw: fewer, darker steps.
+    let (steps, alpha) = if item.tool == Tool::Pen { (3, 45) } else { (5, 28) };
+    let soft = shadow_reach(item) * zoom;
+    let moved = Transform::from_translate(soft * 0.4, soft * 0.6);
+    let color = paint([0; 3], alpha);
+    for step in 1..=steps {
+        let more = soft * 2.0 * step as f32 / steps as f32;
+        let line = stroke(shape.width.unwrap_or(0.0) + more, cap, join);
+        if shape.width.is_none() {
+            canvas.fill_path(&shape.path, &color, FillRule::Winding, moved, None);
+        }
+        canvas.stroke_path(&shape.path, &color, &line, moved, None);
+    }
+}
+
+/// The number in the middle of its circle, white or black, whichever is easier to read.
+fn draw_number(canvas: &mut PixmapMut, number: usize, circle: [u8; 3], size: f32, middle: (f32, f32)) {
+    let text = number.to_string();
+    let letters = size * [1.05, 0.9, 0.65][text.len().clamp(1, 3) - 1];
+    let Some((path, ..)) = text_path(&text, letters, (0.0, 0.0)) else { return };
+    let ink = path.bounds();
+    let [r, g, b] = circle.map(f32::from);
+    let light = 0.299 * r + 0.587 * g + 0.114 * b > 160.0;
+    let color = paint(if light { [0; 3] } else { [255; 3] }, 255);
+    let place = Transform::from_translate(
+        middle.0 - (ink.left() + ink.right()) / 2.0,
+        middle.1 - (ink.top() + ink.bottom()) / 2.0,
+    );
+    canvas.fill_path(&path, &color, FillRule::Winding, place, None);
+}
+
+/// Frame and handles of the selected element, only on the canvas. `scale`: canvas pixels per logical pixel.
+pub fn draw_selection(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Point, scale: f32) {
+    let to = |p: Point| (((p.0 - origin.0) * zoom) as f32, ((p.1 - origin.1) * zoom) as f32);
+    let blue = paint([33, 118, 210], 255);
+    let white = paint([255; 3], 255);
+    if !matches!(item.tool, Tool::Arrow | Tool::Line) {
+        let (l, t, r, b) = item.bounds();
+        let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
+        let gap = 3.0 * scale;
+        if let Some(rect) = Rect::from_ltrb(l - gap, t - gap, r + gap, b + gap) {
+            let path = PathBuilder::from_rect(rect);
+            // White under the blue dashes: seen on every image.
+            canvas.stroke_path(
+                &path,
+                &white,
+                &stroke(scale, LineCap::Butt, LineJoin::Miter),
+                Transform::identity(),
+                None,
+            );
+            let mut dashes = stroke(scale, LineCap::Butt, LineJoin::Miter);
+            dashes.dash = tiny_skia::StrokeDash::new(vec![4.0 * scale, 4.0 * scale], 0.0);
+            canvas.stroke_path(&path, &blue, &dashes, Transform::identity(), None);
+        }
+    }
+    let half = 4.0 * scale;
+    for handle in item.handles() {
+        let (x, y) = to(handle);
+        let Some(square) = Rect::from_ltrb(x - half, y - half, x + half, y + half) else { continue };
+        let path = PathBuilder::from_rect(square);
+        canvas.fill_path(&path, &white, FillRule::Winding, Transform::identity(), None);
+        canvas.stroke_path(
+            &path,
+            &blue,
+            &stroke(scale * 1.5, LineCap::Butt, LineJoin::Miter),
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
+/// The image with the drawing burnt in. Pixels without drawing stay exactly as they were.
+pub fn apply_drawing(img: &DynamicImage, items: &[Item]) -> DynamicImage {
+    // Only the part that is drawn on needs a layer of its own.
+    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
+    let mut area: Option<(f64, f64, f64, f64)> = None;
+    for item in items {
+        let (l, t, r, b) = item.bounds();
+        let more = reach_over(item);
+        let (l, t, r, b) = (l - more, t - more, r + more, b + more);
+        area = Some(area.map_or((l, t, r, b), |a| (a.0.min(l), a.1.min(t), a.2.max(r), a.3.max(b))));
+    }
+    let Some((l, t, r, b)) = area else { return img.clone() };
+    let (l, t) = (l.floor().clamp(0.0, w), t.floor().clamp(0.0, h));
+    let (r, b) = (r.ceil().clamp(0.0, w), b.ceil().clamp(0.0, h));
+    let Some(mut layer) = Pixmap::new((r - l).max(0.0) as u32, (b - t).max(0.0) as u32) else {
+        return img.clone(); // everything outside the image
+    };
+    layer.fill(Color::TRANSPARENT);
+    draw_items(&mut layer.as_mut(), items, 0, 1.0, (l, t));
+    let mut out = img.to_rgba8();
+    lay_over(&mut out, &layer, l as usize, t as usize);
+    same_kind(img, out)
+}
+
+/// Lays the (premultiplied) layer over the image at (left, top).
+fn lay_over(img: &mut RgbaImage, layer: &Pixmap, left: usize, top: usize) {
+    let stride = img.width() as usize * 4;
+    let (lw, lh) = (layer.width() as usize, layer.height() as usize);
+    let rows = &mut img.as_mut()[top * stride..(top + lh) * stride];
+    par_rows(rows, stride, |y, row| {
+        let over = layer.data()[y * lw * 4..][..lw * 4].as_chunks::<4>().0;
+        for (d, s) in row[left * 4..].as_chunks_mut::<4>().0.iter_mut().zip(over) {
+            if s[3] == 0 {
+                continue;
+            }
+            let (sa, da) = (f32::from(s[3]) / 255.0, f32::from(d[3]) / 255.0);
+            let alpha = sa + da * (1.0 - sa);
+            for k in 0..3 {
+                let c = f32::from(s[k]) + f32::from(d[k]) * da * (1.0 - sa);
+                d[k] = (c / alpha).round().clamp(0.0, 255.0) as u8;
+            }
+            d[3] = (alpha * 255.0).round() as u8;
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{Rgb, RgbImage, Rgba};
+
+    fn item(tool: Tool, points: &[Point], size: f32) -> Item {
+        let ToolStyle { opacity, head, .. } = ToolStyle::default_for(tool);
+        let points = points.to_vec();
+        let (text, color) = (String::new(), [255, 0, 0]);
+        Item { tool, points, text, color, size, shadow: false, opacity, head, fill: false, picture: None }
+    }
+
+    fn white(w: u32, h: u32) -> DynamicImage {
+        DynamicImage::ImageRgb8(RgbImage::from_pixel(w, h, Rgb([255; 3])))
+    }
+
+    #[test]
+    fn line_is_burnt_in_and_the_rest_stays() {
+        let out = apply_drawing(&white(60, 40), &[item(Tool::Line, &[(10.0, 20.0), (50.0, 20.0)], 6.0)]);
+        assert!(matches!(out, DynamicImage::ImageRgb8(_)));
+        let out = out.to_rgb8();
+        assert_eq!(out.get_pixel(30, 20).0, [255, 0, 0]);
+        assert_eq!(out.get_pixel(30, 18).0, [255, 0, 0]);
+        assert_eq!(out.get_pixel(30, 26).0, [255; 3]);
+        assert_eq!(out.get_pixel(3, 20).0, [255; 3]);
+    }
+
+    #[test]
+    fn transparent_image_keeps_its_pixels() {
+        // Colours of half transparent pixels must not change where nothing is drawn.
+        let img = RgbaImage::from_fn(40, 40, |x, y| Rgba([(x * 6) as u8, (y * 6) as u8, 77, (x + y) as u8]));
+        let drawn = item(Tool::Redact, &[(10.0, 10.0), (20.0, 20.0)], 4.0);
+        let out = apply_drawing(&DynamicImage::ImageRgba8(img.clone()), &[drawn]).to_rgba8();
+        for (x, y, p) in out.enumerate_pixels() {
+            if (10..20).contains(&x) && (10..20).contains(&y) {
+                assert_eq!(p.0, [255, 0, 0, 255]);
+            } else {
+                assert_eq!(p, img.get_pixel(x, y));
+            }
+        }
+    }
+
+    #[test]
+    fn redaction_covers_every_touched_pixel_completely() {
+        let out =
+            apply_drawing(&white(30, 30), &[item(Tool::Redact, &[(18.6, 5.4), (7.3, 15.2)], 4.0)]).to_rgb8();
+        for y in 5..16 {
+            for x in 7..19 {
+                assert_eq!(out.get_pixel(x, y).0, [255, 0, 0], "{x},{y}");
+            }
+        }
+        assert_eq!(out.get_pixel(6, 10).0, [255; 3]);
+        assert_eq!(out.get_pixel(19, 10).0, [255; 3]);
+    }
+
+    #[test]
+    fn highlighter_lets_the_image_through() {
+        let mut marker = item(Tool::Marker, &[(5.0, 15.0), (45.0, 15.0)], 10.0);
+        marker.color = [255, 235, 59];
+        let out = apply_drawing(&white(50, 30), &[marker]).to_rgb8();
+        let p = out.get_pixel(25, 15).0;
+        assert!(p[0] == 255 && p[2] > 130 && p[2] < 220, "{p:?}");
+    }
+
+    #[test]
+    fn opacity_of_the_whole_element() {
+        for shadow in [false, true] {
+            let mut line = item(Tool::Line, &[(10.0, 20.0), (50.0, 20.0)], 6.0);
+            (line.opacity, line.shadow) = (50, shadow);
+            let p = apply_drawing(&white(60, 40), &[line]).to_rgb8().get_pixel(30, 20).0;
+            // The shadow does not shine through the line.
+            assert!(p[0] >= 254 && p[1].abs_diff(128) <= 2 && p[1].abs_diff(p[2]) <= 1, "{shadow}: {p:?}");
+        }
+        // What hides something stays solid.
+        let mut redact = item(Tool::Redact, &[(5.0, 5.0), (20.0, 20.0)], 4.0);
+        redact.opacity = 10;
+        assert_eq!(apply_drawing(&white(30, 30), &[redact]).to_rgb8().get_pixel(10, 10).0, [255, 0, 0]);
+    }
+
+    #[test]
+    fn filled_shapes() {
+        for tool in [Tool::Rect, Tool::Ellipse] {
+            let mut shape = item(tool, &[(10.0, 10.0), (50.0, 40.0)], 4.0);
+            let line = apply_drawing(&white(60, 50), std::slice::from_ref(&shape)).to_rgb8();
+            assert_eq!(line.get_pixel(30, 25).0, [255; 3]);
+            assert!(!shape.is_hit((30.0, 25.0), 2.0));
+            shape.fill = true;
+            let full = apply_drawing(&white(60, 50), std::slice::from_ref(&shape)).to_rgb8();
+            assert_eq!(full.get_pixel(30, 25).0, [255, 0, 0]);
+            assert!(shape.is_hit((30.0, 25.0), 2.0) && !shape.is_hit((1.0, 1.0), 2.0));
+            // Nothing the line covered comes free (the outer edge of an oval line is not quite an oval).
+            for (a, b) in line.pixels().zip(full.pixels()) {
+                assert!(b.0[1] <= a.0[1].saturating_add(40), "{tool:?} {a:?} {b:?}");
+            }
+            assert_eq!(full.get_pixel(30, 6).0, [255; 3]);
+        }
+    }
+
+    #[test]
+    fn arrow_head_grows_alone() {
+        let width_at = |head: u16, x: u32| {
+            let mut arrow = item(Tool::Arrow, &[(10.0, 100.0), (290.0, 100.0)], 10.0);
+            arrow.head = head;
+            let out = apply_drawing(&white(300, 200), &[arrow]).to_rgb8();
+            (0..200).filter(|y| out.get_pixel(x, *y).0 == [255, 0, 0]).count()
+        };
+        assert_eq!((width_at(50, 60), width_at(100, 60), width_at(300, 60)), (10, 10, 10), "the shaft");
+        let widest = |head: u16| (100..290).map(|x| width_at(head, x)).max().unwrap();
+        let (small, usual, big) = (widest(50), widest(100), widest(300));
+        assert!(small + 10 < usual && usual * 2 < big, "{small} {usual} {big}");
+    }
+
+    #[test]
+    fn older_settings_get_the_usual_look() {
+        let old: ToolStyle = toml::from_str("color = [1, 2, 3]\nsize = 7.0\nshadow = false").unwrap();
+        assert_eq!((old.opacity, old.head), (0, 100));
+    }
+
+    #[test]
+    fn shadow_darkens_the_surroundings() {
+        let mut line = item(Tool::Line, &[(10.0, 20.0), (50.0, 20.0)], 6.0);
+        line.shadow = true;
+        let out = apply_drawing(&white(60, 40), &[line]).to_rgb8();
+        assert!(out.get_pixel(30, 25).0[0] < 230);
+        assert_eq!(out.get_pixel(30, 20).0, [255, 0, 0]);
+    }
+
+    #[test]
+    fn every_tool_survives_strange_input() {
+        let img = white(30, 30);
+        for tool in Tool::ALL {
+            for points in [
+                vec![],
+                vec![(5.0, 5.0)],
+                vec![(5.0, 5.0), (5.0, 5.0)],
+                vec![(-500.0, -500.0), (-400.0, -400.0)],
+                vec![(-1e6, 3.0), (1e6, 4.0)],
+            ] {
+                let mut i = item(tool, &points, 5.0);
+                i.shadow = true;
+                i.opacity = 40;
+                i.fill = true;
+                i.head = 300;
+                i.text = "Áű 1".to_string();
+                apply_drawing(&img, std::slice::from_ref(&i));
+                i.is_hit((3.0, 3.0), 2.0);
+                for h in 0..i.handles().len() {
+                    i.pulled(h, (7.0, 9.0), true);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn numbers_follow_the_order() {
+        let n = |x: f64| item(Tool::Number, &[(x, 5.0)], 10.0);
+        let mut items = vec![n(1.0), item(Tool::Line, &[(0.0, 0.0), (1.0, 1.0)], 1.0), n(2.0), n(3.0)];
+        assert_eq!((number_of(&items, 0), number_of(&items, 2), number_of(&items, 3)), (1, 2, 3));
+        items.remove(0);
+        assert_eq!((number_of(&items, 1), number_of(&items, 2)), (1, 2));
+    }
+
+    #[test]
+    fn shift_makes_straight_and_regular() {
+        let p = straight((0.0, 0.0), (100.0, 8.0));
+        assert!((p.0 - 100.0).abs() < 1e-6 && p.1.abs() < 1e-6);
+        let p = straight((0.0, 0.0), (90.0, 100.0));
+        assert!((p.0 - 95.0).abs() < 1e-6 && (p.1 - 95.0).abs() < 1e-6);
+        assert_eq!(regular((10.0, 10.0), (4.0, 30.0)), (-10.0, 30.0));
+    }
+
+    #[test]
+    fn handles_pull_the_element() {
+        let rect = item(Tool::Rect, &[(30.0, 20.0), (10.0, 10.0)], 2.0);
+        assert_eq!(rect.handles(), [(10.0, 10.0), (30.0, 10.0), (30.0, 20.0), (10.0, 20.0)]);
+        assert_eq!(rect.pulled(2, (50.0, 60.0), false).bounds(), (10.0, 10.0, 50.0, 60.0));
+        assert_eq!(rect.pulled(2, (50.0, 60.0), true).bounds(), (10.0, 10.0, 60.0, 60.0));
+        // Pulled over the opposite corner: turned round, no panic.
+        assert_eq!(rect.pulled(0, (40.0, 50.0), false).bounds(), (30.0, 20.0, 40.0, 50.0));
+
+        let line = item(Tool::Line, &[(0.0, 0.0), (10.0, 0.0)], 2.0);
+        assert_eq!(line.pulled(1, (20.0, 5.0), false).points, [(0.0, 0.0), (20.0, 5.0)]);
+
+        let pen = item(Tool::Pen, &[(0.0, 0.0), (10.0, 5.0), (20.0, 10.0)], 2.0);
+        assert_eq!(pen.pulled(2, (40.0, 10.0), false).points, [(0.0, 0.0), (20.0, 5.0), (40.0, 10.0)]);
+        // A level stroke keeps its height.
+        let level = item(Tool::Marker, &[(0.0, 4.0), (10.0, 4.0)], 2.0);
+        assert_eq!(level.pulled(2, (20.0, 90.0), false).points, [(0.0, 4.0), (20.0, 4.0)]);
+
+        let circle = item(Tool::Number, &[(50.0, 50.0)], 20.0);
+        let (_, _, r, _) = circle.bounds();
+        let bigger = circle.pulled(0, (50.0 + (r - 50.0) * 2.0, 50.0 + (r - 50.0) * 2.0), false);
+        assert!((bigger.size - 40.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn mouse_finds_the_line_but_not_the_inside() {
+        let rect = item(Tool::Rect, &[(10.0, 10.0), (90.0, 90.0)], 4.0);
+        assert!(rect.is_hit((12.0, 50.0), 2.0) && !rect.is_hit((50.0, 50.0), 2.0));
+        let circle = item(Tool::Ellipse, &[(10.0, 10.0), (90.0, 90.0)], 4.0);
+        assert!(circle.is_hit((50.0, 11.0), 2.0) && !circle.is_hit((50.0, 50.0), 2.0));
+        let redact = item(Tool::Redact, &[(10.0, 10.0), (90.0, 90.0)], 4.0);
+        assert!(redact.is_hit((50.0, 50.0), 2.0) && !redact.is_hit((99.0, 50.0), 2.0));
+        let line = item(Tool::Arrow, &[(10.0, 10.0), (90.0, 90.0)], 4.0);
+        assert!(line.is_hit((51.0, 50.0), 2.0) && !line.is_hit((60.0, 40.0), 2.0));
+    }
+
+    /// cargo test --release drawing_speed -- --ignored --nocapture
+    #[test]
+    #[ignore = "speed measurement"]
+    fn drawing_speed() {
+        let mut canvas = vec![200u8; 3840 * 2160 * 4];
+        for tool in Tool::ALL {
+            let points: Vec<Point> = if tool.is_freehand() {
+                (0..400)
+                    .map(|i| (f64::from(i) * 8.0 + 100.0, (f64::from(i) / 9.0).sin() * 700.0 + 1000.0))
+                    .collect()
+            } else {
+                vec![(200.0, 200.0), (3500.0, 1900.0)]
+            };
+            let mut one = item(tool, &points, 12.0);
+            one.shadow = true;
+            one.text = "Some words to read".into();
+            let started = std::time::Instant::now();
+            for _ in 0..10 {
+                let mut pixmap = PixmapMut::from_bytes(&mut canvas, 3840, 2160).unwrap();
+                draw_items(&mut pixmap, std::slice::from_ref(&one), 0, 1.0, (0.0, 0.0));
+            }
+            println!("{tool:?}: {:.2} ms", started.elapsed().as_secs_f64() * 100.0);
+        }
+    }
+    #[test]
+    fn preview_and_saved_image_are_the_same() {
+        let items = [
+            item(Tool::Arrow, &[(5.0, 5.0), (60.0, 40.0)], 5.0),
+            item(Tool::Rect, &[(20.0, 10.0), (70.0, 50.0)], 3.0),
+        ];
+        let img = white(80, 60);
+        let saved = apply_drawing(&img, &items).to_rgba8();
+        let mut canvas = img.to_rgba8();
+        draw_items(&mut PixmapMut::from_bytes(&mut canvas, 80, 60).unwrap(), &items, 0, 1.0, (0.0, 0.0));
+        for (a, b) in saved.pixels().zip(canvas.pixels()) {
+            assert!(a.0.iter().zip(b.0).all(|(a, b)| a.abs_diff(b) <= 2), "{a:?} {b:?}");
+        }
+    }
+}

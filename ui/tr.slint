@@ -1,0 +1,427 @@
+import { Palette } from "std-widgets.slint";
+
+// Light / dark for the styles that can switch by themselves (Windows, macOS). 0 = system, 1 = light, 2 = dark.
+export global Theme {
+    out property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+    public function apply(choice: int) {
+        Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+}
+
+// Translatable texts that the Rust side shows (status bar, messages).
+// Rust calls them as ui.global::<Tr>().invoke_<name>(...), so they go through the same .po files as the UI.
+
+export global Tr {
+    public pure function no-image() -> string {
+        @tr("No image loaded")
+    }
+    public pure function drop-hint() -> string {
+        @tr("Open an image with Ctrl+O or drop one here.")
+    }
+    public pure function nothing-to-compare() -> string {
+        @tr("There is no other image in this folder to compare with.")
+    }
+    public pure function nothing-to-stretch() -> string {
+        @tr("The image already goes from black to white.")
+    }
+    public pure function loading(name: string) -> string {
+        @tr("Loading {}…", name)
+    }
+    public pure function no-images-in-folder() -> string {
+        @tr("There are no images in this folder.")
+    }
+    public pure function load-failed(name: string, reason: string) -> string {
+        @tr("{} cannot be shown: {}", name, reason)
+    }
+    public pure function cannot-read(detail: string) -> string {
+        @tr("the file cannot be read ({})", detail)
+    }
+    public pure function unsupported() -> string {
+        @tr("unsupported file format")
+    }
+    public pure function damaged(detail: string) -> string {
+        @tr("the image is damaged ({})", detail)
+    }
+    public pure function too-complex() -> string {
+        @tr("The drawing is too complex or damaged.")
+    }
+    public pure function too-large(width: int, height: int) -> string {
+        @tr("the image is too large ({} × {} pixels)", width, height)
+    }
+    public pure function cannot-open-folder(detail: string) -> string {
+        @tr("The folder cannot be read: {}", detail)
+    }
+    public pure function open-title() -> string {
+        @tr("Open image")
+    }
+    public pure function images-filter() -> string {
+        @tr("Images and PDF")
+    }
+    public pure function all-files-filter() -> string {
+        @tr("All files")
+    }
+    public pure function color-copied(hex: string, rgb: string) -> string {
+        @tr("Color {} copied ({})", hex, rgb)
+    }
+    public pure function selection-info(x: int, y: int, width: int, height: int) -> string {
+        @tr("Selection: {}, {} ({} × {})", x, y, width, height)
+    }
+    // Questions and messages of editing and saving (tasks 7 and 8).
+    public pure function unsaved-question() -> string {
+        @tr("The image has unsaved changes.")
+    }
+    public pure function overwrite-question(name: string) -> string {
+        @tr("Overwrite the original file {}?", name)
+    }
+    public pure function align-question(mcu-w: int, mcu-h: int) -> string {
+        @tr("The crop does not start on the JPEG block grid ({} × {} pixels), so it cannot be saved without loss as it is. Move the crop start to the block grid (a few pixels more), or save with re-encoding?", mcu-w, mcu-h)
+    }
+    public pure function button-cancel() -> string {
+        @tr("Cancel")
+    }
+    public pure function drop-drawing-question() -> string {
+        @tr("Throw the drawing away?")
+    }
+    public pure function button-keep-drawing() -> string {
+        @tr("Keep drawing")
+    }
+    public pure function button-drop-drawing() -> string {
+        @tr("Throw away")
+    }
+    public pure function button-discard() -> string {
+        @tr("Discard changes")
+    }
+    public pure function button-save() -> string {
+        @tr("Save")
+    }
+    public pure function button-overwrite() -> string {
+        @tr("Overwrite")
+    }
+    public pure function button-align() -> string {
+        @tr("Align to the block grid")
+    }
+    public pure function button-reencode(quality: int) -> string {
+        @tr("Re-encode (quality {})", quality)
+    }
+    public pure function saved-note(name: string, lossless: bool) -> string {
+        lossless ? @tr("Saved without quality loss: {}", name) : @tr("Saved: {}", name)
+    }
+    public pure function save-failed(name: string, reason: string) -> string {
+        @tr("{} could not be saved: {}", name, reason)
+    }
+    public pure function cannot-save-format() -> string {
+        @tr("This format cannot be saved. Choose JPEG, PNG, WebP, BMP or TIFF (file extension).")
+    }
+    public pure function saving(name: string, percent: int) -> string {
+        percent < 0 ? @tr("Saving {}…", name) : @tr("Saving {}… {}%", name, percent)
+    }
+    // Labels of the drop-down lists in the system's save dialog (same texts as the options panel).
+    public pure function save-choice-label(key: string) -> string {
+        key == "jpeg" ? @tr("JPEG quality")
+        : key == "png" ? @tr("PNG compression")
+        : key == "webp" ? @tr("WebP quality")
+        : key == "lossless" ? @tr("Lossless (bigger file)")
+        : key == "fast" ? @tr("Fast")
+        : key == "best" ? @tr("Best (slow)")
+        : @tr("Normal")
+    }
+    public pure function save-as-title() -> string {
+        @tr("Save image as")
+    }
+
+    // File operations and clipboard (task 9).
+    public pure function untitled() -> string {
+        @tr("Untitled")
+    }
+    public pure function image-copied() -> string {
+        @tr("Image copied to the clipboard")
+    }
+    public pure function insert-picture-title() -> string {
+        @tr("Insert picture")
+    }
+    public pure function no-clipboard-image() -> string {
+        @tr("There is no image on the clipboard.")
+    }
+    public pure function screenshot-failed(reason: string) -> string {
+        @tr("Screenshot not possible: {}", reason)
+    }
+    public pure function watermark-picture-failed(reason: string) -> string {
+        @tr("The watermark picture cannot be loaded: {}", reason)
+    }
+    public pure function no-font() -> string {
+        @tr("No font found on the system.")
+    }
+    public pure function gps-copied() -> string {
+        @tr("GPS position copied.")
+    }
+    public pure function wallpaper-set() -> string {
+        @tr("Set as wallpaper.")
+    }
+    public pure function wallpaper-failed(reason: string) -> string {
+        @tr("The wallpaper cannot be set: {}", reason)
+    }
+    public pure function print-size(width: string, height: string) -> string {
+        @tr("Printed size: {} × {} mm (made smaller if it does not fit on the paper).", width, height)
+    }
+    public pure function batch-running() -> string {
+        @tr("Batch processing is still running. Wait for it or stop it first.")
+    }
+    public pure function animation-running() -> string {
+        @tr("An animation is still being saved. Wait for it or stop it first.")
+    }
+    public pure function animation-saved(path: string, size: string) -> string {
+        @tr("Saved: {} ({})", path, size)
+    }
+    public pure function animation-frames-saved(count: int, folder: string) -> string {
+        @tr("{} pictures saved in the folder {}", count, folder)
+    }
+    public pure function animation-original() -> string {
+        @tr("One of the frames comes from this file. Save the animation under another name.")
+    }
+    public pure function animation-exists(name: string) -> string {
+        @tr("{} already exists. Choose another name.", name)
+    }
+    public pure function animation-too-large() -> string {
+        @tr("The picture is too large for this format.")
+    }
+    public pure function batch-no-watermark() -> string {
+        @tr("No watermark is saved yet.")
+    }
+    public pure function batch-meta-unsupported() -> string {
+        @tr("the metadata of this file format cannot be changed")
+    }
+    public pure function batch-meta-damaged() -> string {
+        @tr("the metadata is damaged and cannot be changed")
+    }
+    public pure function batch-meta-too-large() -> string {
+        @tr("the metadata does not fit into the file")
+    }
+    public pure function batch-more-pictures() -> string {
+        @tr("it holds an animation or several pages, only the first would be left: write into a folder instead")
+    }
+    public pure function batch-folder-relative() -> string {
+        @tr("The output folder needs its full path.")
+    }
+    public pure function batch-color() -> string {
+        @tr("A colour looks like this: #ffffff")
+    }
+    // The first entry of the list of recipes.
+    public pure function batch-no-recipe() -> string {
+        @tr("(none)")
+    }
+    public pure function batch-exists() -> string {
+        @tr("a file with this name already exists")
+    }
+    public pure function batch-unsupported() -> string {
+        @tr("this format cannot be written, choose another one under “Convert to”")
+    }
+    public pure function print-sent() -> string {
+        @tr("Sent to the printer.")
+    }
+    public pure function print-failed(reason: string) -> string {
+        @tr("Printing failed: {}", reason)
+    }
+    public pure function watermark-saved() -> string {
+        @tr("Saved as the default watermark.")
+    }
+    public pure function spectacle-missing() -> string {
+        @tr("Screenshot not possible: Spectacle is not installed. On KDE it takes area screenshots, and the others when KWin refuses. It is in the package \"spectacle\".")
+    }
+    public pure function screenshot-saved(path: string) -> string {
+        @tr("Screenshot saved: {}", path)
+    }
+    public pure function series-progress(done: int, count: int) -> string {
+        count > 0 ? @tr("Series: {} / {}", done, count) : @tr("Series: {}", done)
+    }
+    public pure function series-ended(count: int, folder: string) -> string {
+        @tr("Series finished: {} screenshots in {}", count, folder)
+    }
+    public pure function series-failed(count: int, reason: string) -> string {
+        @tr("The series was stopped after {} screenshots: {}", count, reason)
+    }
+    public pure function standby-needs-saving() -> string {
+        @tr("Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot.")
+    }
+    public pure function standby-what() -> string {
+        @tr("Save a screenshot")
+    }
+    public pure function standby-state(keys: string, count: int) -> string {
+        @tr("{} takes a picture. Saved: {}", keys, count)
+    }
+    public pure function standby-ended(count: int, folder: string) -> string {
+        @tr("Stand-by ended: {} screenshots in {}", count, folder)
+    }
+    public pure function standby-failed(linux: bool, reason: string) -> string {
+        linux ? @tr("The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series", reason)
+            : @tr("The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot.", reason)
+    }
+    public pure function no-shortcut(keys: string) -> string {
+        @tr("\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9.", keys)
+    }
+    // "A4 (as set for the printer)"
+    public pure function printer-paper(name: string) -> string {
+        @tr("{} (as set for the printer)", name)
+    }
+    public pure function area-start() -> string {
+        @tr("Drag to select an area   (Esc: cancel)")
+    }
+    public pure function area-end() -> string {
+        @tr("Enter: OK   Esc: cancel")
+    }
+    public pure function screenshot-crop-yourself() -> string {
+        @tr("All monitors are shown: select the area with the right mouse button and crop it (Ctrl+Shift+X).")
+    }
+    public pure function screenshot-by-spectacle() -> string {
+        @tr("The screenshot was taken by Spectacle, because KDE allows its own way only to integrated programs (Settings → System). With differently scaled monitors it may be slightly blurred.")
+    }
+    public pure function browser-not-set() -> string {
+        @tr("No image browser set: Settings → General → Image browser.")
+    }
+    public pure function info-copied() -> string {
+        @tr("All properties copied as text")
+    }
+    public pure function integration-info(system: string) -> string {
+        system == "linux" ? @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and to \"Open with\", and lets KDE allow the screenshot of all monitors. Removing it deletes these two files again.")
+        : system == "windows" ? @tr("The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to \"Open with\", for your user only and without administrator rights. Removing it deletes these entries again.")
+        : @tr("Nothing to integrate on this system: the program runs as it is.")
+    }
+    public pure function integration-installed() -> string {
+        @tr("Integrated into the system.")
+    }
+    public pure function integration-missing() -> string {
+        @tr("Not integrated.")
+    }
+    public pure function integration-elsewhere(path: string) -> string {
+        @tr("Integrated for another copy of the program ({}). Integrate again to use this one.", path)
+    }
+    public pure function value-copied(value: string) -> string {
+        @tr("Copied: {}", value)
+    }
+    public pure function trashed(name: string) -> string {
+        @tr("Moved to the trash: {}", name)
+    }
+    public pure function file-op-failed(reason: string) -> string {
+        @tr("The file operation failed: {}", reason)
+    }
+    public pure function favorite-not-set(slot: int) -> string {
+        @tr("Favourite folder {} is not set. Set it in Tools → Settings.", slot)
+    }
+    public pure function copied-to(name: string, folder: string) -> string {
+        @tr("{} copied to {}", name, folder)
+    }
+    public pure function moved-to(name: string, folder: string) -> string {
+        @tr("{} moved to {}", name, folder)
+    }
+    public pure function exists-question(name: string) -> string {
+        @tr("{} already exists there.", name)
+    }
+    public pure function button-new-name() -> string {
+        @tr("Keep both (new name)")
+    }
+    public pure function changed-outside(name: string) -> string {
+        @tr("{} was changed by another program and loaded again.", name)
+    }
+    public pure function changed-question(name: string) -> string {
+        @tr("Another program changed {}. You have unsaved changes of your own. Load the file again and lose them?", name)
+    }
+    public pure function button-keep-changes() -> string {
+        @tr("Keep my changes")
+    }
+    public pure function button-load-again() -> string {
+        @tr("Load again")
+    }
+    public pure function editor-not-set() -> string {
+        @tr("No program is set for this file type yet: add one here (e.g. gimp).")
+    }
+
+    // PDF (task 35).
+    public pure function pdf-error(name: string, key: string) -> string {
+        key == "password" ? @tr("{} is protected by a password.", name)
+        : key == "encryption" ? @tr("{} is encrypted in a way this program does not know.", name)
+        : key == "too-large" ? @tr("{} is too large (more than 2 GB).", name)
+        : @tr("{} is damaged or is not a PDF file.", name)
+    }
+    public pure function pdf-page-failed(page: int) -> string {
+        @tr("Page {} cannot be shown.", page)
+    }
+    public pure function pdf-page-copied(page: int) -> string {
+        @tr("Page {} is on the clipboard as a picture.", page)
+    }
+
+    // Camera RAW files (task 36).
+    public pure function develop-failed(name: string, detail: string) -> string {
+        @tr("The raw data of {} cannot be developed: {}", name, detail)
+    }
+
+    // Labels of the properties panel; Rust sends the key (src/info.rs).
+    public pure function info-label(key: string) -> string {
+        if (key == "file") { return @tr("File"); }
+        if (key == "name") { return @tr("Name"); }
+        if (key == "folder") { return @tr("Folder"); }
+        if (key == "size") { return @tr("File size"); }
+        if (key == "modified") { return @tr("Modified"); }
+        if (key == "format") { return @tr("Format"); }
+        if (key == "dimensions") { return @tr("Dimensions"); }
+        if (key == "pages") { return @tr("Pages"); }
+        if (key == "page-size") { return @tr("Page size"); }
+        if (key == "title") { return @tr("Title"); }
+        if (key == "author") { return @tr("Author"); }
+        if (key == "camera") { return @tr("Camera"); }
+        if (key == "make") { return @tr("Make"); }
+        if (key == "model") { return @tr("Model"); }
+        if (key == "lens") { return @tr("Lens"); }
+        if (key == "exposure") { return @tr("Exposure"); }
+        if (key == "taken") { return @tr("Taken"); }
+        if (key == "exposure-time") { return @tr("Exposure time"); }
+        if (key == "aperture") { return @tr("Aperture"); }
+        if (key == "iso") { return "ISO"; }
+        if (key == "focal-length") { return @tr("Focal length"); }
+        if (key == "focal-length-35") { return @tr("Focal length (35 mm)"); }
+        if (key == "flash") { return @tr("Flash"); }
+        if (key == "orientation") { return @tr("Orientation"); }
+        if (key == "description") { return @tr("Description"); }
+        if (key == "image-description") { return @tr("Image description"); }
+        if (key == "title") { return @tr("Title"); }
+        if (key == "subject") { return @tr("Subject"); }
+        if (key == "comment") { return @tr("Comment"); }
+        if (key == "user-comment") { return @tr("User comment"); }
+        if (key == "keywords") { return @tr("Keywords"); }
+        if (key == "artist") { return @tr("Author"); }
+        if (key == "copyright") { return @tr("Copyright"); }
+        if (key == "software") { return @tr("Software"); }
+        if (key == "gps") { return @tr("Location (GPS)"); }
+        if (key == "latitude") { return @tr("Latitude"); }
+        if (key == "longitude") { return @tr("Longitude"); }
+        if (key == "altitude") { return @tr("Altitude"); }
+        if (key == "no-exif") { return @tr("No EXIF data in this file."); }
+        if (key == "no-image") { return @tr("No image loaded"); }
+        return key;
+    }
+    public pure function newer-version(version: string) -> string {
+        @tr("There is a newer version: {}", version)
+    }
+    public pure function downloading(percent: int) -> string {
+        @tr("Downloading: {} %", percent)
+    }
+    public pure function checking-download() -> string {
+        @tr("Checking the new version…")
+    }
+    public pure function update-ready(version: string) -> string {
+        @tr("Version {} is in place. It is used from the next start.", version)
+    }
+    public pure function update-failed(reason: string) -> string {
+        @tr("The update did not work, this version stays: {}", reason)
+    }
+    public pure function update-blocked() -> string {
+        @tr("The new version does not start on this computer (Windows blocks unknown programs, for example). This version stays.")
+    }
+    public pure function newest-version() -> string {
+        @tr("This is the newest version.")
+    }
+    public pure function no-version-answer(reason: string) -> string {
+        @tr("No answer about newer versions: {}", reason)
+    }
+    public pure function always-on-top-wayland() -> string {
+        @tr("On KDE Plasma (Wayland) a program cannot put itself on top of the other windows. Switch it on in the window menu instead: Alt+F3 → More Actions → Keep Above Others.")
+    }
+}

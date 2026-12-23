@@ -1,0 +1,124 @@
+# ExoImageViewer: user guide
+
+Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
+
+ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and PDF files, crops, improves and converts them, draws on them, and takes screenshots of all monitors.
+
+![The main window with the properties panel](pictures/main-en.webp)
+
+## First steps
+
+Open a picture in one of these ways: double click it in the file manager, drag it into the window, press **Ctrl+O**, or start `exoimageviewer picture.jpg`. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.
+
+To see the program in the menu of the system and in "Open with", go to **Tools → Settings… → System → Integrate into the system**. On KDE this is also needed for the screenshot of all monitors. Nothing is installed; the same button removes it again.
+
+## Keys and mouse
+
+| Key | What it does |
+|---|---|
+| **→ ↓ PageDown**, **← ↑ PageUp** | next, previous picture |
+| **Home**, **End** | first, last picture |
+| **+**, **-** | zoom |
+| **Ctrl+F**, **Ctrl+W** | fit to the window, fit to the width |
+| **Ctrl+H** | actual size, again: fit |
+| **Z** held down | magnifier at the mouse |
+| **F11** | full screen |
+| **F5** | read the folder and the picture again |
+| **Ctrl+C**, **Ctrl+V** | copy the picture (or the selected part), show the picture of the clipboard |
+| **Ctrl+S**, **Ctrl+Shift+S** | save, save as |
+| **Ctrl+Z**, **Ctrl+Y** | undo, redo |
+| **R**, **L** | rotate right, left |
+| **H**, **V** | flip horizontally, vertically |
+| **T** | adjust light and colours |
+| **D** | draw |
+| **C** | compare two pictures |
+| **B** | batch processing |
+| **Ctrl+Shift+X**, **Ctrl+Shift+R** | crop to the selection, resize |
+| **Ctrl+U**, **Ctrl+Shift+U** | fine rotation, straighten a document |
+| **A** | what is seen behind transparent areas |
+| **F2**, **Delete** | rename, move to the trash |
+| **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | copy, move the file into a favourite folder |
+| **Ctrl+E** or **F4** | edit in another program |
+| **Ctrl+P** | print |
+| **Alt+Enter** | properties panel |
+| **Ctrl+M** or **F10** | show the menu bar again |
+| **F1** | this guide |
+| **Esc** | close what is open; with nothing open: quit (can be switched off in the settings) |
+
+The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it.
+
+## Editing
+
+![Drawing on a picture](pictures/draw-en.webp)
+
+- **Draw (D):** arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, and other pictures. Every element can be moved, resized and changed until you press **OK**. A picture comes in with the button, with **Ctrl+V** or by dropping a file.
+- **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
+- **Straighten document…** makes a photographed page rectangular.
+- **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
+
+![Light and colours in the side panel](pictures/adjust-en.webp)
+
+JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.
+
+## Animations, PDF and RAW
+
+GIF, WebP and APNG animations play by themselves. **Space** stops them, **,** and **.** go frame by frame. **Tools → Make an animation…** builds one from pictures or changes an existing one.
+
+PDF files are shown page by page; **Ctrl+G** goes to a page. A page can be saved as a picture or printed.
+
+RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu **Image**.
+
+## Batch processing
+
+![Many pictures in one go](pictures/batch-en.webp)
+
+**B** opens a window that changes many pictures in one go: rotate, resize, crop, improve, watermark, convert, rename, remove the position. The new files go into a folder of their own unless you choose otherwise. The settings can be saved as a recipe and used again, also from the command line:
+
+```
+exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
+```
+
+## Screenshots
+
+**Tools → Screenshot** takes all monitors, one monitor, the active window or an area. In **Settings → Screenshot** you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. On Linux "Taken by" sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.
+
+**Standing by next to the clock:** the window goes away and an icon stays next to the clock. Every press of the keys (**Ctrl+Print** unless changed) saves a picture. This needs "Save it to a file", a folder and a file name. A click on the icon brings the window back and ends the stand-by.
+
+**Timed series…** takes a picture every few seconds.
+
+## Command line
+
+| Command | What it does |
+|---|---|
+| `exoimageviewer --screenshot all` | screenshot of all monitors, shown in the window |
+| `exoimageviewer --screenshot window --no-gui -o shot.png` | saves the active window without opening a window |
+| `exoimageviewer --screenshot all --series` | one more numbered picture in the folder of the day |
+| `exoimageviewer --standby` | starts next to the clock |
+| `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir small` | makes pictures smaller |
+| `exoimageviewer --help` | all switches |
+
+## Questions and answers
+
+### Which files can it open?
+
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP and TIFF.
+
+### Does it send anything to the internet?
+
+No, not by itself. Two things use the network, and only when you press their button: the map of a photo (OpenStreetMap), and looking for and loading a newer version (GitHub).
+
+### It does not start on Linux
+
+A downloaded file must first be allowed to run: `chmod +x FILE`, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.
+
+### Normal program or AppImage?
+
+Both are one file. The normal program is smaller, starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. **Settings → Look of buttons and lists** changes the look.
+
+### How do I get a newer version?
+
+**Help → About → Look for a newer version**, then **Update now**. The new file is loaded from GitHub, checked and started once for a test. Only then does it replace the old one. If anything goes wrong, the old version stays. On a Mac, and where the folder is write-protected, there is only a link to the download page.
+
+### How much memory does it use?
+
+An open picture lies unpacked in the memory, so it needs far more than its file. The two next and the two previous pictures are loaded ahead. When memory is short, nothing is loaded ahead. The limit is in the settings.

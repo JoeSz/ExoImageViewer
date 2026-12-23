@@ -1,0 +1,124 @@
+# ExoImageViewer: használati útmutató
+
+Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
+
+Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és PDF-eket mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
+
+![A főablak a tulajdonságpanellel](pictures/main-hu.webp)
+
+## Első lépések
+
+Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, a **Ctrl+O** billentyűkkel, vagy így indítva: `exoimageviewer kep.jpg`. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.
+
+Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Megnyitás ezzel” listában: **Eszközök → Beállítások… → Rendszer → Integrálás a rendszerbe**. KDE-n ez az összes monitor képernyőképéhez is kell. Semmit nem telepít, és ugyanez a gomb vissza is vonja.
+
+## Billentyűk és egér
+
+| Billentyű | Mit csinál |
+|---|---|
+| **→ ↓ PageDown**, **← ↑ PageUp** | következő, előző kép |
+| **Home**, **End** | első, utolsó kép |
+| **+**, **-** | nagyítás, kicsinyítés |
+| **Ctrl+F**, **Ctrl+W** | ablakhoz, szélességhez igazítás |
+| **Ctrl+H** | valódi méret, újra: igazítás |
+| **Z** nyomva tartva | nagyítólencse az egérnél |
+| **F5** | a mappa és a kép újraolvasása |
+| **F11** | teljes képernyő |
+| **Ctrl+C**, **Ctrl+V** | a kép (vagy a kijelölt rész) másolása, a vágólapon lévő kép megjelenítése |
+| **Ctrl+S**, **Ctrl+Shift+S** | mentés, mentés másként |
+| **Ctrl+Z**, **Ctrl+Y** | visszavonás, újra |
+| **R**, **L** | forgatás jobbra, balra |
+| **H**, **V** | tükrözés vízszintesen, függőlegesen |
+| **T** | fények és színek javítása |
+| **D** | rajzolás |
+| **C** | két kép összehasonlítása |
+| **B** | kötegelt feldolgozás |
+| **Ctrl+Shift+X**, **Ctrl+Shift+R** | vágás a kijelölésre, átméretezés |
+| **Ctrl+U**, **Ctrl+Shift+U** | finom forgatás, dokumentum kiegyenesítése |
+| **A** | mi látszik az átlátszó részek mögött |
+| **F2**, **Delete** | átnevezés, kukába |
+| **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | a fájl másolása, áthelyezése egy kedvenc mappába |
+| **Ctrl+E** vagy **F4** | szerkesztés másik programban |
+| **Ctrl+P** | nyomtatás |
+| **Alt+Enter** | tulajdonságpanel |
+| **Ctrl+M** vagy **F10** | az elrejtett menüsor vissza |
+| **F1** | ez az útmutató |
+| **Esc** | bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható) |
+
+Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt.
+
+## Szerkesztés
+
+![Rajzolás a képre](pictures/draw-hu.webp)
+
+- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík és másik kép. Minden elem mozgatható, méretezhető és átállítható, amíg az **OK** gombot meg nem nyomod. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Javítás (T):** fények, kontraszt, színek, szintek és görbék. A **Kép → Kép javítása…** magától csinálja.
+- **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
+- **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
+
+![Fények és színek az oldalsó panelen](pictures/adjust-hu.webp)
+
+A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül mentődik. Jelszó vagy név elrejtésére a tömör takarócsíkot használd, ne a homályosítást vagy a pixelesítést: azokat néha vissza lehet fejteni.
+
+## Animáció, PDF és RAW
+
+A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállítja őket, a **,** és a **.** kockánként léptet. Az **Eszközök → Animáció készítése…** képekből készít újat, vagy meglévőt módosít.
+
+A PDF oldalanként látszik; a **Ctrl+G** egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.
+
+A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a **Kép** menüből lehet őket.
+
+## Kötegelt feldolgozás
+
+![Sok kép egyszerre](pictures/batch-hu.webp)
+
+A **B** ablaka sok képet alakít át egyszerre: forgatás, átméretezés, vágás, javítás, vízjel, átalakítás, átnevezés, a helyadatok törlése. Az új fájlok külön mappába kerülnek, hacsak mást nem kérsz. A beállítások receptként elmenthetők és újra használhatók, a parancssorból is:
+
+```
+exoimageviewer --no-gui --batch-recipe "Webre 1920" ~/Képek/nyaralas
+```
+
+## Képernyőkép
+
+Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot vagy egy területet fényképez le. A **Beállítások → Képernyőkép** fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
+
+**Készenlét az óra mellett:** az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból **Ctrl+Print**) minden lenyomása ment egy képet. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.
+
+Az **Időzített sorozat…** néhány másodpercenként készít egy képet.
+
+## Parancssor
+
+| Parancs | Mit csinál |
+|---|---|
+| `exoimageviewer --screenshot all` | képernyőkép az összes monitorról, az ablakban megjelenítve |
+| `exoimageviewer --screenshot window --no-gui -o kep.png` | elmenti az aktív ablakot, saját ablak nélkül |
+| `exoimageviewer --screenshot all --series` | még egy sorszámozott kép a mai mappába |
+| `exoimageviewer --standby` | az óra mellett indul |
+| `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir kicsi` | kisebb képeket készít |
+| `exoimageviewer --help` | az összes kapcsoló |
+
+## Kérdések és válaszok
+
+### Milyen fájlokat nyit meg?
+
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP és TIFF formátumba tud.
+
+### Küld valamit az internetre?
+
+Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).
+
+### Linuxon nem indul el
+
+A letöltött fájlnál előbb engedélyezni kell a futtatást: `chmod +x FÁJL`, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.
+
+### Normál program vagy AppImage?
+
+Mindkettő egyetlen fájl. A normál program kisebb, gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a **Beállítások → Gombok és listák kinézete** sorban változtathatod meg.
+
+### Hogyan kapok újabb verziót?
+
+**Súgó → Névjegy → Újabb verzió keresése**, majd **Frissítés most**. A program letölti az új fájlt a GitHubról, ellenőrzi, és próbaképpen egyszer elindítja. Csak ezután cseréli le a régit. Ha bármi nem sikerül, a régi verzió marad. Macen, és ahol a mappa írásvédett, csak a letöltési oldalra visz a gomb.
+
+### Mennyi memóriát használ?
+
+A megnyitott kép kitömörítve van a memóriában, ezért sokkal több kell neki, mint a fájlnak. A két következő és a két előző kép előre betöltődik. Ha kevés a memória, semmit nem tölt be előre. A korlát a beállításokban van.

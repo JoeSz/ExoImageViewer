@@ -1,0 +1,4 @@
+edition = "2021"
+max_width = 110
+# Use the whole line width for chains, calls and arrays (fewer one-word lines).
+use_small_heuristics = "Max"

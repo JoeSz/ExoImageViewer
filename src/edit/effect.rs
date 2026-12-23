@@ -1,0 +1,361 @@
+// Blur, pixelate and sharpen (round 3, task 27), on the whole image or only on a selected part.
+//
+// The same code makes the saved image and the preview: the preview runs on the picture of the canvas, with the
+// strength scaled by the zoom. So it is quick for every image size and shows the part the user is looking at.
+//
+// Blur and pixelation do not hide text safely (it can sometimes be calculated back): the panel says so.
+
+use image::DynamicImage;
+use serde::{Deserialize, Serialize};
+
+use super::filters::par_rows;
+use super::overlay::same_kind;
+use crate::view::Selection;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffectKind {
+    Blur,
+    Pixelate,
+    Sharpen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Effect {
+    pub kind: EffectKind,
+    /// Blur: radius in image pixels. Pixelate: side of a block in image pixels. Sharpen: percent.
+    pub strength: f32,
+    /// None: the whole image.
+    pub area: Option<Selection>,
+}
+
+/// The last values of the three sliders.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EffectSettings {
+    pub blur: f32,
+    pub pixelate: f32,
+    pub sharpen: f32,
+}
+
+impl Default for EffectSettings {
+    fn default() -> Self {
+        Self { blur: 10.0, pixelate: 16.0, sharpen: 50.0 }
+    }
+}
+
+/// Sharpening looks at the edges this wide (image pixels).
+const SHARPEN_RADIUS: f64 = 1.5;
+
+/// The image with the effect (the input stays untouched).
+pub fn apply_effect(img: &DynamicImage, effect: &Effect) -> DynamicImage {
+    let mut rgba = img.to_rgba8();
+    let (w, h) = (rgba.width() as usize, rgba.height() as usize);
+    let area = effect.area.unwrap_or(Selection { x: 0, y: 0, w: img.width(), h: img.height() });
+    let (l, t) = (f64::from(area.x), f64::from(area.y));
+    let place = (l, t, l + f64::from(area.w), t + f64::from(area.h));
+    effect_on(&mut rgba, w, h, effect.kind, f64::from(effect.strength), place, 1.0);
+    same_kind(img, rgba)
+}
+
+/// The effect on RGBA pixels of `w` x `h`. `place` (left, top, right, bottom) may reach over the edges; `scale` is the
+/// size of an image pixel in this picture (1 for the image itself, the zoom for the canvas).
+pub fn effect_on(
+    data: &mut [u8],
+    w: usize,
+    h: usize,
+    kind: EffectKind,
+    strength: f64,
+    place: (f64, f64, f64, f64),
+    scale: f64,
+) {
+    let edge = |v: f64, max: usize| v.round().clamp(0.0, max as f64) as usize;
+    let (x0, y0, x1, y1) = (edge(place.0, w), edge(place.1, h), edge(place.2, w), edge(place.3, h));
+    if x1 <= x0 || y1 <= y0 || strength <= 0.0 {
+        return;
+    }
+    let part = (x0, y0, x1, y1);
+    match kind {
+        EffectKind::Pixelate => pixelate(data, w, part, strength * scale, (place.0, place.1)),
+        EffectKind::Blur => {
+            let soft = Soft::blurred(data, w, part, strength * scale);
+            soft.lay_on(data, w, (x0, y0), |_, soft| soft);
+        }
+        // Unsharp mask: what differs from the blurred image is made stronger.
+        EffectKind::Sharpen => {
+            let amount = strength as f32 / 50.0;
+            let soft = Soft::blurred(data, w, part, SHARPEN_RADIUS * scale);
+            soft.lay_on(data, w, (x0, y0), |p, soft| {
+                let c = |k: usize| (p[k] + (p[k] - soft[k]) * amount).clamp(0.0, p[3]);
+                [c(0), c(1), c(2), p[3]]
+            });
+        }
+    }
+}
+
+/// Colours premultiplied by alpha (so transparent pixels do not darken their neighbours), all 0..255.
+fn premultiplied(p: &[u8; 4]) -> [f32; 4] {
+    let a = f32::from(p[3]) / 255.0;
+    [f32::from(p[0]) * a, f32::from(p[1]) * a, f32::from(p[2]) * a, f32::from(p[3])]
+}
+
+fn plain(p: [f32; 4]) -> [u8; 4] {
+    let back = if p[3] > 0.0 { 255.0 / p[3] } else { 0.0 };
+    let c = |k: usize| (p[k] * back).round().clamp(0.0, 255.0) as u8;
+    [c(0), c(1), c(2), p[3].round().clamp(0.0, 255.0) as u8]
+}
+
+/// Every block gets its average colour. `origin`: where the first block starts (it may lie outside the picture).
+fn pixelate(
+    data: &mut [u8],
+    stride: usize,
+    (x0, y0, x1, y1): (usize, usize, usize, usize),
+    block: f64,
+    origin: (f64, f64),
+) {
+    let block = block.max(1.0);
+    // First and last+1 pixel of every block on one axis.
+    let cuts = |from: f64, low: usize, high: usize| -> Vec<(usize, usize)> {
+        let first = ((low as f64 - from) / block).floor().max(0.0);
+        let edge =
+            |i: u32| (from + (first + f64::from(i)) * block).round().clamp(low as f64, high as f64) as usize;
+        (0..).map(|i| (edge(i), edge(i + 1))).take_while(|(a, _)| *a < high).filter(|(a, b)| b > a).collect()
+    };
+    let pixels = data.as_chunks_mut::<4>().0;
+    let columns = cuts(origin.0, x0, x1);
+    for (top, bottom) in cuts(origin.1, y0, y1) {
+        for &(left, right) in &columns {
+            let mut sum = [0f64; 4];
+            for y in top..bottom {
+                for p in &pixels[y * stride + left..y * stride + right] {
+                    let p = premultiplied(p);
+                    (0..4).for_each(|k| sum[k] += f64::from(p[k]));
+                }
+            }
+            let count = ((right - left) * (bottom - top)) as f64;
+            let color = plain(sum.map(|v| (v / count) as f32));
+            for y in top..bottom {
+                pixels[y * stride + left..y * stride + right].fill(color);
+            }
+        }
+    }
+}
+
+/// The blurred copy of a part; premultiplied, 16 bits per channel (a photo of 24 megapixels takes 190 MB).
+struct Soft {
+    w: usize,
+    h: usize,
+    px: Vec<[u16; 4]>,
+}
+
+/// Fills `out` row by row on all processor cores.
+fn par_pixels(out: &mut [[u16; 4]], row_len: usize, f: impl Fn(usize, &mut [[u16; 4]]) + Sync) {
+    let rows = out.len() / row_len.max(1);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 16);
+    let per_thread = rows.div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        for (index, chunk) in out.chunks_mut(per_thread * row_len.max(1)).enumerate() {
+            let f = &f;
+            scope.spawn(move || {
+                for (i, row) in chunk.chunks_mut(row_len).enumerate() {
+                    f(index * per_thread + i, row);
+                }
+            });
+        }
+    });
+}
+
+/// Average over 2r+1 neighbours, at the same speed for every r. A part of a pixel counts too, so the slider has no
+/// jumps at small values. Over the edge the last pixel goes on.
+fn box_line(row: &[[f32; 4]], out: &mut [[f32; 4]], r: f64) {
+    let reach = r.floor() as i64;
+    let rest = r.fract() as f32;
+    let share = 1.0 / (2.0 * r as f32 + 1.0);
+    let last = row.len() as i64 - 1;
+    let at = |x: i64| &row[x.clamp(0, last) as usize];
+    let mut sum = [0f64; 4];
+    for x in -reach..=reach {
+        (0..4).for_each(|k| sum[k] += f64::from(at(x)[k]));
+    }
+    for (x, d) in (0i64..).zip(out.iter_mut()) {
+        let (before, after, first) = (at(x - reach - 1), at(x + reach + 1), at(x - reach));
+        for k in 0..4 {
+            d[k] = (sum[k] as f32 + rest * (before[k] + after[k])) * share;
+            sum[k] += f64::from(after[k]) - f64::from(first[k]);
+        }
+    }
+}
+
+impl Soft {
+    /// Three averages one after the other in both directions: very close to a Gaussian blur, without its cost at a
+    /// big radius.
+    fn blurred(
+        data: &[u8],
+        stride: usize,
+        (x0, y0, x1, y1): (usize, usize, usize, usize),
+        radius: f64,
+    ) -> Soft {
+        let (w, h) = (x1 - x0, y1 - y0);
+        let across = Soft::rows(w, h, radius, |x, y| {
+            let i = ((y0 + y) * stride + x0 + x) * 4;
+            premultiplied(&[data[i], data[i + 1], data[i + 2], data[i + 3]])
+        });
+        let down = Soft::rows(h, w, radius, |y, x| across.at(x, y));
+        drop(across);
+        let mut px = vec![[0u16; 4]; w * h];
+        par_pixels(&mut px, w, |y, row| {
+            for (x, d) in row.iter_mut().enumerate() {
+                *d = down.px[x * h + y];
+            }
+        });
+        Soft { w, h, px }
+    }
+
+    fn rows(w: usize, h: usize, radius: f64, source: impl Fn(usize, usize) -> [f32; 4] + Sync) -> Soft {
+        // Together the three averages spread as far as the radius looks.
+        let r = radius / 2.0;
+        let mut px = vec![[0u16; 4]; w * h];
+        par_pixels(&mut px, w, |y, out| {
+            let mut a: Vec<[f32; 4]> = (0..w).map(|x| source(x, y)).collect();
+            let mut b = vec![[0f32; 4]; w];
+            for _ in 0..3 {
+                box_line(&a, &mut b, r);
+                std::mem::swap(&mut a, &mut b);
+            }
+            for (d, s) in out.iter_mut().zip(&a) {
+                *d = s.map(|v| (v * 257.0).round().clamp(0.0, 65535.0) as u16);
+            }
+        });
+        Soft { w, h, px }
+    }
+
+    fn at(&self, x: usize, y: usize) -> [f32; 4] {
+        self.px[y * self.w + x].map(|v| f32::from(v) / 257.0)
+    }
+
+    /// Writes `mix(pixel, blurred pixel)` into the picture, both premultiplied.
+    fn lay_on(
+        &self,
+        data: &mut [u8],
+        stride: usize,
+        (x0, y0): (usize, usize),
+        mix: impl Fn([f32; 4], [f32; 4]) -> [f32; 4] + Sync,
+    ) {
+        let rows = &mut data[y0 * stride * 4..(y0 + self.h) * stride * 4];
+        par_rows(rows, stride * 4, |y, row| {
+            let to = row[x0 * 4..(x0 + self.w) * 4].as_chunks_mut::<4>().0;
+            for (x, d) in to.iter_mut().enumerate() {
+                *d = plain(mix(premultiplied(d), self.at(x, y)));
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::{Rgb, RgbImage, Rgba, RgbaImage};
+
+    /// Left half black, right half white.
+    fn halves(w: u32, h: u32) -> DynamicImage {
+        DynamicImage::ImageRgb8(RgbImage::from_fn(w, h, |x, _| {
+            Rgb(if x < w / 2 { [0; 3] } else { [255; 3] })
+        }))
+    }
+
+    fn effect(kind: EffectKind, strength: f32, area: Option<Selection>) -> Effect {
+        Effect { kind, strength, area }
+    }
+
+    #[test]
+    fn effect_changes_only_the_selected_part() {
+        let img = halves(40, 20);
+        let sel = Selection { x: 10, y: 5, w: 20, h: 10 };
+        for kind in [EffectKind::Blur, EffectKind::Pixelate, EffectKind::Sharpen] {
+            let out = apply_effect(&img, &effect(kind, 7.0, Some(sel)));
+            assert!(matches!(out, DynamicImage::ImageRgb8(_)), "stays without alpha");
+            let (before, after) = (img.to_rgb8(), out.to_rgb8());
+            for (x, y, p) in after.enumerate_pixels() {
+                let inside = (10..30).contains(&x) && (5..15).contains(&y);
+                assert!(inside || p == before.get_pixel(x, y), "{kind:?} at {x},{y}");
+            }
+            // (Pure black and white cannot get sharper.)
+            assert_eq!(after == before, kind == EffectKind::Sharpen, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn blur_is_even_and_keeps_a_flat_area() {
+        let flat = DynamicImage::ImageRgb8(RgbImage::from_pixel(30, 30, Rgb([90, 120, 7])));
+        assert_eq!(apply_effect(&flat, &effect(EffectKind::Blur, 9.3, None)).to_rgb8(), flat.to_rgb8());
+
+        let out = apply_effect(&halves(60, 9), &effect(EffectKind::Blur, 10.0, None)).to_rgb8();
+        let row: Vec<u8> = (0..60).map(|x| out.get_pixel(x, 4)[0]).collect();
+        assert!(row.windows(2).all(|p| p[0] <= p[1]), "rises without bumps: {row:?}");
+        assert_eq!((row[0], row[59]), (0, 255));
+        assert!(i32::from(row[29]) + i32::from(row[30]) - 255 <= 1, "the same on both sides");
+        assert!(row[29] > 80 && row[22] > 0);
+    }
+
+    #[test]
+    fn blur_does_not_mix_in_hidden_colours() {
+        // The transparent half holds red that nobody sees: the visible half must not turn red.
+        let img =
+            RgbaImage::from_fn(
+                20,
+                6,
+                |x, _| if x < 10 { Rgba([255, 0, 0, 0]) } else { Rgba([0, 0, 255, 255]) },
+            );
+        let out =
+            apply_effect(&DynamicImage::ImageRgba8(img), &effect(EffectKind::Blur, 5.0, None)).to_rgba8();
+        assert!(out.pixels().all(|p| p[0] == 0));
+        assert!(out.get_pixel(9, 3)[3] > 0 && out.get_pixel(10, 3)[3] < 255);
+    }
+
+    #[test]
+    fn pixelate_gives_flat_blocks_from_the_corner_of_the_selection() {
+        let img =
+            DynamicImage::ImageRgb8(RgbImage::from_fn(32, 32, |x, y| Rgb([(x * 8) as u8, (y * 8) as u8, 0])));
+        let sel = Selection { x: 3, y: 5, w: 20, h: 18 };
+        let out = apply_effect(&img, &effect(EffectKind::Pixelate, 8.0, Some(sel))).to_rgb8();
+        for (x, y) in [(3, 5), (11, 5), (19, 21)] {
+            let first = *out.get_pixel(x, y);
+            for (dx, dy) in [(1, 0), (0, 1), (3, 1)] {
+                assert_eq!(*out.get_pixel(x + dx, y + dy), first);
+            }
+        }
+        assert_ne!(out.get_pixel(10, 5), out.get_pixel(11, 5));
+        // Average of 3..=10 in x (times 8).
+        assert_eq!(out.get_pixel(3, 5)[0], 52);
+    }
+
+    #[test]
+    fn sharpen_makes_an_edge_stronger() {
+        let img = DynamicImage::ImageRgb8(RgbImage::from_fn(20, 5, |x, _| {
+            Rgb(if x < 10 { [100; 3] } else { [150; 3] })
+        }));
+        let out = apply_effect(&img, &effect(EffectKind::Sharpen, 100.0, None)).to_rgb8();
+        assert!(out.get_pixel(9, 2)[0] < 100 && out.get_pixel(10, 2)[0] > 150);
+        assert_eq!((out.get_pixel(0, 2)[0], out.get_pixel(19, 2)[0]), (100, 150));
+    }
+
+    #[test]
+    fn preview_on_the_zoomed_canvas_looks_like_the_result() {
+        // The canvas at 200%: blocks twice as big, the part partly outside.
+        let img = RgbaImage::from_fn(16, 16, |x, y| Rgba([(x * 15) as u8, (y * 15) as u8, 60, 255]));
+        let big = |i: &RgbaImage| RgbaImage::from_fn(32, 32, |x, y| *i.get_pixel(x / 2, y / 2));
+        let sel = Selection { x: 4, y: 4, w: 12, h: 12 };
+        let done = apply_effect(
+            &DynamicImage::ImageRgba8(img.clone()),
+            &effect(EffectKind::Pixelate, 4.0, Some(sel)),
+        );
+        let mut canvas = big(&img);
+        effect_on(&mut canvas, 32, 32, EffectKind::Pixelate, 4.0, (8.0, 8.0, 32.0, 32.0), 2.0);
+        assert_eq!(canvas, big(&done.to_rgba8()));
+        // Wholly outside, or nothing to do: untouched, no panic.
+        let before = canvas.clone();
+        effect_on(&mut canvas, 32, 32, EffectKind::Blur, 4.0, (-50.0, -50.0, -10.0, -10.0), 2.0);
+        effect_on(&mut canvas, 32, 32, EffectKind::Blur, 0.0, (0.0, 0.0, 32.0, 32.0), 2.0);
+        assert_eq!(canvas, before);
+        effect_on(&mut canvas, 32, 32, EffectKind::Blur, 90.0, (-5.0, 3.0, 4.0, 4.0), 32.0);
+    }
+}

@@ -1,0 +1,7 @@
+# Everything is built on Linux: keep LF line endings in the working copy on Windows too.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+# cmd.exe scripts keep Windows line endings.
+*.cmd text eol=crlf
