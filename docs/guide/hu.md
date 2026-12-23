@@ -52,6 +52,8 @@ Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a be�
 
 A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
 
+Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a kijelölt sort pedig a **Fel** és a **Le** gombbal teheted a helyére. Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
+
 ## Szerkesztés
 
 ![Rajzolás a képre](pictures/draw-hu.webp)

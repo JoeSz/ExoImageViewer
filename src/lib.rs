@@ -46,6 +46,7 @@ mod single_instance;
 #[cfg(test)]
 mod test_fixtures;
 mod theme;
+mod toolbar;
 mod update;
 #[allow(unused)]
 mod view;

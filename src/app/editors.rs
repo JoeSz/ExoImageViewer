@@ -49,6 +49,7 @@ pub fn offer(ui: &MainWindow, st: &AppState) {
     let names: Vec<SharedString> = fitting.iter().map(|i| st.settings.programs[*i].title().into()).collect();
     OFFERED.with(|o| *o.borrow_mut() = fitting);
     ui.set_editors(ModelRc::new(VecModel::from(names)));
+    toolbar::update(ui);
 }
 
 /// `place`: which of the offered programs. The other program gets the file, so unsaved changes are asked about first.

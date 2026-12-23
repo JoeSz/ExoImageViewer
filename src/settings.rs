@@ -386,6 +386,8 @@ pub struct Settings {
     pub escape_quits: bool,
     pub show_menubar: bool,
     pub show_toolbar: bool,
+    /// Its buttons in their order, "-" is a line between groups; empty: the usual ones (`crate::toolbar`).
+    pub toolbar: Vec<String>,
     pub show_statusbar: bool,
     /// A thin frame around the image (task 13).
     pub show_image_border: bool,
@@ -486,6 +488,7 @@ impl Default for Settings {
             escape_quits: true,
             show_menubar: true,
             show_toolbar: true,
+            toolbar: Vec::new(),
             show_statusbar: true,
             show_image_border: false,
             show_sidebar: false,
@@ -572,6 +575,7 @@ impl Settings {
         self.magnifier.size = self.magnifier.size.clamp(*sizes.start(), *sizes.end());
         let delays = ScreenshotSettings::DELAYS;
         self.screenshot.delay_s = self.screenshot.delay_s.clamp(*delays.start(), *delays.end());
+        self.toolbar = crate::toolbar::known(&self.toolbar);
         self.print.place = self.print.place.map(|step| step.min(2));
         for margin in &mut self.print.margins_mm {
             if !PrintSettings::MARGIN.contains(margin) {
@@ -827,6 +831,7 @@ mod tests {
             escape_quits: false,
             show_menubar: false,
             show_toolbar: false,
+            toolbar: vec!["open".into(), "-".into(), "print".into()],
             show_statusbar: false,
             show_image_border: true,
             image_browser: Some("photo-browser".into()),

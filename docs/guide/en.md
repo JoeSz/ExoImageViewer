@@ -52,6 +52,8 @@ The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the setti
 
 At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** tab switches off the types you do not want to see when paging.
 
+The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and put the chosen line in its place with **Up** and **Down**. In a narrow window the buttons that do not fit are in the list behind **»**.
+
 ## Editing
 
 ![Drawing on a picture](pictures/draw-en.webp)

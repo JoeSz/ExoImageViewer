@@ -2371,3 +2371,27 @@ msgstr "Nyomtatott méret: {} × {} cm"
 
 msgid "(made smaller to fit on the paper)"
 msgstr "(kicsinyítve, hogy elférjen a papíron)"
+
+msgid "Choose the buttons…"
+msgstr "Gombok kiválasztása…"
+
+msgid "More buttons"
+msgstr "További gombok"
+
+msgid "Separator line"
+msgstr "Elválasztó vonal"
+
+msgid "Up"
+msgstr "Fel"
+
+msgid "Down"
+msgstr "Le"
+
+msgid "Add a line below"
+msgstr "Vonal alá"
+
+msgid "Remove the line"
+msgstr "Vonal törlése"
+
+msgid "Original toolbar"
+msgstr "Eredeti eszköztár"
