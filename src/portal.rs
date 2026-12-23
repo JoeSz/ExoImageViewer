@@ -27,6 +27,25 @@ pub struct SaveAnswer {
 #[cfg(target_os = "linux")]
 type PortalChoice = (String, String, Vec<(String, String)>, String);
 
+/// The desktop shows its programs for this file and starts the chosen one. Err(()): no portal.
+#[cfg(target_os = "linux")]
+pub fn open_with(path: &Path) -> Result<(), ()> {
+    use zbus::zvariant::{Fd, Value};
+
+    let file = std::fs::File::open(path).map_err(|_| ())?;
+    let conn = zbus::blocking::Connection::session().map_err(|_| ())?;
+    let options = HashMap::from([("ask", Value::from(true)), ("writable", Value::from(true))]);
+    conn.call_method(
+        Some("org.freedesktop.portal.Desktop"),
+        "/org/freedesktop/portal/desktop",
+        Some("org.freedesktop.portal.OpenURI"),
+        "OpenFile",
+        &("", Fd::from(&file), options),
+    )
+    .map(|_| ())
+    .map_err(|_| ())
+}
+
 /// Ok(None): the user cancelled. Err(()): no portal (the caller uses its fallback).
 #[cfg(target_os = "linux")]
 pub fn save_file(

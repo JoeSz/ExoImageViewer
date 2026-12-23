@@ -50,6 +50,7 @@ export struct BatchForm {
     // gamma = 10 ^ gamma-log
     gamma-log: float,
     saturation: float,
+    hue: float,
     red: float,
     green: float,
     blue: float,
@@ -723,7 +724,7 @@ export component StepsTab inherits VerticalLayout {
                         minimum: -1;
                         maximum: 0.699;
                         value <=> root.form.gamma-log;
-                        shown: round(pow(10, root.form.gamma-log) * 100) / 100;
+                        powered: true;
                         changed => {
                             root.edited();
                         }
@@ -732,6 +733,16 @@ export component StepsTab inherits VerticalLayout {
                         label-width: 80px;
                         label: @tr("Saturation");
                         value <=> root.form.saturation;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 80px;
+                        label: @tr("Hue");
+                        value <=> root.form.hue;
+                        minimum: -180;
+                        maximum: 180;
                         changed => {
                             root.edited();
                         }
@@ -773,6 +784,7 @@ export component StepsTab inherits VerticalLayout {
                                 root.form.contrast = 0;
                                 root.form.gamma-log = 0;
                                 root.form.saturation = 0;
+                                root.form.hue = 0;
                                 root.form.red = 0;
                                 root.form.green = 0;
                                 root.form.blue = 0;

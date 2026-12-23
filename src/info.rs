@@ -23,6 +23,39 @@ fn line(key: &'static str, value: String) -> InfoLine {
     InfoLine { key, value, heading: false }
 }
 
+/// The comment written into a JPEG file itself (not EXIF), as old programs and IrfanView do.
+fn jpeg_comment(path: &Path) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+    let mut start = [0; 2];
+    file.read_exact(&mut start).ok()?;
+    if start != [0xFF, 0xD8] {
+        return None;
+    }
+    let mut texts = Vec::new();
+    let mut head = [0; 4];
+    // The parts in front of the picture: marker, length, data.
+    while texts.len() < 20 && file.read_exact(&mut head).is_ok() && head[0] == 0xFF && head[1] != 0xDA {
+        let length = u16::from_be_bytes([head[2], head[3]]).checked_sub(2)?;
+        if head[1] == 0xFE {
+            let mut data = vec![0; usize::from(length)];
+            file.read_exact(&mut data).ok()?;
+            let text = match String::from_utf8(data) {
+                Ok(text) => text,
+                // Old programs: one byte per letter.
+                Err(err) => err.into_bytes().into_iter().map(char::from).collect(),
+            };
+            let text = text.trim_matches(['\0', ' ', '\r', '\n']).to_string();
+            if !text.is_empty() {
+                texts.push(text);
+            }
+        } else {
+            file.seek(SeekFrom::Current(i64::from(length))).ok()?;
+        }
+    }
+    (!texts.is_empty()).then(|| texts.join("\n"))
+}
+
 /// All lines for one image. Groups without any value are left out.
 pub fn image_info(loaded: &LoadedImage) -> Vec<InfoLine> {
     let path = &loaded.path;
@@ -38,10 +71,16 @@ pub fn image_info(loaded: &LoadedImage) -> Vec<InfoLine> {
         line("dimensions", format!("{w} × {h} ({megapixels:.1} MP)")),
     ];
 
+    let comment = jpeg_comment(path).map(|text| line("file-comment", text));
     let Some(exif) = read_exif(path) else {
+        if let Some(comment) = comment {
+            lines.extend([heading("description"), comment]);
+        }
         lines.push(line("no-exif", String::new()));
         return lines;
     };
+    let mut texts = descriptions(&exif);
+    texts.extend(comment);
 
     let groups: [(&'static str, Vec<InfoLine>); 4] = [
         ("camera", fields(&exif, &[("make", Tag::Make), ("model", Tag::Model), ("lens", Tag::LensModel)])),
@@ -61,7 +100,7 @@ pub fn image_info(loaded: &LoadedImage) -> Vec<InfoLine> {
                 ],
             ),
         ),
-        ("description", descriptions(&exif)),
+        ("description", texts),
         ("gps", gps(&exif)),
     ];
     for (key, group) in groups {
@@ -310,6 +349,23 @@ mod tests {
         assert_eq!(hist.len(), 64);
         assert_eq!((hist[0], hist[63]), (1.0, 1.0));
         assert!(hist[1..63].iter().all(|&v| v == 0.0));
+    }
+
+    #[test]
+    fn comment_in_a_jpeg() {
+        let dir = crate::test_fixtures::temp_dir("jpeg-comment");
+        let file = dir.join("a.jpg");
+        let segment = |marker: u8, data: &[u8]| {
+            let length = (data.len() as u16 + 2).to_be_bytes();
+            [&[0xFF, marker], &length[..], data].concat()
+        };
+        let parts = [&[0xFF, 0xD8][..], &segment(0xE0, &[1, 2, 3]), &segment(0xFE, "Szia ő\0".as_bytes())];
+        std::fs::write(&file, [parts.concat(), segment(0xFE, b"f\xFCr"), segment(0xDA, b"x")].concat())
+            .unwrap();
+        assert_eq!(jpeg_comment(&file).as_deref(), Some("Szia ő\nfür"));
+        std::fs::write(&file, b"\x89PNG").unwrap();
+        assert_eq!(jpeg_comment(&file), None);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

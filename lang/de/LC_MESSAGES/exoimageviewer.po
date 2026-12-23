@@ -1251,9 +1251,6 @@ msgstr "Bearbeiten in {}"
 msgid "Edit in another program"
 msgstr "In anderem Programm bearbeiten"
 
-msgid "Edit in"
-msgstr "Bearbeiten in"
-
 msgid "No program is set for this file type yet: add one here (e.g. gimp)."
 msgstr "Für diesen Dateityp ist noch kein Programm festgelegt: Fügen Sie hier eines hinzu (z. B. gimp)."
 
@@ -2152,3 +2149,93 @@ msgstr "Radiert auch das Bild. In einem JPEG erscheint dort die Hintergrundfarbe
 
 msgid "Click into the area to fill."
 msgstr "Klicken Sie in die Fläche, die gefüllt werden soll."
+
+msgid "Hue"
+msgstr "Farbton"
+
+msgid "Cut the edges off"
+msgstr "Ränder abschneiden"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "{} % (key {})"
+msgstr "{} % (Taste {})"
+
+msgid "Settings (Ctrl+,)"
+msgstr "Einstellungen (Strg+,)"
+
+msgid "Rotate and flip"
+msgstr "Drehen und spiegeln"
+
+msgid "Edit the image"
+msgstr "Bild bearbeiten"
+
+msgid "Selection: left edge"
+msgstr "Auswahl: linker Rand"
+
+msgid "Selection: top edge"
+msgstr "Auswahl: oberer Rand"
+
+msgid "Selection: width"
+msgstr "Auswahl: Breite"
+
+msgid "Selection: height"
+msgstr "Auswahl: Höhe"
+
+msgid "Then the area for the image is at least"
+msgstr "Dann ist der Platz für das Bild mindestens"
+
+msgid "Around the image"
+msgstr "Um das Bild herum"
+
+msgid "As the program"
+msgstr "Wie das Programm"
+
+msgid "Grey"
+msgstr "Grau"
+
+msgid "Own colour"
+msgstr "Eigene Farbe"
+
+msgid "Width of the magnifier (pixels)"
+msgstr "Breite der Lupe (Pixel)"
+
+msgid "Show the toolbar"
+msgstr "Werkzeugleiste anzeigen"
+
+msgid "Show the status bar"
+msgstr "Statusleiste anzeigen"
+
+msgid "File types"
+msgstr "Dateitypen"
+
+msgid "Only the chosen types are shown when you page through a folder. A file you open yourself is always shown."
+msgstr "Beim Blättern durch einen Ordner erscheinen nur die gewählten Typen. Eine Datei, die Sie selbst öffnen, wird immer angezeigt."
+
+msgid "Press the keys now…"
+msgstr "Tasten jetzt drücken…"
+
+msgid "Press them"
+msgstr "Durch Drücken"
+
+msgid "The Print key does not reach the window: type it, or choose another one."
+msgstr "Die Druck-Taste kommt im Fenster nicht an: Bitte eintippen oder eine andere wählen."
+
+msgid "Comment in the file"
+msgstr "Kommentar in der Datei"
+
+msgid "This is the only image in the folder."
+msgstr "Dies ist das einzige Bild im Ordner."
+
+msgid "This is the last image in the folder."
+msgstr "Dies ist das letzte Bild im Ordner."
+
+msgid "This is the first image in the folder."
+msgstr "Dies ist das erste Bild im Ordner."
+
+msgid "Open with"
+msgstr "Öffnen mit"
+
+msgid "Another program…"
+msgstr "Anderes Programm…"

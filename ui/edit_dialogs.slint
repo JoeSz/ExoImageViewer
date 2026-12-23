@@ -1,6 +1,7 @@
 // Image editing dialogs of round 2: fine rotation (task 14) and colour correction (task 15).
 
 import { Button, CheckBox, ComboBox, LineEdit, Palette, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+import { NumberBox } from "number_box.slint";
 
 // The turned picture over the canvas while the fine rotation panel is open. Slint turns a small copy of the
 // image, so the preview follows the slider at once; the grid helps to straighten a horizon.
@@ -11,9 +12,18 @@ export component RotatePreview inherits Rectangle {
     in property <float> angle;
     in property <bool> transparent;
     in property <color> fill;
+    // The slanting edges are cut off: what stays is framed, the rest is dark.
+    in property <bool> crop;
     // Height at the bottom covered by the panel.
     in property <length> bottom-space;
 
+    // The same sum as inner_size() in src/edit/filters.rs.
+    property <float> c: abs(cos(root.turn));
+    property <float> s: abs(sin(root.turn));
+    property <length> target-w: root.c >= root.s ? root.source-w : root.source-h;
+    property <length> target-h: root.c >= root.s ? root.source-h : root.source-w;
+    property <float> part: min(root.source-w / max(1px, root.target-w * root.c + root.target-h * root.s),
+        root.source-h / max(1px, root.target-w * root.s + root.target-h * root.c));
     property <angle> turn: root.angle * 1deg;
     property <length> box-w: root.source-w * abs(cos(root.turn)) + root.source-h * abs(sin(root.turn));
     property <length> box-h: root.source-w * abs(sin(root.turn)) + root.source-h * abs(cos(root.turn));
@@ -45,6 +55,22 @@ export component RotatePreview inherits Rectangle {
         transform-origin: { x: self.width / 2, y: self.height / 2 };
     }
 
+    if root.crop: Rectangle {
+        property <length> rim: 4000px;
+        width: root.target-w * root.part * root.scale + 2 * self.rim;
+        height: root.target-h * root.part * root.scale + 2 * self.rim;
+        x: (root.width - self.width) / 2;
+        y: (root.free-h - self.height) / 2;
+        border-width: self.rim;
+        border-color: #000000a0;
+        Rectangle {
+            width: parent.width - 2 * parent.rim;
+            height: parent.height - 2 * parent.rim;
+            border-width: 1px;
+            border-color: Palette.accent-background;
+        }
+    }
+
     for i in 9: Rectangle {
         x: root.width * (i + 1) / 10;
         y: 0;
@@ -65,6 +91,7 @@ export component RotatePreview inherits Rectangle {
 export component RotatePanel inherits Rectangle {
     in-out property <float> angle;
     in-out property <bool> transparent;
+    in-out property <bool> crop;
     in property <color> fill;
     in-out property <string> fill-text;
     // A typed angle ("1,5" or "1.5"); the program checks it and sets `angle`.
@@ -155,6 +182,11 @@ export component RotatePanel inherits Rectangle {
         HorizontalLayout {
             spacing: 8px;
             CheckBox {
+                text: @tr("Cut the edges off");
+                checked <=> root.crop;
+            }
+            CheckBox {
+                enabled: !root.crop;
                 text: @tr("Transparent corners");
                 checked <=> root.transparent;
             }
@@ -175,7 +207,7 @@ export component RotatePanel inherits Rectangle {
             LineEdit {
                 width: 90px;
                 text <=> root.fill-text;
-                enabled: !root.transparent;
+                enabled: !root.transparent && !root.crop;
                 accepted(text) => {
                     root.fill-typed(text);
                 }
@@ -208,15 +240,15 @@ export component RotatePanel inherits Rectangle {
     }
 }
 
-// One slider line: name, slider, value.
+// One slider line: name, slider, and the value as a number that can be typed.
 export component AdjustRow inherits HorizontalLayout {
     in property <length> label-width: 110px;
     in property <string> label;
     in-out property <float> value;
     in property <float> minimum: -100;
     in property <float> maximum: 100;
-    // The value as shown (gamma needs its own text).
-    in property <string> shown: round(root.value);
+    // The field shows 10 ^ value (gamma).
+    in property <bool> powered;
     callback changed();
     callback released();
 
@@ -239,12 +271,20 @@ export component AdjustRow inherits HorizontalLayout {
             root.released();
         }
     }
-    Text {
-        text: root.shown;
-        width: 44px;
-        color: Palette.foreground;
-        horizontal-alignment: right;
-        vertical-alignment: center;
+    VerticalLayout {
+        alignment: center;
+        NumberBox {
+            label: root.label;
+            value: root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            powered: root.powered;
+            typed(value) => {
+                root.value = value;
+                root.changed();
+                root.released();
+            }
+        }
     }
 }
 

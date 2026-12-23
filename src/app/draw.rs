@@ -201,7 +201,7 @@ pub fn paste(ui: &MainWindow) {
 fn choose_pictures(ui: &MainWindow) {
     let folder = with_state(|st| current_file(st).and_then(|file| file.parent().map(Path::to_path_buf)));
     let t = tr(ui);
-    let mut dialog = rfd::FileDialog::new()
+    let mut dialog = dialogs::file_dialog()
         .set_title(t.invoke_insert_picture_title().as_str())
         .add_filter(t.invoke_images_filter().as_str(), IMAGE_EXTENSIONS)
         .add_filter(t.invoke_all_files_filter().as_str(), &["*"]);

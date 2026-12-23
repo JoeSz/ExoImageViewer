@@ -250,6 +250,7 @@ pub fn connect(ui: &MainWindow) {
                 a.contrast != b.contrast,
                 a.gamma != b.gamma,
                 a.saturation != b.saturation,
+                a.hue != b.hue,
                 a.red != b.red,
                 a.green != b.green,
                 a.blue != b.blue,
@@ -377,14 +378,14 @@ pub fn connect(ui: &MainWindow) {
 /// The colour correction values of the sliders (gamma rounded like it is shown).
 fn adjustments_of(ui: &MainWindow) -> Adjustments {
     slider_values(
-        [ui.get_adj_brightness(), ui.get_adj_contrast(), ui.get_adj_saturation()],
+        [ui.get_adj_brightness(), ui.get_adj_contrast(), ui.get_adj_saturation(), ui.get_adj_hue()],
         ui.get_adj_gamma_log(),
         [ui.get_adj_red(), ui.get_adj_green(), ui.get_adj_blue()],
     )
 }
 
-/// `light`: brightness, contrast, saturation.
-pub fn slider_values(light: [f32; 3], gamma_log: f32, [red, green, blue]: [f32; 3]) -> Adjustments {
+/// `light`: brightness, contrast, saturation, hue.
+pub fn slider_values(light: [f32; 4], gamma_log: f32, [red, green, blue]: [f32; 3]) -> Adjustments {
     let int = |v: f32| v.round().clamp(-100.0, 100.0) as i16;
     let gamma = (10f32.powf(gamma_log) * 100.0).round() / 100.0;
     Adjustments {
@@ -392,6 +393,7 @@ pub fn slider_values(light: [f32; 3], gamma_log: f32, [red, green, blue]: [f32; 
         contrast: int(light[1]),
         gamma: gamma.clamp(0.1, 5.0),
         saturation: int(light[2]),
+        hue: light[3].round().clamp(-180.0, 180.0) as i16,
         red: int(red),
         green: int(green),
         blue: int(blue),
@@ -465,6 +467,7 @@ fn show(ui: &MainWindow, st: &AppState) {
     ui.set_adj_contrast(f32::from(a.contrast));
     ui.set_adj_gamma_log(a.gamma.log10());
     ui.set_adj_saturation(f32::from(a.saturation));
+    ui.set_adj_hue(f32::from(a.hue));
     ui.set_adj_red(f32::from(a.red));
     ui.set_adj_green(f32::from(a.green));
     ui.set_adj_blue(f32::from(a.blue));

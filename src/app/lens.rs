@@ -5,8 +5,6 @@ use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 use super::*;
 
-/// Half the side of the glass, logical pixels.
-const RADIUS: f64 = 130.0;
 /// Screen pixels per image pixel.
 const FACTORS: [f64; 3] = [1.0, 2.0, 4.0];
 
@@ -91,7 +89,11 @@ fn draw(ui: &MainWindow, st: &AppState) -> Option<()> {
         return None;
     }
     let scale = f64::from(ui.window().scale_factor());
-    let side = (2.0 * RADIUS * scale).min(view.view_w * 0.9).min(view.view_h * 0.9).floor().max(1.0);
+    let side = (f64::from(st.settings.magnifier.size) * scale)
+        .min(view.view_w * 0.9)
+        .min(view.view_h * 0.9)
+        .floor()
+        .max(1.0);
     let zoom = factor(st.settings.magnifier.factor, view.zoom, 0);
     let (lens, place) = lens_view(view, mouse, side, zoom);
     let mut buffer = render_shown(st, mips, &lens, ui.get_canvas_background().color());

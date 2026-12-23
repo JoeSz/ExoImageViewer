@@ -143,8 +143,8 @@ pub fn open() {
         }
     }
     with_window(|window| {
-        if let Err(err) = window.show() {
-            eprintln!("exoimageviewer: cannot show the animation window: {err}");
+        if let Some(ui) = editors::window() {
+            dialogs::show_centred(&ui, window, (900.0, 640.0));
         }
     });
 }
@@ -217,7 +217,7 @@ fn connect(window: &AnimationWindow) {
     window.on_add_files(|| {
         let Some(ui) = editors::window() else { return };
         let title = tr(&ui).invoke_images_filter();
-        let mut dialog = rfd::FileDialog::new().add_filter(title.as_str(), IMAGE_EXTENSIONS);
+        let mut dialog = dialogs::file_dialog().add_filter(title.as_str(), IMAGE_EXTENSIONS);
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }
@@ -226,7 +226,7 @@ fn connect(window: &AnimationWindow) {
         }
     });
     window.on_add_folder(|| {
-        let mut dialog = rfd::FileDialog::new();
+        let mut dialog = dialogs::file_dialog();
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }
@@ -743,7 +743,7 @@ fn save() {
     });
     let Some((plan, options, name)) = made.flatten() else { return };
     let extension = options.format.extension();
-    let mut dialog = rfd::FileDialog::new()
+    let mut dialog = dialogs::file_dialog()
         .add_filter(extension.to_uppercase(), &[extension])
         .set_file_name(format!("{name}-animation.{extension}"));
     if let Some(dir) = plan.frames[0].source.path.parent() {
@@ -788,7 +788,7 @@ fn save_frames() {
         with_data(|data| plan_of(window, data).map(|plan| (plan, suggested_name(data))))
     });
     let Some((plan, name)) = made.flatten() else { return };
-    let mut dialog = rfd::FileDialog::new();
+    let mut dialog = dialogs::file_dialog();
     if let Some(dir) = plan.frames[0].source.path.parent() {
         dialog = dialog.set_directory(dir);
     }

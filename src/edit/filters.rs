@@ -83,6 +83,23 @@ pub fn rotated_size(w: u32, h: u32, degrees: f32) -> (u32, u32) {
     (bw, bh)
 }
 
+/// The largest picture with the proportions of the image that has no corner of the background in it after the turn.
+/// (Turned further than 45 degrees: the proportions of the image lying on its side. The same sum is in
+/// ui/edit_dialogs.slint for the preview.)
+pub fn inner_size(w: u32, h: u32, degrees: f32) -> (u32, u32) {
+    let (sin, cos) = f64::from(degrees).to_radians().sin_cos();
+    let (sin, cos) = (sin.abs(), cos.abs());
+    if sin < 1e-5 || cos < 1e-5 {
+        return if sin < cos { (w, h) } else { (h, w) };
+    }
+    let (w, h) = (f64::from(w), f64::from(h));
+    let (tw, th) = if cos >= sin { (w, h) } else { (h, w) };
+    let part = (w / (tw * cos + th * sin)).min(h / (tw * sin + th * cos));
+    // One pixel less: the pixels along the edge are mixed with the background.
+    let side = |v: f64| ((v * part).floor() - 1.0).max(1.0) as u32;
+    (side(tw), side(th))
+}
+
 /// The image turned clockwise by `degrees` (any value; 0, 90, 180, 270 and 360 are exact). The new image is the
 /// box around the turned one; the corners get `background`, or stay transparent with `None`. Bilinear sampling
 /// on premultiplied colours, so the edges have no dark fringe.

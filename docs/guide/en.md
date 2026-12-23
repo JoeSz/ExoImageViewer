@@ -21,6 +21,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **+**, **-** | zoom |
 | **Ctrl+F**, **Ctrl+W** | fit to the window, fit to the width |
 | **Ctrl+H** | actual size, again: fit |
+| **1 … 9**, **0** | 100 % … 900 %, the whole picture |
 | **Z** held down | magnifier at the mouse |
 | **F11** | full screen |
 | **F5** | read the folder and the picture again |
@@ -43,10 +44,13 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **Alt+Enter** | properties panel |
 | **Ctrl+M** or **F10** | show the menu bar again |
 | **Alt** + underlined letter | open a menu, for example **Alt+F** for File |
+| **Ctrl+,** | settings |
 | **F1** | this guide |
 | **Esc** | close what is open; with nothing open: quit (can be switched off in the settings) |
 
-The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it.
+The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. A plain right click opens a menu with the most used actions and the **Open with** list.
+
+At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** tab switches off the types you do not want to see when paging.
 
 ## Editing
 
@@ -105,7 +109,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP and TIFF.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels.
 
 ### Does it send anything to the internet?
 

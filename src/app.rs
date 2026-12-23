@@ -10,6 +10,7 @@ mod animation_window;
 mod batch_window;
 mod compare;
 mod develop;
+mod dialogs;
 mod draw;
 mod editors;
 mod effects;
@@ -63,7 +64,10 @@ struct EditState {
     history: History,
     mips: MipChain,
 }
-use crate::{ColorWindow, InfoRow, MainWindow, OverlayForm, PrintPreview, SettingsWindow, Theme, Tr};
+use crate::{
+    ColorWindow, InfoRow, MainWindow, OverlayForm, PrintPreview, SelNumbers, SettingsWindow, Theme, Tr,
+    TypeRow,
+};
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
 #[derive(Clone, Copy)]
@@ -148,6 +152,10 @@ struct AppState {
     pan_buffer: Option<PanBuffer>,
     /// A new image waits for the window's new size before it is drawn (see `display`).
     draw_after_resize: bool,
+    /// When the window last got its size and place from the program.
+    placed_at: Instant,
+    /// The window was maximised or full screen at the last change of its size.
+    was_large: bool,
     /// When `waiting` was requested (for the EXOIMAGEVIEWER_TIMING output).
     requested_at: Instant,
     selection: Option<Selection>,
@@ -376,6 +384,8 @@ pub fn run(
             waiting: None,
             pan_buffer: None,
             draw_after_resize: false,
+            placed_at: Instant::now(),
+            was_large: false,
             requested_at: Instant::now(),
             selection: None,
             press: None,
@@ -446,7 +456,8 @@ pub fn run(
         }
         with_state(|st| st.work_area = area);
         if let (Some(area), Some(path)) = (&area, &initial) {
-            presize_window(&ui, path, area, scale, window_cache.as_ref());
+            let least = with_state(|st| st.settings.least_canvas.map(f64::from).into());
+            presize_window(&ui, path, area, scale, window_cache.as_ref(), least);
         }
     }
     if timing() {
@@ -456,6 +467,10 @@ pub fn run(
     ui.set_canvas_message(tr(&ui).invoke_drop_hint());
     ui.set_status_left(tr(&ui).invoke_no_image());
     connect_callbacks(&ui);
+    with_state(|st| {
+        crate::folder::set_types_off(&st.settings.types_off);
+        show_canvas_color(&ui, st.settings.canvas_color);
+    });
     let (transparency, theme) = with_state(|st| (st.settings.transparency, st.settings.theme));
     set_transparency(&ui, transparency);
     if theme != ThemeChoice::System {
@@ -604,6 +619,20 @@ fn connect_callbacks(ui: &MainWindow) {
         if let Some(op) = op {
             edit(&ui, |history| history.push(op));
         }
+    });
+    let weak = ui.as_weak();
+    ui.on_selection_typed(move |to| {
+        let Some(ui) = weak.upgrade() else { return };
+        if is_saving() {
+            return;
+        }
+        with_state(|st| {
+            let Some((w, h)) = st.current_image().map(|img| (img.width(), img.height())) else { return };
+            if st.selection.is_some() {
+                st.selection = Some(typed_selection([to.x, to.y, to.w, to.h], w, h));
+                redraw(&ui, st);
+            }
+        });
     });
     ui.on_undo(when_free(ui, tone::undo));
     ui.on_redo(when_free(ui, tone::redo));
@@ -797,7 +826,20 @@ fn connect_callbacks(ui: &MainWindow) {
         if ui.window().is_maximized() && !ui.window().is_fullscreen() {
             remember_work_area(ui);
         }
-        with_state(|st| redraw(ui, st))
+        let large = ui.window().is_maximized() || ui.window().is_fullscreen();
+        let left = with_state(|st| {
+            redraw(ui, st);
+            std::mem::replace(&mut st.was_large, large) && !large
+        });
+        // Back from full screen or maximised: another image, or another monitor, may need another size.
+        if left {
+            let weak = weak.clone();
+            slint::Timer::single_shot(Duration::from_millis(1), move || {
+                if let Some(ui) = weak.upgrade() {
+                    with_state(|st| fit_window_to_image(&ui, st));
+                }
+            });
+        }
     });
     // Esc, one thing per press: what is open on top, then colour picker off, then selection off, then quit (setting
     // `escape_quits`). Leaving full screen is handled in main.slint before this is called.
@@ -851,6 +893,18 @@ fn connect_callbacks(ui: &MainWindow) {
     ui.on_open_browser(action(ui, open_browser));
     ui.on_open_settings(when_free(ui, open_settings));
 
+    // The keys 1 to 9: 100 % to 900 %; 0: the whole image.
+    let weak = ui.as_weak();
+    ui.on_zoom_digit(move |digit| {
+        let Some(ui) = weak.upgrade() else { return };
+        if digit <= 0 {
+            fit_all(&ui);
+        } else if !pdf::zoom(&ui, pdf::Zoom::To(f64::from(digit))) {
+            change_view(&ui, FitMode::Free, |view| {
+                view.zoom_at(view.view_w / 2.0, view.view_h / 2.0, f64::from(digit))
+            });
+        }
+    });
     let weak = ui.as_weak();
     ui.on_zoom_entered(move |text| {
         let Some(ui) = weak.upgrade() else { return };
@@ -961,7 +1015,7 @@ fn open_dialog(ui: &MainWindow) {
         st.folder.as_ref().and_then(|f| f.current()).and_then(Path::parent).map(Path::to_path_buf)
     });
     let t = tr(ui);
-    let mut dialog = rfd::FileDialog::new()
+    let mut dialog = dialogs::file_dialog()
         .set_title(t.invoke_open_title().as_str())
         .add_filter(t.invoke_images_filter().as_str(), &[IMAGE_EXTENSIONS, &["pdf"]].concat())
         .add_filter(t.invoke_all_files_filter().as_str(), &["*"]);
@@ -1197,12 +1251,13 @@ fn save_as(ui: &MainWindow) {
         }
         None => source,
     };
-    let filters: [(&str, &[&str]); 5] = [
+    let filters: [(&str, &[&str]); 6] = [
         ("JPEG", &["jpg", "jpeg"]),
         ("PNG", &["png"]),
         ("WebP", &["webp"]),
         ("BMP", &["bmp"]),
         ("TIFF", &["tif", "tiff"]),
+        ("ICO", &["ico"]),
     ];
     let ask = with_state(|st| st.settings.ask_save_options);
 
@@ -1231,7 +1286,7 @@ fn save_as(ui: &MainWindow) {
         Err(()) => {} // no portal: rfd and the options panel below
     }
 
-    let mut dialog = rfd::FileDialog::new().set_title(title.as_str()).set_file_name(file_name(&source));
+    let mut dialog = dialogs::file_dialog().set_title(title.as_str()).set_file_name(file_name(&source));
     for (name, extensions) in filters {
         dialog = dialog.add_filter(name, extensions);
     }
@@ -1889,6 +1944,15 @@ fn edit(ui: &MainWindow, change: impl FnOnce(&mut History)) {
     });
 }
 
+/// The numbers typed for the selection (x, y, width, height), kept inside the image.
+fn typed_selection(to: [f32; 4], img_w: u32, img_h: u32) -> Selection {
+    let x = (to[0].max(0.0) as u32).min(img_w.saturating_sub(1));
+    let y = (to[1].max(0.0) as u32).min(img_h.saturating_sub(1));
+    let w = (to[2].max(1.0) as u32).min(img_w - x);
+    let h = (to[3].max(1.0) as u32).min(img_h - y);
+    Selection { x, y, w, h }
+}
+
 /// "1,5", "1.5", "-12°" → degrees (-360..=360). None if it is no number.
 fn parse_angle(text: &str) -> Option<f32> {
     let value: f32 = text.trim().trim_end_matches('°').trim().replace(',', ".").parse().ok()?;
@@ -2212,7 +2276,7 @@ fn connect_overlay_panel(ui: &MainWindow) {
     });
     ui.on_overlay_browse(action(ui, |ui| {
         let mut dialog =
-            rfd::FileDialog::new().add_filter("PNG, WebP, JPEG", &["png", "webp", "jpg", "jpeg"]);
+            dialogs::file_dialog().add_filter("PNG, WebP, JPEG", &["png", "webp", "jpg", "jpeg"]);
         let current = PathBuf::from(ui.get_overlay_form().picture.as_str());
         if let Some(dir) = current.parent().filter(|d| d.is_dir()) {
             dialog = dialog.set_directory(dir);
@@ -2284,6 +2348,7 @@ fn connect_edit_dialogs(ui: &MainWindow) {
             ui.set_rotate_fill(slint::Color::from_rgb_u8(fill[0], fill[1], fill[2]));
             ui.set_rotate_fill_text(color_hex(fill).into());
             ui.set_rotate_transparent(st.settings.rotate_transparent);
+            ui.set_rotate_crop(st.settings.rotate_crop);
             Some(())
         });
         if ready.is_some() {
@@ -2309,7 +2374,9 @@ fn connect_edit_dialogs(ui: &MainWindow) {
     ui.on_rotate_accepted(move |angle| {
         let Some(ui) = weak.upgrade() else { return };
         let transparent = ui.get_rotate_transparent();
+        let crop = ui.get_rotate_crop();
         let fill = with_state(|st| {
+            st.settings.rotate_crop = crop;
             st.settings.rotate_transparent = transparent;
             st.settings.fill_color
         });
@@ -2318,7 +2385,7 @@ fn connect_edit_dialogs(ui: &MainWindow) {
             return;
         }
         let background = (!transparent).then_some([fill[0], fill[1], fill[2], 255]);
-        edit(&ui, |history| history.push(EditOp::RotateAngle { degrees: angle, background }));
+        edit(&ui, |history| history.push(EditOp::RotateAngle { degrees: angle, background, crop }));
     });
 }
 
@@ -2596,7 +2663,14 @@ fn remember_work_area(ui: &MainWindow) {
 
 /// Start with an image: the window gets its size before it appears, so the window manager places it at that size
 /// (centred, smart, ... as set in the system) and nothing jumps.
-fn presize_window(ui: &MainWindow, path: &Path, area: &WorkArea, scale: f64, cache: Option<&WindowCache>) {
+fn presize_window(
+    ui: &MainWindow,
+    path: &Path,
+    area: &WorkArea,
+    scale: f64,
+    cache: Option<&WindowCache>,
+    least: (f64, f64),
+) {
     if path.is_dir() {
         return;
     }
@@ -2612,7 +2686,7 @@ fn presize_window(ui: &MainWindow, path: &Path, area: &WorkArea, scale: f64, cac
         }
         _ => CHROME_GUESS,
     };
-    let client = fit_window_size((img.0 / scale, img.1 / scale), chrome, area.client_max(), (480.0, 320.0));
+    let client = fit_window_size((img.0 / scale, img.1 / scale), chrome, area.client_max(), least);
     ui.window().set_size(slint::LogicalSize::new(client.0 as f32, client.1 as f32));
     if !wayland_session() {
         ui.window().set_position(area.centred(client));
@@ -2633,6 +2707,18 @@ fn fit_window_to_image(ui: &MainWindow, st: &mut AppState) -> bool {
     place_window_for_image(ui, st, false)
 }
 
+/// For `screen::place`: remembers the monitor KWin found the window on.
+fn keep_area(ui: &MainWindow) -> Box<dyn FnOnce(Option<Screen>) + Send> {
+    let weak = ui.as_weak();
+    Box::new(move |area| {
+        if let Some(area) = area {
+            let _ = weak.upgrade_in_event_loop(move |_| {
+                with_state(|st| st.work_area = Some(WorkArea::from_screen(&area)));
+            });
+        }
+    })
+}
+
 /// Gives the window the size of the image (fit-image mode), centred in the work area. On KDE KWin does it (the
 /// only way on Wayland, where a program cannot move its window), elsewhere the program itself. `force`: also when
 /// the size stays.
@@ -2642,6 +2728,12 @@ fn place_window_for_image(ui: &MainWindow, st: &mut AppState, force: bool) -> bo
         || ui.window().is_maximized()
     {
         return false;
+    }
+    // The monitor the window is on now, not the one it was opened on. (On KDE KWin looks itself.)
+    if cfg!(windows) {
+        if let Some(screen) = crate::screen::query() {
+            st.work_area = Some(WorkArea::from_screen(&screen));
+        }
     }
     let img = compare::size(st)
         .or_else(|| st.current_image().map(|image| (image.width() as f64, image.height() as f64)));
@@ -2663,17 +2755,23 @@ fn place_window_for_image(ui: &MainWindow, st: &mut AppState, force: bool) -> bo
         let least = if ui.get_show_menubar() { area.frame_h } else { 0.0 };
         (area.frame_w, area.frame_h) = (w / scale, (h / scale).max(least));
     }
-    let client = fit_window_size(
-        (img.0 / scale, img.1 / scale),
-        (chrome.0 / scale, chrome.1 / scale),
-        area.client_max(),
-        (480.0, 320.0),
-    );
+    let fit = crate::screen::Fit {
+        img: (img.0 / scale, img.1 / scale),
+        chrome: (chrome.0 / scale, chrome.1 / scale),
+        min: st.settings.least_canvas.map(f64::from).into(),
+    };
+    let client = fit_window_size(fit.img, fit.chrome, area.client_max(), fit.min);
     let physical =
         slint::PhysicalSize::new((client.0 * scale).round() as u32, (client.1 * scale).round() as u32);
     if physical == window && !force {
+        // It may have been moved to another monitor, where another size fits: KWin looks, now and then.
+        if wayland_session() && st.placed_at.elapsed() > Duration::from_secs(2) {
+            st.placed_at = Instant::now();
+            crate::screen::place(&fit, false, keep_area(ui));
+        }
         return false;
     }
+    st.placed_at = Instant::now();
     // The size always by the program itself (works everywhere); the place: on Wayland only the compositor can
     // (KWin, through the script), elsewhere the program.
     let size = slint::LogicalSize::new(client.0 as f32, client.1 as f32);
@@ -2681,10 +2779,14 @@ fn place_window_for_image(ui: &MainWindow, st: &mut AppState, force: bool) -> bo
         // Only one side may resize the window: two at once (the program and KWin) can leave a Wayland window
         // stuck without redrawing. KWin sizes and centres it; if it does not confirm, the program sets the size.
         let weak = ui.as_weak();
-        let fallback = Box::new(move || {
-            let _ = weak.upgrade_in_event_loop(move |ui| ui.window().set_size(size));
+        let keep = keep_area(ui);
+        let done = Box::new(move |area: Option<Screen>| {
+            if area.is_none() {
+                let _ = weak.upgrade_in_event_loop(move |ui| ui.window().set_size(size));
+            }
+            keep(area);
         });
-        if !crate::screen::place(client.0, client.1, fallback) {
+        if !crate::screen::place(&fit, force, done) {
             ui.window().set_size(size);
         }
     } else {
@@ -3081,11 +3183,11 @@ fn browse(window: &SettingsWindow, field: i32) {
         let old = crate::settings::expand_home(&old);
         // (A folder that will be made later: the one above it.)
         let start = old.ancestors().find(|dir| dir.is_dir()).map(Path::to_path_buf);
-        let dialog = rfd::FileDialog::new();
+        let dialog = dialogs::file_dialog();
         let dialog = if let Some(start) = start { dialog.set_directory(start) } else { dialog };
         dialog.pick_folder().map(|dir| dir.display().to_string())
     };
-    let program = || rfd::FileDialog::new().pick_file().map(|file| file.display().to_string());
+    let program = || dialogs::file_dialog().pick_file().map(|file| file.display().to_string());
     match field {
         0 => {
             if let Some(program) = program() {
@@ -3147,7 +3249,7 @@ fn open_settings(ui: &MainWindow) {
         window.on_browse_favorite(move |index| {
             use slint::Model;
             let current = browsed.row_data(index as usize).unwrap_or_default();
-            let mut dialog = rfd::FileDialog::new();
+            let mut dialog = dialogs::file_dialog();
             if !current.is_empty() {
                 dialog = dialog.set_directory(current.as_str());
             } else if let Some(folder) = with_state(|st| {
@@ -3172,6 +3274,10 @@ fn open_settings(ui: &MainWindow) {
             if let Some(window) = weak.upgrade() {
                 browse(&window, field);
             }
+        });
+        window.on_keys_caught(|text, ctrl, alt, shift, logo| {
+            let caught = crate::hotkey::Shortcut::pressed(&text, [ctrl, alt, shift, logo]);
+            caught.map(|keys| keys.to_string()).unwrap_or_default().into()
         });
         window.set_settings_file(Settings::path().display().to_string().into());
         window.on_open_settings_folder(|| {
@@ -3256,8 +3362,28 @@ fn open_settings(ui: &MainWindow) {
         );
         window.set_escape_quits(settings.escape_quits);
         window.set_show_menubar(ui.get_show_menubar());
+        window.set_show_toolbar(ui.get_show_toolbar());
+        window.set_show_statusbar(ui.get_show_statusbar());
+        window.set_magnifier_size(settings.magnifier.size as i32);
+        window.set_least_w(settings.least_canvas[0] as i32);
+        window.set_least_h(settings.least_canvas[1] as i32);
+        let own = settings.canvas_color.unwrap_or([64, 64, 64]);
+        window.set_canvas_index(match settings.canvas_color {
+            None => 0,
+            Some(color) => CANVAS_COLORS.iter().position(|c| *c == color).map_or(4, |i| i as i32 + 1),
+        });
+        window.set_canvas_text(color_hex(own).into());
+        let types: Vec<TypeRow> = crate::folder::TYPE_GROUPS
+            .iter()
+            .map(|(name, types)| TypeRow {
+                name: (*name).into(),
+                types: types.join(" ").into(),
+                on: !types.iter().any(|ext| settings.types_off.iter().any(|off| off == ext)),
+            })
+            .collect();
+        window.set_types(ModelRc::new(VecModel::from(types)));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
-        let _ = window.show();
+        dialogs::show_centred(ui, window, (680.0, 640.0));
     });
     show_integration_state(ui);
 }
@@ -3316,6 +3442,40 @@ fn chosen_look(window: &SettingsWindow) -> String {
         return String::new();
     }
     window.get_looks().row_data(index).unwrap_or_default().to_string()
+}
+
+/// White, black and grey of the list "Around the image" (between "as the program" and an own colour).
+const CANVAS_COLORS: [[u8; 3]; 3] = [[255, 255, 255], [0, 0, 0], [128, 128, 128]];
+
+/// The "View" and "File types" tabs. True: the images of a folder are others now.
+fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
+    use slint::Model;
+    let color = match window.get_canvas_index() {
+        0 => None,
+        i @ 1..=3 => Some(CANVAS_COLORS[i as usize - 1]),
+        _ => parse_hex_color(&window.get_canvas_text())
+            .map(|[r, g, b, _]| [r, g, b])
+            .or(with_state(|st| st.settings.canvas_color)),
+    };
+    let mut off = Vec::new();
+    for (row, (_, types)) in window.get_types().iter().zip(crate::folder::TYPE_GROUPS) {
+        if !row.on {
+            off.extend(types.iter().map(|ext| ext.to_string()));
+        }
+    }
+    ui.set_show_toolbar(window.get_show_toolbar());
+    ui.set_show_statusbar(window.get_show_statusbar());
+    show_canvas_color(ui, color);
+    crate::folder::set_types_off(&off);
+    with_state(|st| {
+        let s = &mut st.settings;
+        s.show_toolbar = window.get_show_toolbar();
+        s.show_statusbar = window.get_show_statusbar();
+        s.magnifier.size = window.get_magnifier_size().max(0) as u32;
+        s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
+        s.canvas_color = color;
+        std::mem::replace(&mut s.types_off, off) != s.types_off
+    })
 }
 
 fn apply_settings_window(ui: &MainWindow) {
@@ -3400,6 +3560,9 @@ fn apply_settings_window(ui: &MainWindow) {
         };
         cell.borrow().as_ref().map(folder_and_name)
     });
+    let types_changed = SETTINGS_WINDOW
+        .with(|cell| cell.borrow().as_ref().map(|window| apply_view_settings(ui, window)))
+        .unwrap_or_default();
     let favorites: Vec<Option<PathBuf>> = FAVORITES_MODEL.with(|cell| {
         use slint::Model;
         let cell = cell.borrow();
@@ -3488,7 +3651,7 @@ fn apply_settings_window(ui: &MainWindow) {
         }
         with_state(|st| place_window_for_image(ui, st, true));
     }
-    if sort_changed {
+    if sort_changed || types_changed {
         // Read the folder again in the new order; the current image stays (it comes from the cache). With unsaved
         // changes the list is only sorted: no question for a setting, and nothing is lost.
         if with_state(|st| st.is_dirty()) {
@@ -3536,7 +3699,7 @@ fn handle_prefetch_events() {
                     show_without_image(&ui, message);
                     // Instead of "Loading ...".
                     let place = with_state(|st| {
-                        st.folder.as_ref().map(|f| format!("   |   {} / {}", f.position(), f.len()))
+                        st.folder.as_ref().map(|f| format!("{SEPARATOR}{}/{}", f.position(), f.len()))
                     });
                     ui.set_status_left((file_name(&path) + &place.unwrap_or_default()).into());
                 }
@@ -3573,6 +3736,9 @@ fn navigate(ui: &MainWindow, delta: i32) {
     if let Some((path, wrapped)) = next {
         ui.set_hud_wrapped(wrapped);
         show_path(ui, path);
+    } else if let Some(count) = with_state(|st| st.folder.as_ref().map(FolderList::len)) {
+        // The end of the folder: without a word it would look as if the program were stuck.
+        ui.set_canvas_note(tr(ui).invoke_folder_end(delta > 0, count < 2));
     }
 }
 
@@ -3888,7 +4054,7 @@ fn set_picker(ui: &MainWindow, on: bool) {
         show_in_color_window(color.unwrap_or([128, 128, 128, 255]), false);
         COLOR_WINDOW.with(|cell| {
             if let Some(window) = cell.borrow().as_ref() {
-                let _ = window.show();
+                dialogs::show_centred(ui, window, (300.0, 420.0));
                 crate::theme::keep_above("color", "main");
             }
         });
@@ -4164,6 +4330,14 @@ fn set_transparency(ui: &MainWindow, choice: Transparency) {
     });
 }
 
+/// The colour around the image; None = that of the program.
+fn show_canvas_color(ui: &MainWindow, color: Option<[u8; 3]>) {
+    if let Some([r, g, b]) = color {
+        ui.set_canvas_color(slint::Color::from_rgb_u8(r, g, b));
+    }
+    ui.set_canvas_colored(color.is_some());
+}
+
 /// Light / dark for all windows.
 fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
     let index = THEMES.iter().position(|t| *t == choice).unwrap_or(0) as i32;
@@ -4346,6 +4520,9 @@ fn update_overlay(ui: &MainWindow, st: &AppState) {
     }
 }
 
+/// Between two parts of the status bar.
+pub(crate) const SEPARATOR: &str = " | ";
+
 fn update_status(ui: &MainWindow, st: &AppState) {
     if let Some(pdf) = &st.pdf {
         return pdf::show_status(ui, st, pdf);
@@ -4365,13 +4542,14 @@ fn update_status(ui: &MainWindow, st: &AppState) {
     if st.waiting.is_none() {
         let mut left = vec![name.clone()];
         if let Some(folder) = &st.folder {
-            left.push(format!("{} / {}", folder.position(), folder.len()));
+            left.push(format!("{}/{}", folder.position(), folder.len()));
         }
         left.push(human_size(img.file_size));
-        left.push(format!("{w} × {h}"));
+        let bits = st.current_image().map_or(0, |image| image.color().bits_per_pixel());
+        left.push(format!("{w} × {h} × {bits} BPP"));
         left.push(aspect_ratio(w, h));
         left.push(format_time(img.modified));
-        ui.set_status_left(left.join("   |   ").into());
+        ui.set_status_left(left.join(SEPARATOR).into());
     }
     // On-image text: "Jpg 12/345" (type with a capital, position in the folder), the file date.
     let ext = img.path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -4379,14 +4557,16 @@ fn update_status(ui: &MainWindow, st: &AppState) {
     kind.push_str(ext.get(1..).unwrap_or_default());
     let position = st.folder.as_ref().map(|f| format!(" {}/{}", f.position(), f.len())).unwrap_or_default();
     ui.set_hud_position(format!("{kind}{position}").trim().into());
-    ui.set_hud_date(format_time(img.modified).into());
+    ui.set_hud_date(format_minutes(img.modified).into());
     ui.set_hud_edited(st.is_dirty());
 
     // The zoom is shown in the zoom field next to this text.
-    let t = tr(ui);
     let mut right = Vec::new();
+    // The selection has number fields of its own.
     if let Some(sel) = st.selection {
-        right.push(t.invoke_selection_info(sel.x as i32, sel.y as i32, sel.w as i32, sel.h as i32).into());
+        ui.set_sel_numbers(SelNumbers { x: sel.x as f32, y: sel.y as f32, w: sel.w as f32, h: sel.h as f32 });
+        ui.set_sel_max_w(w as f32);
+        ui.set_sel_max_h(h as f32);
     }
     if let Some((sx, sy)) = st.pointer {
         let (ix, iy) = view.screen_to_image(sx, sy);
@@ -4400,7 +4580,7 @@ fn update_status(ui: &MainWindow, st: &AppState) {
             }
         }
     }
-    ui.set_status_right(right.join("   |   ").into());
+    ui.set_status_right(right.join(SEPARATOR).into());
     // "*" in front of the name: unsaved changes.
     ui.set_is_dirty(st.is_dirty());
     let mark = if st.is_dirty() { "* " } else { "" };
@@ -4445,6 +4625,11 @@ fn aspect_ratio(w: u32, h: u32) -> String {
 }
 
 pub(crate) fn format_time(time: SystemTime) -> String {
+    chrono::DateTime::<chrono::Local>::from(time).format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+/// For the text on the image.
+fn format_minutes(time: SystemTime) -> String {
     chrono::DateTime::<chrono::Local>::from(time).format("%Y-%m-%d %H:%M").to_string()
 }
 
@@ -4513,6 +4698,17 @@ mod tests {
             steps += wheel_steps(&mut sum, &mut last, 3.0, now);
         }
         assert_eq!(steps, 1);
+    }
+
+    #[test]
+    fn typed_selection_stays_in_the_image() {
+        let typed = |to: [f32; 4]| {
+            let s = typed_selection(to, 100, 50);
+            (s.x, s.y, s.w, s.h)
+        };
+        assert_eq!(typed([10.0, 5.0, 20.0, 30.0]), (10, 5, 20, 30));
+        assert_eq!(typed([90.0, 40.0, 50.0, 50.0]), (90, 40, 10, 10));
+        assert_eq!(typed([500.0, -3.0, 0.0, 9.0]), (99, 0, 1, 9));
     }
 
     #[test]

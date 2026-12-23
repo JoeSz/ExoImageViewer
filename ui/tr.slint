@@ -380,6 +380,7 @@ export global Tr {
         if (key == "flash") { return @tr("Flash"); }
         if (key == "orientation") { return @tr("Orientation"); }
         if (key == "description") { return @tr("Description"); }
+        if (key == "file-comment") { return @tr("Comment in the file"); }
         if (key == "image-description") { return @tr("Image description"); }
         if (key == "title") { return @tr("Title"); }
         if (key == "subject") { return @tr("Subject"); }
@@ -420,6 +421,11 @@ export global Tr {
     }
     public pure function no-version-answer(reason: string) -> string {
         @tr("No answer about newer versions: {}", reason)
+    }
+    // The end of the folder, or its beginning.
+    public pure function folder-end(last: bool, only: bool) -> string {
+        only ? @tr("This is the only image in the folder.")
+            : last ? @tr("This is the last image in the folder.") : @tr("This is the first image in the folder.")
     }
     public pure function always-on-top-wayland() -> string {
         @tr("On KDE Plasma (Wayland) a program cannot put itself on top of the other windows. Switch it on in the window menu instead: Alt+F3 → More Actions → Keep Above Others.")

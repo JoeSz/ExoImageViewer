@@ -6,8 +6,9 @@ use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 
+use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::codecs::jpeg::JpegEncoder;
-use image::{ColorType, DynamicImage, ImageEncoder, ImageFormat};
+use image::{ColorType, DynamicImage, ImageEncoder, ImageFormat, RgbaImage};
 
 use super::metadata::{embed_metadata, Metadata};
 use crate::settings::PngLevel;
@@ -43,6 +44,7 @@ pub fn format_for_path(path: &Path) -> Option<ImageFormat> {
         "webp" => Some(ImageFormat::WebP),
         "bmp" => Some(ImageFormat::Bmp),
         "tif" | "tiff" => Some(ImageFormat::Tiff),
+        "ico" => Some(ImageFormat::Ico),
         _ => None,
     }
 }
@@ -89,10 +91,41 @@ pub fn encode_with_progress(
         ImageFormat::Bmp | ImageFormat::Tiff => {
             to_8bit(img).write_to(&mut Cursor::new(&mut out), opts.format).map_err(err)?;
         }
+        ImageFormat::Ico => {
+            let encoded: Result<Vec<IcoFrame>, _> = icon_sizes(img)
+                .iter()
+                .map(|icon| IcoFrame::as_png(icon, icon.width(), icon.height(), ColorType::Rgba8.into()))
+                .collect();
+            IcoEncoder::new(&mut out).encode_images(&encoded.map_err(err)?).map_err(err)?;
+        }
         _ => return Err(SaveError::Unsupported),
     }
     progress.store(100, Ordering::Relaxed);
     Ok(out)
+}
+
+/// The usual sizes of an icon file, square and in the middle (the rest transparent), none larger than the image.
+fn icon_sizes(img: &DynamicImage) -> Vec<RgbaImage> {
+    let longer = img.width().max(img.height());
+    let mut sizes: Vec<u32> =
+        [16, 24, 32, 48, 64, 128, 256].into_iter().filter(|side| *side <= longer).collect();
+    if sizes.last() != Some(&longer) && longer < 256 {
+        sizes.push(longer);
+    }
+    sizes
+        .into_iter()
+        .map(|side| {
+            let part = |v: u32| {
+                ((u64::from(v) * u64::from(side) + u64::from(longer) / 2) / u64::from(longer)).max(1)
+            };
+            let small = crate::edit::resize_lanczos(img, part(img.width()) as u32, part(img.height()) as u32)
+                .to_rgba8();
+            let mut icon = RgbaImage::new(side, side);
+            let (x, y) = ((side - small.width()) / 2, (side - small.height()) / 2);
+            image::imageops::replace(&mut icon, &small, x.into(), y.into());
+            icon
+        })
+        .collect()
 }
 
 /// PNG through the png crate's stream writer, about one percent of the rows at a time, so the progress can be
@@ -259,8 +292,10 @@ mod tests {
     fn jpeg_save_flattens_with_background() {
         // Review point 5: a rotated image with transparent corners saved as JPEG gets the background colour.
         let img = DynamicImage::ImageRgb8(red_corner_image(120, 80));
-        let turned =
-            crate::edit::apply(&img, &crate::edit::EditOp::RotateAngle { degrees: 30.0, background: None });
+        let turned = crate::edit::apply(
+            &img,
+            &crate::edit::EditOp::RotateAngle { degrees: 30.0, background: None, crop: false },
+        );
         assert!(turned.color().has_alpha());
         let data =
             encode(&turned, &SaveOptions { background: [30, 90, 200], ..opts(ImageFormat::Jpeg) }).unwrap();

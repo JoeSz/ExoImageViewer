@@ -73,6 +73,8 @@ export component AdjustTab inherits Rectangle {
     // Gamma on a log scale: gamma = 10 ^ gamma-log (0.10 .. 5.00).
     in-out property <float> gamma-log;
     in-out property <float> saturation;
+    // Degrees
+    in-out property <float> hue;
     in-out property <float> red;
     in-out property <float> green;
     in-out property <float> blue;
@@ -167,7 +169,7 @@ export component AdjustTab inherits Rectangle {
                         minimum: -1;
                         maximum: 0.699;
                         value <=> root.mid;
-                        shown: round(pow(10, root.mid) * 100) / 100;
+                        powered: true;
                         changed => {
                             root.changed();
                         }
@@ -311,7 +313,7 @@ export component AdjustTab inherits Rectangle {
                         minimum: -1;
                         maximum: 0.699;
                         value <=> root.gamma-log;
-                        shown: round(pow(10, root.gamma-log) * 100) / 100;
+                        powered: true;
                         changed => {
                             root.changed();
                         }
@@ -323,6 +325,19 @@ export component AdjustTab inherits Rectangle {
                         label-width: 86px;
                         label: @tr("Saturation");
                         value <=> root.saturation;
+                        changed => {
+                            root.changed();
+                        }
+                        released => {
+                            root.released();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 86px;
+                        label: @tr("Hue");
+                        value <=> root.hue;
+                        minimum: -180;
+                        maximum: 180;
                         changed => {
                             root.changed();
                         }

@@ -118,8 +118,8 @@ pub fn open() {
     // The watermark may have been saved since the last time.
     refresh();
     with_window(|window| {
-        if let Err(err) = window.show() {
-            eprintln!("exoimageviewer: cannot show the batch window: {err}");
+        if let Some(ui) = main_window() {
+            dialogs::show_centred(&ui, window, (900.0, 640.0));
         }
     });
 }
@@ -301,6 +301,7 @@ fn form_from(ops: &BatchOps) -> BatchForm {
         contrast: f32::from(adjust.contrast),
         gamma_log: adjust.gamma.clamp(0.1, 5.0).log10(),
         saturation: f32::from(adjust.saturation),
+        hue: f32::from(adjust.hue),
         red: f32::from(adjust.red),
         green: f32::from(adjust.green),
         blue: f32::from(adjust.blue),
@@ -400,7 +401,7 @@ fn ops_from(form: &BatchForm, order: Vec<StepKind>) -> BatchOps {
             auto_tone: if form.auto_kind == 1 { AutoTone::Levels } else { AutoTone::Contrast },
             do_adjust: form.adjust,
             adjust: tone::slider_values(
-                [form.brightness, form.contrast, form.saturation],
+                [form.brightness, form.contrast, form.saturation, form.hue],
                 form.gamma_log,
                 [form.red, form.green, form.blue],
             ),
@@ -449,7 +450,7 @@ fn settings_of(window: &BatchWindow) -> BatchSettings {
 
 fn connect(window: &BatchWindow) {
     window.on_add_files(|| {
-        let mut dialog = rfd::FileDialog::new().add_filter("Images", IMAGE_EXTENSIONS);
+        let mut dialog = dialogs::file_dialog().add_filter("Images", IMAGE_EXTENSIONS);
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }
@@ -460,7 +461,7 @@ fn connect(window: &BatchWindow) {
         }
     });
     window.on_add_folder(|| {
-        let mut dialog = rfd::FileDialog::new();
+        let mut dialog = dialogs::file_dialog();
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }
@@ -521,7 +522,7 @@ fn connect(window: &BatchWindow) {
     connect_recipes(window);
     window.on_browse_folder(|| {
         let current = with_window(|w| settings_of(w).ops.folder).flatten();
-        let mut dialog = rfd::FileDialog::new();
+        let mut dialog = dialogs::file_dialog();
         if let Some(dir) = current.filter(|dir| dir.is_dir()).or_else(start_folder) {
             dialog = dialog.set_directory(dir);
         }
@@ -879,6 +880,7 @@ mod tests {
                     contrast: -7,
                     gamma: 1.37,
                     saturation: 100,
+                    hue: -45,
                     red: 1,
                     green: -2,
                     blue: 3,

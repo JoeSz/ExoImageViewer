@@ -56,6 +56,27 @@ impl Shortcut {
         (!(alone && matches!(shortcut.key, Key::Char(_)))).then_some(shortcut)
     }
 
+    /// What was pressed in a window of this program; None while it is no complete combination. (The key PrintScreen
+    /// does not arrive there: the system keeps it.)
+    pub fn pressed(text: &str, [ctrl, alt, shift, logo]: [bool; 4]) -> Option<Shortcut> {
+        let mut chars = text.chars();
+        let key = match (chars.next()?, chars.next()) {
+            // F1 to F24, Insert, Pause, PrintScreen as Slint numbers them.
+            (c @ '\u{F704}'..='\u{F71B}', None) => format!("F{}", c as u32 - 0xF703),
+            ('\u{F727}', None) => "Insert".into(),
+            ('\u{F730}', None) => "Pause".into(),
+            ('\u{F72E}' | '\u{F731}' | '\u{F738}', None) => "Print".into(),
+            // Ctrl + letter arrives as a control character on some systems.
+            (c @ '\u{1}'..='\u{1A}', None) if ctrl => ((c as u8 + b'a' - 1) as char).to_string(),
+            (c, None) => c.to_string(),
+            _ => return None,
+        };
+        let parts = [(ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift"), (logo, "Win")];
+        let mut parts: Vec<&str> = parts.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect();
+        parts.push(&key);
+        Shortcut::parse(&parts.join("+"))
+    }
+
     /// As the portal wants it: "CTRL+SHIFT+F9", names of keys as in xkbcommon.
     #[cfg(any(target_os = "linux", test))]
     fn for_portal(self) -> String {
