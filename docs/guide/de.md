@@ -117,7 +117,7 @@ Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: `chmod +x DA
 
 ### Normales Programm oder AppImage?
 
-Beide sind eine einzige Datei. Das normale Programm startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter **Einstellungen → Aussehen von Schaltflächen und Listen** ändern Sie das Aussehen.
+Das normale Programm besteht aus zwei Dateien in einem Ordner: `exoimageviewer`, die Sie starten, und `exoimageviewer.app` daneben. Es startet schneller, braucht weniger Speicher und nutzt das Qt 6 des Systems. Das AppImage ist eine einzige Datei. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter **Einstellungen → Aussehen von Schaltflächen und Listen** ändern Sie das Aussehen.
 
 ### Wie bekomme ich eine neuere Version?
 

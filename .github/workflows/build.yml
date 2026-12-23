@@ -69,8 +69,10 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           cargo build --release --features "$FEATURES"
-          bash tools/pack-linux.sh "out/exoimageviewer-$VERSION-linux-x86_64"
-          "out/exoimageviewer-$VERSION-linux-x86_64" --version
+          bash tools/pack-linux.sh dist/linux
+          dist/linux/exoimageviewer/exoimageviewer --version
+          mkdir -p out
+          mv "dist/linux/exoimageviewer-$VERSION-linux-x86_64.tar.gz" out/
 
       - name: AppImage
         shell: bash

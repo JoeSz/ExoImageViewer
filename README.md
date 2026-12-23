@@ -12,16 +12,17 @@ The program speaks English, German and Hungarian. It is under development, but u
 
 ## Download
 
-One file per system, on the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
+On the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 
 | System | File |
 |---|---|
 | Windows 10 / 11 | `exoimageviewer-VERSION-windows-x86_64.exe` |
-| Linux, with the Qt 6 of the system | `exoimageviewer-VERSION-linux-x86_64` |
-| Linux, everything inside | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
+| Linux, with the Qt 6 of the system | `exoimageviewer-VERSION-linux-x86_64.tar.gz` |
+| Linux, everything in one file | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-- **Linux:** make the file executable first (`chmod +x FILE`). It needs glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04,
+- **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` has to stay beside it. The AppImage has to
+  be made executable first (`chmod +x FILE`). Both need glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04,
   Arch …). If Qt 6 is missing, a window tells what to install.
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may
   refuse to start it. The macOS version is built automatically and nobody has tried it yet.
@@ -34,7 +35,7 @@ Arch Linux:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # one file: dist/linux/exoimageviewer
+tools/pack-linux.sh          # dist/linux/exoimageviewer/ (two files) and the .tar.gz
 ```
 
 While working on it: `cargo build`, then `target/debug/exoimageviewer` (on Linux `cargo run` alone does not put the program library

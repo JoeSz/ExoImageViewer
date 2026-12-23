@@ -11,16 +11,17 @@ Fejlesztés alatt, de használható.
 
 ## Letöltés
 
-A [kiadások oldalán](https://github.com/JoeSz/ExoImageViewer/releases/latest) rendszerenként egyetlen fájl:
+A [kiadások oldalán](https://github.com/JoeSz/ExoImageViewer/releases/latest) rendszerenként:
 
 | Rendszer | Fájl |
 |---|---|
 | Windows 10 / 11 | `exoimageviewer-VERZIÓ-windows-x86_64.exe` |
-| Linux, a rendszer Qt 6-jával | `exoimageviewer-VERZIÓ-linux-x86_64` |
-| Linux, minden benne van | `exoimageviewer-VERZIÓ-linux-x86_64.AppImage` |
+| Linux, a rendszer Qt 6-jával | `exoimageviewer-VERZIÓ-linux-x86_64.tar.gz` |
+| Linux, minden egy fájlban | `exoimageviewer-VERZIÓ-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
 
-Linuxon előbb futtathatóvá kell tenni (`chmod +x FÁJL`). A Linux-fájlokhoz glibc 2.41 vagy újabb kell. Ha a Qt 6 hiányzik, a
+Linuxon csomagold ki a `.tar.gz`-t, és az `exoimageviewer`-t indítsd; az `exoimageviewer.app` maradjon mellette. Az AppImage-et
+előbb futtathatóvá kell tenni (`chmod +x FÁJL`). A Linux-fájlokhoz glibc 2.41 vagy újabb kell. Ha a Qt 6 hiányzik, a
 program egy ablakban megmondja, mit kell telepíteni. A Mac- és a Windows-fájl nincs aláírva: a rendszer az első
 indításkor rákérdezhet, vagy (Windows Smart App Control) le is tilthatja. A Mac-változatot még senki nem próbálta ki.
 
@@ -40,7 +41,7 @@ Arch alapú rendszeren:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # egy fájl: dist/linux/exoimageviewer
+tools/pack-linux.sh          # dist/linux/exoimageviewer/ (két fájl) és a .tar.gz
 ```
 
 Fejlesztés közben: `cargo build`, majd `target/debug/exoimageviewer` (Linuxon a `cargo run` önmagában nem teszi a

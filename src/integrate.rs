@@ -38,11 +38,25 @@ pub fn data_home() -> Option<PathBuf> {
 /// The file that starts this program: normally itself. An AppImage unpacks the program into a folder that is gone when it
 /// ends, there it is the AppImage file (its start part tells it in APPIMAGE and APPDIR).
 pub fn program_file() -> PathBuf {
-    let exe = std::env::current_exe().unwrap_or_default();
+    let exe = running_file();
     let inside = |var: &str| std::env::var_os(var).map(PathBuf::from).filter(|path| path.is_absolute());
     match (inside("APPIMAGE"), inside("APPDIR")) {
         // Both variables are also there in programs started by another AppImage.
         (Some(image), Some(folder)) if exe.starts_with(&folder) => image,
+        _ => exe,
+    }
+}
+
+/// The file of this process, also inside an AppImage.
+pub fn running_file() -> PathBuf {
+    replaced(std::env::current_exe().unwrap_or_default())
+}
+
+/// Linux: after an update of the running program the system calls its file "… (deleted)"; the new one has the name.
+fn replaced(exe: PathBuf) -> PathBuf {
+    let new = exe.to_str().and_then(|exe| exe.strip_suffix(" (deleted)")).map(PathBuf::from);
+    match new {
+        Some(new) if !exe.exists() && new.is_file() => new,
         _ => exe,
     }
 }
@@ -473,5 +487,21 @@ mod tests {
         for path in ["/usr/bin/exo", "/a b/c\"d$e\\f"] {
             assert_eq!(unquote(&quote(path)), path);
         }
+    }
+
+    #[test]
+    fn file_after_an_update() {
+        let folder = crate::test_fixtures::temp_dir("replaced");
+        let new = folder.join("viewer");
+        let old = folder.join("viewer (deleted)");
+        // Removed without a new one: nothing to point at.
+        assert_eq!(replaced(old.clone()), old);
+        std::fs::write(&new, "").unwrap();
+        assert_eq!(replaced(old.clone()), new);
+        assert_eq!(replaced(new.clone()), new);
+        // Somebody really gave it this name.
+        std::fs::write(&old, "").unwrap();
+        assert_eq!(replaced(old.clone()), old);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }
