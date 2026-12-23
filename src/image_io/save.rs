@@ -33,6 +33,8 @@ pub enum SaveError {
     Encode(String),
     #[error("the file cannot be written: {0}")]
     Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Notes(#[from] super::MetaError),
 }
 
 /// The format for a file name (by extension).

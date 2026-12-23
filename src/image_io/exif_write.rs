@@ -19,10 +19,22 @@ pub const TAG_EXIF_IFD: u16 = 0x8769;
 pub const TAG_GPS_IFD: u16 = 0x8825;
 /// Windows' own author field; the Explorer shows it instead of the artist.
 pub const TAG_XP_AUTHOR: u16 = 0x9C9D;
+pub const TAG_XP_TITLE: u16 = 0x9C9B;
+pub const TAG_XP_KEYWORDS: u16 = 0x9C9E;
+pub const TAG_DESCRIPTION: u16 = 0x010E;
+/// Stars, and the same in percent (Windows).
+pub const TAG_RATING: u16 = 0x4746;
+pub const TAG_RATING_PERCENT: u16 = 0x4749;
+/// IPTC and Photoshop's block (TIFF files).
+pub const TAG_IPTC: u16 = 0x83BB;
+pub const TAG_PHOTOSHOP: u16 = 0x8649;
+/// The list of the further pictures behind a JPEG image (HDR, 3D).
+const TAG_MPF_ENTRIES: u16 = 0xB002;
 
 /// The colour profile (TIFF files).
 pub const TAG_ICC: u16 = 0x8773;
 
+const BYTE: u16 = 1;
 const ASCII: u16 = 2;
 const UNDEFINED: u16 = 7;
 const SHORT: u16 = 3;
@@ -36,6 +48,15 @@ struct Ifd {
     at: usize,
     entries: Vec<Entry>,
     next: usize,
+}
+
+/// A new value for a field of the main list.
+pub struct Field {
+    tag: u16,
+    kind: u16,
+    count: usize,
+    /// Empty: the field goes.
+    value: Vec<u8>,
 }
 
 pub struct Tiff {
@@ -251,31 +272,51 @@ impl Tiff {
         Some(at)
     }
 
-    /// Sets a field of the main list. The list grows, so it moves to the end; nothing else moves.
     fn set(&mut self, tag: u16, kind: u16, count: usize, value: &[u8]) -> Option<()> {
+        self.set_all(vec![Field { tag, kind, count, value: value.to_vec() }])
+    }
+
+    /// Sets fields of the main list. The list grows, so it moves to the end; nothing else moves.
+    pub fn set_all(&mut self, fields: Vec<Field>) -> Option<()> {
         let first = self.u32(4)? as usize;
         let ifd = self.ifd(first)?;
         let (old, mut entries): (Vec<Entry>, Vec<Entry>) =
-            ifd.entries.iter().copied().partition(|e| self.tag(e) == tag);
+            ifd.entries.iter().copied().partition(|e| fields.iter().any(|f| f.tag == self.tag(e)));
         let kept: Vec<_> = entries.iter().filter_map(|e| self.outside(e)).collect();
         self.wipe_values(&old, &kept);
-
-        let mut entry = [0u8; 12];
-        entry[..2].copy_from_slice(&self.bytes16(tag));
-        entry[2..4].copy_from_slice(&self.bytes16(kind));
-        entry[4..8].copy_from_slice(&self.bytes32(u32::try_from(count).ok()?));
-        if value.len() <= 4 {
-            entry[8..8 + value.len()].copy_from_slice(value);
-        } else {
-            let at = self.append(value)?;
-            entry[8..12].copy_from_slice(&self.bytes32(at));
+        let old_end = (first + 2 + ifd.entries.len() * 12 + 4).min(self.data.len());
+        self.data[first..old_end].fill(0);
+        // What an earlier change had put at the end is cut off: the block does not grow with every change.
+        let mut free: Vec<Range<usize>> = old.iter().filter_map(|e| self.outside(e)).collect();
+        free.retain(|range| !kept.iter().any(|k| k.start < range.end && range.start < k.end));
+        free.push(first..old_end);
+        free.sort_by_key(|range| std::cmp::Reverse(range.start));
+        let mut cut = false;
+        for range in free {
+            // (Between two of them there may be a byte put in for an even position.)
+            let filled = cut && range.end + 1 == self.data.len();
+            if range.end >= self.data.len() || filled {
+                self.data.truncate(range.start.max(8));
+                cut = true;
+            }
         }
-        entries.push(entry);
+
+        for Field { tag, kind, count, value } in fields.iter().filter(|f| !f.value.is_empty()) {
+            let mut entry = [0u8; 12];
+            entry[..2].copy_from_slice(&self.bytes16(*tag));
+            entry[2..4].copy_from_slice(&self.bytes16(*kind));
+            entry[4..8].copy_from_slice(&self.bytes32(u32::try_from(*count).ok()?));
+            if value.len() <= 4 {
+                entry[8..8 + value.len()].copy_from_slice(value);
+            } else {
+                let at = self.append(value)?;
+                entry[8..12].copy_from_slice(&self.bytes32(at));
+            }
+            entries.push(entry);
+        }
         // The standard wants the fields in this order.
         entries.sort_by_key(|e| self.tag(e));
 
-        let old_end = (first + 2 + ifd.entries.len() * 12 + 4).min(self.data.len());
-        self.data[first..old_end].fill(0);
         let table = self.table(&entries, ifd.next)?;
         let at = self.append(&table)?;
         let at = self.bytes32(at);
@@ -288,6 +329,49 @@ impl Tiff {
         let mut value = text.replace('\0', " ").into_bytes();
         value.push(0);
         self.set(tag, ASCII, value.len(), &value)
+    }
+
+    /// A text for `set_all`; an empty one removes the field.
+    pub fn text(tag: u16, text: &str) -> Field {
+        let mut value = text.replace('\0', " ").into_bytes();
+        if !value.is_empty() {
+            value.push(0);
+        }
+        Field { tag, kind: ASCII, count: value.len(), value }
+    }
+
+    /// A text of one of Windows' own fields.
+    pub fn windows_text(tag: u16, text: &str) -> Field {
+        let units = text.encode_utf16().filter(|unit| *unit != 0).chain([0]);
+        let value: Vec<u8> = units.flat_map(u16::to_le_bytes).collect();
+        let value = if value.len() > 2 { value } else { Vec::new() };
+        Field { tag, kind: BYTE, count: value.len(), value }
+    }
+
+    /// 0 removes the field.
+    pub fn number(&self, tag: u16, number: u16) -> Field {
+        let value = if number == 0 { Vec::new() } else { self.bytes16(number).to_vec() };
+        Field { tag, kind: SHORT, count: 1, value }
+    }
+
+    pub fn bytes(tag: u16, value: Vec<u8>) -> Field {
+        Field { tag, kind: if tag == TAG_XMP { BYTE } else { UNDEFINED }, count: value.len(), value }
+    }
+
+    /// The list of further pictures: the image in front of them has become longer by `longer`, and the part between
+    /// this list and them by `farther` bytes.
+    pub fn move_pictures(&mut self, longer: i64, farther: i64) {
+        for range in self.value_ranges(TAG_MPF_ENTRIES) {
+            for (i, at) in range.step_by(16).enumerate() {
+                // Kind, length, position (0 for the first one).
+                let (at, by) = if i == 0 { (at + 4, longer) } else { (at + 8, farther) };
+                let new = self.u32(at).and_then(|old| u32::try_from(i64::from(old) + by).ok());
+                if let Some(new) = new.filter(|_| self.u32(at) != Some(0)) {
+                    let new = self.bytes32(new);
+                    self.data[at..at + 4].copy_from_slice(&new);
+                }
+            }
+        }
     }
 
     pub fn set_orientation(&mut self, orientation: u8) -> Option<()> {

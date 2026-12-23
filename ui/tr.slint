@@ -251,6 +251,9 @@ export global Tr {
     public pure function standby-ended(count: int, folder: string) -> string {
         @tr("Stand-by ended: {} screenshots in {}", count, folder)
     }
+    public pure function standby-declined() -> string {
+        @tr("The desktop has given no keys for the screenshots (\"Cancel\"), so the window stays. Choose the stand-by again and the desktop asks again.")
+    }
     public pure function standby-failed(linux: bool, reason: string) -> string {
         linux ? @tr("The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series", reason)
             : @tr("The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot.", reason)
@@ -380,13 +383,11 @@ export global Tr {
         if (key == "flash") { return @tr("Flash"); }
         if (key == "orientation") { return @tr("Orientation"); }
         if (key == "description") { return @tr("Description"); }
-        if (key == "file-comment") { return @tr("Comment in the file"); }
         if (key == "image-description") { return @tr("Image description"); }
         if (key == "title") { return @tr("Title"); }
-        if (key == "subject") { return @tr("Subject"); }
         if (key == "comment") { return @tr("Comment"); }
-        if (key == "user-comment") { return @tr("User comment"); }
-        if (key == "keywords") { return @tr("Keywords"); }
+        if (key == "tags") { return @tr("Tags"); }
+        if (key == "rating") { return @tr("Rating"); }
         if (key == "artist") { return @tr("Author"); }
         if (key == "copyright") { return @tr("Copyright"); }
         if (key == "software") { return @tr("Software"); }
@@ -397,6 +398,15 @@ export global Tr {
         if (key == "no-exif") { return @tr("No EXIF data in this file."); }
         if (key == "no-image") { return @tr("No image loaded"); }
         return key;
+    }
+    public pure function notes-unsaved() -> string {
+        @tr("The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first.")
+    }
+    public pure function notes-saved(name: string) -> string {
+        @tr("Description saved: {}", name)
+    }
+    public pure function notes-failed(name: string, reason: string) -> string {
+        @tr("The description of {} could not be saved: {}", name, reason)
     }
     public pure function newer-version(version: string) -> string {
         @tr("There is a newer version: {}", version)

@@ -1,0 +1,56 @@
+// The building blocks of the properties panel.
+
+import { Palette } from "std-widgets.slint";
+
+// A rounded box of the properties panel with a title line.
+export component InfoCard inherits Rectangle {
+    in property <string> title;
+    background: Palette.control-background;
+    border-radius: 6px;
+    VerticalLayout {
+        padding: 8px;
+        spacing: 3px;
+        Text {
+            text: root.title;
+            color: Palette.foreground;
+            font-weight: 700;
+            font-size: 12px;
+            overflow: elide;
+        }
+
+        @children
+    }
+}
+
+// A small rounded text button (copy, map services).
+export component LinkChip inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    callback clicked();
+    background: touch.has-hover ? Palette.accent-background : Palette.alternate-background;
+    border-radius: 9px;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 4px;
+        if root.icon.width > 0: Image {
+            source: root.icon;
+            width: 13px;
+            height: 13px;
+        }
+        Text {
+            text: root.text;
+            color: touch.has-hover ? Palette.accent-foreground : Palette.foreground;
+            font-size: 11px;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

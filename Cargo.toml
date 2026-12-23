@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -58,6 +58,8 @@ gif = "0.14"
 img-parts = "0.4"
 # EXIF data for the properties panel (pure Rust).
 kamadak-exif = "0.6"
+# Reads XMP, the XML text with title, description and tags of a photo (pure Rust, already used by resvg).
+roxmltree = "0.21"
 # Text and text watermarks (task 16): the system fonts (fontdb) and drawing their glyphs (ab_glyph); both
 # pure Rust and already used by Slint.
 fontdb = "0.24"

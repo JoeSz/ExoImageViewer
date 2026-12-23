@@ -181,7 +181,7 @@ fn set_texts(tiff: &mut Tiff, edit: &MetaEdit) -> Option<()> {
 // ---------------------------------------------------------------------------------------------------------------
 // JPEG
 
-const XMP_HEAD: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
+pub const XMP_HEAD: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
 const XMP_MORE_HEAD: &[u8] = b"http://ns.adobe.com/xmp/extension/\0";
 const EXIF_HEAD: &[u8] = b"Exif\0\0";
 const ICC_HEAD: &[u8] = b"ICC_PROFILE\0";
@@ -596,7 +596,7 @@ pub mod tests {
         let img = image::DynamicImage::ImageRgb8(crate::test_fixtures::red_corner_image(64, 48));
         img.write_to(&mut out, format).unwrap();
         // embed_metadata would set the orientation to 1, so the EXIF block goes in directly.
-        let icc = Metadata { exif: None, icc: Some(b"a colour profile".to_vec()) };
+        let icc = Metadata { icc: Some(b"a colour profile".to_vec()), ..Default::default() };
         let with_icc = embed_metadata(out.into_inner(), &icc);
         let mut image = img_parts::DynImage::from_bytes(with_icc.into()).unwrap().unwrap();
         image.set_exif(Some(camera_exif(orientation, orientation.is_multiple_of(2)).into()));

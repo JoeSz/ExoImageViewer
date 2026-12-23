@@ -1,4 +1,5 @@
-// EXIF and ICC profile of an image file: read from the original, put back into the saved file (JPEG, PNG, WebP).
+// EXIF, ICC profile, XMP and IPTC of an image file: read from the original, put back into the saved file (JPEG, PNG,
+// WebP, TIFF).
 // The pixels are saved upright, so the EXIF orientation is set to 1 ("as stored").
 
 use std::path::Path;
@@ -6,6 +7,7 @@ use std::path::Path;
 use img_parts::{Bytes, DynImage, ImageEXIF, ImageICC};
 
 use super::exif_write::Tiff;
+use super::notes;
 use super::{special_format, FileFormat};
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -13,6 +15,9 @@ pub struct Metadata {
     /// The TIFF structure of the EXIF block (without the "Exif\0\0" prefix of JPEG).
     pub exif: Option<Vec<u8>>,
     pub icc: Option<Vec<u8>>,
+    /// Title, description, tags ... without what is only right for the old file.
+    pub xmp: Option<String>,
+    pub iptc: Option<Vec<u8>>,
 }
 
 /// The EXIF data of any file that can have them, for looking things up.
@@ -26,12 +31,17 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
     reader.read_from_container(&mut std::io::BufReader::new(std::fs::File::open(path).ok()?)).ok()
 }
 
-/// EXIF and ICC of a JPEG, PNG or WebP file, EXIF of a JPEG XL or RAW file (their pixels are read as sRGB); empty for
-/// other formats or unreadable files.
+/// EXIF, ICC, XMP and IPTC of a JPEG, PNG or WebP file, EXIF of a JPEG XL or RAW file (their pixels are read as sRGB);
+/// empty for other formats or unreadable files.
 pub fn read_metadata(path: &Path) -> Metadata {
+    let (xmp, iptc) = notes::carried(path);
+    Metadata { xmp, iptc, ..exif_and_icc(path) }
+}
+
+fn exif_and_icc(path: &Path) -> Metadata {
     match special_format(path) {
-        Ok(Some(FileFormat::Jxl)) => return Metadata { exif: super::jxl::exif(path), icc: None },
-        Ok(Some(FileFormat::Raw)) => return Metadata { exif: crate::raw::exif(path), icc: None },
+        Ok(Some(FileFormat::Jxl)) => return Metadata { exif: super::jxl::exif(path), ..Default::default() },
+        Ok(Some(FileFormat::Raw)) => return Metadata { exif: crate::raw::exif(path), ..Default::default() },
         _ => {}
     }
     let Ok(data) = std::fs::read(path) else { return Metadata::default() };
@@ -40,12 +50,14 @@ pub fn read_metadata(path: &Path) -> Metadata {
         use image::ImageDecoder;
         let decoder = image::codecs::tiff::TiffDecoder::new(std::io::Cursor::new(&data));
         let icc = decoder.ok().and_then(|mut d| d.icc_profile().ok().flatten());
-        return Metadata { exif: None, icc };
+        return Metadata { icc, ..Default::default() };
     }
     match DynImage::from_bytes(Bytes::from(data)) {
-        Ok(Some(image)) => {
-            Metadata { exif: image.exif().map(|b| b.to_vec()), icc: image.icc_profile().map(|b| b.to_vec()) }
-        }
+        Ok(Some(image)) => Metadata {
+            exif: image.exif().map(|b| b.to_vec()),
+            icc: image.icc_profile().map(|b| b.to_vec()),
+            ..Default::default()
+        },
         _ => Metadata::default(),
     }
 }
@@ -53,6 +65,17 @@ pub fn read_metadata(path: &Path) -> Metadata {
 /// Puts the metadata into an encoded JPEG / PNG / WebP file (EXIF orientation set to 1). Other formats come back
 /// unchanged.
 pub fn embed_metadata(encoded: Vec<u8>, meta: &Metadata) -> Vec<u8> {
+    let mut out = embed_exif_and_icc(encoded, meta);
+    // One after the other: when one does not fit, the other one is still there.
+    for (xmp, iptc) in [(meta.xmp.as_deref(), None), (None, meta.iptc.as_deref())] {
+        if let Some(with_it) = notes::carry(&out, xmp, iptc) {
+            out = with_it;
+        }
+    }
+    out
+}
+
+fn embed_exif_and_icc(encoded: Vec<u8>, meta: &Metadata) -> Vec<u8> {
     if meta.exif.is_none() && meta.icc.is_none() {
         return encoded;
     }
@@ -196,7 +219,7 @@ mod tests {
         let grey = image::DynamicImage::new_luma8(5, 4);
         let dir = temp_dir("meta-icc");
         let back = |img: &image::DynamicImage, format, icc: &Vec<u8>| {
-            let meta = Metadata { exif: None, icc: Some(icc.clone()) };
+            let meta = Metadata { icc: Some(icc.clone()), ..Default::default() };
             let file = dir.join("x");
             std::fs::write(&file, embed_metadata(encode(img, format), &meta)).unwrap();
             assert!(image::load_from_memory(&std::fs::read(&file).unwrap()).is_ok());
@@ -230,7 +253,7 @@ mod tests {
         assert!(has(&block, small));
         let mut jpeg = std::io::Cursor::new(Vec::new());
         image::RgbImage::new(4, 4).write_to(&mut jpeg, image::ImageFormat::Jpeg).unwrap();
-        let out = embed_metadata(jpeg.into_inner(), &Metadata { exif: Some(block), icc: None });
+        let out = embed_metadata(jpeg.into_inner(), &Metadata { exif: Some(block), ..Default::default() });
         assert!(!has(&out, b"small preview") && !has(&out, b"preview text"));
         let exif = exif::Reader::new().read_from_container(&mut std::io::Cursor::new(&out)).unwrap();
         assert!(exif.get_field(exif::Tag::Model, exif::In::PRIMARY).is_some());
