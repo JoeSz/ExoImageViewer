@@ -2,7 +2,7 @@
 // shortcut saves a picture. A click on the icon brings the window back and ends it.
 
 use super::*;
-use crate::hotkey::{self, Listening, Shortcut};
+use crate::hotkey::{self, Answer, Listening, Refused, Shortcut, Wish};
 use crate::ScreenshotTray;
 
 struct Standby {
@@ -12,6 +12,8 @@ struct Standby {
     saved: i32,
     /// Why the last picture failed.
     error: Option<String>,
+    /// As the desktop calls them; empty: as in the settings.
+    keys: String,
 }
 
 thread_local! {
@@ -34,7 +36,7 @@ pub fn start(ui: &MainWindow) {
         return;
     }
     let t = tr(ui);
-    let (settings, options, shortcut, what, kde) = with_state(|st| {
+    let (settings, options, shortcut, what, kde, round) = with_state(|st| {
         let s = &st.settings;
         let options = crate::screenshot::save_options(s);
         (
@@ -43,6 +45,7 @@ pub fn start(ui: &MainWindow) {
             s.standby.shortcut.clone(),
             s.standby.what,
             st.platform.name() == "linux-kde",
+            s.standby.next_round(),
         )
     });
     // Nobody is there to answer questions: only with everything that is needed for saving.
@@ -68,8 +71,9 @@ pub fn start(ui: &MainWindow) {
             let _ = slint::invoke_from_event_loop(move || taken(result));
         }
     };
-    let ready = |result| {
-        let _ = slint::invoke_from_event_loop(move || listening(result));
+    let asked = shortcut.to_string();
+    let ready = move |answer| {
+        let _ = slint::invoke_from_event_loop(move || listening(&asked, answer));
     };
     let pressed = move || {
         let _ = press.send(());
@@ -79,10 +83,14 @@ pub fn start(ui: &MainWindow) {
         .spawn(worker)
         .map_err(|err| err.to_string())
         .map(|worker| WORKER.with(|w| *w.borrow_mut() = Some(worker)))
-        .and_then(|()| hotkey::listen(shortcut, t.invoke_standby_what().into(), ready, pressed));
+        .and_then(|()| {
+            let what = t.invoke_standby_what().into();
+            hotkey::listen(Wish { shortcut, what, kde_round: kde.then_some(round) }, ready, pressed)
+        });
     match started {
         Ok(listening) => {
-            let standby = Standby { _listening: listening, tray: None, saved: 0, error: None };
+            let standby =
+                Standby { _listening: listening, tray: None, saved: 0, error: None, keys: String::new() };
             ACTIVE.with(|active| *active.borrow_mut() = Some(standby));
         }
         Err(err) => ui.set_info_text(t.invoke_standby_failed(cfg!(target_os = "linux"), err.into())),
@@ -90,14 +98,26 @@ pub fn start(ui: &MainWindow) {
 }
 
 /// The system has answered: the shortcut works, or why not.
-fn listening(result: Result<(), String>) {
+fn listening(asked: &str, answer: Answer) {
     let Some(ui) = WINDOW.with(|cell| cell.borrow().as_ref().and_then(slint::Weak::upgrade)) else { return };
-    let tray = result.and_then(|()| tray(&ui));
+    if let Some(round) = answer.kde_round {
+        with_state(|st| {
+            st.settings.standby.asked_keys = asked.to_string();
+            st.settings.standby.asked_round = round;
+        });
+    }
+    let tray = answer.result.and_then(|keys| Ok((tray(&ui)?, keys.unwrap_or_default())));
     match tray {
-        Ok(tray) => {
+        Ok((tray, keys)) => {
             let there = ACTIVE.with(|active| {
                 let mut active = active.borrow_mut();
-                active.as_mut().map(|standby| standby.tray = Some(tray)).is_some()
+                active
+                    .as_mut()
+                    .map(|standby| {
+                        standby.tray = Some(tray);
+                        standby.keys = keys;
+                    })
+                    .is_some()
             });
             if there {
                 show_state(&ui);
@@ -109,9 +129,14 @@ fn listening(result: Result<(), String>) {
                 }
             }
         }
+        // The window stays: without keys nobody could take a picture.
         Err(err) => {
             ACTIVE.with(|active| active.borrow_mut().take());
-            ui.set_info_text(tr(&ui).invoke_standby_failed(cfg!(target_os = "linux"), err.into()));
+            let t = tr(&ui);
+            ui.set_info_text(match err {
+                Refused::Declined => t.invoke_standby_declined(),
+                Refused::Failed(err) => t.invoke_standby_failed(cfg!(target_os = "linux"), err.into()),
+            });
         }
     }
 }
@@ -183,10 +208,11 @@ fn show_state(ui: &MainWindow) {
     let shortcut = shortcut.map(|shortcut| shortcut.to_string()).unwrap_or_default();
     ACTIVE.with(|active| {
         let active = active.borrow();
-        let Some(Standby { tray: Some(tray), saved, error, .. }) = active.as_ref() else { return };
+        let Some(Standby { tray: Some(tray), saved, error, keys, .. }) = active.as_ref() else { return };
+        let keys = if keys.is_empty() { shortcut } else { keys.clone() };
         tray.set_state(match error {
             Some(error) => error.as_str().into(),
-            None => tr(ui).invoke_standby_state(shortcut.into(), *saved),
+            None => tr(ui).invoke_standby_state(keys.into(), *saved),
         });
     });
 }

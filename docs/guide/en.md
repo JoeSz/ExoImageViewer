@@ -62,9 +62,12 @@ At the end of a folder the program says that this is the last picture. To go on 
 - **Compare (C):** two pictures side by side or in turn. The button **Differences (D)** paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The **Tolerance** leaves out the faint noise of JPEG files.
 - **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
 - **Straighten document…** makes a photographed page rectangular.
+- **Description, tags, rating:** **Edit** on the description card of the properties panel (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
 
 ![Light and colours in the side panel](pictures/adjust-en.webp)
+
+![Editing the description, tags and rating](pictures/notes-en.webp)
 
 JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.
 

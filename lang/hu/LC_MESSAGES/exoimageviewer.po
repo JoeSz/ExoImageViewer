@@ -397,17 +397,8 @@ msgstr "Képleírás"
 msgid "Title"
 msgstr "Cím"
 
-msgid "Subject"
-msgstr "Tárgy"
-
 msgid "Comment"
 msgstr "Megjegyzés"
-
-msgid "User comment"
-msgstr "Felhasználói megjegyzés"
-
-msgid "Keywords"
-msgstr "Kulcsszavak"
 
 msgid "Author"
 msgstr "Szerző"
@@ -2222,9 +2213,6 @@ msgstr "Lenyomással"
 msgid "The Print key does not reach the window: type it, or choose another one."
 msgstr "A Print billentyű nem jut el az ablakig: azt írd be, vagy válassz másikat."
 
-msgid "Comment in the file"
-msgstr "Megjegyzés a fájlban"
-
 msgid "This is the only image in the folder."
 msgstr "Ez az egyetlen kép a mappában."
 
@@ -2239,3 +2227,36 @@ msgstr "Megnyitás ezzel"
 
 msgid "Another program…"
 msgstr "Másik program…"
+
+msgid "The desktop has given no keys for the screenshots (\"Cancel\"), so the window stays. Choose the stand-by again and the desktop asks again."
+msgstr "Az asztali környezet nem adott billentyűt a képernyőképekhez („Mégse”), ezért az ablak itt marad. Válaszd újra a készenlétet, és újra megkérdezi."
+
+msgid "Remove the tag {}"
+msgstr "A(z) {} címke törlése"
+
+msgid "Rating: {}"
+msgstr "Értékelés: {}"
+
+msgid "No description, tags or rating yet."
+msgstr "Még nincs leírás, címke vagy értékelés."
+
+msgid "New tag, then Enter"
+msgstr "Új címke, majd Enter"
+
+msgid "This file format holds no description. It is kept beside the file, as Dolphin does it, and is lost when the file goes to another drive that does not know such notes."
+msgstr "Ez a fájltípus nem tud leírást tárolni. A program a fájl mellé jegyzi fel, ahogy a Dolphin is. Elvész, ha a fájl olyan meghajtóra kerül, amelyik nem ismer ilyen jegyzeteket."
+
+msgid "Tags"
+msgstr "Címkék"
+
+msgid "Rating"
+msgstr "Értékelés"
+
+msgid "The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first."
+msgstr "A leírás szerkesztése még nyitva van: előbb „Mentés” vagy „Mégse” az oldalsávon."
+
+msgid "Description saved: {}"
+msgstr "Leírás elmentve: {}"
+
+msgid "The description of {} could not be saved: {}"
+msgstr "A(z) {} leírását nem sikerült menteni: {}"

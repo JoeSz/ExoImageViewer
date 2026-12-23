@@ -21,9 +21,11 @@ import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slin
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
 import { NumberBox, NumberEditing } from "number_box.slint";
+import { InfoCard, LinkChip } from "info_card.slint";
+import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
+export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -64,52 +66,6 @@ component GlowText inherits Rectangle {
         color: white;
     }
 }
-// A rounded box of the properties panel with a title line.
-component InfoCard inherits Rectangle {
-    in property <string> title;
-    background: Palette.control-background;
-    border-radius: 6px;
-    VerticalLayout {
-        padding: 8px;
-        spacing: 3px;
-        Text {
-            text: root.title;
-            color: Palette.foreground;
-            font-weight: 700;
-            font-size: 12px;
-            overflow: elide;
-        }
-
-        @children
-    }
-}
-
-// A small rounded text button (copy, map services).
-component LinkChip inherits Rectangle {
-    in property <string> text;
-    callback clicked();
-    background: touch.has-hover ? Palette.accent-background : Palette.alternate-background;
-    border-radius: 9px;
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
-        padding-top: 2px;
-        padding-bottom: 2px;
-        Text {
-            text: root.text;
-            color: touch.has-hover ? Palette.accent-foreground : Palette.foreground;
-            font-size: 11px;
-        }
-    }
-
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-}
-
 // Brightness histogram: one bar per value (0..1).
 component Histogram inherits Rectangle {
     in property <[float]> values;
@@ -302,8 +258,21 @@ export component MainWindow inherits Window {
     in property <[string]> info-chips;
     in property <string> info-file-title;
     in property <[string]> info-file-lines;
-    in property <string> info-desc-title;
-    in property <string> info-desc-text;
+    // Title, description, tags ... as in the file, and the fields while they are edited.
+    in property <bool> notes-shown;
+    in property <NotesForm> notes;
+    in property <[TagChip]> notes-tags;
+    in property <bool> notes-editable;
+    // Only beside the file (KDE): this format does not hold a title, an author and a copyright.
+    in property <bool> notes-beside;
+    in-out property <bool> notes-editing;
+    in-out property <NotesForm> notes-form;
+    in property <[TagChip]> notes-form-tags;
+    callback notes-edit();
+    callback notes-save();
+    callback notes-cancel();
+    callback notes-add-tag(string);
+    callback notes-remove-tag(int);
     in property <string> info-gps;
     // The map of the place card: empty until "Load map" was clicked.
     in property <image> map-image;
@@ -465,7 +434,7 @@ export component MainWindow inherits Window {
             + (index == 0 ? file-name.place : index == 1 ? edit-name.place : index == 2 ? view-name.place
                 : index == 3 ? image-name.place : index == 4 ? tools-name.place : help-name.place) / 2
     }
-    property <bool> text-keys: !root.modal && !root.zoom-editing && !root.pdf-page-editing && !NumberEditing.active;
+    property <bool> text-keys: !root.modal && !root.zoom-editing && !root.pdf-page-editing && !NumberEditing.active && !root.notes-editing;
     out property <length> canvas-width: canvas.width;
     out property <length> canvas-height: canvas.height;
     // The colour around the image: that of the program, or an own one (settings).
@@ -3091,13 +3060,28 @@ export component MainWindow inherits Window {
                                     wrap: word-wrap;
                                 }
                             }
-                            if root.info-desc-text != "": InfoCard {
-                                title: root.info-desc-title != "" ? root.info-desc-title : Tr.info-label("description");
-                                Text {
-                                    text: root.info-desc-text;
-                                    color: Palette.foreground;
-                                    font-size: 11px;
-                                    wrap: word-wrap;
+                            if root.notes-shown: NotesCard {
+                                notes: root.notes;
+                                tags: root.notes-tags;
+                                editable: root.notes-editable;
+                                beside: root.notes-beside;
+                                editing: root.notes-editing;
+                                form <=> root.notes-form;
+                                form-tags: root.notes-form-tags;
+                                edit => {
+                                    root.notes-edit();
+                                }
+                                save => {
+                                    root.notes-save();
+                                }
+                                cancel => {
+                                    root.notes-cancel();
+                                }
+                                add-tag(tag) => {
+                                    root.notes-add-tag(tag);
+                                }
+                                remove-tag(index) => {
+                                    root.notes-remove-tag(index);
                                 }
                             }
                             if root.info-gps != "": InfoCard {

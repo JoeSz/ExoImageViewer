@@ -397,17 +397,8 @@ msgstr "Bildbeschreibung"
 msgid "Title"
 msgstr "Titel"
 
-msgid "Subject"
-msgstr "Betreff"
-
 msgid "Comment"
 msgstr "Kommentar"
-
-msgid "User comment"
-msgstr "Benutzerkommentar"
-
-msgid "Keywords"
-msgstr "Stichwörter"
 
 msgid "Author"
 msgstr "Autor"
@@ -2222,9 +2213,6 @@ msgstr "Durch Drücken"
 msgid "The Print key does not reach the window: type it, or choose another one."
 msgstr "Die Druck-Taste kommt im Fenster nicht an: Bitte eintippen oder eine andere wählen."
 
-msgid "Comment in the file"
-msgstr "Kommentar in der Datei"
-
 msgid "This is the only image in the folder."
 msgstr "Dies ist das einzige Bild im Ordner."
 
@@ -2239,3 +2227,36 @@ msgstr "Öffnen mit"
 
 msgid "Another program…"
 msgstr "Anderes Programm…"
+
+msgid "The desktop has given no keys for the screenshots (\"Cancel\"), so the window stays. Choose the stand-by again and the desktop asks again."
+msgstr "Der Desktop hat keine Tasten für die Bildschirmfotos vergeben („Abbrechen“), daher bleibt das Fenster offen. Wählen Sie die Bereitschaft erneut, dann fragt er noch einmal."
+
+msgid "Remove the tag {}"
+msgstr "Stichwort {} entfernen"
+
+msgid "Rating: {}"
+msgstr "Bewertung: {}"
+
+msgid "No description, tags or rating yet."
+msgstr "Noch keine Beschreibung, Stichwörter oder Bewertung."
+
+msgid "New tag, then Enter"
+msgstr "Neues Stichwort, dann Enter"
+
+msgid "This file format holds no description. It is kept beside the file, as Dolphin does it, and is lost when the file goes to another drive that does not know such notes."
+msgstr "Dieses Dateiformat kann keine Beschreibung aufnehmen. Sie wird neben der Datei vermerkt, so wie es auch Dolphin macht, und geht verloren, wenn die Datei auf ein Laufwerk kommt, das solche Vermerke nicht kennt."
+
+msgid "Tags"
+msgstr "Stichwörter"
+
+msgid "Rating"
+msgstr "Bewertung"
+
+msgid "The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first."
+msgstr "Die Beschreibung wird noch bearbeitet: bitte zuerst „Speichern“ oder „Abbrechen“ in der Seitenleiste."
+
+msgid "Description saved: {}"
+msgstr "Beschreibung gespeichert: {}"
+
+msgid "The description of {} could not be saved: {}"
+msgstr "Die Beschreibung von {} konnte nicht gespeichert werden: {}"

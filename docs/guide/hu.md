@@ -63,9 +63,12 @@ A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre 
 - **Javítás (T):** fények, kontraszt, színek, színárnyalat, szintek és görbék. Minden csúszka mellett szám is van, amit átírhatsz. A **Kép → Kép javítása…** magától csinálja.
 - **Finom forgatás (Ctrl+U):** a **Szélek levágása** levágja a ferde széleket; a világos keret mutatja, mi marad.
 - **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
+- **Leírás, címkék, értékelés:** a tulajdonságok (**Alt+Enter**) „Leírás” kártyáján a **Szerkesztés**. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
 
 ![Fények és színek az oldalsó panelen](pictures/adjust-hu.webp)
+
+![A leírás, a címkék és az értékelés szerkesztése](pictures/notes-hu.webp)
 
 A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül mentődik. Jelszó vagy név elrejtésére a tömör takarócsíkot használd, ne a homályosítást vagy a pixelesítést: azokat néha vissza lehet fejteni.
 

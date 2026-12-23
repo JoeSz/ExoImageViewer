@@ -234,11 +234,22 @@ pub struct StandbySettings {
     pub shortcut: String,
     /// 0 all monitors, 1 this monitor, 2 active window.
     pub what: u8,
+    /// KDE only: the keys it was asked for last, and the number of the name they have there (`hotkey::Wish`).
+    pub asked_keys: String,
+    pub asked_round: u32,
+}
+
+impl StandbySettings {
+    /// The number for the next question: KDE gives a name it knows no other keys, so other keys need a new one.
+    pub fn next_round(&self) -> u32 {
+        let others = !self.asked_keys.is_empty() && self.asked_keys != self.shortcut;
+        self.asked_round.saturating_add(u32::from(others))
+    }
 }
 
 impl Default for StandbySettings {
     fn default() -> Self {
-        Self { shortcut: "Ctrl+Print".to_string(), what: 0 }
+        Self { shortcut: "Ctrl+Print".to_string(), what: 0, asked_keys: String::new(), asked_round: 0 }
     }
 }
 
@@ -722,7 +733,13 @@ mod tests {
         settings.screenshot.name_pattern = "shot_%H%M".into();
         settings.series.interval_s = 60;
         settings.series.minimize = false;
-        settings.standby = StandbySettings { shortcut: "Ctrl+Alt+P".into(), what: 2 };
+        settings.standby = StandbySettings {
+            shortcut: "Ctrl+Alt+P".into(),
+            what: 2,
+            asked_keys: "Ctrl+Print".into(),
+            asked_round: 3,
+        };
+        assert_eq!(settings.standby.next_round(), 4);
         let style = crate::edit::ToolStyle {
             color: [1, 2, 3],
             size: 7.0,

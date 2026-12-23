@@ -16,6 +16,7 @@ mod editors;
 mod effects;
 mod lens;
 mod menu;
+mod notes;
 mod pdf;
 mod player;
 mod redeye;
@@ -43,7 +44,7 @@ use crate::fileops::{copy_or_move_to, transfer, unique_name, CopyMode, FileOpErr
 use crate::folder::{FolderList, IMAGE_EXTENSIONS};
 use crate::fonts::default_font;
 use crate::image_io::{
-    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata,
+    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata, read_notes,
     save_image_with_progress, special_format, transform_jpeg, write_atomic, FileFormat, LoadError,
     LoadedImage, LosslessError, SaveOptions,
 };
@@ -676,6 +677,7 @@ fn connect_callbacks(ui: &MainWindow) {
     connect_print(ui);
     series::connect(ui);
     standby::connect(ui);
+    notes::connect(ui);
     about::connect(ui);
     editors::connect(ui);
     ui.on_open_batch(when_free(ui, |_| batch_window::open()));
@@ -1080,6 +1082,9 @@ fn close_dialogs(ui: &MainWindow) {
 
 /// Runs `action` now, or asks first when there are unsaved edits (the action then waits for the answer).
 fn guarded(ui: &MainWindow, action: AfterAsk) {
+    if notes::keep_open(ui) {
+        return;
+    }
     if action == AfterAsk::Close {
         // An open drawing is not lost: it counts as a change of the image.
         draw::accept(ui);
@@ -2827,8 +2832,18 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
     }
     let lines = match &st.pdf {
         Some(pdf) => pdf::info_lines(pdf),
-        None => st.shown.as_ref().map(|shown| image_info(&shown.loaded)).unwrap_or_default(),
+        None => match &st.shown {
+            Some(shown) => {
+                let notes = read_notes(&shown.loaded.path);
+                notes::show(ui, Some((&shown.loaded.path, &notes)));
+                image_info(&shown.loaded, &notes)
+            }
+            None => Vec::new(),
+        },
     };
+    if st.pdf.is_some() || st.shown.is_none() {
+        notes::show(ui, None);
+    }
     let rows: Vec<InfoRow> = if lines.is_empty() {
         vec![InfoRow { key: "no-image".into(), value: SharedString::new(), heading: false }]
     } else {
@@ -2882,15 +2897,6 @@ fn fill_info_cards(ui: &MainWindow, lines: &[InfoLine]) {
         get("modified"),
     ]));
 
-    let title = if get("title").is_empty() { get("subject") } else { get("title") };
-    ui.set_info_desc_title(title.into());
-    ui.set_info_desc_text(
-        join(
-            &[get("image-description"), get("user-comment"), get("comment"), get("keywords"), get("artist")],
-            "\n",
-        )
-        .into(),
-    );
     ui.set_info_gps(join(&[get("latitude"), get("longitude"), get("altitude")], "\n").into());
 }
 

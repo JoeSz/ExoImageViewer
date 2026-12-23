@@ -1,0 +1,273 @@
+// The card of the properties panel with title, description, tags and rating of a photo. The pencil turns it into
+// fields; nothing is written before "Save" (src/app/notes.rs).
+
+import { Button, LineEdit, Palette, TextEdit } from "std-widgets.slint";
+import { InfoCard, LinkChip } from "info_card.slint";
+import { Tr } from "tr.slint";
+
+export struct NotesForm {
+    title: string,
+    description: string,
+    // Other texts in the file, only shown.
+    comment: string,
+    rating: int,
+    artist: string,
+    copyright: string,
+    // Typed, but not a tag yet.
+    new-tag: string,
+}
+
+export struct TagChip {
+    text: string,
+    // Found by a program that looks at pictures.
+    ai: bool,
+}
+
+component Small inherits Text {
+    color: Palette.foreground;
+    font-size: 11px;
+    wrap: word-wrap;
+}
+
+component Tag inherits Rectangle {
+    in property <TagChip> tag;
+    in property <bool> removable;
+    callback remove();
+    background: root.tag.ai ? Palette.accent-background.with-alpha(22%) : Palette.background;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.tag.ai ? Palette.accent-background : Palette.border;
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: root.removable ? 3px : 7px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 3px;
+        Text {
+            text: root.tag.text;
+            color: Palette.foreground;
+            font-size: 11px;
+            max-width: 220px;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if root.removable: Rectangle {
+            width: 13px;
+            height: 13px;
+            border-radius: 6.5px;
+            background: cross.has-hover ? Palette.accent-background : transparent;
+            Path {
+                width: 7px;
+                height: 7px;
+                viewbox-width: 7;
+                viewbox-height: 7;
+                commands: "M 0.5 0.5 L 6.5 6.5 M 6.5 0.5 L 0.5 6.5";
+                stroke: cross.has-hover ? Palette.accent-foreground : Palette.foreground;
+                stroke-width: 1.2px;
+            }
+            cross := TouchArea {
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: @tr("Remove the tag {}", root.tag.text);
+                clicked => {
+                    root.remove();
+                }
+            }
+        }
+    }
+}
+
+component Tags inherits FlexboxLayout {
+    in property <[TagChip]> tags;
+    in property <bool> removable;
+    callback remove(int);
+    spacing: 4px;
+    alignment: start;
+    for tag[index] in root.tags: Tag {
+        tag: tag;
+        removable: root.removable;
+        remove => {
+            root.remove(index);
+        }
+    }
+}
+
+component Stars inherits HorizontalLayout {
+    in property <int> rating;
+    in property <bool> enabled;
+    callback chosen(int);
+    alignment: start;
+    for star in 5: Rectangle {
+        width: root.enabled ? 22px : 14px;
+        height: root.enabled ? 22px : 14px;
+        Path {
+            width: root.enabled ? 17px : 12px;
+            height: root.enabled ? 17px : 12px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: "M 12 1.5 L 15.2 8.6 L 23 9.4 L 17.2 14.6 L 18.8 22.3 L 12 18.4 L 5.2 22.3 L 6.8 14.6 L 1 9.4 L 8.8 8.6 Z";
+            fill: star < root.rating ? #f0b400 : transparent;
+            stroke: star < root.rating ? #b98a00 : Palette.foreground.with-alpha(45%);
+            stroke-width: 1px;
+        }
+        if root.enabled: TouchArea {
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: @tr("Rating: {}", star + 1);
+            // The same star again takes the rating away.
+            clicked => {
+                root.chosen(star + 1 == root.rating ? 0 : star + 1);
+            }
+        }
+    }
+}
+
+export component NotesCard inherits InfoCard {
+    in property <NotesForm> notes;
+    in property <[TagChip]> tags;
+    in property <bool> editable;
+    in property <bool> beside;
+    in property <bool> editing;
+    in-out property <NotesForm> form;
+    in property <[TagChip]> form-tags;
+    callback edit();
+    callback save();
+    callback cancel();
+    callback add-tag(string);
+    callback remove-tag(int);
+
+    property <bool> empty: root.notes.description == "" && root.notes.comment == "" && root.notes.rating == 0
+        && root.notes.artist == "" && root.notes.copyright == "" && root.tags.length == 0;
+
+    title: !root.editing && root.notes.title != "" ? root.notes.title : Tr.info-label("description");
+
+    if !root.editing: VerticalLayout {
+        spacing: 5px;
+        if root.notes.rating > 0: Stars {
+            rating: root.notes.rating;
+        }
+        if root.notes.description != "": Small {
+            text: root.notes.description;
+        }
+        if root.notes.comment != "": Small {
+            text: root.notes.comment;
+            opacity: 0.75;
+        }
+        if root.tags.length > 0: Tags {
+            tags: root.tags;
+        }
+        if root.notes.artist != "" || root.notes.copyright != "": Small {
+            text: root.notes.artist + (root.notes.artist != "" && root.notes.copyright != "" ? " · " : "")
+                + root.notes.copyright;
+            opacity: 0.65;
+        }
+        if root.empty: Small {
+            text: @tr("No description, tags or rating yet.");
+            opacity: 0.65;
+        }
+        if root.editable: HorizontalLayout {
+            alignment: start;
+            LinkChip {
+                icon: @image-url("icons/color/document-edit.svg");
+                text: @tr("Edit");
+                clicked => {
+                    root.edit();
+                }
+            }
+        }
+    }
+    if root.editing: FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            if (event.text == Key.Return && event.modifiers.control) {
+                root.save();
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            spacing: 4px;
+            if !root.beside: Small {
+                text: Tr.info-label("title");
+            }
+            if !root.beside: LineEdit {
+                text <=> root.form.title;
+                accessible-label: Tr.info-label("title");
+            }
+            Small {
+                text: Tr.info-label("description");
+            }
+            TextEdit {
+                height: 92px;
+                text <=> root.form.description;
+                accessible-label: Tr.info-label("description");
+            }
+            Small {
+                text: Tr.info-label("tags");
+            }
+            if root.form-tags.length > 0: Tags {
+                tags: root.form-tags;
+                removable: true;
+                remove(index) => {
+                    root.remove-tag(index);
+                }
+            }
+            LineEdit {
+                placeholder-text: @tr("New tag, then Enter");
+                text <=> root.form.new-tag;
+                accessible-label: Tr.info-label("tags");
+                accepted(text) => {
+                    root.add-tag(text);
+                }
+            }
+            Small {
+                text: Tr.info-label("rating");
+            }
+            Stars {
+                rating: root.form.rating;
+                enabled: true;
+                chosen(rating) => {
+                    root.form.rating = rating;
+                }
+            }
+            if !root.beside: Small {
+                text: Tr.info-label("artist");
+            }
+            if !root.beside: LineEdit {
+                text <=> root.form.artist;
+                accessible-label: Tr.info-label("artist");
+            }
+            if !root.beside: Small {
+                text: Tr.info-label("copyright");
+            }
+            if !root.beside: LineEdit {
+                text <=> root.form.copyright;
+                accessible-label: Tr.info-label("copyright");
+            }
+            if root.beside: Small {
+                text: @tr("This file format holds no description. It is kept beside the file, as Dolphin does it, and is lost when the file goes to another drive that does not know such notes.");
+                opacity: 0.75;
+            }
+            HorizontalLayout {
+                padding-top: 4px;
+                spacing: 6px;
+                Button {
+                    text: @tr("Save");
+                    primary: true;
+                    clicked => {
+                        root.save();
+                    }
+                }
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancel();
+                    }
+                }
+            }
+        }
+    }
+}

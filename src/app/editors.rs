@@ -252,6 +252,10 @@ pub fn window() -> Option<MainWindow> {
 
 fn changed_outside(path: PathBuf, modified: SystemTime, size: u64) {
     let Some(ui) = window() else { return };
+    // The program wrote it itself while this was on its way.
+    if watched().as_ref().is_none_or(|w| w.path != path || (w.modified, w.size) == (modified, size)) {
+        return;
+    }
     // Later: it is reported again every second.
     if is_saving() || ui.get_modal() || with_state(|st| st.waiting.is_some()) {
         return;

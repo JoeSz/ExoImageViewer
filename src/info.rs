@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use exif::{Context, Exif, In, Tag, Value};
+use exif::{Exif, In, Tag, Value};
 
-use crate::image_io::{read_exif, LoadedImage};
+use crate::image_io::{read_exif, shown_tag, LoadedImage, Notes};
 
 /// One line of the panel.
 #[derive(Debug, Clone, PartialEq)]
@@ -23,64 +23,33 @@ fn line(key: &'static str, value: String) -> InfoLine {
     InfoLine { key, value, heading: false }
 }
 
-/// The comment written into a JPEG file itself (not EXIF), as old programs and IrfanView do.
-fn jpeg_comment(path: &Path) -> Option<String> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
-    let mut start = [0; 2];
-    file.read_exact(&mut start).ok()?;
-    if start != [0xFF, 0xD8] {
-        return None;
-    }
-    let mut texts = Vec::new();
-    let mut head = [0; 4];
-    // The parts in front of the picture: marker, length, data.
-    while texts.len() < 20 && file.read_exact(&mut head).is_ok() && head[0] == 0xFF && head[1] != 0xDA {
-        let length = u16::from_be_bytes([head[2], head[3]]).checked_sub(2)?;
-        if head[1] == 0xFE {
-            let mut data = vec![0; usize::from(length)];
-            file.read_exact(&mut data).ok()?;
-            let text = match String::from_utf8(data) {
-                Ok(text) => text,
-                // Old programs: one byte per letter.
-                Err(err) => err.into_bytes().into_iter().map(char::from).collect(),
-            };
-            let text = text.trim_matches(['\0', ' ', '\r', '\n']).to_string();
-            if !text.is_empty() {
-                texts.push(text);
-            }
-        } else {
-            file.seek(SeekFrom::Current(i64::from(length))).ok()?;
-        }
-    }
-    (!texts.is_empty()).then(|| texts.join("\n"))
-}
-
 /// All lines for one image. Groups without any value are left out.
-pub fn image_info(loaded: &LoadedImage) -> Vec<InfoLine> {
+pub fn image_info(loaded: &LoadedImage, notes: &Notes) -> Vec<InfoLine> {
     let path = &loaded.path;
     let (w, h) = (loaded.image.width(), loaded.image.height());
+    // (A new description has changed it since the picture was read.)
+    let file_size = std::fs::metadata(path).map_or(loaded.file_size, |meta| meta.len());
     let megapixels = f64::from(w) * f64::from(h) / 1_000_000.0;
     let mut lines = vec![
         heading("file"),
         line("name", path.file_name().unwrap_or_default().to_string_lossy().into_owned()),
         line("folder", path.parent().map(|p| p.display().to_string()).unwrap_or_default()),
-        line("size", crate::app::human_size(loaded.file_size)),
+        line("size", crate::app::human_size(file_size)),
         line("modified", crate::app::format_time(loaded.modified)),
         line("format", loaded.format.to_string()),
         line("dimensions", format!("{w} × {h} ({megapixels:.1} MP)")),
     ];
 
-    let comment = jpeg_comment(path).map(|text| line("file-comment", text));
+    let mut texts = descriptions(notes);
     let Some(exif) = read_exif(path) else {
-        if let Some(comment) = comment {
-            lines.extend([heading("description"), comment]);
+        if !texts.is_empty() {
+            lines.push(heading("description"));
+            lines.extend(texts);
         }
         lines.push(line("no-exif", String::new()));
         return lines;
     };
-    let mut texts = descriptions(&exif);
-    texts.extend(comment);
+    texts.extend(fields(&exif, &[("software", Tag::Software)]));
 
     let groups: [(&'static str, Vec<InfoLine>); 4] = [
         ("camera", fields(&exif, &[("make", Tag::Make), ("model", Tag::Model), ("lens", Tag::LensModel)])),
@@ -140,33 +109,19 @@ fn fields(exif: &Exif, tags: &[(&'static str, Tag)]) -> Vec<InfoLine> {
         .collect()
 }
 
-/// The descriptions: EXIF image description and user comment, the Windows title / subject / comment / keywords /
-/// author fields (XP tags, set in the Explorer's file properties), artist, copyright, software.
-fn descriptions(exif: &Exif) -> Vec<InfoLine> {
-    let mut lines = fields(exif, &[("image-description", Tag::ImageDescription)]);
-    if let Some(text) = exif.get_field(Tag::UserComment, In::PRIMARY).and_then(|f| user_comment(&f.value)) {
-        lines.push(line("user-comment", text));
-    }
-    for (key, id) in [("title", 0x9c9b), ("subject", 0x9c9f), ("comment", 0x9c9c), ("keywords", 0x9c9e)] {
-        if let Some(text) =
-            exif.get_field(Tag(Context::Tiff, id), In::PRIMARY).and_then(|f| xp_text(&f.value))
-        {
-            lines.push(line(key, text));
-        }
-    }
-    let author = fields(exif, &[("artist", Tag::Artist)]);
-    if author.is_empty() {
-        // Windows writes the author into XPAuthor.
-        if let Some(text) =
-            exif.get_field(Tag(Context::Tiff, 0x9c9d), In::PRIMARY).and_then(|f| xp_text(&f.value))
-        {
-            lines.push(line("artist", text));
-        }
-    } else {
-        lines.extend(author);
-    }
-    lines.extend(fields(exif, &[("copyright", Tag::Copyright), ("software", Tag::Software)]));
-    lines
+/// What people have written about the picture.
+fn descriptions(notes: &Notes) -> Vec<InfoLine> {
+    let tags: Vec<&str> = notes.tags.iter().map(|tag| shown_tag(tag)).collect();
+    let texts = [
+        ("title", notes.title.clone()),
+        ("image-description", notes.description.clone()),
+        ("comment", notes.comment.clone()),
+        ("tags", tags.join(", ")),
+        ("rating", "★".repeat(usize::from(notes.rating))),
+        ("artist", notes.artist.clone()),
+        ("copyright", notes.copyright.clone()),
+    ];
+    texts.into_iter().filter(|(_, text)| !text.is_empty()).map(|(key, text)| line(key, text)).collect()
 }
 
 /// Latitude / longitude as decimal degrees with N/S/E/W, altitude in metres.
@@ -270,32 +225,6 @@ fn ascii(parts: &[Vec<u8>]) -> String {
         .join(" ")
 }
 
-/// UserComment: 8 bytes saying the character set, then the text.
-fn user_comment(value: &Value) -> Option<String> {
-    let Value::Undefined(bytes, _) = value else { return None };
-    if bytes.len() <= 8 {
-        return None;
-    }
-    let (charset, text) = bytes.split_at(8);
-    let text =
-        if charset.starts_with(b"UNICODE") { utf16le(text) } else { String::from_utf8_lossy(text).into() };
-    let text = text.trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_string();
-    (!text.is_empty()).then_some(text)
-}
-
-/// The Windows XP* tags: UTF-16LE text, ended by a zero.
-fn xp_text(value: &Value) -> Option<String> {
-    let Value::Byte(bytes) = value else { return None };
-    let text = utf16le(bytes).trim_matches(|c: char| c == '\0' || c.is_whitespace()).to_string();
-    (!text.is_empty()).then_some(text)
-}
-
-fn utf16le(bytes: &[u8]) -> String {
-    let (pairs, _) = bytes.as_chunks::<2>();
-    let units: Vec<u16> = pairs.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
-    String::from_utf16_lossy(&units)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -307,7 +236,7 @@ mod tests {
         let dir = temp_dir("info");
         let jpeg = dir.join("o6.jpg");
         write_jpeg_with_orientation(&jpeg, 64, 48, 6);
-        let lines = image_info(&load_image(&jpeg).unwrap());
+        let lines = image_info(&load_image(&jpeg).unwrap(), &Notes::default());
         let value = |key: &str| lines.iter().find(|l| l.key == key && !l.heading).map(|l| l.value.clone());
         assert_eq!(value("name").as_deref(), Some("o6.jpg"));
         assert_eq!(value("format").as_deref(), Some("JPEG"));
@@ -317,8 +246,9 @@ mod tests {
         // A PNG without EXIF: the file group and a "no EXIF" line.
         let png = dir.join("a.png");
         write_image(&png, 10, 10);
-        let lines = image_info(&load_image(&png).unwrap());
+        let lines = image_info(&load_image(&png).unwrap(), &Notes { rating: 3, ..Notes::default() });
         assert!(lines.iter().any(|l| l.key == "no-exif"));
+        assert!(lines.contains(&line("rating", "★★★".into())));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -349,34 +279,5 @@ mod tests {
         assert_eq!(hist.len(), 64);
         assert_eq!((hist[0], hist[63]), (1.0, 1.0));
         assert!(hist[1..63].iter().all(|&v| v == 0.0));
-    }
-
-    #[test]
-    fn comment_in_a_jpeg() {
-        let dir = crate::test_fixtures::temp_dir("jpeg-comment");
-        let file = dir.join("a.jpg");
-        let segment = |marker: u8, data: &[u8]| {
-            let length = (data.len() as u16 + 2).to_be_bytes();
-            [&[0xFF, marker], &length[..], data].concat()
-        };
-        let parts = [&[0xFF, 0xD8][..], &segment(0xE0, &[1, 2, 3]), &segment(0xFE, "Szia ő\0".as_bytes())];
-        std::fs::write(&file, [parts.concat(), segment(0xFE, b"f\xFCr"), segment(0xDA, b"x")].concat())
-            .unwrap();
-        assert_eq!(jpeg_comment(&file).as_deref(), Some("Szia ő\nfür"));
-        std::fs::write(&file, b"\x89PNG").unwrap();
-        assert_eq!(jpeg_comment(&file), None);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn text_decoders() {
-        let mut bytes = b"ASCII\0\0\0Hello\0".to_vec();
-        assert_eq!(user_comment(&Value::Undefined(bytes.clone(), 0)).as_deref(), Some("Hello"));
-        bytes = b"UNICODE\0".to_vec();
-        bytes.extend("Szia é".encode_utf16().flat_map(u16::to_le_bytes));
-        assert_eq!(user_comment(&Value::Undefined(bytes, 0)).as_deref(), Some("Szia é"));
-        let xp: Vec<u8> = "Cím ő".encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
-        assert_eq!(xp_text(&Value::Byte(xp)).as_deref(), Some("Cím ő"));
-        assert_eq!(user_comment(&Value::Undefined(vec![0; 12], 0)), None);
     }
 }

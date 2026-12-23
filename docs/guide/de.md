@@ -62,9 +62,12 @@ Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll e
 - **Vergleichen (C):** zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche **Unterschiede (D)** färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die **Toleranz** lässt das feine Rauschen von JPEG-Dateien weg.
 - **Anpassen (T):** Licht, Kontrast, Farben, Tonwerte und Kurven. **Bild → Bild verbessern…** macht es von selbst.
 - **Dokument geraderichten…** macht aus einer fotografierten Seite ein gerades Rechteck.
+- **Beschreibung, Stichwörter, Bewertung:** **Bearbeiten** auf der Karte „Beschreibung“ der Eigenschaften (**Alt+Enter**). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
 
 ![Licht und Farben in der Seitenleiste](pictures/adjust-de.webp)
+
+![Beschreibung, Stichwörter und Bewertung bearbeiten](pictures/notes-de.webp)
 
 JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne Qualitätsverlust gespeichert. Um Passwörter oder Namen zu verbergen, nehmen Sie den deckenden Balken und nicht Weichzeichnen oder Verpixeln: Beides lässt sich manchmal zurückrechnen.
 
