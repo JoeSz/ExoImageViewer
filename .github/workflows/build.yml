@@ -1,0 +1,160 @@
+# Tests and builds the program for all systems. On every push and pull request the files are kept as artifacts for a
+# try; a tag "v1.2.3" (the version in Cargo.toml) makes a release with them.
+#
+# The names of the files matter: "Update now" in the program looks for them (src/update.rs).
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Debian 13: old enough to run on most systems of today (glibc 2.41), new enough for Qt 6.8 and the Breeze look of
+  # Plasma 6. The program for Windows is cross-compiled here, too.
+  linux-windows:
+    name: Linux, Windows
+    runs-on: ubuntu-latest
+    container: debian:13
+    env:
+      QMAKE: /usr/bin/qmake6
+      # libjpeg-turbo 3 is not in Debian 13: built in.
+      TURBOJPEG_SOURCE: vendor
+      FEATURES: bundled-jpeg
+    steps:
+      - name: Packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang cmake curl file git nasm pkg-config rsync \
+            desktop-file-utils fonts-noto-core \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland kde-style-breeze \
+            libfontconfig-dev libxkbcommon-dev \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Tests
+        run: cargo test --release --features "$FEATURES"
+
+      - name: Linux program
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cargo build --release --features "$FEATURES"
+          bash tools/pack-linux.sh "out/exoimageviewer-$VERSION-linux-x86_64"
+          "out/exoimageviewer-$VERSION-linux-x86_64" --version
+
+      - name: AppImage
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          QT_PLUGINS: /usr/lib/x86_64-linux-gnu/qt6/plugins
+        run: |
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool bash tools/make-appimage.sh out
+          rm out/SHA256SUMS.txt
+          "out/exoimageviewer-$VERSION-linux-x86_64.AppImage" --appimage-extract-and-run --version
+          # Its window opens with the Qt in it (without a screen). 124: still running when the time was up.
+          code=0
+          QT_QPA_PLATFORM=offscreen timeout 15 "out/exoimageviewer-$VERSION-linux-x86_64.AppImage" --appimage-extract-and-run docs/guide/pictures || code=$?
+          test "$code" -eq 124
+
+      - name: Windows program
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cargo build --release --target x86_64-pc-windows-gnu
+          exe="out/exoimageviewer-$VERSION-windows-x86_64.exe"
+          cp target/x86_64-pc-windows-gnu/release/exoimageviewer.exe "$exe"
+          # Only libraries of Windows itself, none of MinGW.
+          if x86_64-w64-mingw32-objdump -p "$exe" | grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread)'; then exit 1; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exoimageviewer-linux-windows
+          path: out/
+          if-no-files-found: error
+
+  macos:
+    name: macOS (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, name: arm64 }
+          - { runner: macos-26-intel, name: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tools (nasm for libjpeg-turbo)
+        run: brew install nasm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tests
+        run: cargo test --release
+
+      - name: App
+        run: |
+          cargo build --release
+          bash tools/make-mac-app.sh "${{ matrix.name }}" out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: exoimageviewer-macos-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux-windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum exoimageviewer-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageViewer $GITHUB_REF_NAME" --generate-notes ./*

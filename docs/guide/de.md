@@ -1,0 +1,124 @@
+# ExoImageViewer: Benutzerhandbuch
+
+Sprachen: [English](en.md) · [Magyar](hu.md) · Deutsch
+
+ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und PDF-Dateien, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.
+
+![Das Hauptfenster mit der Eigenschaftenleiste](pictures/main-de.webp)
+
+## Erste Schritte
+
+So öffnen Sie ein Bild: Doppelklick im Dateimanager, in das Fenster ziehen, **Strg+O** drücken oder `exoimageviewer bild.jpg` starten. Auch ein Ordner ist möglich: Dann erscheint sein erstes Bild. Zu den anderen Bildern des Ordners kommen Sie mit einem Tastendruck.
+
+Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: **Werkzeuge → Einstellungen… → System → In das System integrieren**. Unter KDE ist das auch für das Bildschirmfoto aller Monitore nötig. Es wird nichts installiert, und dieselbe Schaltfläche macht es wieder rückgängig.
+
+## Tasten und Maus
+
+| Taste | Wirkung |
+|---|---|
+| **→ ↓ Bild ab**, **← ↑ Bild auf** | nächstes, voriges Bild |
+| **Pos1**, **Ende** | erstes, letztes Bild |
+| **+**, **-** | vergrößern, verkleinern |
+| **Strg+F**, **Strg+W** | an das Fenster, an die Breite anpassen |
+| **Strg+H** | tatsächliche Größe, noch einmal: anpassen |
+| **Z** gedrückt halten | Lupe an der Maus |
+| **F5** | Ordner und Bild neu lesen |
+| **F11** | Vollbild |
+| **Strg+C**, **Strg+V** | Bild (oder den ausgewählten Teil) kopieren, Bild der Zwischenablage zeigen |
+| **Strg+S**, **Strg+Umschalt+S** | speichern, speichern unter |
+| **Strg+Z**, **Strg+Y** | rückgängig, wiederholen |
+| **R**, **L** | nach rechts, nach links drehen |
+| **H**, **V** | waagerecht, senkrecht spiegeln |
+| **T** | Licht und Farben anpassen |
+| **D** | zeichnen |
+| **C** | zwei Bilder vergleichen |
+| **B** | Stapelverarbeitung |
+| **Strg+Umschalt+X**, **Strg+Umschalt+R** | auf die Auswahl zuschneiden, Größe ändern |
+| **Strg+U**, **Strg+Umschalt+U** | Feindrehung, Dokument geraderichten |
+| **A** | was hinter durchsichtigen Stellen zu sehen ist |
+| **F2**, **Entf** | umbenennen, in den Papierkorb |
+| **Strg+1 … Strg+0**, **Alt+1 … Alt+0** | Datei in einen Lieblingsordner kopieren, verschieben |
+| **Strg+E** oder **F4** | in einem anderen Programm bearbeiten |
+| **Strg+P** | drucken |
+| **Alt+Eingabe** | Eigenschaftenleiste |
+| **Strg+M** oder **F10** | ausgeblendete Menüleiste wieder zeigen |
+| **F1** | dieses Handbuch |
+| **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar) |
+
+Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus.
+
+## Bearbeiten
+
+![Auf dem Bild zeichnen](pictures/draw-de.webp)
+
+- **Zeichnen (D):** Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen und andere Bilder. Jedes Element lässt sich verschieben und ändern, bis Sie **OK** drücken. Ein Bild fügen Sie mit der Schaltfläche, mit **Strg+V** oder durch Hineinziehen einer Datei ein.
+- **Anpassen (T):** Licht, Kontrast, Farben, Tonwerte und Kurven. **Bild → Bild verbessern…** macht es von selbst.
+- **Dokument geraderichten…** macht aus einer fotografierten Seite ein gerades Rechteck.
+- **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
+
+![Licht und Farben in der Seitenleiste](pictures/adjust-de.webp)
+
+JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne Qualitätsverlust gespeichert. Um Passwörter oder Namen zu verbergen, nehmen Sie den deckenden Balken und nicht Weichzeichnen oder Verpixeln: Beides lässt sich manchmal zurückrechnen.
+
+## Animationen, PDF und RAW
+
+Animationen (GIF, WebP, APNG) laufen von selbst. Die **Leertaste** hält sie an, **,** und **.** gehen Bild für Bild weiter. **Werkzeuge → Animation erstellen…** macht eine neue aus Bildern oder ändert eine vorhandene.
+
+PDF-Dateien werden Seite für Seite gezeigt; **Strg+G** springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.
+
+RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü **Bild** entwickeln.
+
+## Stapelverarbeitung
+
+![Viele Bilder auf einmal](pictures/batch-de.webp)
+
+**B** öffnet ein Fenster, das viele Bilder auf einmal ändert: drehen, verkleinern, zuschneiden, verbessern, Wasserzeichen, umwandeln, umbenennen, Position entfernen. Die neuen Dateien kommen in einen eigenen Ordner, wenn Sie nichts anderes wählen. Die Einstellungen lassen sich als Rezept speichern und wieder verwenden, auch in der Befehlszeile:
+
+```
+exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
+```
+
+## Bildschirmfotos
+
+**Werkzeuge → Bildschirmfoto** nimmt alle Monitore, einen Monitor, das aktive Fenster oder einen Bereich auf. Unter **Einstellungen → Bildschirmfoto** legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.
+
+**Bereitschaft neben der Uhr:** Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (**Strg+Druck**, wenn nicht geändert) speichert ein Bild. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.
+
+**Zeitgesteuerte Serie…** nimmt alle paar Sekunden ein Bild auf.
+
+## Befehlszeile
+
+| Befehl | Wirkung |
+|---|---|
+| `exoimageviewer --screenshot all` | Bildschirmfoto aller Monitore, im Fenster gezeigt |
+| `exoimageviewer --screenshot window --no-gui -o foto.png` | speichert das aktive Fenster, ohne ein eigenes zu öffnen |
+| `exoimageviewer --screenshot all --series` | noch ein nummeriertes Bild im Ordner des Tages |
+| `exoimageviewer --standby` | startet neben der Uhr |
+| `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir klein` | verkleinert Bilder |
+| `exoimageviewer --help` | alle Schalter |
+
+## Fragen und Antworten
+
+### Welche Dateien öffnet das Programm?
+
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP und TIFF.
+
+### Sendet es etwas ins Internet?
+
+Von selbst nicht. Zwei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap) sowie das Suchen und Laden einer neueren Version (GitHub).
+
+### Unter Linux startet es nicht
+
+Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: `chmod +x DATEI` oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6 und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.
+
+### Normales Programm oder AppImage?
+
+Beide sind eine einzige Datei. Das normale Programm ist kleiner, startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter **Einstellungen → Aussehen von Schaltflächen und Listen** ändern Sie das Aussehen.
+
+### Wie bekomme ich eine neuere Version?
+
+**Hilfe → Über ExoImageViewer → Neuere Version suchen**, dann **Jetzt aktualisieren**. Die neue Datei wird von GitHub geladen, geprüft und einmal probeweise gestartet. Erst danach ersetzt sie die alte. Geht etwas schief, bleibt die alte Version. Auf dem Mac und bei schreibgeschütztem Ordner führt die Schaltfläche nur zur Download-Seite.
+
+### Wie viel Speicher braucht es?
+
+Ein offenes Bild liegt entpackt im Speicher und braucht deshalb viel mehr als seine Datei. Die zwei nächsten und die zwei vorigen Bilder werden vorab geladen. Ist der Speicher knapp, wird nichts vorab geladen. Die Grenze steht in den Einstellungen.

@@ -1,0 +1,238 @@
+// Two images side by side, or in turn at one place (round 3, task 32). Rust draws both pictures and decides what the
+// mouse and the keys do; the keys are handled in main.slint.
+
+import { Palette } from "std-widgets.slint";
+import { Chip } from "adjust_tab.slint";
+
+export struct CompareSide {
+    picture: image,
+    name: string,
+    // Place in the folder, file size, dimensions, date.
+    details: string,
+    // Exposure, ISO, ... where the two differ.
+    different: string,
+    // Instead of the picture: loading, or why it cannot be shown.
+    message: string,
+}
+
+export component CompareView inherits Rectangle {
+    in property <[CompareSide]> sides;
+    // The side the keys work on; in turn: the one to be seen.
+    in property <int> active;
+    // Zoom and move both together.
+    in property <bool> linked;
+    // Both at the same place, one after the other.
+    in property <bool> single;
+    in property <string> zoom;
+    // The size of one picture, for Rust.
+    out property <length> pane-width: panes.pane-width;
+    out property <length> pane-height: panes.height;
+    callback resized();
+    callback mode-chosen(bool);
+    callback link-toggled();
+    callback fit();
+    callback actual-size();
+    callback navigate(int, int);
+    callback pressed(int);
+    callback dragged(int, length, length);
+    callback wheel(int, length, bool, length, length);
+    callback switched();
+    callback trash(int);
+    callback closed();
+
+    background: Palette.background;
+
+    // Nothing gets through to what is below.
+    TouchArea {
+        scroll-event(event) => {
+            accept
+        }
+    }
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 6px;
+            Chip {
+                text: @tr("Side by side");
+                checked: !root.single;
+                clicked => {
+                    root.mode-chosen(false);
+                }
+            }
+            Chip {
+                text: @tr("In turn (Space)");
+                checked: root.single;
+                clicked => {
+                    root.mode-chosen(true);
+                }
+            }
+            Rectangle {
+                width: 6px;
+            }
+            Chip {
+                text: @tr("Move together");
+                checked: root.linked;
+                clicked => {
+                    root.link-toggled();
+                }
+            }
+            Chip {
+                text: @tr("Fit");
+                clicked => {
+                    root.fit();
+                }
+            }
+            Chip {
+                text: "100%";
+                clicked => {
+                    root.actual-size();
+                }
+            }
+            Text {
+                text: root.zoom;
+                color: Palette.foreground;
+                vertical-alignment: center;
+                font-size: 12px;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+            }
+            Chip {
+                text: @tr("Close");
+                clicked => {
+                    root.closed();
+                }
+            }
+        }
+
+        panes := Rectangle {
+            property <length> pane-width: root.single ? self.width : (self.width - 6px) / 2;
+            vertical-stretch: 1;
+            changed width => {
+                root.resized();
+            }
+            changed height => {
+                root.resized();
+            }
+            for side[index] in root.sides: Rectangle {
+                visible: !root.single || index == root.active;
+                x: root.single ? 0px : index * (panes.pane-width + 6px);
+                width: panes.pane-width;
+                height: panes.height;
+                clip: true;
+                background: Palette.alternate-background;
+                Image {
+                    x: 0px;
+                    y: 0px;
+                    source: side.picture;
+                    width: self.source.width * 1phx;
+                    height: self.source.height * 1phx;
+                    image-rendering: pixelated;
+                }
+                if side.message != "": Rectangle {
+                    background: Palette.alternate-background.transparentize(0.2);
+                    Text {
+                        width: parent.width - 20px;
+                        text: side.message;
+                        color: Palette.foreground;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+                TouchArea {
+                    // The mouse in the window: the picture moves under it, so its place in the area is what counts.
+                    property <length> last-x;
+                    property <length> last-y;
+                    property <bool> held;
+                    mouse-cursor: self.held ? MouseCursor.grabbing : MouseCursor.default;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            self.last-x = self.mouse-x;
+                            self.last-y = self.mouse-y;
+                            self.held = true;
+                            root.pressed(index);
+                        } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                            self.held = false;
+                        } else if (event.kind == PointerEventKind.move && self.held) {
+                            root.dragged(index, self.mouse-x - self.last-x, self.mouse-y - self.last-y);
+                            self.last-x = self.mouse-x;
+                            self.last-y = self.mouse-y;
+                        }
+                    }
+                    scroll-event(event) => {
+                        root.wheel(index, event.delta-y, event.modifiers.control, self.mouse-x, self.mouse-y);
+                        accept
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 6px;
+            // An empty row may be 0 px wide at most, and with it the whole main window (this view is always there):
+            // its width could not be changed any more.
+            if root.sides.length == 0: Rectangle { }
+            for side[index] in root.sides: Rectangle {
+                horizontal-stretch: 1;
+                preferred-width: 100px;
+                min-width: 100px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: index == root.active ? Palette.accent-background : Palette.border;
+                TouchArea {
+                    clicked => {
+                        root.pressed(index);
+                    }
+                }
+                VerticalLayout {
+                    padding: 6px;
+                    spacing: 3px;
+                    Text {
+                        text: side.name;
+                        color: Palette.foreground;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: side.details;
+                        color: Palette.foreground;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: side.different;
+                        color: Palette.accent-background;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        Chip {
+                            text: "◄";
+                            accessible-label: @tr("Previous image");
+                            clicked => {
+                                root.navigate(index, -1);
+                            }
+                        }
+                        Chip {
+                            text: "►";
+                            accessible-label: @tr("Next image");
+                            clicked => {
+                                root.navigate(index, 1);
+                            }
+                        }
+                        Chip {
+                            text: @tr("Move this to trash");
+                            clicked => {
+                                root.trash(index);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

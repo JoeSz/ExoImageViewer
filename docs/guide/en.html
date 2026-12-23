@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoImageViewer: user guide</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav>
+<p class="languages"><strong>English</strong>
+<a href="hu.html" lang="hu">Magyar</a>
+<a href="de.html" lang="de">Deutsch</a>
+</p>
+<ul>
+<li><a href="#first-steps">First steps</a></li>
+<li><a href="#keys-and-mouse">Keys and mouse</a></li>
+<li><a href="#editing">Editing</a></li>
+<li><a href="#animations-pdf-and-raw">Animations, PDF and RAW</a></li>
+<li><a href="#batch-processing">Batch processing</a></li>
+<li><a href="#screenshots">Screenshots</a></li>
+<li><a href="#command-line">Command line</a></li>
+<li><a href="#questions-and-answers">Questions and answers</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="exoimageviewer-user-guide">ExoImageViewer: user guide</h1>
+<p>Languages: English · <a href="hu.html">Magyar</a> · <a href="de.html">Deutsch</a></p>
+<p>ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and PDF files, crops, improves and converts them, draws on them, and takes screenshots of all monitors.</p>
+<p><img src="pictures/main-en.webp" alt="The main window with the properties panel"></p>
+<h2 id="first-steps">First steps</h2>
+<p>Open a picture in one of these ways: double click it in the file manager, drag it into the window, press <strong>Ctrl+O</strong>, or start <code>exoimageviewer picture.jpg</code>. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.</p>
+<p>To see the program in the menu of the system and in &quot;Open with&quot;, go to <strong>Tools → Settings… → System → Integrate into the system</strong>. On KDE this is also needed for the screenshot of all monitors. Nothing is installed; the same button removes it again.</p>
+<h2 id="keys-and-mouse">Keys and mouse</h2>
+<div class="table"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>→ ↓ PageDown</strong>, <strong>← ↑ PageUp</strong></td><td>next, previous picture</td></tr>
+<tr><td><strong>Home</strong>, <strong>End</strong></td><td>first, last picture</td></tr>
+<tr><td><strong>+</strong>, <strong>-</strong></td><td>zoom</td></tr>
+<tr><td><strong>Ctrl+F</strong>, <strong>Ctrl+W</strong></td><td>fit to the window, fit to the width</td></tr>
+<tr><td><strong>Ctrl+H</strong></td><td>actual size, again: fit</td></tr>
+<tr><td><strong>Z</strong> held down</td><td>magnifier at the mouse</td></tr>
+<tr><td><strong>F11</strong></td><td>full screen</td></tr>
+<tr><td><strong>F5</strong></td><td>read the folder and the picture again</td></tr>
+<tr><td><strong>Ctrl+C</strong>, <strong>Ctrl+V</strong></td><td>copy the picture (or the selected part), show the picture of the clipboard</td></tr>
+<tr><td><strong>Ctrl+S</strong>, <strong>Ctrl+Shift+S</strong></td><td>save, save as</td></tr>
+<tr><td><strong>Ctrl+Z</strong>, <strong>Ctrl+Y</strong></td><td>undo, redo</td></tr>
+<tr><td><strong>R</strong>, <strong>L</strong></td><td>rotate right, left</td></tr>
+<tr><td><strong>H</strong>, <strong>V</strong></td><td>flip horizontally, vertically</td></tr>
+<tr><td><strong>T</strong></td><td>adjust light and colours</td></tr>
+<tr><td><strong>D</strong></td><td>draw</td></tr>
+<tr><td><strong>C</strong></td><td>compare two pictures</td></tr>
+<tr><td><strong>B</strong></td><td>batch processing</td></tr>
+<tr><td><strong>Ctrl+Shift+X</strong>, <strong>Ctrl+Shift+R</strong></td><td>crop to the selection, resize</td></tr>
+<tr><td><strong>Ctrl+U</strong>, <strong>Ctrl+Shift+U</strong></td><td>fine rotation, straighten a document</td></tr>
+<tr><td><strong>A</strong></td><td>what is seen behind transparent areas</td></tr>
+<tr><td><strong>F2</strong>, <strong>Delete</strong></td><td>rename, move to the trash</td></tr>
+<tr><td><strong>Ctrl+1 … Ctrl+0</strong>, <strong>Alt+1 … Alt+0</strong></td><td>copy, move the file into a favourite folder</td></tr>
+<tr><td><strong>Ctrl+E</strong> or <strong>F4</strong></td><td>edit in another program</td></tr>
+<tr><td><strong>Ctrl+P</strong></td><td>print</td></tr>
+<tr><td><strong>Alt+Enter</strong></td><td>properties panel</td></tr>
+<tr><td><strong>Ctrl+M</strong> or <strong>F10</strong></td><td>show the menu bar again</td></tr>
+<tr><td><strong>F1</strong></td><td>this guide</td></tr>
+<tr><td><strong>Esc</strong></td><td>close what is open; with nothing open: quit (can be switched off in the settings)</td></tr>
+</tbody></table></div>
+<p>The mouse: the wheel goes to the next picture, <strong>Ctrl</strong> + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it.</p>
+<h2 id="editing">Editing</h2>
+<p><img src="pictures/draw-en.webp" alt="Drawing on a picture"></p>
+<ul>
+<li><strong>Draw (D):</strong> arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, and other pictures. Every element can be moved, resized and changed until you press <strong>OK</strong>. A picture comes in with the button, with <strong>Ctrl+V</strong> or by dropping a file.</li>
+<li><strong>Adjust (T):</strong> light, contrast, colours, levels and curves. <strong>Image → Improve image…</strong> does it by itself.</li>
+<li><strong>Straighten document…</strong> makes a photographed page rectangular.</li>
+<li><strong>Develop RAW…</strong>, <strong>Red-eye removal…</strong>, <strong>Text…</strong>, <strong>Watermark…</strong> and the filters are in the menu <strong>Image</strong>.</li>
+</ul>
+<p><img src="pictures/adjust-en.webp" alt="Light and colours in the side panel"></p>
+<p>JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.</p>
+<h2 id="animations-pdf-and-raw">Animations, PDF and RAW</h2>
+<p>GIF, WebP and APNG animations play by themselves. <strong>Space</strong> stops them, <strong>,</strong> and <strong>.</strong> go frame by frame. <strong>Tools → Make an animation…</strong> builds one from pictures or changes an existing one.</p>
+<p>PDF files are shown page by page; <strong>Ctrl+G</strong> goes to a page. A page can be saved as a picture or printed.</p>
+<p>RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu <strong>Image</strong>.</p>
+<h2 id="batch-processing">Batch processing</h2>
+<p><img src="pictures/batch-en.webp" alt="Many pictures in one go"></p>
+<p><strong>B</strong> opens a window that changes many pictures in one go: rotate, resize, crop, improve, watermark, convert, rename, remove the position. The new files go into a folder of their own unless you choose otherwise. The settings can be saved as a recipe and used again, also from the command line:</p>
+<pre><code>exoimageviewer --no-gui --batch-recipe &quot;For the web 1920&quot; ~/Pictures/holiday
+</code></pre>
+<h2 id="screenshots">Screenshots</h2>
+<p><strong>Tools → Screenshot</strong> takes all monitors, one monitor, the active window or an area. In <strong>Settings → Screenshot</strong> you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. On Linux &quot;Taken by&quot; sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.</p>
+<p><strong>Standing by next to the clock:</strong> the window goes away and an icon stays next to the clock. Every press of the keys (<strong>Ctrl+Print</strong> unless changed) saves a picture. This needs &quot;Save it to a file&quot;, a folder and a file name. A click on the icon brings the window back and ends the stand-by.</p>
+<p><strong>Timed series…</strong> takes a picture every few seconds.</p>
+<h2 id="command-line">Command line</h2>
+<div class="table"><table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>exoimageviewer --screenshot all</code></td><td>screenshot of all monitors, shown in the window</td></tr>
+<tr><td><code>exoimageviewer --screenshot window --no-gui -o shot.png</code></td><td>saves the active window without opening a window</td></tr>
+<tr><td><code>exoimageviewer --screenshot all --series</code></td><td>one more numbered picture in the folder of the day</td></tr>
+<tr><td><code>exoimageviewer --standby</code></td><td>starts next to the clock</td></tr>
+<tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir small</code></td><td>makes pictures smaller</td></tr>
+<tr><td><code>exoimageviewer --help</code></td><td>all switches</td></tr>
+</tbody></table></div>
+<h2 id="questions-and-answers">Questions and answers</h2>
+<h3 id="which-files-can-it-open">Which files can it open?</h3>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP and TIFF.</p>
+<h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>
+<p>No, not by itself. Two things use the network, and only when you press their button: the map of a photo (OpenStreetMap), and looking for and loading a newer version (GitHub).</p>
+<h3 id="it-does-not-start-on-linux">It does not start on Linux</h3>
+<p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
+<h3 id="normal-program-or-appimage">Normal program or AppImage?</h3>
+<p>Both are one file. The normal program is smaller, starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. <strong>Settings → Look of buttons and lists</strong> changes the look.</p>
+<h3 id="how-do-i-get-a-newer-version">How do I get a newer version?</h3>
+<p><strong>Help → About → Look for a newer version</strong>, then <strong>Update now</strong>. The new file is loaded from GitHub, checked and started once for a test. Only then does it replace the old one. If anything goes wrong, the old version stays. On a Mac, and where the folder is write-protected, there is only a link to the download page.</p>
+<h3 id="how-much-memory-does-it-use">How much memory does it use?</h3>
+<p>An open picture lies unpacked in the memory, so it needs far more than its file. The two next and the two previous pictures are loaded ahead. When memory is short, nothing is loaded ahead. The limit is in the settings.</p>
+</main>
+</body>
+</html>

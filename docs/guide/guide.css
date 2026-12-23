@@ -1,0 +1,160 @@
+/* The user guide (docs/guide/*.html), light and dark as the system is set. */
+:root {
+    --text: #1f2530;
+    --quiet: #5a6474;
+    --ground: #ffffff;
+    --panel: #f4f6f9;
+    --line: #d9dee7;
+    --link: #b3265e;
+    color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #e4e7ee;
+        --quiet: #a3acbb;
+        --ground: #171a21;
+        --panel: #21262f;
+        --line: #363d4a;
+        --link: #ff8a9f;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 820px);
+    gap: 48px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+    background: var(--ground);
+    color: var(--text);
+    font: 16px/1.6 system-ui, "Segoe UI", "Noto Sans", sans-serif;
+}
+
+nav {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    font-size: 15px;
+}
+
+nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+nav li {
+    margin: 4px 0;
+}
+
+nav li a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.languages {
+    margin: 0 0 16px;
+    color: var(--quiet);
+}
+
+.languages > * {
+    margin-right: 10px;
+}
+
+a {
+    color: var(--link);
+}
+
+a:hover,
+nav li a:hover {
+    text-decoration: underline;
+}
+
+h1 {
+    margin: 0 0 16px;
+    font-size: 34px;
+    line-height: 1.2;
+}
+
+h2 {
+    margin: 48px 0 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+h3 {
+    margin: 28px 0 8px;
+    font-size: 18px;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--panel);
+    font: 14px/1.5 ui-monospace, "Cascadia Mono", "Noto Sans Mono", monospace;
+}
+
+pre {
+    overflow-x: auto;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+}
+
+pre code {
+    padding: 0;
+    background: none;
+}
+
+.table {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 7px 12px 7px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+@media (max-width: 860px) {
+    body {
+        display: block;
+        padding: 20px 16px 60px;
+    }
+
+    nav {
+        position: static;
+        max-height: none;
+        margin-bottom: 28px;
+    }
+}

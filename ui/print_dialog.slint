@@ -1,0 +1,204 @@
+// Print dialog (round 2, task 18): how the image is laid on the paper, then the system's print dialog (or quick
+// print on the default printer). Printer and copies are chosen in the system's dialog.
+
+import { Button, ComboBox, LineEdit, Palette } from "std-widgets.slint";
+import { Chip } from "adjust_tab.slint";
+
+// The paper with the image on it; positions and sizes as parts of the paper (0..1).
+export struct PrintPreview {
+    picture: image,
+    // width / height
+    ratio: float,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    // The margins (the same on both sides).
+    margin-x: float,
+    margin-y: float,
+}
+
+export component PrintDialog inherits Rectangle {
+    // 0 = original size, 1 = fit to page, 2 = fill the page (order of crate::print::ALL_FITS).
+    in-out property <int> fit-index;
+    in-out property <string> dpi-text;
+    in-out property <bool> landscape;
+    // The first one is the paper of the printer.
+    in property <[string]> papers;
+    in-out property <int> paper-index;
+    // "Printed size: 210 × 297 mm" for the original size (made by the Rust side), else empty.
+    in property <string> size-text;
+    in property <PrintPreview> preview;
+    in property <bool> quick-available;
+    callback changed();
+    callback print();
+    callback quick-print();
+    callback cancelled();
+
+    background: #00000060;
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 440px);
+        height: print-box.preferred-height;
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+
+        print-box := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: @tr("Print");
+                color: Palette.foreground;
+                font-weight: 700;
+            }
+            // The preview: grey desk, white paper, the image where it will be printed.
+            Rectangle {
+                // Smaller (or away) in a small window: the buttons have to stay reachable.
+                height: clamp(root.height - 382px, 0px, 280px);
+                visible: self.height > 60px;
+                background: #80808040;
+                border-radius: 4px;
+                Rectangle {
+                    property <length> room-w: parent.width - 24px;
+                    property <length> room-h: parent.height - 24px;
+                    width: root.preview.ratio > 0 ? min(self.room-w, self.room-h * root.preview.ratio) : 0px;
+                    height: root.preview.ratio > 0 ? self.width / root.preview.ratio : 0px;
+                    background: white;
+                    border-color: #00000060;
+                    border-width: 1px;
+                    clip: true;
+                    Image {
+                        x: parent.width * root.preview.x;
+                        y: parent.height * root.preview.y;
+                        width: parent.width * root.preview.w;
+                        height: parent.height * root.preview.h;
+                        source: root.preview.picture;
+                        image-fit: fill;
+                    }
+                    Rectangle {
+                        x: parent.width * root.preview.margin-x;
+                        y: parent.height * root.preview.margin-y;
+                        width: parent.width * (1 - 2 * root.preview.margin-x);
+                        height: parent.height * (1 - 2 * root.preview.margin-y);
+                        border-color: #3080e080;
+                        border-width: 1px;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Placement:");
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    min-width: 110px;
+                }
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: [@tr("Original size"), @tr("Fit to page"), @tr("Fill the page (cut off)")];
+                    current-index <=> root.fit-index;
+                    selected => {
+                        root.changed();
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Paper:");
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    min-width: 110px;
+                }
+                ComboBox {
+                    horizontal-stretch: 1;
+                    model: root.papers;
+                    current-index <=> root.paper-index;
+                    selected => {
+                        root.changed();
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Orientation:");
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    min-width: 110px;
+                }
+                for lying in [false, true]: Chip {
+                    height: 32px;
+                    text: lying ? @tr("Landscape") : @tr("Portrait");
+                    checked: root.landscape == lying;
+                    clicked => {
+                        root.landscape = lying;
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            if root.fit-index == 0: HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Resolution (DPI):");
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    min-width: 110px;
+                }
+                LineEdit {
+                    width: 90px;
+                    text <=> root.dpi-text;
+                    input-type: number;
+                    edited => {
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            if root.size-text != "": Text {
+                text: root.size-text;
+                color: Palette.foreground;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("Printer and copies are chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one.");
+                color: Palette.foreground;
+                opacity: 0.7;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                if root.quick-available: Button {
+                    text: @tr("Quick print");
+                    clicked => {
+                        root.quick-print();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancelled();
+                    }
+                }
+                Button {
+                    text: @tr("Print…");
+                    primary: true;
+                    clicked => {
+                        root.print();
+                    }
+                }
+            }
+        }
+    }
+}

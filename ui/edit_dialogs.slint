@@ -1,0 +1,805 @@
+// Image editing dialogs of round 2: fine rotation (task 14) and colour correction (task 15).
+
+import { Button, CheckBox, ComboBox, LineEdit, Palette, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+
+// The turned picture over the canvas while the fine rotation panel is open. Slint turns a small copy of the
+// image, so the preview follows the slider at once; the grid helps to straighten a horizon.
+export component RotatePreview inherits Rectangle {
+    in property <image> source;
+    in property <length> source-w;
+    in property <length> source-h;
+    in property <float> angle;
+    in property <bool> transparent;
+    in property <color> fill;
+    // Height at the bottom covered by the panel.
+    in property <length> bottom-space;
+
+    property <angle> turn: root.angle * 1deg;
+    property <length> box-w: root.source-w * abs(cos(root.turn)) + root.source-h * abs(sin(root.turn));
+    property <length> box-h: root.source-w * abs(sin(root.turn)) + root.source-h * abs(cos(root.turn));
+    property <length> free-h: root.height - root.bottom-space;
+    property <float> scale: min(1, min((root.width - 24px) / max(1px, root.box-w),
+        (root.free-h - 24px) / max(1px, root.box-h)));
+
+    // The canvas below takes no mouse input meanwhile.
+    TouchArea { }
+
+    // The box of the new image; the corners get the fill colour.
+    Rectangle {
+        width: root.box-w * root.scale;
+        height: root.box-h * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.free-h - self.height) / 2;
+        background: root.transparent ? #00000000 : root.fill;
+        border-width: 1px;
+        border-color: Palette.accent-background;
+    }
+
+    Image {
+        source: root.source;
+        width: root.source-w * root.scale;
+        height: root.source-h * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.free-h - self.height) / 2;
+        transform-rotation: root.turn;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+    }
+
+    for i in 9: Rectangle {
+        x: root.width * (i + 1) / 10;
+        y: 0;
+        width: 1px;
+        height: root.free-h;
+        background: #80808070;
+    }
+    for i in 9: Rectangle {
+        x: 0;
+        y: root.free-h * (i + 1) / 10;
+        width: root.width;
+        height: 1px;
+        background: #80808070;
+    }
+}
+
+// The controls of the fine rotation, at the bottom of the canvas (the preview stays visible above).
+export component RotatePanel inherits Rectangle {
+    in-out property <float> angle;
+    in-out property <bool> transparent;
+    in property <color> fill;
+    in-out property <string> fill-text;
+    // A typed angle ("1,5" or "1.5"); the program checks it and sets `angle`.
+    callback angle-typed(string);
+    // A typed colour ("#ffffff").
+    callback fill-typed(string);
+    callback accepted(float);
+    callback cancelled();
+
+    height: panel-box.preferred-height;
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+    border-radius: 6px;
+
+    // The slider covers -45..45 (straightening); bigger angles are typed. A property of its own, so setting it
+    // from here never breaks a binding.
+    property <float> slider-value;
+    // Something was typed into the angle field and not taken over yet.
+    property <bool> angle-waits;
+
+    // The angle as text with one decimal, and the slider position.
+    function show-angle() {
+        root.angle-waits = false;
+        angle-edit.text = round(root.angle * 10) / 10;
+        root.slider-value = max(-45, min(45, root.angle));
+    }
+    function set-angle(value: float) {
+        root.angle = max(-360, min(360, round(value * 10) / 10));
+        root.show-angle();
+    }
+    // Called when the panel opens (it stays in the tree, hidden, between uses).
+    public function refresh() {
+        root.show-angle();
+    }
+
+    TouchArea { }
+
+    panel-box := VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: @tr("Fine rotation");
+                color: Palette.foreground;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Slider {
+                minimum: -45;
+                maximum: 45;
+                value <=> root.slider-value;
+                changed(value) => {
+                    root.set-angle(value);
+                }
+            }
+            angle-edit := LineEdit {
+                width: 76px;
+                horizontal-alignment: right;
+                edited => {
+                    root.angle-waits = true;
+                }
+                accepted(text) => {
+                    root.angle-waits = false;
+                    root.angle-typed(text);
+                    root.show-angle();
+                }
+            }
+            Text {
+                text: "°";
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            for step in [-1, -0.1, 0.1, 1]: Button {
+                text: step < 0 ? (step == -1 ? @tr("−1°") : @tr("−0.1°")) : (step == 1 ? @tr("+1°") : @tr("+0.1°"));
+                clicked => {
+                    root.set-angle(root.angle + step);
+                }
+            }
+            Button {
+                text: "0°";
+                clicked => {
+                    root.set-angle(0);
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            CheckBox {
+                text: @tr("Transparent corners");
+                checked <=> root.transparent;
+            }
+            Text {
+                text: @tr("Corner colour:");
+                color: root.transparent ? Palette.foreground.transparentize(0.5) : Palette.foreground;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                y: (parent.height - self.height) / 2;
+                background: root.fill;
+                border-width: 1px;
+                border-color: Palette.border;
+                opacity: root.transparent ? 0.4 : 1;
+            }
+            LineEdit {
+                width: 90px;
+                text <=> root.fill-text;
+                enabled: !root.transparent;
+                accepted(text) => {
+                    root.fill-typed(text);
+                }
+                edited(text) => {
+                    root.fill-typed(text);
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.cancelled();
+                }
+            }
+            Button {
+                text: "OK";
+                primary: true;
+                clicked => {
+                    // A typed angle counts without Enter too.
+                    if (root.angle-waits) {
+                        root.angle-waits = false;
+                        root.angle-typed(angle-edit.text);
+                    }
+                    root.accepted(root.angle);
+                }
+            }
+        }
+    }
+}
+
+// One slider line: name, slider, value.
+export component AdjustRow inherits HorizontalLayout {
+    in property <length> label-width: 110px;
+    in property <string> label;
+    in-out property <float> value;
+    in property <float> minimum: -100;
+    in property <float> maximum: 100;
+    // The value as shown (gamma needs its own text).
+    in property <string> shown: round(root.value);
+    callback changed();
+    callback released();
+
+    spacing: 8px;
+    Text {
+        text: root.label;
+        width: root.label-width;
+        overflow: elide;
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+    Slider {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        value <=> root.value;
+        changed => {
+            root.changed();
+        }
+        released => {
+            root.released();
+        }
+    }
+    Text {
+        text: root.shown;
+        width: 44px;
+        color: Palette.foreground;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+// Text on the image and watermark (task 16): the values of the panel. The program turns them into a
+// TextOverlay / Watermark (src/edit/overlay.rs).
+export struct OverlayForm {
+    // 0 = text on the image, 1 = watermark.
+    mode: int,
+    text: string,
+    font: string,
+    size: int,
+    // "#rrggbb"
+    color: string,
+    bold: bool,
+    italic: bool,
+    // 0 = none, 1 = half transparent, 2 = solid.
+    background: int,
+    background-color: string,
+    // 0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 centre, 5 by hand (text only).
+    placement: int,
+    margin: int,
+    // Watermark: 0 = picture, 1 = text.
+    source: int,
+    picture: string,
+    width-percent: int,
+    opacity: int,
+}
+
+// The image with the text / watermark over the whole canvas. Dragging on it places the text by hand.
+export component OverlayPreview inherits Rectangle {
+    in property <image> source;
+    in property <length> source-w;
+    in property <length> source-h;
+    // Height at the bottom covered by the panel.
+    in property <length> bottom-space;
+    // The pointer position as a fraction of the image (0..1), while the button is down.
+    callback dragged(float, float);
+
+    property <length> free-h: root.height - root.bottom-space;
+    property <float> scale: min(1, min((root.width - 24px) / max(1px, root.source-w),
+        (root.free-h - 24px) / max(1px, root.source-h)));
+
+    TouchArea { }
+
+    picture := Image {
+        source: root.source;
+        width: root.source-w * root.scale;
+        height: root.source-h * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.free-h - self.height) / 2;
+
+        TouchArea {
+            mouse-cursor: move;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.dragged(self.mouse-x / picture.width, self.mouse-y / picture.height);
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.dragged(self.mouse-x / picture.width, self.mouse-y / picture.height);
+                }
+            }
+        }
+    }
+}
+
+// The controls for text and watermark, at the bottom of the canvas.
+export component OverlayPanel inherits Rectangle {
+    in-out property <OverlayForm> form;
+    in property <[string]> fonts;
+    // A problem to show (e.g. the watermark picture cannot be loaded); empty = none.
+    in property <string> error;
+    callback changed();
+    callback browse();
+    callback save-default();
+    callback accepted();
+    callback cancelled();
+
+    property <bool> is-text: root.form.mode == 0 || root.form.source == 1;
+    property <color> dim: Palette.foreground.transparentize(0.5);
+
+    height: panel-box.preferred-height;
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+    border-radius: 6px;
+
+    TouchArea { }
+
+    panel-box := VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        // What: the text (several lines), or the watermark's picture / text.
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.form.mode == 0 ? @tr("Text") : @tr("Watermark");
+                color: Palette.foreground;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            if root.form.mode == 1: ComboBox {
+                width: 120px;
+                model: [@tr("Picture"), @tr("Text")];
+                current-index <=> root.form.source;
+                selected => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 0: TextEdit {
+                height: 56px;
+                text <=> root.form.text;
+                edited => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 1 && root.form.source == 1: LineEdit {
+                text <=> root.form.text;
+                edited => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 1 && root.form.source == 0: LineEdit {
+                placeholder-text: @tr("PNG with transparency");
+                text <=> root.form.picture;
+                edited => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 1 && root.form.source == 0: Button {
+                text: "…";
+                clicked => {
+                    root.browse();
+                }
+            }
+        }
+        // How the text looks.
+        if root.is-text: HorizontalLayout {
+            spacing: 8px;
+            ComboBox {
+                model: root.fonts;
+                current-value <=> root.form.font;
+                selected => {
+                    root.changed();
+                }
+            }
+            SpinBox {
+                width: 90px;
+                minimum: 4;
+                maximum: 2000;
+                value <=> root.form.size;
+                edited => {
+                    root.changed();
+                }
+            }
+            Text {
+                text: "px";
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            CheckBox {
+                text: @tr("Bold");
+                checked <=> root.form.bold;
+                toggled => {
+                    root.changed();
+                }
+            }
+            CheckBox {
+                text: @tr("Italic");
+                checked <=> root.form.italic;
+                toggled => {
+                    root.changed();
+                }
+            }
+            Text {
+                text: @tr("Colour:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            LineEdit {
+                width: 90px;
+                text <=> root.form.color;
+                edited => {
+                    root.changed();
+                }
+            }
+            Text {
+                text: @tr("Background:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            ComboBox {
+                width: 150px;
+                model: [@tr("None"), @tr("Half transparent"), @tr("Solid")];
+                current-index <=> root.form.background;
+                selected => {
+                    root.changed();
+                }
+            }
+            LineEdit {
+                width: 90px;
+                enabled: root.form.background != 0;
+                text <=> root.form.background-color;
+                edited => {
+                    root.changed();
+                }
+            }
+        }
+        // Where, and for the watermark how big and how strong.
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: @tr("Place:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            ComboBox {
+                width: 160px;
+                model: root.form.mode == 0
+                    ? [@tr("Top left"), @tr("Top right"), @tr("Bottom left"), @tr("Bottom right"), @tr("Centre"),
+                       @tr("By hand (drag)")]
+                    : [@tr("Top left"), @tr("Top right"), @tr("Bottom left"), @tr("Bottom right"), @tr("Centre")];
+                current-index <=> root.form.placement;
+                selected => {
+                    root.changed();
+                }
+            }
+            Text {
+                text: @tr("Margin:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            SpinBox {
+                width: 90px;
+                minimum: 0;
+                maximum: 2000;
+                value <=> root.form.margin;
+                edited => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 1: Text {
+                text: @tr("Width %:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.form.mode == 1: SpinBox {
+                width: 80px;
+                minimum: 1;
+                maximum: 100;
+                value <=> root.form.width-percent;
+                edited => {
+                    root.changed();
+                }
+            }
+            if root.form.mode == 1: Text {
+                text: @tr("Opacity %:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.form.mode == 1: SpinBox {
+                width: 80px;
+                minimum: 0;
+                maximum: 100;
+                value <=> root.form.opacity;
+                edited => {
+                    root.changed();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.error;
+                color: #d03030;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+            if root.form.mode == 1: Button {
+                text: @tr("Save as default");
+                clicked => {
+                    root.save-default();
+                }
+            }
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.cancelled();
+                }
+            }
+            Button {
+                text: "OK";
+                primary: true;
+                clicked => {
+                    root.accepted();
+                }
+            }
+        }
+    }
+}
+
+// "Improve image" (task 23): look, strength, noise; the original and the new image side by side.
+export component EnhanceDialog inherits Rectangle {
+    // 0 natural, 1 wow, 2 dark photo
+    in-out property <int> look;
+    // Percent
+    in-out property <float> strength;
+    in-out property <bool> denoise;
+    in property <image> before;
+    in property <image> after;
+    callback changed();
+    callback accepted();
+    callback cancelled();
+
+    background: #00000060;
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 960px);
+        height: enhance-box.preferred-height;
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+
+        enhance-box := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: @tr("Improve image");
+                color: Palette.foreground;
+                font-weight: 700;
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                for picture[index] in [root.before, root.after]: VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: index == 0 ? @tr("Original") : @tr("New");
+                        color: Palette.foreground;
+                        horizontal-alignment: center;
+                    }
+                    Image {
+                        source: picture;
+                        // Smaller in a small window: the buttons have to stay reachable.
+                        height: clamp(root.height - 260px, 80px, 340px);
+                        image-fit: contain;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                for name[index] in [@tr("Natural"), @tr("Wow"), @tr("Dark photo")]: Button {
+                    text: name;
+                    // The chosen one is marked.
+                    primary: index == root.look;
+                    clicked => {
+                        root.look = index;
+                        root.denoise = index == 2;
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                CheckBox {
+                    text: @tr("Smooth noise");
+                    checked <=> root.denoise;
+                    toggled => {
+                        root.changed();
+                    }
+                }
+            }
+            AdjustRow {
+                label: @tr("Strength");
+                minimum: 0;
+                maximum: 100;
+                value <=> root.strength;
+                changed => {
+                    root.changed();
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancelled();
+                    }
+                }
+                Button {
+                    text: "OK";
+                    primary: true;
+                    clicked => {
+                        root.accepted();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Straightening a photographed paper (task 29): shape and look of the result, with a small picture of it. The corners
+// are on the canvas above.
+export component StraightenPanel inherits Rectangle {
+    in-out property <int> ratio;
+    in-out property <string> free-w;
+    in-out property <string> free-h;
+    in-out property <int> look;
+    in property <bool> found;
+    // The corners make a sensible four-sided shape.
+    in property <bool> usable;
+    in property <string> size;
+    in property <image> preview;
+    callback changed();
+    callback find();
+    callback accepted();
+    callback cancelled();
+
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: !root.usable ? @tr("The sides cross each other like this. Please move the corners.")
+                    : root.found ? @tr("The paper was found. Drag the corners if they are not exactly on it.")
+                    : @tr("Drag the four corners onto the corners of the paper.");
+                color: root.usable ? Palette.foreground : #e03030;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Text {
+                    text: @tr("Shape:");
+                    width: 60px;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+                for name[index] in [@tr("Automatic"), @tr("A4 portrait"), @tr("A4 landscape"), @tr("Free")]: Button {
+                    text: name;
+                    primary: index == root.ratio;
+                    clicked => {
+                        root.ratio = index;
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            if root.ratio == 3: HorizontalLayout {
+                spacing: 6px;
+                padding-left: 66px;
+                Text {
+                    text: @tr("Width : height");
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    width: 70px;
+                    text <=> root.free-w;
+                    edited => {
+                        root.changed();
+                    }
+                }
+                Text {
+                    text: ":";
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+                LineEdit {
+                    width: 70px;
+                    text <=> root.free-h;
+                    edited => {
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Text {
+                    text: @tr("Look:");
+                    width: 60px;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+                for name[index] in [@tr("Photo"), @tr("Document"), @tr("Black and white")]: Button {
+                    text: name;
+                    primary: index == root.look;
+                    clicked => {
+                        root.look = index;
+                        root.changed();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Button {
+                    text: @tr("Find the corners");
+                    clicked => {
+                        root.find();
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancelled();
+                    }
+                }
+                Button {
+                    text: "OK";
+                    primary: true;
+                    enabled: root.usable;
+                    clicked => {
+                        root.accepted();
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            width: 150px;
+            spacing: 2px;
+            Image {
+                source: root.preview;
+                height: 110px;
+                image-fit: contain;
+                opacity: root.usable ? 1 : 0.3;
+            }
+            Text {
+                text: root.size;
+                color: Palette.foreground;
+                horizontal-alignment: center;
+                font-size: 11px;
+            }
+        }
+    }
+}

@@ -1,0 +1,103 @@
+// Timed series of screenshots (round 2, task 22): what, how often, how many.
+
+import { Button, CheckBox, ComboBox, Palette, SpinBox } from "std-widgets.slint";
+
+component Label inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+}
+
+export component SeriesDialog inherits Rectangle {
+    // 0 all monitors, 1 this monitor, 2 active window
+    in-out property <int> what;
+    in-out property <int> interval;
+    // 0 = until stopped
+    in-out property <int> count;
+    in-out property <bool> minimize;
+    in property <string> folder;
+    in property <bool> only-all;
+    callback accepted();
+    callback cancelled();
+
+    background: #00000060;
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 460px);
+        height: series-box.preferred-height;
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+
+        series-box := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: @tr("Series of screenshots");
+                color: Palette.foreground;
+                font-weight: 700;
+            }
+            GridLayout {
+                spacing: 8px;
+                Row {
+                    Label {
+                        text: @tr("What:");
+                    }
+                    ComboBox {
+                        enabled: !root.only-all;
+                        model: [@tr("All monitors"), @tr("This monitor"), @tr("Active window")];
+                        current-index <=> root.what;
+                    }
+                }
+                Row {
+                    Label {
+                        text: @tr("Every … seconds:");
+                    }
+                    SpinBox {
+                        minimum: 1;
+                        maximum: 86400;
+                        value <=> root.interval;
+                    }
+                }
+                Row {
+                    Label {
+                        text: @tr("How many (0 = until stopped):");
+                    }
+                    SpinBox {
+                        minimum: 0;
+                        maximum: 100000;
+                        value <=> root.count;
+                    }
+                }
+            }
+            CheckBox {
+                text: @tr("Minimise this window while it runs");
+                checked <=> root.minimize;
+            }
+            Text {
+                text: @tr("Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot.", root.folder);
+                color: Palette.foreground;
+                opacity: 0.7;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancelled();
+                    }
+                }
+                Button {
+                    text: @tr("Start");
+                    primary: true;
+                    clicked => {
+                        root.accepted();
+                    }
+                }
+            }
+        }
+    }
+}

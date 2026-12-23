@@ -1,0 +1,3522 @@
+// Main window: menu bar, toolbar, image canvas and status bar.
+// The canvas only shows a finished pixel buffer from Rust; Rust also decides what every key and mouse action does.
+
+import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox, Spinner } from "std-widgets.slint";
+import { Theme, Tr } from "tr.slint";
+import { ColorWindow } from "color_window.slint";
+import { ProgramRow, SettingsWindow } from "settings_window.slint";
+import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
+import { AdjustTab } from "adjust_tab.slint";
+import { CompareSide, CompareView } from "compare.slint";
+import { AnimationBar } from "animation_bar.slint";
+import { EffectTab } from "effect_tab.slint";
+import { AnimationForm, AnimationRow, AnimationWindow } from "animation_window.slint";
+import { DrawPanel } from "draw_panel.slint";
+import { PrintDialog, PrintPreview } from "print_dialog.slint";
+import { AboutDialog } from "about_dialog.slint";
+import { SeriesDialog } from "series_dialog.slint";
+import { ScreenshotTray } from "screenshot_tray.slint";
+import { DevelopPanel, RedEyePanel } from "photo_panels.slint";
+import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
+import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
+import { BatchForm, BatchShape } from "batch_steps.slint";
+
+// Re-exported so the Rust side can reach them.
+export { ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, AnimationForm, AnimationRow, AnimationWindow }
+
+// One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
+// by Tr.info-label, so Rust only sends keys and values.
+export struct InfoRow {
+    key: string,
+    value: string,
+    heading: bool,
+}
+
+// White text with a coloured glow around it, readable on any image (the on-image text of the old JSImageViewer).
+// The glow is the text drawn a few times, slightly shifted, under the white one (works with every renderer).
+component GlowText inherits Rectangle {
+    in property <string> text;
+    in property <color> glow;
+    in property <length> font-size: 28px;
+    width: main.preferred-width + 6px;
+    height: main.preferred-height + 6px;
+    for offset in [{ x: -2px, y: 0px }, { x: 2px, y: 0px }, { x: 0px, y: -2px }, { x: 0px, y: 2px },
+        { x: -1.5px, y: -1.5px }, { x: 1.5px, y: 1.5px }, { x: -1.5px, y: 1.5px }, { x: 1.5px, y: -1.5px }]: Text {
+        x: 3px + offset.x;
+        y: 3px + offset.y;
+        text: root.text;
+        font-size: root.font-size;
+        color: root.glow;
+    }
+    main := Text {
+        x: 3px;
+        y: 3px;
+        text: root.text;
+        font-size: root.font-size;
+        color: white;
+    }
+}
+// A rounded box of the properties panel with a title line.
+component InfoCard inherits Rectangle {
+    in property <string> title;
+    background: Palette.control-background;
+    border-radius: 6px;
+    VerticalLayout {
+        padding: 8px;
+        spacing: 3px;
+        Text {
+            text: root.title;
+            color: Palette.foreground;
+            font-weight: 700;
+            font-size: 12px;
+            overflow: elide;
+        }
+
+        @children
+    }
+}
+
+// A small rounded text button (copy, map services).
+component LinkChip inherits Rectangle {
+    in property <string> text;
+    callback clicked();
+    background: touch.has-hover ? Palette.accent-background : Palette.alternate-background;
+    border-radius: 9px;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        Text {
+            text: root.text;
+            color: touch.has-hover ? Palette.accent-foreground : Palette.foreground;
+            font-size: 11px;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Brightness histogram: one bar per value (0..1).
+component Histogram inherits Rectangle {
+    in property <[float]> values;
+    for value[i] in root.values: Rectangle {
+        x: i * root.width / root.values.length;
+        width: max(root.width / root.values.length - 1px, 1px);
+        height: max(value * root.height, 1px);
+        y: root.height - self.height;
+        background: Palette.accent-background;
+        border-radius: 1px;
+    }
+}
+
+// Text of the toolbar button under the mouse; the status bar shows it (a light-weight tooltip).
+global ToolbarHint {
+    in-out property <string> text;
+}
+
+// Flat toolbar button like in KDE programs: no frame until the mouse is over it.
+// Coloured icons (ui/icons/color/, joe's choice); a disabled button shows its icon faded.
+component ToolButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> enabled: true;
+    // A switched-on mode (e.g. colour picker): shown with a frame and a tinted background.
+    in property <bool> checked;
+    callback clicked;
+
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    border-width: (touch.has-hover || root.checked) && root.enabled ? 1px : 0px;
+    border-color: Palette.accent-background;
+    background: !root.enabled ? transparent
+        : touch.pressed ? Palette.accent-background.transparentize(0.6)
+        : root.checked ? Palette.accent-background.transparentize(0.7)
+        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+        : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    Image {
+        source: root.icon;
+        width: 22px;
+        height: 22px;
+        opacity: root.enabled ? 1 : 0.35;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            ToolbarHint.text = self.has-hover ? root.hint : "";
+        }
+    }
+
+    Tooltip {
+        text: @markdown("\{root.hint}");
+    }
+}
+
+// Thin vertical line between toolbar groups.
+component ToolSeparator inherits Rectangle {
+    width: 1px;
+    height: 22px;
+    background: Palette.border;
+}
+
+export component MainWindow inherits Window {
+    title: root.window-title;
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 1000px;
+    preferred-height: 700px;
+    forward-focus: keys;
+    always-on-top: root.always-on-top-checked;
+
+    // --- set by Rust ---
+    in property <string> window-title: "ExoImageViewer";
+    in property <image> canvas-image;
+    // Where the picture sits on the canvas: 0, or negative while a padded picture is shifted during panning.
+    in property <length> canvas-image-x;
+    in property <length> canvas-image-y;
+    // The next image is still loading (shown after a moment, over the old image).
+    in property <bool> loading;
+    // Screenshot: 0 all monitors, 1 this monitor, 2 active window, 3 area.
+    callback screenshot(int);
+    in-out property <bool> screenshot-delay;
+    // Timed series of screenshots (task 22).
+    in-out property <bool> series-open;
+    in-out property <int> series-what;
+    in-out property <int> series-interval: 5;
+    in-out property <int> series-count;
+    in-out property <bool> series-minimize: true;
+    in property <string> series-folder;
+    // Desktops where a single monitor or window can only be chosen by hand: the series takes everything.
+    in property <bool> series-only-all;
+    in property <bool> series-running;
+    in property <string> series-text;
+    callback open-series();
+    callback series-accepted();
+    callback stop-series();
+    // The window goes, an icon next to the clock stays, a keyboard shortcut takes the pictures.
+    callback stand-by();
+    // False on KDE without Spectacle (it chooses the area).
+    in property <bool> screenshot-area-enabled: true;
+    in property <string> loading-text;
+    // Wheel step factor of the properties panel.
+    in property <float> sidebar-wheel-factor: 1;
+    // Text in the middle of the canvas (no image, loading, error); empty = none.
+    in property <string> canvas-message;
+    in property <string> status-left;
+    in property <string> status-right;
+    // An animation: how many frames it has (0: none), the one on the screen (from 1).
+    in property <int> animation-frames;
+    in property <int> animation-frame;
+    in property <bool> animation-running;
+    callback animation-toggle();
+    callback animation-step(int);
+    callback animation-save-frame();
+    callback animation-edit();
+    callback open-animation();
+    // A PDF is on the screen (then has-image is true too, for what works with the file).
+    in property <bool> pdf-open;
+    property <bool> is-picture: root.has-image && !root.pdf-open;
+    in property <int> pdf-page: 1;
+    in property <int> pdf-pages;
+    in property <float> pdf-scroll-at;
+    in property <float> pdf-scroll-size: 1;
+    property <int> pdf-ask-page;
+    property <bool> pdf-page-editing;
+    in-out property <bool> pdf-password-open;
+    in property <string> pdf-password-file;
+    in property <bool> pdf-password-wrong;
+    in-out property <string> pdf-password;
+    in-out property <bool> pdf-save-open;
+    in-out property <int> pdf-dpi: 150;
+    in-out property <int> pdf-format;
+    // 1 a line, 2 a windowful, 3 the end; back with a minus.
+    callback pdf-key(int);
+    callback pdf-go(int);
+    callback pdf-scrolled(float);
+    callback pdf-password-accepted(string);
+    callback pdf-save-accepted(bool);
+    in property <bool> fullscreen;
+    in property <bool> has-image;
+    in-out property <bool> always-on-top-checked;
+    // Menu bar shown (setting `show_menubar`); the side panel with the image properties shown.
+    in-out property <bool> show-menubar: true;
+    // Task 13: toolbar, status bar, a frame around the image (rect of the image on the canvas below).
+    in-out property <bool> show-toolbar: true;
+    in-out property <bool> show-statusbar: true;
+    in-out property <bool> show-image-border;
+    in property <length> image-x;
+    in property <length> image-y;
+    in property <length> image-w;
+    in property <length> image-h;
+    callback ui-toggled();
+    callback open-browser();
+    in-out property <bool> show-sidebar;
+    // Text on the image (like the old JSImageViewer): "Jpg 12/345" and the file date, a dot when edited.
+    in-out property <bool> show-hud-position: true;
+    in-out property <bool> show-hud-date: true;
+    in property <string> hud-position;
+    in property <string> hud-date;
+    // The last paging went round from the end to the start (or back): red glow.
+    in property <bool> hud-wrapped;
+    in property <bool> hud-edited;
+    callback hud-toggled();
+    in property <[InfoRow]> info-rows;
+    // The cards of the properties panel (empty = card not shown).
+    in property <[float]> histogram;
+    in property <string> info-camera-title;
+    in property <string> info-camera-sub;
+    in property <[string]> info-chips;
+    in property <string> info-file-title;
+    in property <[string]> info-file-lines;
+    in property <string> info-desc-title;
+    in property <string> info-desc-text;
+    in property <string> info-gps;
+    // The map of the place card: empty until "Load map" was clicked.
+    in property <image> map-image;
+    in property <bool> map-loading;
+    in property <bool> map-failed;
+    callback load-map();
+    callback copy-info();
+    callback open-map(string);
+    // Task 17: the shown photo has a GPS position; which wallpaper fill modes the desktop can do (menu order).
+    in property <bool> has-gps;
+    in property <[bool]> wallpaper-modes;
+    callback copy-gps();
+    callback set-wallpaper(int);
+    // Editing state (task 7).
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <bool> is-dirty;
+    // The question panel (see the end of the file).
+    in-out property <bool> ask-open;
+    in property <string> ask-text;
+    in property <[string]> ask-buttons;
+    // "Save as" options panel: format ("jpeg", "png", "webp", "other") and the values.
+    in-out property <bool> save-options-open;
+    // A save is running in the background: the window shows it and takes no input meanwhile.
+    in property <bool> saving;
+    in property <string> saving-name;
+    // 0..100, or -1 when the format does not report its progress.
+    in property <int> saving-percent: -1;
+    in property <string> save-format;
+    in property <string> save-file-name;
+    in-out property <int> opt-quality: 90;
+    in-out property <int> opt-png-index: 1;
+    in-out property <bool> opt-webp-lossless;
+    in-out property <int> opt-webp-quality: 90;
+    // Rename panel (F2).
+    in-out property <bool> rename-open;
+    in-out property <string> rename-text;
+    // Resize dialog: original size, new size (kept in proportion when keep-aspect is on).
+    in-out property <bool> resize-open;
+    in property <int> orig-w: 1;
+    in property <int> orig-h: 1;
+    in-out property <int> new-w;
+    in-out property <int> new-h;
+    in-out property <bool> keep-aspect: true;
+    // A message box over the window (for hints); empty = hidden. The OK button empties it.
+    in-out property <string> info-text;
+    // A short note in the status bar (e.g. "colour copied"); disappears after a few seconds.
+    in-out property <string> info-note;
+    // Mouse cursor over the canvas: 0 normal, 2 dragging, 3 crosshair, 4 move, 5 n/s, 6 e/w, 7 nw/se, 8 ne/sw.
+    in property <int> canvas-cursor;
+    // The selection frame in logical pixels of the canvas.
+    in property <bool> has-selection;
+    in property <length> sel-x;
+    in property <length> sel-y;
+    in property <length> sel-w;
+    in property <length> sel-h;
+    // Colour picker mode: a left click copies the colour under the mouse.
+    in-out property <bool> picker-mode;
+
+    // Magnifier: switched on in the menu, its shape, and what Rust draws for it (logical pixels of the canvas).
+    in-out property <bool> magnifier-on;
+    in-out property <bool> magnifier-square;
+    in-out property <bool> lens-visible;
+    in property <image> lens-image;
+    in property <length> lens-x;
+    in property <length> lens-y;
+    in property <string> lens-label;
+    callback magnifier-changed();
+    // The key Z goes down (true) or up.
+    callback magnifier-held(bool);
+
+    // Two images side by side (compare.slint).
+    in-out property <bool> compare-open;
+    in-out property <[CompareSide]> compare-sides;
+    in property <int> compare-active;
+    in property <bool> compare-linked;
+    in-out property <bool> compare-single;
+    in property <string> compare-zoom-text;
+    out property <length> compare-pane-width: compare-view.pane-width;
+    out property <length> compare-pane-height: compare-view.pane-height;
+    callback open-compare();
+    callback compare-closed();
+    callback compare-resized();
+    callback compare-mode-chosen(bool);
+    callback compare-link-toggled();
+    callback compare-fit();
+    callback compare-actual-size();
+    callback compare-zoom(int);
+    // Side (-1 = the active one) and direction.
+    callback compare-navigate(int, int);
+    callback compare-pressed(int);
+    callback compare-dragged(int, length, length);
+    callback compare-wheel(int, length, bool, length, length);
+    callback compare-switched();
+    callback compare-trash(int);
+
+    // Zoom field in the status bar: the text (e.g. "33%") and the values of its list.
+    in-out property <string> zoom-text;
+    in property <[string]> zoom-choices;
+
+    // --- read by Rust ---
+    // True while the user types in the zoom field (Rust then does not overwrite the text).
+    in-out property <bool> zoom-editing;
+    // A question, a dialog or a panel is open: nothing may change or leave the image behind it.
+    out property <bool> dialog-open: root.ask-open || root.save-options-open || root.rename-open || root.resize-open
+        || root.rotate-open || root.enhance-open || root.overlay-open || root.print-open
+        || root.series-open || root.effect-open || root.draw-open || root.straighten-open
+        || root.compare-open || root.pdf-password-open || root.pdf-save-open
+        || root.develop-open || root.redeye-open || root.about-open;
+    out property <bool> modal: root.dialog-open || root.info-text != "";
+    // The menu shortcuts come before the text fields in Slint, so they are switched off where they would take
+    // letters, Delete or Ctrl+V away from one.
+    property <bool> menu-keys: !root.modal;
+    property <bool> text-keys: !root.modal && !root.zoom-editing && !root.pdf-page-editing;
+    out property <length> canvas-width: canvas.width;
+    out property <length> canvas-height: canvas.height;
+    out property <brush> canvas-background: Palette.alternate-background;
+    // Another theme: the picture on the canvas holds the old colour around the image.
+    changed canvas-background => {
+        root.canvas-resized();
+    }
+    // Behind transparent areas: 0 squares, 1 white, 2 black, 3 as around the image.
+    in-out property <int> transparency;
+    callback transparency-chosen(int);
+    // 0 as the system, 1 light, 2 dark
+    in-out property <int> theme;
+    callback theme-chosen(int);
+    // 100%, and with the same key back to the whole image.
+    callback actual-size-or-fit();
+
+    // --- actions, all handled in Rust (src/app.rs) ---
+    callback quit();
+    callback open-file();
+    callback data-dropped(data-transfer);
+    callback navigate(int);
+    callback go-first();
+    callback go-last();
+    callback zoom-center(int);
+    callback fit-window();
+    callback fit-width();
+    callback actual-size();
+    callback toggle-fullscreen();
+    callback always-on-top-toggled(bool);
+    callback canvas-resized();
+    // How far, with Ctrl, with Shift, where.
+    callback wheel(length, bool, bool, length, length);
+    // Some systems turn Shift + wheel into a sideways one.
+    pure function wheel-way(x: length, y: length, shift: bool) -> length {
+        shift && y == 0px ? x : y
+    }
+    callback pointer-moved(length, length);
+    callback pointer-left();
+    // Mouse button pressed / released over the canvas: 0 left, 1 right, 2 middle.
+    callback pointer-down(int, length, length);
+    callback pointer-up(int, length, length);
+    callback escape();
+    callback picker-toggled();
+    // A value typed into the zoom field or picked from its list ("128", "128%", "33,5 %").
+    callback zoom-entered(string);
+    // Editing (task 7): "rotate-left", "rotate-right", "flip-h", "flip-v", "crop".
+    callback edit-op(string);
+    callback undo();
+    callback redo();
+    callback open-resize();
+    callback resize-accepted(int, int);
+    // Fine rotation (task 14): panel at the bottom of the canvas, the turned preview on the canvas.
+    in-out property <bool> rotate-open;
+    in-out property <float> rotate-angle;
+    in-out property <bool> rotate-transparent;
+    in property <color> rotate-fill: white;
+    in-out property <string> rotate-fill-text;
+    in property <image> rotate-preview;
+    in property <length> rotate-preview-w;
+    in property <length> rotate-preview-h;
+    callback open-rotate();
+    changed rotate-open => {
+        if (root.rotate-open) {
+            rotate-panel.refresh();
+        }
+    }
+    callback rotate-accepted(float);
+    callback rotate-angle-typed(string);
+    callback rotate-fill-typed(string);
+    // Colour correction (task 15).
+    // The tab of the sidebar: 0 information, 1 adjust.
+    in-out property <int> sidebar-tab;
+    callback sidebar-tab-chosen();
+    // Set in the "Adjust" tab, but neither applied nor discarded.
+    in property <bool> tone-pending;
+    in property <bool> tone-can-undo;
+    in property <bool> tone-can-redo;
+    callback tone-released();
+    callback tone-brighter(int);
+    // One change of the tab back or forward.
+    callback tone-undo();
+    callback tone-redo();
+    // 0 all together, 1 red, 2 green, 3 blue
+    in-out property <int> tone-channel;
+    in-out property <float> tone-black;
+    in-out property <float> tone-mid;
+    in-out property <float> tone-white: 255;
+    in property <[float]> tone-before;
+    in property <[float]> tone-after;
+    in property <image> curve-picture;
+    in property <bool> curve-straight: true;
+    // Side of the box of the curve in logical pixels.
+    out property <float> curve-side: 277;
+    callback tone-changed();
+    callback tone-channel-chosen(int);
+    callback tone-auto(bool);
+    callback tone-apply();
+    callback tone-discard();
+    callback tone-original(bool);
+    callback curve-pressed(float, float);
+    callback curve-dragged(float, float);
+    callback curve-released();
+    callback curve-removed(float, float);
+    callback curve-reset();
+    in-out property <float> adj-brightness;
+    in-out property <float> adj-contrast;
+    in-out property <float> adj-gamma-log;
+    in-out property <float> adj-saturation;
+    in-out property <float> adj-red;
+    in-out property <float> adj-green;
+    in-out property <float> adj-blue;
+    in property <image> adjust-before;
+    in property <image> adjust-after;
+    callback open-adjust();
+    // "Improve image" (task 23); the two pictures are those of the colour correction.
+    in-out property <bool> enhance-open;
+    in-out property <int> enhance-look;
+    in-out property <float> enhance-strength: 80;
+    in-out property <bool> enhance-denoise;
+    callback open-enhance();
+    callback enhance-changed();
+    callback enhance-accepted();
+    // Camera RAW files (task 36): panel under the canvas, a small developed copy on the canvas.
+    in property <bool> is-raw;
+    in-out property <bool> develop-open;
+    in property <bool> develop-busy;
+    in-out property <float> develop-exposure;
+    in-out property <float> develop-warmth;
+    in-out property <float> develop-tint;
+    in-out property <float> develop-shadows;
+    callback open-develop();
+    callback develop-changed();
+    callback develop-accepted();
+    callback develop-cancelled();
+    // Red eyes (task 37): panel under the canvas, the eyes are clicked on the canvas.
+    in-out property <bool> redeye-open;
+    in-out property <int> redeye-count;
+    in property <bool> redeye-missed;
+    callback open-redeye();
+    callback redeye-undo();
+    callback redeye-closed();
+    // Blur, pixelate, sharpen (task 27): panel under the canvas, the result on the canvas.
+    in-out property <bool> effect-open;
+    // Straightening a photographed paper.
+    in-out property <bool> straighten-open;
+    // 0 automatic, 1 A4 portrait, 2 A4 landscape, 3 free
+    in-out property <int> straighten-ratio;
+    in-out property <string> straighten-free-w;
+    in-out property <string> straighten-free-h;
+    // 0 as photographed, 1 white paper, 2 black and white
+    in-out property <int> straighten-look;
+    in property <bool> straighten-found;
+    in property <bool> straighten-usable;
+    in property <string> straighten-size;
+    in property <image> straighten-preview;
+    callback open-straighten();
+    callback straighten-changed();
+    callback straighten-find();
+    callback straighten-accepted();
+    callback straighten-cancelled();
+    // 0 blur, 1 pixelate, 2 sharpen
+    in property <int> effect-kind;
+    in-out property <float> effect-strength;
+    in property <float> effect-max: 100;
+    callback open-effect(int);
+    callback effect-changed();
+    callback effect-accepted();
+    callback effect-cancelled();
+    // Drawing on the image (task 28): panel under the canvas (the numbers of the tools are explained there).
+    in-out property <bool> draw-open;
+    in property <int> draw-tool;
+    in property <int> draw-kind;
+    in property <bool> draw-has-selected;
+    in property <color> draw-color;
+    in-out property <string> draw-color-text;
+    in-out property <float> draw-size;
+    in property <float> draw-size-min: 1;
+    in property <float> draw-size-max: 40;
+    in-out property <bool> draw-shadow;
+    // Percent.
+    in-out property <float> draw-opacity: 100;
+    in-out property <float> draw-head: 100;
+    in-out property <bool> draw-fill;
+    in-out property <string> draw-text;
+    in-out property <int> draw-text-focus;
+    in property <bool> draw-can-undo;
+    in property <bool> draw-can-redo;
+    // Shift is held while the mouse is used on the canvas.
+    in-out property <bool> shift-held;
+    callback open-draw();
+    callback draw-tool-chosen(int);
+    callback draw-color-chosen(color);
+    callback draw-color-typed(string);
+    callback draw-size-changed();
+    callback draw-shadow-changed();
+    callback draw-opacity-changed();
+    callback draw-head-changed();
+    callback draw-fill-changed();
+    callback draw-text-edited();
+    callback draw-text-done();
+    callback draw-undo();
+    callback draw-redo();
+    callback draw-delete();
+    callback draw-insert-picture();
+    callback draw-accepted();
+    callback draw-cancelled();
+    // Printing (task 18): the small placement dialog before the system's print dialog.
+    in-out property <bool> print-open;
+    in-out property <int> print-fit;
+    in-out property <string> print-dpi;
+    in-out property <bool> print-landscape;
+    in property <[string]> print-papers;
+    in-out property <int> print-paper;
+    in property <string> print-size-text;
+    in property <bool> print-quick;
+    in property <PrintPreview> print-preview;
+    callback open-print();
+    callback print-changed();
+    // true = quick print on the default printer, without the system's dialog.
+    callback print-accepted(bool);
+    // Help menu.
+    in-out property <bool> about-open;
+    in property <string> about-version;
+    in property <string> about-repository;
+    in property <string> about-logo;
+    in-out property <string> about-news;
+    in-out property <bool> about-checking;
+    in-out property <bool> about-newer;
+    in-out property <bool> about-updatable;
+    callback about-update();
+    callback open-about();
+    callback refresh();
+    callback about-picture-clicked();
+    callback about-open-page();
+    callback about-check();
+    callback open-guide();
+    // Batch processing window (task 19).
+    callback open-batch();
+    // Text and watermark (task 16): panel at the bottom of the canvas, the result on the canvas.
+    in-out property <bool> overlay-open;
+    in-out property <OverlayForm> overlay-form;
+    in property <[string]> fonts;
+    in property <string> overlay-error;
+    in property <image> overlay-preview;
+    in property <length> overlay-preview-w;
+    in property <length> overlay-preview-h;
+    // 0 = text, 1 = watermark.
+    callback open-overlay(int);
+    callback overlay-changed();
+    callback overlay-browse();
+    callback overlay-save-default();
+    callback overlay-accepted();
+    callback overlay-dragged(float, float);
+    // Answer to the question panel: the index of the button.
+    callback ask-answer(int);
+    // Saving (task 8).
+    callback save();
+    callback save-as();
+    callback save-options-answer(bool);
+    // File operations and clipboard (task 9).
+    callback copy-image();
+    callback paste-image();
+    callback trash-current();
+    callback open-rename();
+    callback rename-accepted(string);
+    callback open-external();
+    // The programs for the type of the shown file (settings).
+    in property <[string]> editors;
+    callback open-with(int);
+    // Favourite folder 1..10 (key 1..9, 0): copy (Ctrl+digit) or move (Alt+digit) the file there. Not Ctrl+Alt:
+    // on a Hungarian keyboard that is AltGr and gives other characters.
+    callback favorite(int, bool);
+
+    // The keys while two images are compared.
+    function compare-key(event: KeyEvent) -> EventResult {
+        if (event.text == Key.RightArrow || event.text == Key.DownArrow || event.text == Key.PageDown) {
+            root.compare-navigate(-1, 1);
+        } else if (event.text == Key.LeftArrow || event.text == Key.UpArrow || event.text == Key.PageUp) {
+            root.compare-navigate(-1, -1);
+        } else if (event.text == " ") {
+            root.compare-switched();
+        } else if (event.text == Key.Delete) {
+            root.compare-trash(-1);
+        } else if (event.text == "+" || event.text == "=") {
+            root.compare-zoom(1);
+        } else if (event.text == "-") {
+            root.compare-zoom(-1);
+        } else if (event.modifiers.control && (event.text == "f" || event.text == "F" || event.text == "b" || event.text == "B")) {
+            root.compare-fit();
+        } else if (event.modifiers.control && (event.text == "h" || event.text == "H")) {
+            root.compare-actual-size();
+        } else if (event.text == Key.F11) {
+            root.toggle-fullscreen();
+        } else {
+            return EventResult.reject;
+        }
+        EventResult.accept
+    }
+
+    pure function is-magnifier-key(event: KeyEvent) -> bool {
+        !event.modifiers.control && !event.modifiers.alt && (event.text == "z" || event.text == "Z")
+    }
+
+    // "1" -> 0 ... "9" -> 8, "0" -> 9, anything else -> -1.
+    pure function digit-slot(text: string) -> int {
+        if (text == "1") { return 0; }
+        if (text == "2") { return 1; }
+        if (text == "3") { return 2; }
+        if (text == "4") { return 3; }
+        if (text == "5") { return 4; }
+        if (text == "6") { return 5; }
+        if (text == "7") { return 6; }
+        if (text == "8") { return 7; }
+        if (text == "9") { return 8; }
+        if (text == "0") { return 9; }
+        return -1;
+    }
+    // A value of the properties panel was double-clicked: copy it.
+    callback info-value-copied(string);
+    // main.slint already switched the property; Rust saves it / fills the panel.
+    callback menubar-toggled();
+    callback sidebar-toggled();
+    callback open-settings();
+
+    // Called from Rust: the keys go to the canvas again (after a panel closed).
+    public function focus-canvas() {
+        keys.focus();
+    }
+
+    // Called from Rust: the context menu at a canvas position (right click without moving).
+    public function show-context-menu(x: length, y: length) {
+        menu-area.show({ x: x, y: y });
+    }
+
+    // Called from Rust: text to the clipboard (through a hidden text field, so it is the toolkit's own clipboard,
+    // which also works on Wayland).
+    public function copy-text(text: string) {
+        clipboard-helper.text = text;
+        clipboard-helper.select-all();
+        clipboard-helper.copy();
+    }
+
+    clipboard-helper := TextInput {
+        visible: false;
+        width: 0;
+        height: 0;
+    }
+
+    Timer {
+        interval: 4s;
+        running: root.info-note != "";
+        triggered => {
+            root.info-note = "";
+        }
+    }
+
+    // The menu bar can be hidden (toolbar button, Ctrl+M); the shortcuts of a hidden menu do not work, so the keys
+    // that matter are also handled in the FocusScope below.
+    if root.show-menubar: MenuBar {
+        Menu {
+            title: @tr("File");
+            MenuItem {
+                title: @tr("Open…");
+                shortcut: root.menu-keys ? @keys(Control + O) : @keys();
+                activated => {
+                    root.open-file();
+                }
+            }
+            MenuItem {
+                title: @tr("Save");
+                shortcut: root.menu-keys ? @keys(Control + S) : @keys();
+                enabled: root.is-dirty;
+                activated => {
+                    root.save();
+                }
+            }
+            MenuItem {
+                title: @tr("Save as…");
+                shortcut: root.menu-keys ? @keys(Control + Shift + S) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.save-as();
+                }
+            }
+            MenuItem {
+                title: @tr("Print…");
+                shortcut: root.menu-keys ? @keys(Control + P) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.open-print();
+                }
+            }
+            MenuItem {
+                title: @tr("Batch processing…");
+                shortcut: root.text-keys ? @keys(B) : @keys();
+                activated => {
+                    root.open-batch();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Quit");
+                shortcut: root.menu-keys ? @keys(Control + Q) : @keys();
+                activated => {
+                    root.quit();
+                }
+            }
+        }
+
+        Menu {
+            title: @tr("Edit");
+            MenuItem {
+                title: @tr("Undo");
+                shortcut: root.text-keys ? @keys(Control + Z) : @keys();
+                enabled: root.can-undo;
+                activated => {
+                    root.undo();
+                }
+            }
+            MenuItem {
+                title: @tr("Redo");
+                shortcut: root.text-keys ? @keys(Control + Y) : @keys();
+                enabled: root.can-redo;
+                activated => {
+                    root.redo();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Copy");
+                shortcut: root.text-keys ? @keys(Control + C) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.copy-image();
+                }
+            }
+            MenuItem {
+                title: @tr("Paste");
+                shortcut: root.text-keys ? @keys(Control + V) : @keys();
+                activated => {
+                    root.paste-image();
+                }
+            }
+            MenuItem {
+                title: @tr("Move to trash");
+                shortcut: root.text-keys ? @keys(Delete) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.trash-current();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Rename…");
+                shortcut: root.menu-keys ? @keys(F2) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.open-rename();
+                }
+            }
+            MenuItem {
+                title: root.editors.length > 0 ? @tr("Edit in {}", root.editors[0]) : @tr("Edit in another program");
+                shortcut: root.menu-keys ? @keys(Control + E) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.open-external();
+                }
+            }
+            if root.editors.length > 1: Menu {
+                title: @tr("Edit in");
+                for name[index] in root.editors: MenuItem {
+                    title: name;
+                    activated => {
+                        root.open-with(index);
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Open folder in image browser");
+                shortcut: root.menu-keys ? @keys(Control + Shift + B) : @keys();
+                activated => {
+                    root.open-browser();
+                }
+            }
+        }
+
+        Menu {
+            title: @tr("View");
+            MenuItem {
+                title: @tr("Previous image (←)");
+                enabled: root.has-image;
+                activated => {
+                    root.navigate(-1);
+                }
+            }
+            MenuItem {
+                title: @tr("Next image (→)");
+                enabled: root.has-image;
+                activated => {
+                    root.navigate(1);
+                }
+            }
+            MenuItem {
+                title: @tr("Refresh (read again from the disk)");
+                shortcut: root.menu-keys ? @keys(F5) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.refresh();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Zoom in (+)");
+                enabled: root.has-image;
+                activated => {
+                    root.zoom-center(1);
+                }
+            }
+            MenuItem {
+                title: @tr("Zoom out (-)");
+                enabled: root.has-image;
+                activated => {
+                    root.zoom-center(-1);
+                }
+            }
+            MenuItem {
+                title: @tr("Fit to window");
+                shortcut: root.menu-keys ? @keys(Control + F) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.fit-window();
+                }
+            }
+            MenuItem {
+                title: @tr("Fit width");
+                shortcut: root.menu-keys ? @keys(Control + W) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.fit-width();
+                }
+            }
+            MenuItem {
+                title: @tr("Actual size (100%), again: fit");
+                shortcut: root.menu-keys ? @keys(Control + H) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.actual-size-or-fit();
+                }
+            }
+            MenuItem {
+                title: @tr("Go to page…");
+                shortcut: root.menu-keys ? @keys(Control + G) : @keys();
+                enabled: root.pdf-open;
+                activated => {
+                    root.pdf-ask-page += 1;
+                }
+            }
+            MenuItem {
+                title: @tr("Compare two images");
+                shortcut: root.text-keys ? @keys(C) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-compare();
+                }
+            }
+            Menu {
+                title: @tr("Animation");
+                enabled: root.animation-frames > 1;
+                MenuItem {
+                    title: @tr("Play or stop (Space)");
+                    activated => {
+                        root.animation-toggle();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Previous frame (,)");
+                    activated => {
+                        root.animation-step(-1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Next frame (.)");
+                    activated => {
+                        root.animation-step(1);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Save this frame as…");
+                    activated => {
+                        root.animation-save-frame();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Edit this animation…");
+                    activated => {
+                        root.animation-edit();
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Magnifier");
+                enabled: root.is-picture;
+                MenuItem {
+                    title: @tr("At the mouse (or hold down Z)");
+                    checkable: true;
+                    checked <=> root.magnifier-on;
+                    activated => {
+                        root.magnifier-changed();
+                    }
+                }
+                MenuSeparator { }
+                for name[index] in [@tr("Round"), @tr("Square")]: MenuItem {
+                    title: name;
+                    checkable: true;
+                    checked: (index == 1) == root.magnifier-square;
+                    activated => {
+                        root.magnifier-square = index == 1;
+                        root.magnifier-changed();
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Transparent areas");
+                for name[index] in [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")]: MenuItem {
+                    title: name;
+                    checkable: true;
+                    checked: index == root.transparency;
+                    activated => {
+                        root.transparency-chosen(index);
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Colours of the program");
+                for name[index] in [@tr("As the system"), @tr("Light"), @tr("Dark")]: MenuItem {
+                    title: name;
+                    checkable: true;
+                    checked: index == root.theme;
+                    activated => {
+                        root.theme-chosen(index);
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Full screen");
+                shortcut: root.menu-keys ? @keys(F11) : @keys();
+                activated => {
+                    root.toggle-fullscreen();
+                }
+            }
+            MenuItem {
+                title: @tr("Always on top");
+                checkable: true;
+                checked <=> root.always-on-top-checked;
+                activated => {
+                    root.always-on-top-toggled(self.checked);
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Menu bar");
+                shortcut: root.menu-keys ? @keys(Control + M) : @keys();
+                checkable: true;
+                checked <=> root.show-menubar;
+                activated => {
+                    root.menubar-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Toolbar");
+                checkable: true;
+                checked <=> root.show-toolbar;
+                activated => {
+                    root.ui-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Status bar");
+                checkable: true;
+                checked <=> root.show-statusbar;
+                activated => {
+                    root.ui-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Frame around the image");
+                checkable: true;
+                checked <=> root.show-image-border;
+                activated => {
+                    root.ui-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Type and position on the image");
+                checkable: true;
+                checked <=> root.show-hud-position;
+                activated => {
+                    root.hud-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("File date on the image");
+                checkable: true;
+                checked <=> root.show-hud-date;
+                activated => {
+                    root.hud-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Properties panel");
+                shortcut: root.menu-keys ? @keys(Alt + Return) : @keys();
+                checkable: true;
+                checked <=> root.show-sidebar;
+                activated => {
+                    root.sidebar-toggled();
+                }
+            }
+        }
+
+        Menu {
+            title: @tr("Image");
+            MenuItem {
+                title: @tr("Rotate left");
+                shortcut: root.text-keys ? @keys(L) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.edit-op("rotate-left");
+                }
+            }
+            MenuItem {
+                title: @tr("Rotate right");
+                shortcut: root.text-keys ? @keys(R) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.edit-op("rotate-right");
+                }
+            }
+            MenuItem {
+                title: @tr("Flip horizontally");
+                shortcut: root.text-keys ? @keys(H) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.edit-op("flip-h");
+                }
+            }
+            MenuItem {
+                title: @tr("Flip vertically");
+                shortcut: root.text-keys ? @keys(V) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.edit-op("flip-v");
+                }
+            }
+            MenuItem {
+                title: @tr("Fine rotation…");
+                shortcut: root.menu-keys ? @keys(Control + U) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-rotate();
+                }
+            }
+            MenuItem {
+                title: @tr("Straighten document…");
+                shortcut: root.menu-keys ? @keys(Control + Shift + U) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-straighten();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Improve image…");
+                shortcut: root.menu-keys ? @keys(Control + I) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-enhance();
+                }
+            }
+            MenuItem {
+                title: @tr("Develop RAW…");
+                enabled: root.is-picture && root.is-raw;
+                activated => {
+                    root.open-develop();
+                }
+            }
+            MenuItem {
+                title: @tr("Red-eye removal…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-redeye();
+                }
+            }
+            MenuItem {
+                title: @tr("Colour correction…");
+                shortcut: root.text-keys ? @keys(T) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-adjust();
+                }
+            }
+            MenuItem {
+                title: @tr("Text…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-overlay(0);
+                }
+            }
+            MenuItem {
+                title: @tr("Watermark…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-overlay(1);
+                }
+            }
+            MenuItem {
+                title: @tr("Draw…");
+                shortcut: root.text-keys ? @keys(D) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-draw();
+                }
+            }
+            MenuItem {
+                title: @tr("Blur…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-effect(0);
+                }
+            }
+            MenuItem {
+                title: @tr("Pixelate…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-effect(1);
+                }
+            }
+            MenuItem {
+                title: @tr("Sharpen…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-effect(2);
+                }
+            }
+            Menu {
+                title: @tr("Filters");
+                enabled: root.is-picture;
+                MenuItem {
+                    title: @tr("Grayscale");
+                    activated => {
+                        root.edit-op("filter-grayscale");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Sepia");
+                    activated => {
+                        root.edit-op("filter-sepia");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Negative");
+                    activated => {
+                        root.edit-op("filter-invert");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Darker (10%)");
+                    activated => {
+                        root.edit-op("filter-darken");
+                    }
+                }
+                MenuItem {
+                    title: @tr("Lighter (10%)");
+                    activated => {
+                        root.edit-op("filter-lighten");
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Crop to selection");
+                shortcut: root.menu-keys ? @keys(Control + Shift + X) : @keys();
+                enabled: root.has-selection;
+                activated => {
+                    root.edit-op("crop");
+                }
+            }
+            MenuItem {
+                title: @tr("Resize…");
+                shortcut: root.menu-keys ? @keys(Control + Shift + R) : @keys();
+                enabled: root.is-picture;
+                activated => {
+                    root.open-resize();
+                }
+            }
+            MenuItem {
+                title: @tr("Properties…");
+                activated => {
+                    root.show-sidebar = !root.show-sidebar;
+                    root.sidebar-toggled();
+                }
+            }
+            MenuSeparator { }
+            Menu {
+                title: @tr("Show on map");
+                enabled: root.has-gps;
+                for service in [
+                    { key: "google-maps", name: "Google Maps" }, { key: "google-earth", name: "Google Earth" },
+                    { key: "openstreetmap", name: "OpenStreetMap" }, { key: "bing-maps", name: "Bing Maps" },
+                    { key: "apple-maps", name: "Apple Maps" },
+                ]: MenuItem {
+                    title: service.name;
+                    activated => {
+                        root.open-map(service.key);
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Copy GPS position");
+                enabled: root.has-gps;
+                activated => {
+                    root.copy-gps();
+                }
+            }
+            Menu {
+                title: @tr("Set as wallpaper");
+                enabled: root.is-picture && root.wallpaper-modes.length > 0;
+                for mode[index] in [
+                    @tr("Fill the screen (cut)"), @tr("Fit (whole picture)"), @tr("Stretch"), @tr("Centre"),
+                    @tr("Tile"),
+                ]: MenuItem {
+                    title: mode;
+                    enabled: root.wallpaper-modes[index];
+                    activated => {
+                        root.set-wallpaper(index);
+                    }
+                }
+            }
+        }
+
+        Menu {
+            title: @tr("Tools");
+            MenuItem {
+                title: @tr("Make an animation…");
+                activated => {
+                    root.open-animation();
+                }
+            }
+            MenuItem {
+                title: @tr("Color picker");
+                checkable: true;
+                checked <=> root.picker-mode;
+                activated => {
+                    root.picker-toggled();
+                }
+            }
+            Menu {
+                title: @tr("Screenshot");
+                MenuItem {
+                    title: @tr("All monitors");
+                    activated => {
+                        root.screenshot(0);
+                    }
+                }
+                MenuItem {
+                    title: @tr("This monitor");
+                    activated => {
+                        root.screenshot(1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Active window");
+                    activated => {
+                        root.screenshot(2);
+                    }
+                }
+                MenuItem {
+                    // Menu items have no tooltip: the reason is in the title.
+                    title: root.screenshot-area-enabled ? @tr("Area…") : @tr("Area… (needs Spectacle)");
+                    enabled: root.screenshot-area-enabled;
+                    activated => {
+                        root.screenshot(3);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Wait 3 seconds first");
+                    checkable: true;
+                    checked <=> root.screenshot-delay;
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: root.series-running ? @tr("Stop the series") : @tr("Timed series…");
+                    activated => {
+                        if (root.series-running) {
+                            root.stop-series();
+                        } else {
+                            root.open-series();
+                        }
+                    }
+                }
+                MenuItem {
+                    title: @tr("Stand by next to the clock (by keyboard shortcut)");
+                    activated => {
+                        root.stand-by();
+                    }
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Settings…");
+                activated => {
+                    root.open-settings();
+                }
+            }
+        }
+
+        Menu {
+            title: @tr("Help");
+            MenuItem {
+                title: @tr("User guide");
+                shortcut: root.menu-keys ? @keys(F1) : @keys();
+                activated => {
+                    root.open-guide();
+                }
+            }
+            MenuItem {
+                title: @tr("About ExoImageViewer");
+                activated => {
+                    root.open-about();
+                }
+            }
+        }
+    }
+
+    // Wheel catcher, under everything and far larger than the window. When the compositor moves and resizes the
+    // window under a mouse that does not move (fit-image mode), it sends no new pointer position: Qt keeps the old
+    // one, which may now lie outside the smaller window. Slint still offers such an event to children that reach
+    // that far, so the wheel keeps paging instead of being lost until the mouse moves. Only positions OUTSIDE the
+    // window are taken: inside it everything behaves as before (no paging over the toolbar or status bar).
+    TouchArea {
+        x: -10000px;
+        y: -10000px;
+        width: root.width + 20000px;
+        height: root.height + 20000px;
+        scroll-event(event) => {
+            let inside = self.mouse-x >= 10000px && self.mouse-x < 10000px + root.width
+                && self.mouse-y >= 10000px && self.mouse-y < 10000px + root.height;
+            if inside || event.modifiers.control {
+                return reject;
+            }
+            root.wheel(root.wheel-way(event.delta-x, event.delta-y, event.modifiers.shift), false, event.modifiers.shift, 0, 0);
+            accept
+        }
+    }
+
+    keys := FocusScope {
+        // (Another window or field took the keyboard: the release would not arrive.)
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.magnifier-held(false);
+            }
+        }
+        key-released(event) => {
+            if (event.text == "z" || event.text == "Z") {
+                root.magnifier-held(false);
+                return accept;
+            }
+            reject
+        }
+        key-pressed(event) => {
+            if (root.modal) {
+                // Esc closes what is on top; everything else belongs to the dialog.
+                if (event.text == Key.Escape) {
+                    root.escape();
+                    return accept;
+                }
+                if (event.text == Key.Return && root.info-text != "") {
+                    root.info-text = "";
+                    return accept;
+                }
+                if (root.compare-open && !root.ask-open && root.info-text == "") {
+                    return root.compare-key(event);
+                }
+                if (root.is-magnifier-key(event)) {
+                    root.magnifier-held(true);
+                    return accept;
+                }
+                if (root.draw-open && !root.ask-open && root.info-text == "") {
+                    if (event.text == Key.Delete || event.text == Key.Backspace) {
+                        root.draw-delete();
+                        return accept;
+                    }
+                    if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                        root.draw-undo();
+                        return accept;
+                    }
+                    if (event.modifiers.control && (event.text == "y" || event.text == "Y")) {
+                        root.draw-redo();
+                        return accept;
+                    }
+                    if (event.modifiers.control && (event.text == "v" || event.text == "V")) {
+                        root.paste-image();
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        root.draw-accepted();
+                        return accept;
+                    }
+                }
+                if (root.develop-open && !root.ask-open && root.info-text == "" && event.text == Key.Return) {
+                    root.develop-accepted();
+                    return accept;
+                }
+                if (root.redeye-open && !root.ask-open && root.info-text == "") {
+                    if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                        root.redeye-undo();
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        root.redeye-closed();
+                        return accept;
+                    }
+                }
+                if (root.straighten-open && !root.ask-open && root.info-text == "" && event.text == Key.Return) {
+                    root.straighten-accepted();
+                    return accept;
+                }
+                return reject;
+            }
+            // An animation (the menu shows these keys only as text).
+            if (root.animation-frames > 1 && !event.modifiers.control && !event.modifiers.alt) {
+                if (event.text == " ") {
+                    root.animation-toggle();
+                    return accept;
+                }
+                if (event.text == "," || event.text == ".") {
+                    root.animation-step(event.text == "." ? 1 : -1);
+                    return accept;
+                }
+            }
+            // The pages of a PDF are scrolled; left and right still go to the next file.
+            if (root.pdf-open && !event.modifiers.alt) {
+                if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    root.pdf-key(event.text == Key.DownArrow ? 1 : -1);
+                    return accept;
+                }
+                if (event.text == Key.PageDown || (event.text == " " && !event.modifiers.shift)) {
+                    root.pdf-key(2);
+                    return accept;
+                }
+                if (event.text == Key.PageUp || event.text == " ") {
+                    root.pdf-key(-2);
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    root.pdf-key(event.text == Key.End ? 3 : -3);
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "g" || event.text == "G") && !root.show-menubar) {
+                    root.pdf-ask-page += 1;
+                    return accept;
+                }
+            }
+            // Favourite folders (no menu items, so always handled here).
+            if (root.has-image && root.digit-slot(event.text) >= 0) {
+                if (event.modifiers.control && !event.modifiers.alt) {
+                    root.favorite(root.digit-slot(event.text), false);
+                    return accept;
+                }
+                if (event.modifiers.alt && !event.modifiers.control) {
+                    root.favorite(root.digit-slot(event.text), true);
+                    return accept;
+                }
+            }
+            // With the menu bar hidden its shortcuts do not work: the important ones are handled here.
+            // (With the menu bar shown they are left to it, so nothing runs twice.)
+            // F10: the menu bar back (it may have been hidden together with everything else).
+            if (event.text == Key.F10 && !root.show-menubar) {
+                root.show-menubar = true;
+                root.menubar-toggled();
+                return accept;
+            }
+            if (!root.show-menubar) {
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "b" || event.text == "B")) {
+                    root.open-browser();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "m" || event.text == "M")) {
+                    root.show-menubar = true;
+                    root.menubar-toggled();
+                    return accept;
+                }
+                if (event.modifiers.alt && event.text == Key.Return) {
+                    root.show-sidebar = !root.show-sidebar;
+                    root.sidebar-toggled();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "o" || event.text == "O")) {
+                    root.open-file();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "q" || event.text == "Q")) {
+                    root.quit();
+                    return accept;
+                }
+                if (event.text == Key.F1) {
+                    root.open-guide();
+                    return accept;
+                }
+                if (event.text == Key.F11) {
+                    root.toggle-fullscreen();
+                    return accept;
+                }
+                if (event.text == Key.F5) {
+                    root.refresh();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "i" || event.text == "I")) {
+                    root.open-enhance();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "p" || event.text == "P")) {
+                    root.open-print();
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "s" || event.text == "S")) {
+                    root.save-as();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "s" || event.text == "S")) {
+                    root.save();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "c" || event.text == "C")) {
+                    root.copy-image();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "v" || event.text == "V")) {
+                    root.paste-image();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "e" || event.text == "E")) {
+                    root.open-external();
+                    return accept;
+                }
+                if (event.text == Key.Delete) {
+                    root.trash-current();
+                    return accept;
+                }
+                if (event.text == Key.F2) {
+                    root.open-rename();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                    root.undo();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "y" || event.text == "Y")) {
+                    root.redo();
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "x" || event.text == "X")) {
+                    root.edit-op("crop");
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "r" || event.text == "R")) {
+                    root.open-resize();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "h" || event.text == "H")) {
+                    root.actual-size-or-fit();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                    root.fit-window();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "w" || event.text == "W")) {
+                    root.fit-width();
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "u" || event.text == "U")) {
+                    root.open-straighten();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "u" || event.text == "U")) {
+                    root.open-rotate();
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "h" || event.text == "H")) {
+                    root.edit-op("flip-h");
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "v" || event.text == "V")) {
+                    root.edit-op("flip-v");
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "d" || event.text == "D")) {
+                    root.open-draw();
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "t" || event.text == "T")) {
+                    root.open-adjust();
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "c" || event.text == "C")) {
+                    root.open-compare();
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "b" || event.text == "B")) {
+                    root.open-batch();
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "r" || event.text == "R")) {
+                    root.edit-op("rotate-right");
+                    return accept;
+                }
+                if (!event.modifiers.control && (event.text == "l" || event.text == "L")) {
+                    root.edit-op("rotate-left");
+                    return accept;
+                }
+            }
+            if (root.is-magnifier-key(event)) {
+                root.magnifier-held(true);
+                return accept;
+            }
+            // Not in the menu (it shows one key per entry): Ctrl+B = fit like Ctrl+F, F4 = editor as in the old viewer,
+            // A = what is behind
+            // transparent areas, step by step.
+            if (event.modifiers.control && !event.modifiers.shift && (event.text == "b" || event.text == "B")) {
+                root.fit-window();
+                return accept;
+            }
+            if (event.text == Key.F4 && !event.modifiers.alt) {
+                root.open-external();
+                return accept;
+            }
+            if (!event.modifiers.control && !event.modifiers.alt && (event.text == "a" || event.text == "A")) {
+                root.transparency-chosen(mod(root.transparency + 1, 4));
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.DownArrow || event.text == Key.PageDown) {
+                root.navigate(1);
+                return accept;
+            }
+            if (event.text == Key.LeftArrow || event.text == Key.UpArrow || event.text == Key.PageUp) {
+                root.navigate(-1);
+                return accept;
+            }
+            if (event.text == Key.Home) {
+                root.go-first();
+                return accept;
+            }
+            if (event.text == Key.End) {
+                root.go-last();
+                return accept;
+            }
+            if (event.text == "+" || event.text == "=") {
+                root.zoom-center(1);
+                return accept;
+            }
+            if (event.text == "-") {
+                root.zoom-center(-1);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                // Esc: out of full screen first; the rest (picker, selection, quit) decides Rust.
+                if (root.fullscreen) {
+                    root.toggle-fullscreen();
+                } else {
+                    root.escape();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // Toolbar (hidden in full screen, and switchable).
+            if !root.fullscreen && root.show-toolbar: HorizontalLayout {
+                padding: 3px;
+                spacing: 1px;
+                alignment: start;
+
+                ToolButton {
+                    icon: @image-url("icons/color/document-open.svg");
+                    hint: @tr("Open…");
+                    clicked => {
+                        root.open-file();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/document-save.svg");
+                    hint: @tr("Save");
+                    enabled: root.is-dirty;
+                    clicked => {
+                        root.save();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/document-edit.svg");
+                    hint: root.editors.length > 0 ? @tr("Edit in {}", root.editors[0]) : @tr("Edit in another program");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.open-external();
+                    }
+                }
+                // Several programs for this type: the arrow shows them.
+                if root.editors.length > 1: Rectangle {
+                    width: 14px;
+                    height: 30px;
+                    border-radius: 4px;
+                    background: arrow-area.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
+                    Path {
+                        width: 8px;
+                        height: 5px;
+                        viewbox-width: 8;
+                        viewbox-height: 5;
+                        fill: Palette.foreground;
+                        commands: "M 0 0 L 8 0 L 4 5 Z";
+                    }
+                    arrow-area := TouchArea {
+                        clicked => {
+                            editor-list.show({ x: 0px, y: parent.height });
+                        }
+                    }
+                    editor-list := ContextMenuArea {
+                        enabled: false;
+                        Menu {
+                            for name[index] in root.editors: MenuItem {
+                                title: name;
+                                activated => {
+                                    root.open-with(index);
+                                }
+                            }
+                        }
+                    }
+                }
+                ToolSeparator { }
+                ToolButton {
+                    icon: @image-url("icons/color/go-previous.svg");
+                    hint: @tr("Previous image");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.navigate(-1);
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/go-next.svg");
+                    hint: @tr("Next image");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.navigate(1);
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/view-refresh.svg");
+                    hint: @tr("Refresh (F5)");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.refresh();
+                    }
+                }
+                ToolSeparator { }
+                ToolButton {
+                    icon: @image-url("icons/color/zoom-in.svg");
+                    hint: @tr("Zoom in");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.zoom-center(1);
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/zoom-out.svg");
+                    hint: @tr("Zoom out");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.zoom-center(-1);
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/zoom-fit-best.svg");
+                    hint: @tr("Fit to window");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.fit-window();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/zoom-fit-width.svg");
+                    hint: @tr("Fit width");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.fit-width();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/zoom-original.svg");
+                    hint: @tr("Actual size (100%)");
+                    enabled: root.has-image;
+                    clicked => {
+                        root.actual-size();
+                    }
+                }
+                ToolSeparator { }
+                ToolButton {
+                    icon: @image-url("icons/color/object-rotate-left.svg");
+                    hint: @tr("Rotate left");
+                    enabled: root.is-picture;
+                    clicked => {
+                        root.edit-op("rotate-left");
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/object-rotate-right.svg");
+                    hint: @tr("Rotate right");
+                    enabled: root.is-picture;
+                    clicked => {
+                        root.edit-op("rotate-right");
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/transform-crop.svg");
+                    hint: @tr("Crop to selection");
+                    enabled: root.has-selection;
+                    clicked => {
+                        root.edit-op("crop");
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/image-draw.svg");
+                    hint: @tr("Draw on the image");
+                    enabled: root.is-picture;
+                    checked: root.draw-open;
+                    clicked => {
+                        root.open-draw();
+                    }
+                }
+                ToolSeparator { }
+                ToolButton {
+                    icon: @image-url("icons/color/color-picker.svg");
+                    hint: @tr("Color picker");
+                    enabled: root.is-picture;
+                    checked: root.picker-mode;
+                    clicked => {
+                        root.picker-mode = !root.picker-mode;
+                        root.picker-toggled();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/screenshot-all-monitors.svg");
+                    hint: @tr("Screenshot of all monitors");
+                    clicked => {
+                        root.screenshot(0);
+                    }
+                }
+                ToolSeparator { }
+                ToolButton {
+                    icon: @image-url("icons/color/document-properties.svg");
+                    hint: @tr("Properties panel");
+                    checked: root.show-sidebar;
+                    clicked => {
+                        root.show-sidebar = !root.show-sidebar;
+                        root.sidebar-toggled();
+                    }
+                }
+                ToolButton {
+                    icon: @image-url("icons/color/show-menubar.svg");
+                    hint: @tr("Menu bar");
+                    checked: root.show-menubar;
+                    clicked => {
+                        root.show-menubar = !root.show-menubar;
+                        root.menubar-toggled();
+                    }
+                }
+            }
+
+            // Image canvas, with the properties panel on its right.
+            HorizontalLayout {
+            vertical-stretch: 1;
+            VerticalLayout {
+            horizontal-stretch: 1;
+            canvas := Rectangle {
+                vertical-stretch: 1;
+                background: Palette.alternate-background;
+                clip: true;
+                changed width => {
+                    root.canvas-resized();
+                }
+                changed height => {
+                    root.canvas-resized();
+                }
+
+                // The buffer has exactly the canvas size in physical pixels: 1 buffer pixel = 1 screen pixel.
+                Image {
+                    x: root.canvas-image-x;
+                    y: root.canvas-image-y;
+                    source: root.canvas-image;
+                    width: self.source.width * 1phx;
+                    height: self.source.height * 1phx;
+                    image-rendering: pixelated;
+                }
+
+                if root.loading: Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: loading-box.preferred-width;
+                    height: loading-box.preferred-height;
+                    background: #000000a0;
+                    border-radius: 8px;
+                    loading-box := HorizontalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+                        Spinner {
+                            width: 28px;
+                            height: 28px;
+                            indeterminate: true;
+                        }
+                        Text {
+                            text: root.loading-text;
+                            color: white;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                // On-image text, bottom right.
+                if root.show-hud-position && root.hud-position != "": GlowText {
+                    x: parent.width - self.width - 10px;
+                    y: parent.height - self.height - (root.show-hud-date && root.hud-date != "" ? 34px : 8px);
+                    text: root.hud-position;
+                    font-size: 30px;
+                    glow: root.hud-wrapped ? #ff303080 : #0080c080;
+                }
+                if root.show-hud-date && root.hud-date != "": GlowText {
+                    x: parent.width - self.width - 10px;
+                    y: parent.height - self.height - 6px;
+                    text: root.hud-date;
+                    font-size: 18px;
+                    glow: #d7460080;
+                }
+                if root.hud-edited && (root.show-hud-position || root.show-hud-date): GlowText {
+                    x: parent.width - self.width - 6px;
+                    y: 0px;
+                    text: "●";
+                    font-size: 16px;
+                    glow: #ffffae90;
+                }
+
+                if root.canvas-message != "" && !root.loading: Text {
+                    text: root.canvas-message;
+                    color: Palette.foreground;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    width: parent.width - 40px;
+                }
+
+                DropArea {
+                    can-drop(event) => {
+                        return event.proposed-action;
+                    }
+                    dropped(event) => {
+                        root.data-dropped(event.data);
+                        return event.proposed-action;
+                    }
+
+                    // The context menu is opened only from Rust (right click without moving); disabled here so a
+                    // right press does not open it at once: dragging with the right button selects.
+                    menu-area := ContextMenuArea {
+                        enabled: false;
+
+                        Menu {
+                            MenuItem {
+                                title: @tr("Open…");
+                                activated => {
+                                    root.open-file();
+                                }
+                            }
+                            // The bars can be brought back here even when all of them are hidden.
+                            Menu {
+                                title: @tr("View");
+                                MenuItem {
+                                    title: @tr("Menu bar");
+                                    checkable: true;
+                                    checked <=> root.show-menubar;
+                                    activated => {
+                                        root.menubar-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Toolbar");
+                                    checkable: true;
+                                    checked <=> root.show-toolbar;
+                                    activated => {
+                                        root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Status bar");
+                                    checkable: true;
+                                    checked <=> root.show-statusbar;
+                                    activated => {
+                                        root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Frame around the image");
+                                    checkable: true;
+                                    checked <=> root.show-image-border;
+                                    activated => {
+                                        root.ui-toggled();
+                                    }
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Fit to window");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.fit-window();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Actual size (100%)");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.actual-size();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Full screen");
+                                activated => {
+                                    root.toggle-fullscreen();
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Color picker");
+                                enabled: root.is-picture;
+                                checkable: true;
+                                checked <=> root.picker-mode;
+                                activated => {
+                                    root.picker-toggled();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Copy");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.copy-image();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Move to trash");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.trash-current();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Properties…");
+                                activated => {
+                                    root.show-sidebar = !root.show-sidebar;
+                                    root.sidebar-toggled();
+                                }
+                            }
+                        }
+
+                        // Mouse like in the old JSImageViewer: left (or middle) button drags the image, right
+                        // button drags a selection; everything is decided in Rust (pointer-down / -up / -moved).
+                        TouchArea {
+                            mouse-cursor: root.canvas-cursor == 2 ? MouseCursor.grabbing
+                                : root.canvas-cursor == 3 ? MouseCursor.crosshair
+                                : root.canvas-cursor == 4 ? MouseCursor.move
+                                : root.canvas-cursor == 5 ? MouseCursor.ns-resize
+                                : root.canvas-cursor == 6 ? MouseCursor.ew-resize
+                                : root.canvas-cursor == 7 ? MouseCursor.nwse-resize
+                                : root.canvas-cursor == 8 ? MouseCursor.nesw-resize
+                                : MouseCursor.default;
+                            pointer-event(event) => {
+                                root.shift-held = event.modifiers.shift;
+                                if (event.kind == PointerEventKind.down || event.kind == PointerEventKind.up) {
+                                    let button = event.button == PointerEventButton.left ? 0
+                                        : event.button == PointerEventButton.right ? 1
+                                        : event.button == PointerEventButton.middle ? 2 : -1;
+                                    if (button >= 0 && event.kind == PointerEventKind.down) {
+                                        root.pointer-down(button, self.mouse-x, self.mouse-y);
+                                    }
+                                    if (button >= 0 && event.kind == PointerEventKind.up) {
+                                        root.pointer-up(button, self.mouse-x, self.mouse-y);
+                                    }
+                                }
+                            }
+                            changed has-hover => {
+                                if !self.has-hover {
+                                    root.pointer-left();
+                                }
+                            }
+                            changed mouse-x => {
+                                root.pointer-moved(self.mouse-x, self.mouse-y);
+                            }
+                            changed mouse-y => {
+                                root.pointer-moved(self.mouse-x, self.mouse-y);
+                            }
+                            scroll-event(event) => {
+                                root.wheel(root.wheel-way(event.delta-x, event.delta-y, event.modifiers.shift),
+                                    event.modifiers.control, event.modifiers.shift, self.mouse-x, self.mouse-y);
+                                accept
+                            }
+                        }
+                    }
+                }
+
+                if root.pdf-open && root.pdf-scroll-size < 1: PdfScrollBar {
+                    x: parent.width - self.width;
+                    y: 0px;
+                    height: parent.height;
+                    at: root.pdf-scroll-at;
+                    size: root.pdf-scroll-size;
+                    scrolled(to) => {
+                        root.pdf-scrolled(to);
+                    }
+                }
+
+                // Frame around the image (switchable): 1 logical pixel just outside the picture.
+                if root.show-image-border && root.has-image && root.image-w > 0: Rectangle {
+                    x: root.image-x - 1px;
+                    y: root.image-y - 1px;
+                    width: root.image-w + 2px;
+                    height: root.image-h + 2px;
+                    border-width: 1px;
+                    border-color: Palette.foreground.transparentize(0.5);
+                }
+
+                // Selection like in the old JSImageViewer: a faint overlay in the highlight colour with a frame
+                // of the same colour; handles on the corners and edge middles.
+                if root.has-selection: Rectangle {
+                    x: root.sel-x;
+                    y: root.sel-y;
+                    width: root.sel-w;
+                    height: root.sel-h;
+                    // (Clear while blur, pixelate or sharpen shows its result inside.)
+                    background: root.effect-open ? transparent : Palette.accent-background.transparentize(0.7);
+                    border-width: 1px;
+                    border-color: Palette.accent-background;
+
+                    for handle in [
+                        { x: 0, y: 0 }, { x: 0.5, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 0.5 },
+                        { x: 1, y: 0.5 }, { x: 0, y: 1 }, { x: 0.5, y: 1 }, { x: 1, y: 1 },
+                    ]: Rectangle {
+                        x: parent.width * handle.x - 4px;
+                        y: parent.height * handle.y - 4px;
+                        width: 8px;
+                        height: 8px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: Palette.accent-background;
+                    }
+                }
+
+                // The magnifier (drawn by Rust), with its enlargement at the bottom.
+                if root.lens-visible: Image {
+                    x: root.lens-x;
+                    y: root.lens-y;
+                    source: root.lens-image;
+                    width: self.source.width * 1phx;
+                    height: self.source.height * 1phx;
+                    image-rendering: pixelated;
+                    GlowText {
+                        x: (parent.width - self.width) / 2;
+                        y: parent.height - self.height - 10px;
+                        text: root.lens-label;
+                        font-size: 15px;
+                        glow: #000000a0;
+                    }
+                }
+
+                // Fine rotation: the turned preview over the whole canvas, the controls at its bottom.
+                if root.rotate-open: RotatePreview {
+                    width: parent.width;
+                    height: parent.height;
+                    background: root.canvas-background;
+                    source: root.rotate-preview;
+                    source-w: root.rotate-preview-w;
+                    source-h: root.rotate-preview-h;
+                    angle: root.rotate-angle;
+                    transparent: root.rotate-transparent;
+                    fill: root.rotate-fill;
+                    bottom-space: rotate-panel.height + 16px;
+                }
+                rotate-panel := RotatePanel {
+                    visible: root.rotate-open;
+                    x: 8px;
+                    y: parent.height - self.height - 8px;
+                    width: parent.width - 16px;
+                    angle <=> root.rotate-angle;
+                    transparent <=> root.rotate-transparent;
+                    fill: root.rotate-fill;
+                    fill-text <=> root.rotate-fill-text;
+                    angle-typed(text) => {
+                        root.rotate-angle-typed(text);
+                    }
+                    fill-typed(text) => {
+                        root.rotate-fill-typed(text);
+                    }
+                    accepted(angle) => {
+                        root.rotate-open = false;
+                        root.rotate-accepted(angle);
+                        keys.focus();
+                    }
+                    cancelled => {
+                        root.rotate-open = false;
+                        keys.focus();
+                    }
+                }
+
+                // Text and watermark: the result over the whole canvas, the controls at its bottom.
+                if root.overlay-open: OverlayPreview {
+                    width: parent.width;
+                    height: parent.height;
+                    background: root.canvas-background;
+                    source: root.overlay-preview;
+                    source-w: root.overlay-preview-w;
+                    source-h: root.overlay-preview-h;
+                    bottom-space: overlay-panel.height + 16px;
+                    dragged(fx, fy) => {
+                        root.overlay-dragged(fx, fy);
+                    }
+                }
+                overlay-panel := OverlayPanel {
+                    visible: root.overlay-open;
+                    x: 8px;
+                    y: parent.height - self.height - 8px;
+                    width: parent.width - 16px;
+                    form <=> root.overlay-form;
+                    fonts: root.fonts;
+                    error: root.overlay-error;
+                    changed => {
+                        root.overlay-changed();
+                    }
+                    browse => {
+                        root.overlay-browse();
+                    }
+                    save-default => {
+                        root.overlay-save-default();
+                    }
+                    accepted => {
+                        root.overlay-accepted();
+                    }
+                    cancelled => {
+                        root.overlay-open = false;
+                        keys.focus();
+                    }
+                }
+            }
+
+            // Panels under the canvas: nothing of the image is covered, and it can be moved and zoomed meanwhile.
+            if root.develop-open: DevelopPanel {
+                busy: root.develop-busy;
+                exposure <=> root.develop-exposure;
+                warmth <=> root.develop-warmth;
+                tint <=> root.develop-tint;
+                shadows <=> root.develop-shadows;
+                changed => {
+                    root.develop-changed();
+                }
+                accepted => {
+                    root.develop-accepted();
+                }
+                cancelled => {
+                    root.develop-cancelled();
+                }
+            }
+            if root.redeye-open: RedEyePanel {
+                count: root.redeye-count;
+                missed: root.redeye-missed;
+                undo => {
+                    root.redeye-undo();
+                }
+                closed => {
+                    root.redeye-closed();
+                }
+            }
+            if root.straighten-open: StraightenPanel {
+                ratio <=> root.straighten-ratio;
+                free-w <=> root.straighten-free-w;
+                free-h <=> root.straighten-free-h;
+                look <=> root.straighten-look;
+                found: root.straighten-found;
+                usable: root.straighten-usable;
+                size: root.straighten-size;
+                preview: root.straighten-preview;
+                changed => {
+                    root.straighten-changed();
+                }
+                find => {
+                    root.straighten-find();
+                }
+                accepted => {
+                    root.straighten-accepted();
+                }
+                cancelled => {
+                    root.straighten-cancelled();
+                }
+            }
+            if root.draw-open: DrawPanel {
+                tool: root.draw-tool;
+                kind: root.draw-kind;
+                has-selected: root.draw-has-selected;
+                chosen-color: root.draw-color;
+                color-text <=> root.draw-color-text;
+                size <=> root.draw-size;
+                size-min: root.draw-size-min;
+                size-max: root.draw-size-max;
+                shadow <=> root.draw-shadow;
+                opacity-percent <=> root.draw-opacity;
+                head-percent <=> root.draw-head;
+                fill <=> root.draw-fill;
+                fill-changed => {
+                    root.draw-fill-changed();
+                }
+                opacity-changed => {
+                    root.draw-opacity-changed();
+                }
+                head-changed => {
+                    root.draw-head-changed();
+                }
+                text <=> root.draw-text;
+                text-focus: root.draw-text-focus;
+                can-undo: root.draw-can-undo;
+                can-redo: root.draw-can-redo;
+                tool-chosen(index) => {
+                    root.draw-tool-chosen(index);
+                }
+                color-chosen(color) => {
+                    root.draw-color-chosen(color);
+                }
+                color-typed(text) => {
+                    root.draw-color-typed(text);
+                }
+                size-changed => {
+                    root.draw-size-changed();
+                }
+                shadow-changed => {
+                    root.draw-shadow-changed();
+                }
+                text-edited => {
+                    root.draw-text-edited();
+                }
+                text-done => {
+                    root.draw-text-done();
+                }
+                undo => {
+                    root.draw-undo();
+                }
+                redo => {
+                    root.draw-redo();
+                }
+                delete => {
+                    root.draw-delete();
+                }
+                insert-picture => {
+                    root.draw-insert-picture();
+                }
+                accepted => {
+                    root.draw-accepted();
+                }
+                cancelled => {
+                    root.draw-cancelled();
+                }
+            }
+            }
+
+            // Properties panel: histogram, cards for camera,
+            // file, description and place, all lines in "Details". Slides in and out in 200 ms.
+            Rectangle {
+                width: root.show-sidebar ? 300px : 0px;
+                animate width {
+                    duration: 200ms;
+                    easing: ease-in-out;
+                }
+                clip: true;
+                background: Palette.background;
+
+                Rectangle {
+                    x: 0;
+                    width: 1px;
+                    background: Palette.border;
+                }
+
+                for name[index] in [@tr("Information"), @tr("Adjust"), @tr("Effects")]: Rectangle {
+                    x: 1px + index * self.width;
+                    y: 0;
+                    width: 299px / 3;
+                    height: 30px;
+                    background: tab-touch.has-hover && root.sidebar-tab != index ? Palette.alternate-background : transparent;
+                    accessible-role: tab;
+                    accessible-label: name;
+                    accessible-item-selected: root.sidebar-tab == index;
+                    accessible-action-default => {
+                        tab-touch.clicked();
+                    }
+                    Text {
+                        // The dot: something is set there and not yet applied.
+                        text: name + ((index == 1 && root.tone-pending) || (index == 2 && root.effect-open) ? " •" : "");
+                        color: Palette.foreground;
+                        font-weight: root.sidebar-tab == index ? 700 : 400;
+                    }
+                    Rectangle {
+                        y: parent.height - self.height;
+                        height: root.sidebar-tab == index ? 3px : 1px;
+                        background: root.sidebar-tab == index ? Palette.accent-background : Palette.border;
+                    }
+                    tab-touch := TouchArea {
+                        clicked => {
+                            root.sidebar-tab = index;
+                            root.sidebar-tab-chosen();
+                        }
+                    }
+                }
+
+                if root.sidebar-tab == 1: AdjustTab {
+                    x: 1px;
+                    y: 30px;
+                    width: 299px;
+                    height: parent.height - 30px;
+                    enabled: root.has-image && !root.dialog-open;
+                    pending: root.tone-pending;
+                    can-undo: root.tone-can-undo;
+                    can-redo: root.tone-can-redo;
+                    released => {
+                        root.tone-released();
+                    }
+                    undo => {
+                        root.tone-undo();
+                        keys.focus();
+                    }
+                    redo => {
+                        root.tone-redo();
+                        keys.focus();
+                    }
+                    channel <=> root.tone-channel;
+                    before: root.tone-before;
+                    after: root.tone-after;
+                    black <=> root.tone-black;
+                    mid <=> root.tone-mid;
+                    white <=> root.tone-white;
+                    curve-picture: root.curve-picture;
+                    curve-straight: root.curve-straight;
+                    curve-side: root.curve-side * 1px;
+                    brightness <=> root.adj-brightness;
+                    contrast <=> root.adj-contrast;
+                    gamma-log <=> root.adj-gamma-log;
+                    saturation <=> root.adj-saturation;
+                    red <=> root.adj-red;
+                    green <=> root.adj-green;
+                    blue <=> root.adj-blue;
+                    wheel-factor: root.sidebar-wheel-factor;
+                    changed => {
+                        root.tone-changed();
+                    }
+                    channel-chosen(index) => {
+                        root.tone-channel-chosen(index);
+                    }
+                    auto(per-channel) => {
+                        root.tone-auto(per-channel);
+                        keys.focus();
+                    }
+                    brighter(by) => {
+                        root.tone-brighter(by);
+                        keys.focus();
+                    }
+                    enhance => {
+                        root.open-enhance();
+                    }
+                    curve-pressed(x, y) => {
+                        root.curve-pressed(x, y);
+                    }
+                    curve-dragged(x, y) => {
+                        root.curve-dragged(x, y);
+                    }
+                    curve-released => {
+                        root.curve-released();
+                    }
+                    curve-removed(x, y) => {
+                        root.curve-removed(x, y);
+                    }
+                    curve-reset => {
+                        root.curve-reset();
+                    }
+                    original(held) => {
+                        root.tone-original(held);
+                    }
+                    apply => {
+                        root.tone-apply();
+                        keys.focus();
+                    }
+                    discard => {
+                        root.tone-discard();
+                        keys.focus();
+                    }
+                }
+
+                if root.sidebar-tab == 2: EffectTab {
+                    x: 1px;
+                    y: 30px;
+                    width: 299px;
+                    height: parent.height - 30px;
+                    enabled: root.is-picture;
+                    active: root.effect-open;
+                    kind: root.effect-kind;
+                    strength <=> root.effect-strength;
+                    maximum: root.effect-max;
+                    has-selection: root.has-selection;
+                    chosen(index) => {
+                        root.open-effect(index);
+                    }
+                    changed => {
+                        root.effect-changed();
+                    }
+                    accepted => {
+                        root.effect-accepted();
+                    }
+                    cancelled => {
+                        root.effect-cancelled();
+                    }
+                }
+
+                // Fixed width: the text does not wrap anew in every frame while the panel slides.
+                sidebar-scroll := ScrollView {
+                    visible: root.sidebar-tab == 0;
+                    x: 1px;
+                    y: 30px;
+                    width: 299px;
+                    height: parent.height - 30px;
+                    // The content's own height (a TouchArea does not pass its child's height on by itself).
+                    content-height: sidebar-content.preferred-height;
+                    // The wheel moves the panel by a web page's step (the toolkit's own step is small on Linux).
+                    TouchArea {
+                        width: 299px;
+                        height: sidebar-content.preferred-height;
+                        scroll-event(event) => {
+                            sidebar-scroll.content-y = min(0px, max(sidebar-scroll.visible-height - sidebar-scroll.content-height,
+                                sidebar-scroll.content-y + event.delta-y * root.sidebar-wheel-factor));
+                            accept
+                        }
+                        sidebar-content := VerticalLayout {
+                            padding: 10px;
+                            spacing: 8px;
+                            alignment: start;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Text {
+                                    text: @tr("Properties");
+                                    color: Palette.foreground;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                LinkChip {
+                                    text: @tr("Copy all");
+                                    clicked => {
+                                        root.copy-info();
+                                    }
+                                }
+                            }
+                            if root.histogram.length > 0: Histogram {
+                                values: root.histogram;
+                                height: 44px;
+                            }
+                            if root.info-camera-title != "": InfoCard {
+                                title: root.info-camera-title;
+                                if root.info-camera-sub != "": Text {
+                                    text: root.info-camera-sub;
+                                    color: Palette.foreground;
+                                    opacity: 0.65;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                                if root.info-chips.length > 0: HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    for chip in root.info-chips: Rectangle {
+                                        background: Palette.background;
+                                        border-radius: 9px;
+                                        HorizontalLayout {
+                                            padding-left: 7px;
+                                            padding-right: 7px;
+                                            padding-top: 2px;
+                                            padding-bottom: 2px;
+                                            Text {
+                                                text: chip;
+                                                color: Palette.foreground;
+                                                font-size: 11px;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if root.info-file-title != "": InfoCard {
+                                title: root.info-file-title;
+                                for text in root.info-file-lines: Text {
+                                    text: text;
+                                    color: Palette.foreground;
+                                    opacity: 0.65;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.info-desc-text != "": InfoCard {
+                                title: root.info-desc-title != "" ? root.info-desc-title : Tr.info-label("description");
+                                Text {
+                                    text: root.info-desc-text;
+                                    color: Palette.foreground;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.info-gps != "": InfoCard {
+                                title: Tr.info-label("gps");
+                                Text {
+                                    text: root.info-gps;
+                                    color: Palette.foreground;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                                if root.map-image.width > 0: Image {
+                                    source: root.map-image;
+                                    width: 262px;
+                                    height: 150px;
+                                    image-fit: fill;
+                                }
+                                if root.map-image.width > 0: Text {
+                                    text: "© OpenStreetMap contributors";
+                                    color: Palette.foreground;
+                                    opacity: 0.6;
+                                    font-size: 9px;
+                                }
+                                if root.map-image.width == 0: HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+                                    LinkChip {
+                                        text: root.map-loading ? @tr("Loading map…") : @tr("Load map");
+                                        clicked => {
+                                            if !root.map-loading {
+                                                root.load-map();
+                                            }
+                                        }
+                                    }
+                                    if root.map-failed: Text {
+                                        text: @tr("No connection to the map server");
+                                        color: Palette.foreground;
+                                        font-size: 11px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    LinkChip {
+                                        text: "Google Maps";
+                                        clicked => {
+                                            root.open-map("google-maps");
+                                        }
+                                    }
+                                    LinkChip {
+                                        text: "Google Earth";
+                                        clicked => {
+                                            root.open-map("google-earth");
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    LinkChip {
+                                        text: "OpenStreetMap";
+                                        clicked => {
+                                            root.open-map("openstreetmap");
+                                        }
+                                    }
+                                    LinkChip {
+                                        text: "Bing";
+                                        clicked => {
+                                            root.open-map("bing-maps");
+                                        }
+                                    }
+                                    LinkChip {
+                                        text: "Apple";
+                                        clicked => {
+                                            root.open-map("apple-maps");
+                                        }
+                                    }
+                                }
+                            }
+                            InfoCard {
+                                title: @tr("Details");
+                                for row in root.info-rows: VerticalLayout {
+                                    padding-top: row.heading ? 8px : 1px;
+                                    Text {
+                                        text: Tr.info-label(row.key);
+                                        color: row.heading ? Palette.accent-background : Palette.foreground;
+                                        opacity: row.heading ? 1 : 0.65;
+                                        font-weight: row.heading ? 700 : 400;
+                                        font-size: row.heading ? 12px : 11px;
+                                    }
+                                    if !row.heading: Text {
+                                        text: row.value;
+                                        color: Palette.foreground;
+                                        wrap: word-wrap;
+                                        // Double click: the value to the clipboard (like the old EXIF window).
+                                        TouchArea {
+                                            double-clicked => {
+                                                root.copy-text(row.value);
+                                                root.info-value-copied(row.value);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            }
+
+            // Status bar (hidden in full screen, and switchable).
+            if !root.fullscreen && root.show-statusbar: HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 3px;
+                padding-bottom: 3px;
+                spacing: 16px;
+
+                Text {
+                    text: ToolbarHint.text != "" ? ToolbarHint.text
+                        : root.info-note != "" ? root.info-note
+                        : root.status-left;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if root.series-running: Text {
+                    text: root.series-text;
+                    color: #e03030;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                if root.series-running: Rectangle {
+                    width: stop-label.preferred-width + 16px;
+                    height: 22px;
+                    border-width: 1px;
+                    border-radius: 3px;
+                    border-color: Palette.border;
+                    background: stop-area.has-hover ? Palette.border : Palette.control-background;
+                    stop-label := Text {
+                        text: @tr("Stop");
+                        color: Palette.control-foreground;
+                    }
+                    stop-area := TouchArea {
+                        clicked => {
+                            root.stop-series();
+                        }
+                    }
+                }
+                if root.pdf-pages > 0: PdfBar {
+                    page: root.pdf-page;
+                    pages: root.pdf-pages;
+                    ask: root.pdf-ask-page;
+                    changed editing => {
+                        root.pdf-page-editing = self.editing;
+                    }
+                    go(page) => {
+                        keys.focus();
+                        root.pdf-go(page);
+                    }
+                    left => {
+                        keys.focus();
+                    }
+                }
+                if root.animation-frames > 1: AnimationBar {
+                    running: root.animation-running;
+                    frame: root.animation-frame;
+                    frames: root.animation-frames;
+                    toggle => {
+                        root.animation-toggle();
+                    }
+                    step(by) => {
+                        root.animation-step(by);
+                    }
+                }
+                Text {
+                    text: root.status-right;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                }
+
+                // Zoom field: shows the current zoom, accepts a typed value (128 or 128% + Enter), and offers a
+                // list of usual values under the small arrow.
+                zoom-area := Rectangle {
+                    width: 78px;
+                    height: 22px;
+                    border-width: 1px;
+                    border-radius: 3px;
+                    border-color: zoom-input.has-focus ? Palette.accent-background : Palette.border;
+                    background: Palette.control-background;
+                    opacity: root.has-image ? 1 : 0.5;
+
+                    zoom-input := TextInput {
+                        x: 6px;
+                        width: parent.width - 24px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        text <=> root.zoom-text;
+                        color: Palette.control-foreground;
+                        enabled: root.has-image;
+                        single-line: true;
+                        changed has-focus => {
+                            root.zoom-editing = self.has-focus;
+                        }
+                        accepted => {
+                            // Focus back to the image first, so Rust may write the new value into the field.
+                            keys.focus();
+                            root.zoom-entered(self.text);
+                        }
+                    }
+
+                    zoom-arrow := TouchArea {
+                        x: parent.width - 18px;
+                        width: 18px;
+                        enabled: root.has-image;
+                        clicked => {
+                            zoom-popup.show();
+                        }
+                        // Drawn as a path: the "▾" character is missing from some fonts (Windows showed a box).
+                        Path {
+                            width: 8px;
+                            height: 5px;
+                            viewbox-width: 8;
+                            viewbox-height: 5;
+                            commands: "M 0 0 L 8 0 L 4 5 Z";
+                            fill: Palette.control-foreground;
+                        }
+                    }
+
+                    zoom-popup := PopupWindow {
+                        x: 0;
+                        y: -self.height - 2px;
+                        width: parent.width;
+                        height: root.zoom-choices.length * 22px + 4px;
+
+                        Rectangle {
+                            background: Palette.background;
+                            border-width: 1px;
+                            border-color: Palette.border;
+                            border-radius: 3px;
+
+                            VerticalLayout {
+                                padding: 2px;
+                                for choice in root.zoom-choices: Rectangle {
+                                    height: 22px;
+                                    background: item-touch.has-hover ? Palette.accent-background.transparentize(0.7)
+                                        : transparent;
+                                    Text {
+                                        x: 6px;
+                                        text: choice;
+                                        color: Palette.foreground;
+                                        vertical-alignment: center;
+                                        font-weight: choice == root.zoom-text ? 700 : 400;
+                                    }
+                                    item-touch := TouchArea {
+                                        clicked => {
+                                            root.zoom-entered(choice);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // A question with 2-3 answers (unsaved changes, overwrite, JPEG block grid): text and button labels come from
+        // Rust; the last button is the default one. The answer is the index of the button.
+        // Always there (hidden), so Rust knows the size of its pictures.
+        compare-view := CompareView {
+            visible: root.compare-open;
+            width: 100%;
+            height: 100%;
+            sides: root.compare-sides;
+            active: root.compare-active;
+            linked: root.compare-linked;
+            single: root.compare-single;
+            zoom: root.compare-zoom-text;
+            resized => {
+                if (root.compare-open) {
+                    root.compare-resized();
+                }
+            }
+            mode-chosen(single) => {
+                root.compare-mode-chosen(single);
+            }
+            link-toggled => {
+                root.compare-link-toggled();
+            }
+            fit => {
+                root.compare-fit();
+            }
+            actual-size => {
+                root.compare-actual-size();
+            }
+            navigate(side, delta) => {
+                root.compare-navigate(side, delta);
+            }
+            pressed(side) => {
+                root.compare-pressed(side);
+            }
+            dragged(side, dx, dy) => {
+                root.compare-dragged(side, dx, dy);
+            }
+            wheel(side, delta, ctrl, x, y) => {
+                root.compare-wheel(side, delta, ctrl, x, y);
+            }
+            switched => {
+                root.compare-switched();
+            }
+            trash(side) => {
+                root.compare-trash(side);
+            }
+            closed => {
+                root.compare-closed();
+            }
+        }
+
+        if root.ask-open: Rectangle {
+            background: #00000060;
+            TouchArea { }  // blocks clicks to the window below
+
+            Rectangle {
+                width: min(parent.width - 40px, 520px);
+                height: ask-box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                ask-box := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    Text {
+                        text: root.ask-text;
+                        color: Palette.foreground;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        for label[index] in root.ask-buttons: Button {
+                            text: label;
+                            primary: index == root.ask-buttons.length - 1;
+                            clicked => {
+                                root.ask-open = false;
+                                keys.focus();
+                                root.ask-answer(index);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // "Save as" options for the chosen format (pre-filled from the settings; the values are remembered).
+        if root.saving: Rectangle {
+            background: #00000040;
+            TouchArea { }
+            // Keys do nothing while saving (the image must not change under the running save).
+            FocusScope {
+                init => {
+                    self.focus();
+                }
+                key-pressed(event) => {
+                    accept
+                }
+            }
+
+            Rectangle {
+                width: min(parent.width - 40px, 360px);
+                height: saving-box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                saving-box := HorizontalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    Spinner {
+                        width: 32px;
+                        height: 32px;
+                        indeterminate: root.saving-percent < 0;
+                        progress: max(root.saving-percent, 0) / 100;
+                    }
+                    Text {
+                        text: Tr.saving(root.saving-name, root.saving-percent);
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        if root.save-options-open: Rectangle {
+            background: #00000060;
+            TouchArea { }
+
+            Rectangle {
+                width: min(parent.width - 40px, 440px);
+                height: save-box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                save-box := VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: root.save-file-name;
+                        color: Palette.foreground;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    if root.save-format == "jpeg": HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: @tr("JPEG quality");
+                            color: Palette.foreground;
+                            vertical-alignment: center;
+                        }
+                        SpinBox {
+                            minimum: 1;
+                            maximum: 100;
+                            value <=> root.opt-quality;
+                        }
+                    }
+                    if root.save-format == "png": HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: @tr("PNG compression");
+                            color: Palette.foreground;
+                            vertical-alignment: center;
+                        }
+                        ComboBox {
+                            model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
+                            current-index <=> root.opt-png-index;
+                        }
+                    }
+                    if root.save-format == "webp": VerticalLayout {
+                        spacing: 8px;
+                        CheckBox {
+                            text: @tr("Lossless (bigger file)");
+                            checked <=> root.opt-webp-lossless;
+                        }
+                        if !root.opt-webp-lossless: HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: @tr("WebP quality");
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                            }
+                            SpinBox {
+                                minimum: 0;
+                                maximum: 100;
+                                value <=> root.opt-webp-quality;
+                            }
+                        }
+                    }
+                    if root.save-format == "other": Text {
+                        text: @tr("This format has no options.");
+                        color: Palette.foreground;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        Button {
+                            text: @tr("Cancel");
+                            clicked => {
+                                root.save-options-open = false;
+                                keys.focus();
+                                root.save-options-answer(false);
+                            }
+                        }
+                        Button {
+                            text: @tr("Save");
+                            primary: true;
+                            clicked => {
+                                root.save-options-open = false;
+                                keys.focus();
+                                root.save-options-answer(true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Rename (F2): the new file name, in the same folder.
+        if root.rename-open: Rectangle {
+            background: #00000060;
+            TouchArea { }
+
+            Rectangle {
+                width: min(parent.width - 40px, 460px);
+                height: rename-box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                rename-box := VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: @tr("New file name");
+                        color: Palette.foreground;
+                        font-weight: 700;
+                    }
+                    rename-edit := LineEdit {
+                        text <=> root.rename-text;
+                        accepted(text) => {
+                            root.rename-open = false;
+                            keys.focus();
+                            root.rename-accepted(text);
+                        }
+                        init => {
+                            self.focus();
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        Button {
+                            text: @tr("Cancel");
+                            clicked => {
+                                root.rename-open = false;
+                                keys.focus();
+                            }
+                        }
+                        Button {
+                            text: @tr("Rename");
+                            primary: true;
+                            clicked => {
+                                root.rename-open = false;
+                                keys.focus();
+                                root.rename-accepted(root.rename-text);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Resize dialog: width / height in pixels (in proportion when ticked), quick sizes.
+        if root.resize-open: Rectangle {
+            background: #00000060;
+            TouchArea { }
+
+            Rectangle {
+                width: min(parent.width - 40px, 420px);
+                height: resize-box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                resize-box := VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: @tr("Resize image") + "  (" + root.orig-w + " × " + root.orig-h + ")";
+                        color: Palette.foreground;
+                        font-weight: 700;
+                    }
+                    GridLayout {
+                        spacing: 8px;
+                        Row {
+                            Text {
+                                text: @tr("Width");
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                            }
+                            SpinBox {
+                                minimum: 1;
+                                maximum: 65535;
+                                value <=> root.new-w;
+                                edited(value) => {
+                                    if (root.keep-aspect) {
+                                        root.new-h = max(1, round(value * root.orig-h / root.orig-w));
+                                    }
+                                }
+                            }
+                        }
+                        Row {
+                            Text {
+                                text: @tr("Height");
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                            }
+                            SpinBox {
+                                minimum: 1;
+                                maximum: 65535;
+                                value <=> root.new-h;
+                                edited(value) => {
+                                    if (root.keep-aspect) {
+                                        root.new-w = max(1, round(value * root.orig-w / root.orig-h));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    CheckBox {
+                        text: @tr("Keep proportions");
+                        checked <=> root.keep-aspect;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for percent in [25, 50, 75, 200]: Button {
+                            text: percent + "%";
+                            clicked => {
+                                root.new-w = max(1, round(root.orig-w * percent / 100));
+                                root.new-h = max(1, round(root.orig-h * percent / 100));
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        Button {
+                            text: @tr("Cancel");
+                            clicked => {
+                                root.resize-open = false;
+                                keys.focus();
+                            }
+                        }
+                        Button {
+                            text: "OK";
+                            primary: true;
+                            clicked => {
+                                root.resize-open = false;
+                                root.resize-accepted(root.new-w, root.new-h);
+                                keys.focus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.enhance-open: EnhanceDialog {
+            look <=> root.enhance-look;
+            strength <=> root.enhance-strength;
+            denoise <=> root.enhance-denoise;
+            before: root.adjust-before;
+            after: root.adjust-after;
+            changed => {
+                root.enhance-changed();
+            }
+            accepted => {
+                root.enhance-open = false;
+                root.enhance-accepted();
+                keys.focus();
+            }
+            cancelled => {
+                root.enhance-open = false;
+                keys.focus();
+            }
+        }
+
+        if root.series-open: SeriesDialog {
+            what <=> root.series-what;
+            interval <=> root.series-interval;
+            count <=> root.series-count;
+            minimize <=> root.series-minimize;
+            folder: root.series-folder;
+            only-all: root.series-only-all;
+            accepted => {
+                root.series-open = false;
+                root.series-accepted();
+                keys.focus();
+            }
+            cancelled => {
+                root.series-open = false;
+                keys.focus();
+            }
+        }
+
+        if root.pdf-password-open: PdfPasswordDialog {
+            file: root.pdf-password-file;
+            wrong: root.pdf-password-wrong;
+            password <=> root.pdf-password;
+            accepted => {
+                root.pdf-password-accepted(root.pdf-password);
+            }
+            cancelled => {
+                root.pdf-password-open = false;
+                root.pdf-password = "";
+                keys.focus();
+            }
+        }
+
+        if root.pdf-save-open: PdfSaveDialog {
+            page: root.pdf-page;
+            dpi <=> root.pdf-dpi;
+            format <=> root.pdf-format;
+            accepted => {
+                root.pdf-save-accepted(root.pdf-format == 1);
+            }
+            cancelled => {
+                root.pdf-save-open = false;
+                keys.focus();
+            }
+        }
+
+        if root.print-open: PrintDialog {
+            fit-index <=> root.print-fit;
+            dpi-text <=> root.print-dpi;
+            landscape <=> root.print-landscape;
+            papers: root.print-papers;
+            paper-index <=> root.print-paper;
+            size-text: root.print-size-text;
+            quick-available: root.print-quick;
+            preview: root.print-preview;
+            changed => {
+                root.print-changed();
+            }
+            print => {
+                root.print-accepted(false);
+                keys.focus();
+            }
+            quick-print => {
+                root.print-accepted(true);
+                keys.focus();
+            }
+            cancelled => {
+                root.print-open = false;
+                keys.focus();
+            }
+        }
+
+        if root.about-open: AboutDialog {
+            version: root.about-version;
+            repository: root.about-repository;
+            logo: root.about-logo;
+            news: root.about-news;
+            checking: root.about-checking;
+            newer: root.about-newer;
+            updatable: root.about-updatable;
+            update => {
+                root.about-update();
+            }
+            picture-clicked => {
+                root.about-picture-clicked();
+            }
+            open-page => {
+                root.about-open-page();
+            }
+            check => {
+                root.about-check();
+            }
+            open-guide => {
+                root.open-guide();
+            }
+            closed => {
+                root.about-open = false;
+                keys.focus();
+            }
+        }
+
+        // Message box for hints (e.g. "always on top" on Wayland).
+        if root.info-text != "": Rectangle {
+            background: #00000060;
+            TouchArea { }  // blocks clicks to the window below
+
+            Rectangle {
+                width: min(parent.width - 40px, 520px);
+                height: box.preferred-height;
+                background: Palette.background;
+                border-color: Palette.border;
+                border-width: 1px;
+                border-radius: 6px;
+
+                box := VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    Text {
+                        text: root.info-text;
+                        color: Palette.foreground;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        Button {
+                            text: "OK";
+                            clicked => {
+                                root.info-text = "";
+                                keys.focus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

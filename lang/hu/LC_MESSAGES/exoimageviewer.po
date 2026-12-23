@@ -1,0 +1,2126 @@
+# ExoImageViewer: magyar fordítás.
+# Licensed under the GNU GPL, version 3 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: exoimageviewer 0.1.0\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Menu: File
+msgid "File"
+msgstr "Fájl"
+
+msgid "Open…"
+msgstr "Megnyitás…"
+
+msgid "Save"
+msgstr "Mentés"
+
+msgid "Save as…"
+msgstr "Mentés másként…"
+
+msgid "Quit"
+msgstr "Kilépés"
+
+# Menu: Edit
+msgid "Edit"
+msgstr "Szerkesztés"
+
+msgid "Undo"
+msgstr "Visszavonás"
+
+msgid "Redo"
+msgstr "Újra"
+
+msgid "Copy"
+msgstr "Másolás"
+
+msgid "Paste"
+msgstr "Beillesztés"
+
+msgid "Move to trash"
+msgstr "Áthelyezés a Kukába"
+
+# Menu: View
+msgid "View"
+msgstr "Nézet"
+
+msgid "Zoom in"
+msgstr "Nagyítás"
+
+msgid "Zoom out"
+msgstr "Kicsinyítés"
+
+msgid "Fit to window"
+msgstr "Ablakhoz igazítás"
+
+msgid "Fit width"
+msgstr "Szélességhez igazítás"
+
+msgid "Actual size (100%)"
+msgstr "Eredeti méret (100%)"
+
+msgid "Full screen"
+msgstr "Teljes képernyő"
+
+# Menu: Image
+msgid "Image"
+msgstr "Kép"
+
+msgid "Rotate left"
+msgstr "Forgatás balra"
+
+msgid "Rotate right"
+msgstr "Forgatás jobbra"
+
+msgid "Flip horizontally"
+msgstr "Vízszintes tükrözés"
+
+msgid "Flip vertically"
+msgstr "Függőleges tükrözés"
+
+msgid "Crop to selection"
+msgstr "Vágás a kijelölésre"
+
+msgid "Properties…"
+msgstr "Tulajdonságok…"
+
+# Menu: Tools
+msgid "Tools"
+msgstr "Eszközök"
+
+msgid "Screenshot of all monitors"
+msgstr "Képernyőkép az összes monitorról"
+
+msgid "Settings…"
+msgstr "Beállítások…"
+
+# Menu: Help
+msgid "Help"
+msgstr "Súgó"
+
+msgid "About ExoImageViewer"
+msgstr "Az ExoImageViewer névjegye"
+
+# Window
+msgid "Open an image with Ctrl+O or drop one here."
+msgstr "Nyiss meg egy képet (Ctrl+O), vagy húzd ide."
+
+msgid "No image loaded"
+msgstr "Nincs betöltött kép"
+
+msgid "Previous image"
+msgstr "Előző kép"
+
+msgid "Next image"
+msgstr "Következő kép"
+
+msgid "Always on top"
+msgstr "Mindig felül"
+
+msgid "Loading {}…"
+msgstr "{} betöltése…"
+
+msgid "There are no images in this folder."
+msgstr "Ebben a mappában nincs kép."
+
+msgid "{} cannot be shown: {}"
+msgstr "{} nem jeleníthető meg: {}"
+
+msgid "the file cannot be read ({})"
+msgstr "a fájl nem olvasható ({})"
+
+msgid "unsupported file format"
+msgstr "nem támogatott fájlformátum"
+
+msgid "the image is damaged ({})"
+msgstr "a kép sérült ({})"
+
+msgid "the image is too large ({} × {} pixels)"
+msgstr "a kép túl nagy ({} × {} képpont)"
+
+msgid "The folder cannot be read: {}"
+msgstr "A mappa nem olvasható: {}"
+
+msgid "Open image"
+msgstr "Kép megnyitása"
+
+msgid "Color picker"
+msgstr "Színválasztó"
+
+msgid "Color"
+msgstr "Szín"
+
+# Editing (task 7)
+msgid "Resize…"
+msgstr "Átméretezés…"
+
+msgid "Resize image"
+msgstr "Kép átméretezése"
+
+msgid "Width"
+msgstr "Szélesség"
+
+msgid "Height"
+msgstr "Magasság"
+
+msgid "Keep proportions"
+msgstr "Méretarány megtartása"
+
+msgid "Discard changes"
+msgstr "Módosítások elvetése"
+
+msgid "The image has unsaved changes. Discard them?"
+msgstr "A képen nem mentett módosítások vannak. Elveted őket?"
+
+# Saving (task 8)
+msgid "The image has unsaved changes."
+msgstr "A képen nem mentett módosítások vannak."
+
+msgid "Overwrite the original file {}?"
+msgstr "Felülírod az eredeti fájlt ({})?"
+
+msgid "The crop does not start on the JPEG block grid ({} × {} pixels), so it cannot be saved without loss as it is. Move the crop start to the block grid (a few pixels more), or save with re-encoding?"
+msgstr "A vágás nem a JPEG-blokkrácson kezdődik ({} × {} képpont), ezért így nem menthető veszteségmentesen. Igazítsuk a vágás kezdetét a blokkrácshoz (néhány képponttal több marad meg), vagy mentsük újratömörítéssel?"
+
+msgid "Overwrite"
+msgstr "Felülírás"
+
+msgid "Align to the block grid"
+msgstr "Igazítás a blokkrácshoz"
+
+msgid "Re-encode (quality {})"
+msgstr "Újratömörítés (minőség: {})"
+
+msgid "Saved without quality loss: {}"
+msgstr "Minőségvesztés nélkül mentve: {}"
+
+msgid "Saved: {}"
+msgstr "Mentve: {}"
+
+msgid "{} could not be saved: {}"
+msgstr "{} mentése nem sikerült: {}"
+
+msgid "This format cannot be saved. Choose JPEG, PNG, WebP, BMP or TIFF (file extension)."
+msgstr "Ez a formátum nem menthető. Válassz JPEG, PNG, WebP, BMP vagy TIFF formátumot (fájlkiterjesztés)."
+
+msgid "Save image as"
+msgstr "Kép mentése másként"
+
+msgid "JPEG quality"
+msgstr "JPEG-minőség"
+
+msgid "PNG compression"
+msgstr "PNG-tömörítés"
+
+msgid "Fast"
+msgstr "Gyors"
+
+msgid "Normal"
+msgstr "Normál"
+
+msgid "Best (slow)"
+msgstr "Legjobb (lassú)"
+
+msgid "Lossless (bigger file)"
+msgstr "Veszteségmentes (nagyobb fájl)"
+
+msgid "WebP quality"
+msgstr "WebP-minőség"
+
+msgid "This format has no options."
+msgstr "Ennek a formátumnak nincsenek beállításai."
+
+# File operations, clipboard (task 9)
+msgid "Rename…"
+msgstr "Átnevezés…"
+
+msgid "New file name"
+msgstr "Új fájlnév"
+
+msgid "Rename"
+msgstr "Átnevezés"
+
+msgid "Untitled"
+msgstr "Névtelen"
+
+msgid "Image copied to the clipboard"
+msgstr "Kép vágólapra másolva"
+
+msgid "There is no image on the clipboard."
+msgstr "A vágólapon nincs kép."
+
+msgid "Copied: {}"
+msgstr "Vágólapra másolva: {}"
+
+msgid "Moved to the trash: {}"
+msgstr "Áthelyezve a Kukába: {}"
+
+msgid "The file operation failed: {}"
+msgstr "A fájlművelet nem sikerült: {}"
+
+msgid "Favourite folder {} is not set. Set it in Tools → Settings."
+msgstr "A(z) {}. kedvenc mappa nincs beállítva. Beállíthatod itt: Eszközök → Beállítások."
+
+msgid "{} copied to {}"
+msgstr "{} átmásolva ide: {}"
+
+msgid "{} moved to {}"
+msgstr "{} áthelyezve ide: {}"
+
+msgid "{} already exists there."
+msgstr "Ott már van {} nevű fájl."
+
+msgid "Keep both (new name)"
+msgstr "Mindkettő megtartása (új néven)"
+
+msgid "Favourite folders: Ctrl+number copies the image there, Alt+number moves it."
+msgstr "Kedvenc mappák: a Ctrl+szám odamásolja a képet, az Alt+szám áthelyezi oda."
+
+# Menu bar / properties panel
+msgid "Menu bar"
+msgstr "Menüsor"
+
+msgid "Properties panel"
+msgstr "Tulajdonságpanel"
+
+# Settings window
+msgid "Settings"
+msgstr "Beállítások"
+
+msgid "Language"
+msgstr "Nyelv"
+
+msgid "System language"
+msgstr "A rendszer nyelve"
+
+msgid "Order of the images"
+msgstr "A képek sorrendje"
+
+msgid "By name"
+msgstr "Név szerint"
+
+msgid "By modification time"
+msgstr "Módosítás ideje szerint"
+
+msgid "Window size"
+msgstr "Ablakméret"
+
+msgid "Fits the image (at most the free screen)"
+msgstr "A képhez igazodik (legfeljebb a szabad képernyőterületig)"
+
+msgid "Stays as I set it"
+msgstr "Úgy marad, ahogy beállítom"
+
+msgid "JPEG quality when saving"
+msgstr "JPEG-minőség mentéskor"
+
+msgid "Memory for loading ahead (MB, from the next start)"
+msgstr "Memória az előtöltéshez (MB, a következő indítástól)"
+
+msgid "After the last image, start again with the first"
+msgstr "Az utolsó kép után kezdje újra az elsővel"
+
+msgid "Esc quits the program"
+msgstr "Az Esc bezárja a programot"
+
+msgid "Show the menu bar"
+msgstr "Menüsor megjelenítése"
+
+msgid "Cancel"
+msgstr "Mégse"
+
+# Properties panel labels
+msgid "Name"
+msgstr "Név"
+
+msgid "Folder"
+msgstr "Mappa"
+
+msgid "File size"
+msgstr "Fájlméret"
+
+msgid "Modified"
+msgstr "Módosítva"
+
+msgid "Format"
+msgstr "Formátum"
+
+msgid "Dimensions"
+msgstr "Méret"
+
+msgid "Camera"
+msgstr "Fényképezőgép"
+
+msgid "Make"
+msgstr "Gyártó"
+
+msgid "Model"
+msgstr "Típus"
+
+msgid "Lens"
+msgstr "Objektív"
+
+msgid "Exposure"
+msgstr "Expozíció"
+
+msgid "Taken"
+msgstr "Készült"
+
+msgid "Exposure time"
+msgstr "Záridő"
+
+msgid "Aperture"
+msgstr "Rekesz"
+
+msgid "Focal length"
+msgstr "Gyújtótávolság"
+
+msgid "Focal length (35 mm)"
+msgstr "Gyújtótávolság (35 mm)"
+
+msgid "Flash"
+msgstr "Vaku"
+
+msgid "Orientation"
+msgstr "Tájolás"
+
+msgid "Description"
+msgstr "Leírás"
+
+msgid "Image description"
+msgstr "Képleírás"
+
+msgid "Title"
+msgstr "Cím"
+
+msgid "Subject"
+msgstr "Tárgy"
+
+msgid "Comment"
+msgstr "Megjegyzés"
+
+msgid "User comment"
+msgstr "Felhasználói megjegyzés"
+
+msgid "Keywords"
+msgstr "Kulcsszavak"
+
+msgid "Author"
+msgstr "Szerző"
+
+msgid "Copyright"
+msgstr "Szerzői jog"
+
+msgid "Software"
+msgstr "Szoftver"
+
+msgid "Location (GPS)"
+msgstr "Helyszín (GPS)"
+
+msgid "Latitude"
+msgstr "Szélesség"
+
+msgid "Longitude"
+msgstr "Hosszúság"
+
+msgid "Altitude"
+msgstr "Magasság"
+
+msgid "No EXIF data in this file."
+msgstr "Ebben a fájlban nincs EXIF-adat."
+
+msgid "Held. Click on the image to follow the mouse again."
+msgstr "Rögzítve. Kattints a képre, hogy újra az egeret kövesse."
+
+msgid "Follows the mouse. Click on the image to hold the color."
+msgstr "Az egeret követi. Kattints a képre a szín rögzítéséhez."
+
+msgid "Color {} copied ({})"
+msgstr "A(z) {} szín vágólapra másolva ({})"
+
+msgid "Selection: {}, {} ({} × {})"
+msgstr "Kijelölés: {}, {} ({} × {})"
+
+msgid "All files"
+msgstr "Minden fájl"
+
+msgid "On KDE Plasma (Wayland) a program cannot put itself on top of the other windows. Switch it on in the window menu instead: Alt+F3 → More Actions → Keep Above Others."
+msgstr "KDE Plasmán (Wayland) egy program nem teheti magát a többi ablak fölé. Kapcsold be az ablakmenüben: Alt+F3 → További műveletek → Mindig felül."
+
+# 2026-12-22: sidebar cards, background save, settings tabs, single instance, system integration
+msgid "Saving {}…"
+msgstr "{} mentése…"
+
+msgid "Saving {}… {}%"
+msgstr "{} mentése… {}%"
+
+msgid "Properties"
+msgstr "Tulajdonságok"
+
+msgid "Copy all"
+msgstr "Összes másolása"
+
+msgid "Details"
+msgstr "Részletek"
+
+msgid "All properties copied as text"
+msgstr "Minden tulajdonság szövegként a vágólapra másolva"
+
+msgid "General"
+msgstr "Általános"
+
+msgid "Saving"
+msgstr "Mentés"
+
+msgid "Favourite folders"
+msgstr "Kedvenc mappák"
+
+msgid "System"
+msgstr "Rendszer"
+
+msgid "WebP without quality loss"
+msgstr "WebP minőségvesztés nélkül"
+
+msgid "Ask for these options at \"Save as\""
+msgstr "A „Mentés másként” kérdezzen rá ezekre a beállításokra"
+
+msgid "Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss."
+msgstr "A Ctrl+S az eredeti fájlt írja felül, a beállítások megkérdezése nélkül. A csak forgatott, tükrözött vagy vágott JPEG-et minőségvesztés nélkül menti."
+
+msgid "Only one running program: a second start opens its image here (from the next start)"
+msgstr "Csak egy futó példány: újabb indításkor a kép ebben az ablakban nyílik meg (a következő indítástól)"
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and to \"Open with\", and lets KDE allow the screenshot of all monitors. Removing it deletes these two files again."
+msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a „Megnyitás ezzel” listába, és így a KDE engedélyezi az összes monitorról készülő képernyőképet. Eltávolításkor ez a két fájl újra törlődik."
+
+msgid "Nothing to integrate on this system: the program runs as it is."
+msgstr "Ezen a rendszeren nincs mit integrálni: a program így is működik."
+
+msgid "Remove integration"
+msgstr "Integráció eltávolítása"
+
+msgid "Integrate into the system"
+msgstr "Integrálás a rendszerbe"
+
+msgid "Integrated into the system."
+msgstr "A rendszerbe integrálva."
+
+msgid "Not integrated."
+msgstr "Nincs integrálva."
+
+msgid "Integrated for another copy of the program ({}). Integrate again to use this one."
+msgstr "A program egy másik másolata van integrálva ({}). Integráld újra, ha ezt szeretnéd használni."
+
+msgid "Type and position on the image"
+msgstr "Típus és pozíció a képen"
+
+msgid "File date on the image"
+msgstr "Fájldátum a képen"
+
+msgid "Load map"
+msgstr "Térkép betöltése"
+
+msgid "Loading map…"
+msgstr "Térkép betöltése…"
+
+msgid "No connection to the map server"
+msgstr "Nem érhető el a térképszerver"
+
+msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the Start menu and to \"Open with\", for your user only and without administrator rights. Removing it deletes these entries again."
+msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a „Társítás” listába, csak a saját felhasználódnak és rendszergazdai jog nélkül. Eltávolításkor ezek a bejegyzések újra törlődnek."
+
+msgid "Screenshot"
+msgstr "Képernyőkép"
+
+msgid "All monitors"
+msgstr "Összes monitor"
+
+msgid "This monitor"
+msgstr "Ez a monitor"
+
+msgid "Active window"
+msgstr "Aktív ablak"
+
+msgid "Area…"
+msgstr "Terület…"
+
+msgid "Wait 3 seconds first"
+msgstr "Előtte 3 másodperc várakozás"
+
+msgid "After a screenshot:"
+msgstr "Képernyőkép után:"
+
+msgid "Show it here"
+msgstr "Megjelenítés itt"
+
+msgid "Copy it to the clipboard"
+msgstr "Vágólapra másolás"
+
+msgid "Save it to a file"
+msgstr "Mentés fájlba"
+
+msgid "File name (date with %Y %m %d %H %M %S)"
+msgstr "Fájlnév (dátum: %Y %m %d %H %M %S)"
+
+msgid "Screenshot not possible: {}"
+msgstr "Képernyőkép nem készíthető: {}"
+
+msgid "Screenshot saved: {}"
+msgstr "Képernyőkép mentve: {}"
+
+msgid "The screenshot was taken by Spectacle, because KDE allows its own way only to integrated programs (Settings → System). With differently scaled monitors it may be slightly blurred."
+msgstr "A képernyőképet a Spectacle készítette, mert a KDE a saját módszerét csak integrált programoknak engedi (Beállítások → Rendszer). Eltérő méretezésű monitoroknál a kép kissé elmosódott lehet."
+
+msgid "All monitors are shown: select the area with the right mouse button and crop it (Ctrl+Shift+X)."
+msgstr "Az összes monitor képe látszik: jelöld ki a területet a jobb egérgombbal, és vágd ki (Ctrl+Shift+X)."
+
+msgid "Toolbar"
+msgstr "Eszköztár"
+
+msgid "Status bar"
+msgstr "Állapotsor"
+
+msgid "Frame around the image"
+msgstr "Keret a kép körül"
+
+msgid "Open folder in image browser"
+msgstr "Mappa megnyitása a képböngészőben"
+
+msgid "No image browser set: Settings → General → Image browser."
+msgstr "Nincs beállítva képböngésző: Beállítások → Általános → Képböngésző."
+
+msgid "Fine rotation"
+msgstr "Finom forgatás"
+
+msgid "−1°"
+msgstr "−1°"
+
+msgid "−0.1°"
+msgstr "−0,1°"
+
+msgid "+1°"
+msgstr "+1°"
+
+msgid "+0.1°"
+msgstr "+0,1°"
+
+msgid "Transparent corners"
+msgstr "Átlátszó sarkok"
+
+msgid "Corner colour:"
+msgstr "Sarkok színe:"
+
+msgid "Colour correction"
+msgstr "Színkorrekció"
+
+msgid "Original"
+msgstr "Eredeti"
+
+msgid "New"
+msgstr "Új"
+
+msgid "Brightness"
+msgstr "Fényesség"
+
+msgid "Contrast"
+msgstr "Kontraszt"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Saturation"
+msgstr "Telítettség"
+
+msgid "Red"
+msgstr "Piros"
+
+msgid "Green"
+msgstr "Zöld"
+
+msgid "Blue"
+msgstr "Kék"
+
+msgid "Area… (needs Spectacle)"
+msgstr "Terület… (Spectacle kell hozzá)"
+
+msgid "Fine rotation…"
+msgstr "Finom forgatás…"
+
+msgid "Colour correction…"
+msgstr "Színkorrekció…"
+
+msgid "Filters"
+msgstr "Szűrők"
+
+msgid "Grayscale"
+msgstr "Szürkeárnyalat"
+
+msgid "Sepia"
+msgstr "Szépia"
+
+msgid "Negative"
+msgstr "Negatív"
+
+msgid "Darker (10%)"
+msgstr "Sötétebb (10%)"
+
+msgid "Lighter (10%)"
+msgstr "Világosabb (10%)"
+
+msgid "Screenshot not possible: Spectacle is not installed. On KDE it takes area screenshots, and the others when KWin refuses. It is in the package \"spectacle\"."
+msgstr "A képernyőkép nem sikerült: a Spectacle nincs telepítve. KDE-n ez készíti a területről a képet, a többit pedig akkor, ha a KWin nem engedi. A „spectacle” csomagban van."
+
+msgid "Text"
+msgstr "Szöveg"
+
+msgid "Watermark"
+msgstr "Vízjel"
+
+msgid "Picture"
+msgstr "Kép"
+
+msgid "PNG with transparency"
+msgstr "PNG átlátszósággal"
+
+msgid "Bold"
+msgstr "Félkövér"
+
+msgid "Italic"
+msgstr "Dőlt"
+
+msgid "Colour:"
+msgstr "Szín:"
+
+msgid "Background:"
+msgstr "Háttér:"
+
+msgid "None"
+msgstr "Nincs"
+
+msgid "Half transparent"
+msgstr "Félig átlátszó"
+
+msgid "Solid"
+msgstr "Teljes szín"
+
+msgid "Place:"
+msgstr "Hely:"
+
+msgid "Top left"
+msgstr "Bal felső"
+
+msgid "Top right"
+msgstr "Jobb felső"
+
+msgid "Bottom left"
+msgstr "Bal alsó"
+
+msgid "Bottom right"
+msgstr "Jobb alsó"
+
+msgid "Centre"
+msgstr "Közép"
+
+msgid "By hand (drag)"
+msgstr "Kézzel (húzással)"
+
+msgid "Margin:"
+msgstr "Margó:"
+
+msgid "Width %:"
+msgstr "Szélesség %:"
+
+msgid "Opacity %:"
+msgstr "Fedés %:"
+
+msgid "Save as default"
+msgstr "Mentés alapértelmezettként"
+
+msgid "Text…"
+msgstr "Szöveg…"
+
+msgid "Watermark…"
+msgstr "Vízjel…"
+
+msgid "Saved as the default watermark."
+msgstr "Elmentve alapértelmezett vízjelként."
+
+msgid "The watermark picture cannot be loaded: {}"
+msgstr "A vízjel képe nem tölthető be: {}"
+
+msgid "No font found on the system."
+msgstr "A rendszeren nincs betűtípus."
+
+msgid "Show on map"
+msgstr "Megjelenítés térképen"
+
+msgid "Copy GPS position"
+msgstr "GPS-pozíció másolása"
+
+msgid "Set as wallpaper"
+msgstr "Beállítás háttérképként"
+
+msgid "Fill the screen (cut)"
+msgstr "Kitölti a képernyőt (vágva)"
+
+msgid "Fit (whole picture)"
+msgstr "Igazítás (az egész kép)"
+
+msgid "Stretch"
+msgstr "Nyújtás"
+
+msgid "Tile"
+msgstr "Mozaik"
+
+msgid "GPS position copied."
+msgstr "GPS-pozíció a vágólapon."
+
+msgid "Set as wallpaper."
+msgstr "Beállítva háttérképként."
+
+msgid "The wallpaper cannot be set: {}"
+msgstr "A háttérkép nem állítható be: {}"
+
+msgid "Print…"
+msgstr "Nyomtatás…"
+
+msgid "Print"
+msgstr "Nyomtatás"
+
+msgid "Placement:"
+msgstr "Elhelyezés:"
+
+msgid "Original size"
+msgstr "Eredeti méret"
+
+msgid "Fit to page"
+msgstr "Oldalhoz igazítva"
+
+msgid "Fill the page (cut off)"
+msgstr "Oldal kitöltése (levágással)"
+
+msgid "Resolution (DPI):"
+msgstr "Felbontás (DPI):"
+
+msgid "Quick print"
+msgstr "Gyors nyomtatás"
+
+msgid "Printed size: {} × {} mm (made smaller if it does not fit on the paper)."
+msgstr "Nyomtatott méret: {} × {} mm (kisebb lesz, ha nem fér el a papíron)."
+
+msgid "Sent to the printer."
+msgstr "Elküldve a nyomtatóra."
+
+msgid "Printing failed: {}"
+msgstr "A nyomtatás nem sikerült: {}"
+
+# Batch window (task 19)
+msgid "Batch processing…"
+msgstr "Kötegelt feldolgozás…"
+
+msgid "Batch processing"
+msgstr "Kötegelt feldolgozás"
+
+msgid "Add files…"
+msgstr "Fájlok hozzáadása…"
+
+msgid "Add folder…"
+msgstr "Mappa hozzáadása…"
+
+msgid "Main window's folder"
+msgstr "A főablak mappája"
+
+msgid "Remove"
+msgstr "Eltávolítás"
+
+msgid "Clear list"
+msgstr "Lista törlése"
+
+msgid "Order:"
+msgstr "Sorrend:"
+
+msgid "By date"
+msgstr "Dátum szerint"
+
+msgid "New name"
+msgstr "Új név"
+
+msgid "Add images with the buttons above."
+msgstr "Adj hozzá képeket a fenti gombokkal."
+
+msgid "same name as another file"
+msgstr "egy másik fájl is ezt a nevet kapja"
+
+msgid "empty name"
+msgstr "üres név"
+
+msgid "already exists"
+msgstr "már létezik"
+
+msgid "Rename the files"
+msgstr "A fájlok átnevezése"
+
+msgid "Name pattern:"
+msgstr "Névminta:"
+
+msgid "$F name · $E extension · $Y $y year · $M month · $D day · $H hour · $m minute · $S second · $w $h width, height · ### counter · $$ = $"
+msgstr "$F név · $E kiterjesztés · $Y $y év · $M hónap · $D nap · $H óra · $m perc · $S másodperc · $w $h szélesség, magasság · ### számláló · $$ = $"
+
+msgid "Counter starts at:"
+msgstr "A számláló kezdete:"
+
+msgid "step:"
+msgstr "lépésköz:"
+
+msgid "Date from:"
+msgstr "A dátum forrása:"
+
+msgid "When the photo was taken (EXIF), else the file date"
+msgstr "A felvétel ideje (EXIF), ha nincs, a fájl dátuma"
+
+msgid "The file date"
+msgstr "A fájl dátuma"
+
+msgid "Replace text:"
+msgstr "Szövegcsere:"
+
+msgid "with:"
+msgstr "erre:"
+
+msgid "If the new name is taken:"
+msgstr "Ha az új név foglalt:"
+
+msgid "Ask"
+msgstr "Kérdezzen"
+
+msgid "Add a number: name (2)"
+msgstr "Sorszámot ad: név (2)"
+
+msgid "Skip the file"
+msgstr "Kihagyja a fájlt"
+
+msgid "Files: {}"
+msgstr "Fájlok: {}"
+
+msgid "Problems: {}"
+msgstr "Gondok: {}"
+
+msgid "Close"
+msgstr "Bezárás"
+
+# Batch operations and run (task 20)
+msgid "Operations"
+msgstr "Műveletek"
+
+msgid "Fix the orientation (as the camera noted it; JPEG without loss)"
+msgstr "Tájolás javítása (ahogy a fényképezőgép feljegyezte; JPEG-nél veszteség nélkül)"
+
+msgid "Rotate / flip:"
+msgstr "Forgatás / tükrözés:"
+
+msgid "No"
+msgstr "Nincs"
+
+msgid "Rotate by 180°"
+msgstr "Forgatás 180°-kal"
+
+msgid "pixels"
+msgstr "képpont"
+
+msgid "percent"
+msgstr "százalék"
+
+msgid "Only make smaller"
+msgstr "Csak kicsinyítés"
+
+msgid "Convert to:"
+msgstr "Átalakítás:"
+
+msgid "Keep the format"
+msgstr "A formátum marad"
+
+msgid "JPEG / WebP quality:"
+msgstr "JPEG / WebP minőség:"
+
+msgid "WebP without loss"
+msgstr "Veszteségmentes WebP"
+
+msgid "Smallest file"
+msgstr "Legkisebb fájl"
+
+msgid "Output"
+msgstr "Kimenet"
+
+msgid "Output folder:"
+msgstr "Célmappa:"
+
+msgid "“exo-batch” next to each image"
+msgstr "„exo-batch” a képek mellett"
+
+msgid "Choose…"
+msgstr "Tallózás…"
+
+msgid "Put the originals into the trash (only those whose new file was written)"
+msgstr "Az eredetik a lomtárba (csak azok, amiknek az új fájlja elkészült)"
+
+msgid "Replace the originals instead of writing into a folder"
+msgstr "Az eredetik felülírása célmappa helyett"
+
+msgid "An image that keeps its name is overwritten for good. If its name or format changes, the old file goes to the trash."
+msgstr "Amelyik kép megtartja a nevét, az végleg felülíródik. Ha a neve vagy a formátuma változik, a régi fájl a lomtárba kerül."
+
+msgid "Images of the list and files written in the same run are never overwritten by another one: they get a number."
+msgstr "A lista képeit és az ugyanebben a futásban írt fájlokat másik kép soha nem írja felül: olyankor sorszám kerül a névbe."
+
+msgid "Start…"
+msgstr "Indítás…"
+
+msgid "Process {} files?"
+msgstr "Feldolgozzam ezt a {} fájlt?"
+
+msgid "Fix the orientation"
+msgstr "Tájolás javítása"
+
+msgid "Rotate / flip"
+msgstr "Forgatás / tükrözés"
+
+msgid "Resize"
+msgstr "Átméretezés"
+
+msgid "The originals go to the trash."
+msgstr "Az eredetik a lomtárba kerülnek."
+
+msgid "The originals are replaced. An image that keeps its name is overwritten for good."
+msgstr "Az eredetik lecserélődnek. Amelyik kép megtartja a nevét, az végleg felülíródik."
+
+msgid "{} new names cannot be used as they are (red in the list). What should happen to them?"
+msgstr "{} új név így nem használható (a listában piros). Mi legyen velük?"
+
+msgid "{} files that are already there are overwritten."
+msgstr "{} már meglévő fájl felülíródik."
+
+msgid "{} files are skipped (red in the list)."
+msgstr "{} fájl kimarad (a listában piros)."
+
+msgid "Skip"
+msgstr "Kihagyás"
+
+msgid "Add a number"
+msgstr "Sorszámozás"
+
+msgid "Start"
+msgstr "Indítás"
+
+msgid "Stopping: the files in work are being finished…"
+msgstr "Leállítás: a megkezdett fájlok még befejeződnek…"
+
+msgid "Processing: {} / {}"
+msgstr "Feldolgozás: {} / {}"
+
+msgid "Stop"
+msgstr "Leállítás"
+
+msgid "Done: {}"
+msgstr "Kész: {}"
+
+msgid "Skipped: {}"
+msgstr "Kihagyva: {}"
+
+msgid "Failed: {}"
+msgstr "Hibás: {}"
+
+msgid "Not started: {}"
+msgstr "Nem indult el: {}"
+
+msgid "could not be turned without loss, compressed again"
+msgstr "nem lehetett veszteség nélkül forgatni, újratömörítve"
+
+msgid "the original could not go to the trash ({})"
+msgstr "az eredetit nem sikerült a lomtárba tenni ({})"
+
+msgid "skipped"
+msgstr "kihagyva"
+
+msgid "Batch processing is still running. Wait for it or stop it first."
+msgstr "A kötegelt feldolgozás még fut. Várd meg, vagy előbb állítsd le."
+
+msgid "No watermark is saved yet."
+msgstr "Még nincs elmentett vízjel."
+
+msgid "a file with this name already exists"
+msgstr "már van ilyen nevű fájl"
+
+msgid "this format cannot be written, choose another one under “Convert to”"
+msgstr "ezt a formátumot a program nem tudja írni, válassz másikat az „Átalakítás” alatt"
+
+# Batch EXIF (task 21)
+msgid "Metadata:"
+msgstr "Metaadatok:"
+
+msgid "Keep"
+msgstr "Maradnak"
+
+msgid "Remove the position (GPS)"
+msgstr "A helyadat (GPS) törlése"
+
+msgid "Remove everything (the colour profile stays)"
+msgstr "Minden törlése (a színprofil marad)"
+
+msgid "Artist:"
+msgstr "Készítő:"
+
+msgid "stays as it is"
+msgstr "marad, ami volt"
+
+msgid "Copyright:"
+msgstr "Szerzői jog:"
+
+msgid "Set the file date to the date the photo was taken"
+msgstr "A fájl dátuma legyen a felvétel ideje"
+
+msgid "The image itself is not compressed again for this. The position is also removed from XMP data and from videos or second pictures hidden in the file (motion photo, HDR). Names of places typed in by hand stay."
+msgstr "Ehhez a program nem tömöríti újra a képet. A helyadat az XMP-ből és a fájlba rejtett videóból vagy második képből (mozgó fotó, HDR) is törlődik. A kézzel beírt helynevek maradnak."
+
+msgid "hidden extras (XMP, motion photo video, HDR data) held a position and were removed"
+msgstr "a rejtett kiegészítőkben (XMP, mozgó fotó videója, HDR-adat) helyadat lehetett, ezért törölve"
+
+msgid "the file date could not be set"
+msgstr "a fájl dátumát nem sikerült beállítani"
+
+msgid "the metadata of this file format cannot be changed"
+msgstr "ennél a fájlformátumnál a metaadatok nem módosíthatók"
+
+msgid "the metadata is damaged and cannot be changed"
+msgstr "a metaadatok sérültek, nem módosíthatók"
+
+msgid "the metadata does not fit into the file"
+msgstr "a metaadatok nem férnek bele a fájlba"
+
+# Series of screenshots (task 22)
+msgid "Series (--screenshot all --series, or timed from the menu):"
+msgstr "Sorozat (--screenshot all --series, vagy időzítve a menüből):"
+
+msgid "Folder of the series"
+msgstr "A sorozat mappája"
+
+msgid "File name (### = number)"
+msgstr "Fájlnév (### = sorszám)"
+
+msgid "Series: {} / {}"
+msgstr "Sorozat: {} / {}"
+
+msgid "Series: {}"
+msgstr "Sorozat: {}"
+
+msgid "Series finished: {} screenshots in {}"
+msgstr "A sorozat kész: {} képernyőkép itt: {}"
+
+msgid "The series was stopped after {} screenshots: {}"
+msgstr "A sorozat {} képernyőkép után leállt: {}"
+
+msgid "Series of screenshots"
+msgstr "Képernyőkép-sorozat"
+
+msgid "What:"
+msgstr "Miről:"
+
+msgid "Every … seconds:"
+msgstr "Hány másodpercenként:"
+
+msgid "How many (0 = until stopped):"
+msgstr "Hány kép (0 = leállításig):"
+
+msgid "Minimise this window while it runs"
+msgstr "Közben ez az ablak kerüljön a tálcára"
+
+msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot."
+msgstr "Ide menti: {}. Leállítani az állapotsorban vagy az Eszközök → Képernyőkép menüben lehet."
+
+msgid "Stop the series"
+msgstr "A sorozat leállítása"
+
+msgid "Timed series…"
+msgstr "Időzített sorozat…"
+
+# Improve image (task 23)
+msgid "Improve image…"
+msgstr "Kép javítása…"
+
+msgid "Improve image"
+msgstr "Kép javítása"
+
+msgid "Natural"
+msgstr "Természetes"
+
+msgid "Wow"
+msgstr "WOW"
+
+msgid "Dark photo"
+msgstr "Sötét kép"
+
+msgid "Smooth noise"
+msgstr "Zajszűrés"
+
+msgid "Strength"
+msgstr "Erősség"
+
+msgid "Strength (%):"
+msgstr "Erősség (%):"
+
+msgid "the video or HDR data hidden in the photo could not be taken over"
+msgstr "a fotóba rejtett videót vagy HDR-adatot nem lehetett átvenni"
+
+msgid "only the first picture of the animation or of the pages; the original stays"
+msgstr "az animációnak vagy a több oldalnak csak az első képe; az eredeti megmaradt"
+
+msgid "it holds an animation or several pages, only the first would be left: write into a folder instead"
+msgstr "animáció vagy több oldal van benne, csak az első maradna meg: inkább célmappába írd"
+
+msgid "The output folder needs its full path."
+msgstr "A célmappának teljes útvonal kell."
+
+# View options (task 25)
+msgid "Actual size (100%), again: fit"
+msgstr "Eredeti méret (100%), újra: illesztés"
+
+msgid "Transparent areas"
+msgstr "Átlátszó részek"
+
+msgid "Squares"
+msgstr "Kockás minta"
+
+msgid "White"
+msgstr "Fehér"
+
+msgid "Black"
+msgstr "Fekete"
+
+msgid "As around the image"
+msgstr "Mint a kép körül"
+
+msgid "Colours of the program"
+msgstr "A program színei"
+
+msgid "As the system"
+msgstr "Mint a rendszeré"
+
+msgid "Light"
+msgstr "Világos"
+
+msgid "Dark"
+msgstr "Sötét"
+
+msgid "Mouse wheel"
+msgstr "Egérgörgő"
+
+msgid "Wheel: next image, Ctrl + wheel: zoom"
+msgstr "Görgő: lapozás, Ctrl + görgő: nagyítás"
+
+msgid "Wheel: zoom, Ctrl + wheel: next image"
+msgstr "Görgő: nagyítás, Ctrl + görgő: lapozás"
+
+# Edit in other programs (task 26)
+msgid "Image browser (Ctrl+Shift+B)"
+msgstr "Képböngésző (Ctrl+Shift+B)"
+
+msgid "Programs"
+msgstr "Programok"
+
+msgid "The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file."
+msgstr "A Szerkesztés gomb (Ctrl+E) a fájl típusához illő első programot indítja, a mellette lévő nyíl mindet megmutatja. Típus nélkül a program minden fájlhoz jó."
+
+msgid "Command"
+msgstr "Parancs"
+
+msgid "File types (jpg png)"
+msgstr "Fájltípusok (jpg png)"
+
+msgid "all"
+msgstr "mind"
+
+msgid "Add a program"
+msgstr "Program hozzáadása"
+
+msgid "Edit in {}"
+msgstr "Szerkesztés: {}"
+
+msgid "Edit in another program"
+msgstr "Szerkesztés másik programban"
+
+msgid "Edit in"
+msgstr "Szerkesztés ezzel"
+
+msgid "No program is set for this file type yet: add one here (e.g. gimp)."
+msgstr "Ehhez a fájltípushoz még nincs program beállítva: itt adhatsz hozzá (pl. gimp)."
+
+msgid "{} was changed by another program and loaded again."
+msgstr "A(z) {} fájlt egy másik program módosította, újra betöltve."
+
+msgid "Another program changed {}. You have unsaved changes of your own. Load the file again and lose them?"
+msgstr "Egy másik program módosította ezt: {}. Neked is vannak mentetlen változtatásaid. Újratöltsem a fájlt, és azok elvesszenek?"
+
+msgid "Keep my changes"
+msgstr "Az enyém maradjon"
+
+msgid "Load again"
+msgstr "Újratöltés"
+
+# Area screenshot on Windows
+msgid "Drag to select an area   (Esc: cancel)"
+msgstr "Húzással jelöld ki a területet   (Esc: mégse)"
+
+msgid "Enter: OK   Esc: cancel"
+msgstr "Enter: kész   Esc: mégse"
+
+# Blur, pixelate, sharpen (task 27)
+msgid "Blur…"
+msgstr "Elmosás…"
+
+msgid "Pixelate…"
+msgstr "Pixelezés…"
+
+msgid "Sharpen…"
+msgstr "Élesítés…"
+
+msgid "Blur"
+msgstr "Elmosás"
+
+msgid "Pixelate"
+msgstr "Pixelezés"
+
+msgid "Sharpen"
+msgstr "Élesítés"
+
+msgid "Radius:"
+msgstr "Sugár:"
+
+msgid "Block size:"
+msgstr "Kockaméret:"
+
+msgid "Strength:"
+msgstr "Erősség:"
+
+msgid "Only the selected part is changed."
+msgstr "Csak a kijelölt rész változik."
+
+msgid "The whole image is changed. Drag with the right mouse button to select a part."
+msgstr "Az egész kép változik. Jobb egérgombbal húzva kijelölhetsz egy részt."
+
+msgid "Not safe for passwords and names: blurred or pixelated text can sometimes be recovered. To hide something, use Draw → Redact (solid colour)."
+msgstr "Jelszóhoz, névhez nem biztonságos: az elmosott vagy pixelezett szöveg néha visszafejthető. Elrejtéshez a Rajzolás → Kitakarás való (teli szín)."
+
+# Drawing on the image (task 28)
+msgid "Draw…"
+msgstr "Rajzolás…"
+
+msgid "Draw on the image"
+msgstr "Rajzolás a képre"
+
+msgid "Select and move"
+msgstr "Kijelölés, mozgatás"
+
+msgid "Arrow"
+msgstr "Nyíl"
+
+msgid "Line"
+msgstr "Vonal"
+
+msgid "Rectangle"
+msgstr "Téglalap"
+
+msgid "Ellipse"
+msgstr "Ellipszis"
+
+msgid "Highlighter"
+msgstr "Szövegkiemelő"
+
+msgid "Freehand"
+msgstr "Szabadkézi rajz"
+
+msgid "Number (counts itself)"
+msgstr "Számozott kör (magától számol)"
+
+msgid "Redact (solid colour)"
+msgstr "Kitakarás (teli szín)"
+
+msgid "Delete element"
+msgstr "Elem törlése"
+
+msgid "Click an element to select it, then drag it or its handles."
+msgstr "Kattints egy elemre a kijelöléshez, aztán húzd arrébb, vagy húzd a fogópontjait."
+
+msgid "Size:"
+msgstr "Méret:"
+
+msgid "Thickness:"
+msgstr "Vastagság:"
+
+msgid "Shadow"
+msgstr "Árnyék"
+
+msgid "Type the text here"
+msgstr "Ide írd a szöveget"
+
+msgid "Click on the image where the text should be."
+msgstr "Kattints a képen oda, ahová a szöveg kerüljön."
+
+msgid "Throw the drawing away?"
+msgstr "Eldobod a rajzot?"
+
+msgid "Keep drawing"
+msgstr "Rajzolok tovább"
+
+msgid "Throw away"
+msgstr "Eldobás"
+
+# Straightening a document (task 29)
+msgid "Straighten document…"
+msgstr "Dokumentum kiegyenesítése…"
+
+msgid "The sides cross each other like this. Please move the corners."
+msgstr "Így keresztezik egymást az oldalak. Húzd odébb a sarkokat."
+
+msgid "The paper was found. Drag the corners if they are not exactly on it."
+msgstr "Megvan a papír. Ha egy sarok nem pontosan ül rajta, húzd a helyére."
+
+msgid "Drag the four corners onto the corners of the paper."
+msgstr "Húzd a négy sarkot a papír sarkaira."
+
+msgid "Shape:"
+msgstr "Alak:"
+
+msgid "Automatic"
+msgstr "Automatikus"
+
+msgid "A4 portrait"
+msgstr "A4 álló"
+
+msgid "A4 landscape"
+msgstr "A4 fekvő"
+
+msgid "Free"
+msgstr "Szabad"
+
+msgid "Width : height"
+msgstr "Szélesség : magasság"
+
+msgid "Look:"
+msgstr "Kinézet:"
+
+msgid "Photo"
+msgstr "Fotó"
+
+msgid "Document"
+msgstr "Dokumentum"
+
+msgid "Black and white"
+msgstr "Fekete-fehér"
+
+msgid "Find the corners"
+msgstr "Sarkok keresése"
+
+# The Adjust tab: levels, curve, colour correction (task 30)
+msgid "Information"
+msgstr "Adatok"
+
+msgid "Adjust"
+msgstr "Javítás"
+
+msgid "Levels"
+msgstr "Szintek"
+
+msgid "Black point"
+msgstr "Feketepont"
+
+msgid "Midtones"
+msgstr "Középtónus"
+
+msgid "White point"
+msgstr "Fehérpont"
+
+msgid "Auto contrast"
+msgstr "Auto kontraszt"
+
+msgid "Auto levels"
+msgstr "Auto szintek"
+
+msgid "Curve"
+msgstr "Görbe"
+
+msgid "Straight again"
+msgstr "Legyen egyenes"
+
+msgid "Click: new point. Double click on a point: delete."
+msgstr "Kattintás: új pont. Dupla kattintás egy ponton: törlés."
+
+msgid "Discard"
+msgstr "Eldob"
+
+msgid "Apply"
+msgstr "Alkalmaz"
+
+msgid "The image already goes from black to white."
+msgstr "A kép már így is a feketétől a fehérig tart."
+
+# Magnifier, comparison, drawings (tasks 31 to 33)
+msgid "Side by side"
+msgstr "Egymás mellett"
+
+msgid "In turn (Space)"
+msgstr "Váltva (szóköz)"
+
+msgid "Move together"
+msgstr "Együtt mozog"
+
+msgid "Fit"
+msgstr "Egész kép"
+
+msgid "Move this to trash"
+msgstr "Ezt a lomtárba"
+
+msgid "Compare two images"
+msgstr "Két kép összehasonlítása"
+
+msgid "Magnifier"
+msgstr "Nagyítólencse"
+
+msgid "At the mouse (or hold down Z)"
+msgstr "Az egérnél (vagy tartsd lenyomva: Z)"
+
+msgid "Round"
+msgstr "Kerek"
+
+msgid "Square"
+msgstr "Szögletes"
+
+msgid "There is no other image in this folder to compare with."
+msgstr "Nincs másik kép ebben a mappában, amivel össze lehetne hasonlítani."
+
+msgid "The drawing is too complex or damaged."
+msgstr "A rajz túl bonyolult vagy sérült."
+
+# Animations (task 34)
+msgid "Previous frame"
+msgstr "Előző kocka"
+
+msgid "Play or stop"
+msgstr "Lejátszás vagy megállítás"
+
+msgid "Next frame"
+msgstr "Következő kocka"
+
+msgid "frame {} / {}"
+msgstr "kocka {} / {}"
+
+msgid "Make an animation"
+msgstr "Animáció készítése"
+
+msgid "Add pictures or an animation with the buttons above, or drop them here."
+msgstr "Adj hozzá képeket vagy egy animációt a fenti gombokkal, vagy húzd ide őket."
+
+msgid "Move to the front"
+msgstr "Előrébb"
+
+msgid "Move to the back"
+msgstr "Hátrébb"
+
+msgid "Duplicate"
+msgstr "Kettőzés"
+
+msgid "Backwards"
+msgstr "Visszafelé"
+
+msgid "There and back"
+msgstr "Oda-vissza"
+
+msgid "Play"
+msgstr "Lejátszás"
+
+msgid "(reading: {} to go)"
+msgstr "(beolvasás: még {})"
+
+msgid "Remove the crop"
+msgstr "Vágás törlése"
+
+msgid "Drag on the picture with the mouse to cut all frames to that part."
+msgstr "Húzz egérrel keretet a képen: minden kockából csak az a rész marad."
+
+msgid "Time of a frame"
+msgstr "Egy kocka ideje"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "frames / s"
+msgstr "kocka / mp"
+
+msgid "For all"
+msgstr "Mindre"
+
+msgid "For the selected ones"
+msgstr "A kijelöltekre"
+
+msgid "Twice as fast"
+msgstr "2× gyorsabb"
+
+msgid "Half as fast"
+msgstr "2× lassabb"
+
+msgid "Repeat for ever"
+msgstr "Végtelen ismétlés"
+
+msgid "Repeat, times:"
+msgstr "Lejátszás ennyiszer:"
+
+msgid "Size"
+msgstr "Méret"
+
+msgid "Largest width (0: any):"
+msgstr "Legnagyobb szélesség (0: bármi):"
+
+msgid "Largest height (0: any):"
+msgstr "Legnagyobb magasság (0: bármi):"
+
+msgid "Pictures of another shape than the first one:"
+msgstr "Ha egy kép más alakú, mint az első:"
+
+msgid "fit in, transparent edge"
+msgstr "beleillesztve, átlátszó szél"
+
+msgid "fit in, black edge"
+msgstr "beleillesztve, fekete szél"
+
+msgid "fit in, white edge"
+msgstr "beleillesztve, fehér szél"
+
+msgid "fit in, edge in the fill colour"
+msgstr "beleillesztve, szél a kitöltő színnel"
+
+msgid "fill, cut off the rest"
+msgstr "kitöltve, a többi levágva"
+
+msgid "GIF: opens everywhere"
+msgstr "GIF: mindenhol megnyílik"
+
+msgid "APNG: all colours, larger"
+msgstr "APNG: minden szín, nagyobb fájl"
+
+msgid "WebP: smallest file"
+msgstr "WebP: a legkisebb fájl"
+
+msgid "Mix colours (smoother)"
+msgstr "Színszórás (simább átmenet)"
+
+msgid "256 colours in a frame; a pixel is either transparent or not."
+msgstr "Kockánként 256 szín; egy képpont vagy átlátszó, vagy nem."
+
+msgid "Lossless"
+msgstr "Veszteségmentes"
+
+msgid "Quality:"
+msgstr "Minőség:"
+
+msgid "Size: {}"
+msgstr "Méret: {}"
+
+msgid "File: working out the size…"
+msgstr "Fájl: becslés folyamatban…"
+
+msgid "File: about {}"
+msgstr "Fájl: kb. {}"
+
+msgid "Save the frames as pictures…"
+msgstr "Kockák mentése képként…"
+
+msgid "Save the animation…"
+msgstr "Animáció mentése…"
+
+msgid "Stopping…"
+msgstr "Leállítás…"
+
+msgid "Saving: frame {} / {}"
+msgstr "Mentés: kocka {} / {}"
+
+msgid "Show it in the main window"
+msgstr "Megnyitás a főablakban"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "There are already {} frames in the list. What should happen with them?"
+msgstr "Már van {} kocka a listában. Mi legyen velük?"
+
+msgid "Add to them"
+msgstr "Hozzáadás a végére"
+
+msgid "Replace them"
+msgstr "Lecserélés"
+
+msgid "Animation"
+msgstr "Animáció"
+
+msgid "Play or stop (Space)"
+msgstr "Lejátszás vagy megállítás (szóköz)"
+
+msgid "Previous frame (,)"
+msgstr "Előző kocka (,)"
+
+msgid "Next frame (.)"
+msgstr "Következő kocka (.)"
+
+msgid "Save this frame as…"
+msgstr "Ezt a kockát mentsd el…"
+
+msgid "Edit this animation…"
+msgstr "Animáció szerkesztése…"
+
+msgid "Make an animation…"
+msgstr "Animáció készítése…"
+
+msgid "An animation is still being saved. Wait for it or stop it first."
+msgstr "Egy animáció mentése még fut. Várd meg, vagy állítsd le előbb."
+
+msgid "Saved: {} ({})"
+msgstr "Elmentve: {} ({})"
+
+msgid "{} pictures saved in the folder {}"
+msgstr "{} kép elmentve ebbe a mappába: {}"
+
+msgid "One of the frames comes from this file. Save the animation under another name."
+msgstr "Ebből a fájlból való az egyik kocka. Mentsd az animációt más néven."
+
+msgid "{} already exists. Choose another name."
+msgstr "{} már létezik. Válassz másik nevet."
+
+msgid "The picture is too large for this format."
+msgstr "A kép túl nagy ehhez a formátumhoz."
+
+# PDF (task 35)
+msgid "Previous page"
+msgstr "Előző oldal"
+
+msgid "Next page"
+msgstr "Következő oldal"
+
+msgid "Page"
+msgstr "Oldal"
+
+msgid "Password"
+msgstr "Jelszó"
+
+msgid "This password is wrong. {} can only be opened with the right one."
+msgstr "Ez a jelszó nem jó. A(z) {} csak a helyes jelszóval nyitható meg."
+
+msgid "{} is protected by a password."
+msgstr "A(z) {} jelszóval védett."
+
+msgid "Open"
+msgstr "Megnyitás"
+
+msgid "Save page {} as a picture"
+msgstr "A(z) {}. oldal mentése képként"
+
+msgid "Format:"
+msgstr "Formátum:"
+
+msgid "96: as on the screen, 150: for reading, 300: for printing."
+msgstr "96: mint a képernyőn, 150: olvasáshoz, 300: nyomtatáshoz."
+
+msgid "Save…"
+msgstr "Mentés…"
+
+msgid "Go to page…"
+msgstr "Ugrás oldalra…"
+
+msgid "Pages"
+msgstr "Oldalak"
+
+msgid "Page size"
+msgstr "Oldalméret"
+
+msgid "{} is encrypted in a way this program does not know."
+msgstr "A(z) {} titkosítását ez a program nem ismeri."
+
+msgid "{} is too large (more than 2 GB)."
+msgstr "A(z) {} túl nagy (több mint 2 GB)."
+
+msgid "{} is damaged or is not a PDF file."
+msgstr "A(z) {} sérült, vagy nem PDF-fájl."
+
+msgid "Page {} cannot be shown."
+msgstr "A(z) {}. oldal nem jeleníthető meg."
+
+msgid "Page {} is on the clipboard as a picture."
+msgstr "A(z) {}. oldal képként a vágólapon van."
+
+msgid "Images and PDF"
+msgstr "Képek és PDF"
+
+# Camera RAW files (task 36), red eyes (task 37)
+msgid "Develop RAW…"
+msgstr "RAW előhívása…"
+
+msgid "Develop RAW"
+msgstr "RAW előhívása"
+
+msgid "Working…"
+msgstr "Dolgozom…"
+
+msgid "Zero everywhere: as the camera set it."
+msgstr "Mindenhol nulla: ahogy a fényképezőgép beállította."
+
+msgid "Reset"
+msgstr "Alaphelyzet"
+
+msgid "Exposure:"
+msgstr "Expozíció:"
+
+msgid "Shadows:"
+msgstr "Árnyékok:"
+
+msgid "Cold / warm:"
+msgstr "Hideg / meleg:"
+
+msgid "Green / pink:"
+msgstr "Zöld / rózsaszín:"
+
+msgid "The raw data of {} cannot be developed: {}"
+msgstr "A(z) {} nyers adatai nem hívhatók elő: {}"
+
+msgid "Red-eye removal…"
+msgstr "Vörösszem-javítás…"
+
+msgid "Red-eye removal"
+msgstr "Vörösszem-javítás"
+
+msgid "No red pupil was found there. Zoom in, or draw a frame around it with the right mouse button."
+msgstr "Itt nem találtam piros pupillát. Nagyíts rá, vagy keretezd be a jobb egérgombbal."
+
+msgid "Eyes corrected: {}. Click on the next one, or close the panel."
+msgstr "Javított szemek: {}. Kattints a következőre, vagy zárd be a panelt."
+
+msgid "Click on the red pupil, or draw a frame around it with the right mouse button."
+msgstr "Kattints a piros pupillára, vagy keretezd be a jobb egérgombbal."
+
+# Batch recipes and steps (task 38), drawing opacity, print orientation, steps in the Adjust tab
+msgid "Back"
+msgstr "Vissza"
+
+msgid "Forward"
+msgstr "Előre"
+
+msgid "Recipe:"
+msgstr "Recept:"
+
+msgid "changed, not saved"
+msgstr "módosítva, nincs mentve"
+
+msgid "All settings of this window under a name"
+msgstr "Az ablak összes beállítása egy néven"
+
+msgid "Note the resolution:"
+msgstr "Felbontás beírása:"
+
+msgid "DPI (how large it is printed; the pixels stay)"
+msgstr "DPI (mekkorára nyomtatódik; a képpontok maradnak)"
+
+msgid "Save the settings as a recipe"
+msgstr "A beállítások mentése receptként"
+
+msgid "Name:"
+msgstr "Név:"
+
+msgid "For the web 1920"
+msgstr "Webre 1920"
+
+msgid "There is a recipe with this name: it is replaced."
+msgstr "Ilyen nevű recept már van: a mentés lecseréli."
+
+msgid "Everything set in this window is saved, but not the list of images."
+msgstr "Minden mentődik, ami ebben az ablakban be van állítva, csak a képek listája nem."
+
+msgid "Remove the recipe “{}”? The settings in the window stay."
+msgstr "Eltávolítod a(z) „{}” receptet? Az ablak beállításai maradnak."
+
+msgid "Trim the edges"
+msgstr "Szélek levágása"
+
+msgid "Crop to a shape"
+msgstr "Kivágás adott alakra"
+
+msgid "Reduce noise"
+msgstr "Zajszűrés"
+
+msgid "Automatic contrast / levels"
+msgstr "Auto kontraszt / szintek"
+
+msgid "Light and colours"
+msgstr "Fények és színek"
+
+msgid "Grey, sepia, negative"
+msgstr "Szürke, szépia, negatív"
+
+msgid "Fill transparent areas"
+msgstr "Átlátszó részek kitöltése"
+
+msgid "Canvas size"
+msgstr "Vászonméret"
+
+msgid "Frame"
+msgstr "Keret"
+
+msgid "Proportions"
+msgstr "Képarány"
+
+msgid "Pixels"
+msgstr "Képpont"
+
+msgid "Swap the sides for portrait images"
+msgstr "Álló képnél a két oldal cseréje"
+
+msgid "Earlier"
+msgstr "Előbbre"
+
+msgid "Later"
+msgstr "Hátrébb"
+
+msgid "Usual order"
+msgstr "Szokásos sorrend"
+
+msgid "They run from top to bottom; drag to reorder."
+msgstr "Fentről lefelé futnak; húzással átrendezhetők."
+
+msgid "Tolerance:"
+msgstr "Tűrés:"
+
+msgid "Cuts off edges in one colour (scans, black bars). More tolerance: also uneven edges. $w and $h in the new name do not know the size after trimming."
+msgstr "Levágja az egyszínű széleket (szkennelt lap, fekete sáv). Nagyobb tűrés: az egyenetlen széleket is. Az új névben a $w és a $h nem ismeri a levágás utáni méretet."
+
+msgid "What stays:"
+msgstr "Ami marad:"
+
+msgid "Cuts the image to this shape. In pixels: a smaller image stays as it is; 0 = any."
+msgstr "Erre az alakra vágja a képet. Képpontban: a kisebb kép marad, ahogy van; 0 = tetszőleges."
+
+msgid "Keep the proportions"
+msgstr "Képarány megtartása"
+
+msgid "The image fits into this box; 0 = any."
+msgstr "A kép ebbe a keretbe fér bele; 0 = tetszőleges."
+
+msgid "Smooths only as much as the image has noise; edges stay. An image without noise is left alone."
+msgstr "Csak annyira simít, amennyire zajos a kép; az élek megmaradnak. A zajmentes képhez nem nyúl."
+
+msgid "The darkest becomes black, the lightest white; the colours stay."
+msgstr "A legsötétebb pont fekete, a legvilágosabb fehér lesz; a színek maradnak."
+
+msgid "The same for red, green and blue alone: also takes a colour cast away."
+msgstr "Ugyanez külön a pirosra, zöldre és kékre: a színelcsúszást is eltünteti."
+
+msgid "Best after resizing: smaller images look a little soft."
+msgstr "Átméretezés után a legjobb: a kicsinyített kép kissé lágy."
+
+msgid "Place of the image:"
+msgstr "A kép helye:"
+
+msgid "Transparent (PNG, WebP, TIFF)"
+msgstr "Átlátszó (PNG, WebP, TIFF)"
+
+msgid "Adds room around the image; nothing is cut off."
+msgstr "Helyet ad a kép köré; semmit nem vág le."
+
+msgid "Width:"
+msgstr "Szélesség:"
+
+msgid "The saved watermark is drawn. After resizing it has the same size on every image."
+msgstr "A mentett vízjelet teszi rá. Átméretezés után minden képen egyforma nagy."
+
+msgid "None saved yet: Image → Watermark… → Save as default"
+msgstr "Még nincs mentett: Kép → Vízjel… → Mentés alapértelmezettként"
+
+msgid "Opacity:"
+msgstr "Fedettség:"
+
+msgid "Arrowhead:"
+msgstr "Nyílhegy:"
+
+msgid "Orientation:"
+msgstr "Tájolás:"
+
+msgid "Landscape"
+msgstr "Fekvő"
+
+msgid "Portrait"
+msgstr "Álló"
+
+msgid "A colour looks like this: #ffffff"
+msgstr "A szín így néz ki: #ffffff"
+
+msgid "(none)"
+msgstr "(nincs)"
+
+# Drawing: filled shapes
+msgid "Filled"
+msgstr "Kitöltve"
+
+# Effects tab of the sidebar
+msgid "Effects"
+msgstr "Effektusok"
+
+msgid "Choose one: the result is seen at once, and stays only with “Apply”."
+msgstr "Válassz egyet: az eredmény azonnal látszik, és csak az „Alkalmaz” gombbal marad meg."
+
+# Pictures in the drawing, paper size, stand-by next to the clock
+msgid "Insert picture… (Ctrl+V: from the clipboard)"
+msgstr "Kép beszúrása… (Ctrl+V: a vágólapról)"
+
+msgid "Insert picture"
+msgstr "Kép beszúrása"
+
+msgid "Drag the picture or its corners (Shift: without keeping its proportions)."
+msgstr "Húzd a képet vagy a sarkait (Shift: az arányok megtartása nélkül)."
+
+msgid "Stand by next to the clock (by keyboard shortcut)"
+msgstr "Készenlét az óra mellett (billentyűparancsra)"
+
+msgid "Paper:"
+msgstr "Papír:"
+
+msgid "Printer and copies are chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
+msgstr "A nyomtatót és a példányszámot a rendszer nyomtatási ablakában választod ki. Ha ott más papírt adsz meg, a kép ahhoz igazodik."
+
+msgid "Show the window (ends the stand-by)"
+msgstr "Ablak megnyitása (a készenlét véget ér)"
+
+msgid "Standing by next to the clock (every press of the keys saves a picture):"
+msgstr "Készenlét az óra mellett (a billentyűk minden lenyomása ment egy képet):"
+
+msgid "Keys, for example Ctrl+Print or Ctrl+Alt+F9"
+msgstr "Billentyűk, például Ctrl+Print vagy Ctrl+Alt+F9"
+
+msgid "It takes"
+msgstr "Mi legyen a képen"
+
+msgid "Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot."
+msgstr "Az óra melletti készenléthez kell a „Mentés fájlba”, egy mappa, egy fájlnév és a billentyűk: Beállítások → Képernyőkép."
+
+msgid "Save a screenshot"
+msgstr "Képernyőkép mentése"
+
+msgid "{} takes a picture. Saved: {}"
+msgstr "{}: képet készít. Mentve: {}"
+
+msgid "Stand-by ended: {} screenshots in {}"
+msgstr "A készenlét véget ért: {} képernyőkép itt: {}"
+
+msgid "The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series"
+msgstr "A billentyűparancs nem használható: {}. A programot ehhez be kell illeszteni a rendszerbe (Beállítások → Rendszer). Vagy adj meg egy billentyűparancsot az asztali környezetben ezzel: exoimageviewer --screenshot all --series"
+
+msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot."
+msgstr "A billentyűparancs nem használható: {}. Lehet, hogy egy másik programé: válassz más billentyűket itt: Beállítások → Képernyőkép."
+
+msgid "\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9."
+msgstr "A „{}” nem billentyűkombináció: a régi marad. Például: Ctrl+Print, Ctrl+Alt+F9."
+
+msgid "{} (as set for the printer)"
+msgstr "{} (a nyomtató beállítása)"
+
+# Task 39 extras: About, guide, file type of screenshots
+msgid "File type (quality: \"Saving\" tab)"
+msgstr "Fájltípus (minőség: „Mentés” fül)"
+
+msgid "PNG (lossless)"
+msgstr "PNG (veszteségmentes)"
+
+msgid "User guide"
+msgstr "Használati útmutató"
+
+msgid "Cheese!"
+msgstr "Csíííz!"
+
+msgid "Version {}"
+msgstr "Verzió: {}"
+
+msgid "Fast image viewer: look at pictures, crop, draw on them, improve and convert them, and take screenshots of all monitors."
+msgstr "Gyors képnézegető: képek nézése, vágása, javítása és átalakítása, rajzolás rájuk, és képernyőkép az összes monitorról."
+
+msgid "Look for a newer version"
+msgstr "Van újabb verzió?"
+
+msgid "Download page"
+msgstr "Letöltési oldal"
+
+msgid "There is a newer version: {}"
+msgstr "Van újabb verzió: {}"
+
+msgid "This is the newest version."
+msgstr "Ez a legújabb verzió."
+
+msgid "No answer about newer versions: {}"
+msgstr "Nem sikerült megnézni, van-e újabb verzió: {}"
+
+# Task 39 extras: refresh, look, who takes screenshots, update
+msgid "Refresh (read again from the disk)"
+msgstr "Frissítés (újraolvasás a lemezről)"
+
+msgid "Refresh (F5)"
+msgstr "Frissítés (F5)"
+
+msgid "Look of buttons and lists"
+msgstr "Gombok és listák kinézete"
+
+msgid "Taken by"
+msgstr "Ki készítse"
+
+msgid "Automatic (best for this desktop)"
+msgstr "Automatikus (ami ezen az asztalon a legjobb)"
+
+msgid "KWin directly (KDE)"
+msgstr "Közvetlenül a KWin (KDE)"
+
+msgid "Desktop portal (GNOME, COSMIC …)"
+msgstr "Asztali portál (GNOME, COSMIC …)"
+
+msgid "Another program"
+msgstr "Másik program"
+
+msgid "Its command"
+msgstr "A parancsa"
+
+msgid "{{file}} = where to save, {{what}} = all, monitor, window or area"
+msgstr "{{file}} = ide mentsen, {{what}} = all, monitor, window vagy area"
+
+msgid "Update now"
+msgstr "Frissítés most"
+
+msgid "Downloading: {} %"
+msgstr "Letöltés: {} %"
+
+msgid "Checking the new version…"
+msgstr "Az új verzió ellenőrzése…"
+
+msgid "Version {} is in place. It is used from the next start."
+msgstr "A(z) {} verzió a helyén van, a következő indítástól az fut."
+
+msgid "The update did not work, this version stays: {}"
+msgstr "A frissítés nem sikerült, ez a verzió marad: {}"
+
+msgid "The new version does not start on this computer (Windows blocks unknown programs, for example). This version stays."
+msgstr "Az új verzió nem indul el ezen a gépen (a Windows például letilthatja az ismeretlen programokat). Ez a verzió marad."
+
+# Keys in the menu
+msgid "Previous image (←)"
+msgstr "Előző kép (←)"
+
+msgid "Next image (→)"
+msgstr "Következő kép (→)"
+
+msgid "Zoom in (+)"
+msgstr "Nagyítás (+)"
+
+msgid "Zoom out (-)"
+msgstr "Kicsinyítés (-)"

@@ -1,0 +1,877 @@
+// The "Operations" tab of the batch window (round 3, task 38): the steps as a list that can be switched and reordered,
+// next to it the values of the chosen one. The numbers of the steps are the order of crate::batch::StepKind::ALL.
+
+import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox } from "std-widgets.slint";
+import { AdjustRow } from "edit_dialogs.slint";
+
+// crate::batch::Shape
+export struct BatchShape {
+    // 0 = proportions, 1 = pixels
+    unit: int,
+    ratio-w: int,
+    ratio-h: int,
+    width: int,
+    height: int,
+    turn: bool,
+    // 0 top left, 1 top, 2 top right, 3 left ... 8 bottom right
+    anchor: int,
+}
+
+// The operation and output switches (crate::batch::BatchOps).
+export struct BatchForm {
+    fix-orientation: bool,
+    turn-on: bool,
+    // 0 right, 1 half turn, 2 left, 3 flip horizontally, 4 flip vertically
+    turn: int,
+    trim: bool,
+    trim-tolerance: int,
+    crop: bool,
+    crop-shape: BatchShape,
+    resize: bool,
+    // 0 = pixels, 1 = percent
+    resize-unit: int,
+    width: int,
+    height: int,
+    percent: int,
+    keep-aspect: bool,
+    only-shrink: bool,
+    denoise: bool,
+    denoise-strength: int,
+    enhance: bool,
+    // 0 natural, 1 wow, 2 dark photo
+    look: int,
+    strength: int,
+    auto-tone: bool,
+    // 0 contrast, 1 levels
+    auto-kind: int,
+    adjust: bool,
+    brightness: float,
+    contrast: float,
+    // gamma = 10 ^ gamma-log
+    gamma-log: float,
+    saturation: float,
+    red: float,
+    green: float,
+    blue: float,
+    filter: bool,
+    // 0 grey, 1 sepia, 2 negative
+    filter-kind: int,
+    blur: bool,
+    blur-radius: int,
+    sharpen: bool,
+    sharpen-strength: int,
+    background: bool,
+    // Colours: "#rrggbb"
+    background-color: string,
+    canvas: bool,
+    canvas-shape: BatchShape,
+    canvas-transparent: bool,
+    canvas-color: string,
+    frame: bool,
+    frame-width: int,
+    // 0 = pixels, 1 = percent of the longer side
+    frame-unit: int,
+    frame-color: string,
+    watermark: bool,
+    // 0 = keep, 1 JPEG, 2 PNG, 3 WebP, 4 BMP, 5 TIFF
+    format: int,
+    quality: int,
+    // 0 fast, 1 normal, 2 smallest file
+    png-index: int,
+    webp-lossless: bool,
+    dpi-on: bool,
+    dpi: int,
+    // "" = "exo-batch" next to each image
+    folder: string,
+    overwrite-originals: bool,
+    trash-originals: bool,
+    // 0 = keep, 1 = remove the position, 2 = remove everything
+    exif-clean: int,
+    // "" = stays
+    artist: string,
+    copyright: string,
+    file-time: bool,
+}
+
+export global StepText {
+    public pure function name(kind: int) -> string {
+        kind == 0 ? @tr("Rotate / flip")
+            : kind == 1 ? @tr("Trim the edges")
+            : kind == 2 ? @tr("Crop to a shape")
+            : kind == 3 ? @tr("Resize")
+            : kind == 4 ? @tr("Reduce noise")
+            : kind == 5 ? @tr("Improve image")
+            : kind == 6 ? @tr("Automatic contrast / levels")
+            : kind == 7 ? @tr("Light and colours")
+            : kind == 8 ? @tr("Grey, sepia, negative")
+            : kind == 9 ? @tr("Blur")
+            : kind == 10 ? @tr("Sharpen")
+            : kind == 11 ? @tr("Fill transparent areas")
+            : kind == 12 ? @tr("Canvas size")
+            : kind == 13 ? @tr("Frame")
+            : @tr("Watermark")
+    }
+
+    pure function side(value: int) -> string {
+        value > 0 ? value : "…"
+    }
+
+    pure function shape(shape: BatchShape) -> string {
+        shape.unit == 0 ? shape.ratio-w + " : " + shape.ratio-h : root.side(shape.width) + " × " + root.side(shape.height)
+    }
+
+    // The chosen values in a few characters.
+    public pure function detail(kind: int, form: BatchForm) -> string {
+        kind == 0 ? [@tr("Rotate right"), @tr("Rotate by 180°"), @tr("Rotate left"), @tr("Flip horizontally"), @tr("Flip vertically")][form.turn]
+            : kind == 1 ? form.trim-tolerance + "%"
+            : kind == 2 ? root.shape(form.crop-shape)
+            : kind == 3 ? (form.resize-unit == 1 ? form.percent + "%" : root.side(form.width) + " × " + root.side(form.height))
+            : kind == 4 ? form.denoise-strength + "%"
+            : kind == 5 ? [@tr("Natural"), @tr("Wow"), @tr("Dark photo")][form.look] + ", " + form.strength + "%"
+            : kind == 6 ? (form.auto-kind == 0 ? @tr("Auto contrast") : @tr("Auto levels"))
+            : kind == 8 ? [@tr("Grayscale"), @tr("Sepia"), @tr("Negative")][form.filter-kind]
+            : kind == 9 ? form.blur-radius + " px"
+            : kind == 10 ? form.sharpen-strength + "%"
+            : kind == 11 ? form.background-color
+            : kind == 12 ? root.shape(form.canvas-shape)
+            : kind == 13 ? form.frame-width + (form.frame-unit == 0 ? " px" : "%")
+            : ""
+    }
+
+    public pure function is-on(kind: int, form: BatchForm) -> bool {
+        kind == 0 ? form.turn-on
+            : kind == 1 ? form.trim
+            : kind == 2 ? form.crop
+            : kind == 3 ? form.resize
+            : kind == 4 ? form.denoise
+            : kind == 5 ? form.enhance
+            : kind == 6 ? form.auto-tone
+            : kind == 7 ? form.adjust
+            : kind == 8 ? form.filter
+            : kind == 9 ? form.blur
+            : kind == 10 ? form.sharpen
+            : kind == 11 ? form.background
+            : kind == 12 ? form.canvas
+            : kind == 13 ? form.frame
+            : form.watermark
+    }
+}
+
+component PlainText inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+}
+
+component Label inherits PlainText {
+    min-width: 110px;
+}
+
+component Hint inherits Text {
+    color: Palette.foreground;
+    opacity: 0.7;
+    wrap: word-wrap;
+}
+
+component Line inherits HorizontalLayout {
+    spacing: 8px;
+    alignment: start;
+}
+
+// A colour as text, and the usual ones to click.
+component ColorLine inherits HorizontalLayout {
+    in-out property <string> value;
+    callback edited();
+    spacing: 8px;
+    alignment: start;
+    Label {
+        text: @tr("Colour:");
+    }
+    LineEdit {
+        width: 100px;
+        text <=> root.value;
+        edited => {
+            root.edited();
+        }
+    }
+    for swatch in [
+        { name: "#ffffff", color: #ffffff },
+        { name: "#808080", color: #808080 },
+        { name: "#000000", color: #000000 },
+        { name: "#e53935", color: #e53935 },
+        { name: "#1e88e5", color: #1e88e5 },
+    ]: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            background: swatch.color;
+            border-width: swatch.name == root.value ? 3px : 1px;
+            border-color: swatch.name == root.value ? Palette.accent-background : Palette.border;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.value = swatch.name;
+                    root.edited();
+                }
+            }
+        }
+    }
+}
+
+// Which of the nine places.
+component AnchorPicker inherits Rectangle {
+    in-out property <int> value;
+    callback edited();
+    width: 66px;
+    height: 66px;
+    border-width: 1px;
+    border-color: Palette.border;
+    for i in 9: Rectangle {
+        x: 2px + mod(i, 3) * 21px;
+        y: 2px + floor(i / 3) * 21px;
+        width: 20px;
+        height: 20px;
+        background: i == root.value ? Palette.accent-background : touch.has-hover ? Palette.border : Palette.alternate-background;
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.value = i;
+                root.edited();
+            }
+        }
+    }
+}
+
+component ShapeFields inherits HorizontalLayout {
+    in-out property <BatchShape> shape;
+    // What the nine places mean.
+    in property <string> place-text;
+    callback edited();
+    spacing: 16px;
+    VerticalLayout {
+        spacing: 6px;
+        alignment: start;
+        Line {
+            ComboBox {
+                model: [@tr("Proportions"), @tr("Pixels")];
+                current-index <=> root.shape.unit;
+                selected => {
+                    root.edited();
+                }
+            }
+            if root.shape.unit == 0: SpinBox {
+                minimum: 1;
+                maximum: 1000;
+                value <=> root.shape.ratio-w;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.shape.unit == 0: PlainText {
+                text: ":";
+            }
+            if root.shape.unit == 0: SpinBox {
+                minimum: 1;
+                maximum: 1000;
+                value <=> root.shape.ratio-h;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.shape.unit == 1: SpinBox {
+                minimum: 0;
+                maximum: 30000;
+                value <=> root.shape.width;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.shape.unit == 1: PlainText {
+                text: "×";
+            }
+            if root.shape.unit == 1: SpinBox {
+                minimum: 0;
+                maximum: 30000;
+                value <=> root.shape.height;
+                edited => {
+                    root.edited();
+                }
+            }
+        }
+        CheckBox {
+            text: @tr("Swap the sides for portrait images");
+            checked <=> root.shape.turn;
+            toggled => {
+                root.edited();
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 4px;
+        alignment: start;
+        PlainText {
+            text: root.place-text;
+        }
+        HorizontalLayout {
+            alignment: start;
+            AnchorPicker {
+                value <=> root.shape.anchor;
+                edited => {
+                    root.edited();
+                }
+            }
+        }
+    }
+}
+
+// Label, number, unit.
+component NumberLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> unit;
+    in-out property <int> value;
+    in property <int> minimum: 1;
+    in property <int> maximum: 100;
+    callback edited();
+    spacing: 8px;
+    alignment: start;
+    Label {
+        text: root.label;
+    }
+    SpinBox {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        value <=> root.value;
+        edited => {
+            root.edited();
+        }
+    }
+    PlainText {
+        text: root.unit;
+    }
+}
+
+export component StepsTab inherits VerticalLayout {
+    in-out property <BatchForm> form;
+    // The steps as they run.
+    in property <[int]> order;
+    in-out property <int> step: 3;
+    in property <bool> has-watermark;
+    in property <bool> usual-order;
+    callback changed();
+    // From this place to that one.
+    callback move-step(int, int);
+    // This step by one place: -1 earlier, 1 later.
+    callback shift-step(int, int);
+    callback reset-order();
+
+    property <length> row-height: 24px;
+    // The place of the row in the hand; -1: none.
+    property <int> dragged: -1;
+
+    function switch(kind: int, on: bool) {
+        if (kind == 0) {
+            root.form.turn-on = on;
+        } else if (kind == 1) {
+            root.form.trim = on;
+        } else if (kind == 2) {
+            root.form.crop = on;
+        } else if (kind == 3) {
+            root.form.resize = on;
+        } else if (kind == 4) {
+            root.form.denoise = on;
+        } else if (kind == 5) {
+            root.form.enhance = on;
+        } else if (kind == 6) {
+            root.form.auto-tone = on;
+        } else if (kind == 7) {
+            root.form.adjust = on;
+        } else if (kind == 8) {
+            root.form.filter = on;
+        } else if (kind == 9) {
+            root.form.blur = on;
+        } else if (kind == 10) {
+            root.form.sharpen = on;
+        } else if (kind == 11) {
+            root.form.background = on;
+        } else if (kind == 12) {
+            root.form.canvas = on;
+        } else if (kind == 13) {
+            root.form.frame = on;
+        } else {
+            root.form.watermark = on;
+        }
+        root.changed();
+    }
+
+    // A value was changed: the step is wanted.
+    function edited() {
+        root.switch(root.step, true);
+    }
+
+    padding: 10px;
+    spacing: 6px;
+    CheckBox {
+        text: @tr("Fix the orientation (as the camera noted it; JPEG without loss)");
+        checked <=> root.form.fix-orientation;
+        toggled => {
+            root.changed();
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            width: 400px;
+            spacing: 4px;
+            Rectangle {
+                min-height: 196px;
+                vertical-stretch: 1;
+                border-color: Palette.border;
+                border-width: 1px;
+                ScrollView {
+                    x: 1px;
+                    y: 1px;
+                    width: parent.width - 2px;
+                    height: parent.height - 2px;
+                    content-width: self.visible-width;
+                    content-height: root.order.length * root.row-height;
+                    for kind[index] in root.order: Rectangle {
+                        property <bool> on: StepText.is-on(kind, root.form);
+                        property <color> ink: kind == root.step ? Palette.selection-foreground : Palette.foreground;
+                        x: 0;
+                        y: index * root.row-height;
+                        width: parent.width;
+                        height: root.row-height;
+                        background: kind == root.step ? Palette.selection-background : transparent;
+                        touch := TouchArea {
+                            mouse-cursor: root.dragged >= 0 ? grabbing : default;
+                            pointer-event(event) => {
+                                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                                    root.step = kind;
+                                    root.dragged = index;
+                                }
+                                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                                    root.dragged = -1;
+                                }
+                            }
+                            moved => {
+                                if (root.dragged >= 0) {
+                                    self.over = clamp(floor((parent.y + self.mouse-y) / root.row-height), 0, root.order.length - 1);
+                                    if (self.over != root.dragged) {
+                                        root.move-step(root.dragged, self.over);
+                                        root.dragged = self.over;
+                                    }
+                                }
+                            }
+                            double-clicked => {
+                                root.switch(kind, !StepText.is-on(kind, root.form));
+                            }
+                            property <int> over;
+                        }
+                        HorizontalLayout {
+                            padding-left: 6px;
+                            padding-right: 6px;
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                // The box itself, so that it looks the same on a chosen row.
+                                Rectangle {
+                                    width: 16px;
+                                    height: 16px;
+                                    border-width: 1px;
+                                    border-radius: 3px;
+                                    border-color: parent-on ? Palette.accent-background : Palette.foreground.transparentize(0.4);
+                                    background: parent-on ? Palette.accent-background : Palette.background;
+                                    property <bool> parent-on: on;
+                                    accessible-role: checkbox;
+                                    accessible-label: StepText.name(kind);
+                                    accessible-checkable: true;
+                                    accessible-checked: on;
+                                    accessible-action-default => {
+                                        root.switch(kind, !on);
+                                    }
+                                    if on: Path {
+                                        width: 10px;
+                                        height: 8px;
+                                        viewbox-width: 10;
+                                        viewbox-height: 8;
+                                        commands: "M 1 4 L 4 7 L 9 1";
+                                        stroke: Palette.accent-foreground;
+                                        stroke-width: 2px;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.step = kind;
+                                            root.switch(kind, !StepText.is-on(kind, root.form));
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                text: StepText.name(kind);
+                                color: ink;
+                                font-weight: on ? 700 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                            }
+                            if on: Text {
+                                text: StepText.detail(kind, root.form);
+                                color: ink;
+                                opacity: 0.8;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 32px;
+                spacing: 4px;
+                Button {
+                    text: "▲";
+                    accessible-label: @tr("Earlier");
+                    clicked => {
+                        root.shift-step(root.step, -1);
+                    }
+                }
+                Button {
+                    text: "▼";
+                    accessible-label: @tr("Later");
+                    clicked => {
+                        root.shift-step(root.step, 1);
+                    }
+                }
+                Button {
+                    text: @tr("Usual order");
+                    enabled: !root.usual-order;
+                    clicked => {
+                        root.reset-order();
+                    }
+                }
+                Hint {
+                    text: @tr("They run from top to bottom; drag to reorder.");
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    font-size: 11px;
+                }
+            }
+        }
+
+        // The values of the chosen step.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: StepText.name(root.step);
+                color: Palette.foreground;
+                font-weight: 700;
+            }
+            if root.step == 0: Line {
+                ComboBox {
+                    model: [@tr("Rotate right"), @tr("Rotate by 180°"), @tr("Rotate left"), @tr("Flip horizontally"), @tr("Flip vertically")];
+                    current-index <=> root.form.turn;
+                    selected => {
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 1: NumberLine {
+                label: @tr("Tolerance:");
+                unit: "%";
+                minimum: 0;
+                value <=> root.form.trim-tolerance;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 1: Hint {
+                text: @tr("Cuts off edges in one colour (scans, black bars). More tolerance: also uneven edges. $w and $h in the new name do not know the size after trimming.");
+            }
+            if root.step == 2: ShapeFields {
+                place-text: @tr("What stays:");
+                shape <=> root.form.crop-shape;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 2: Hint {
+                text: @tr("Cuts the image to this shape. In pixels: a smaller image stays as it is; 0 = any.");
+            }
+            if root.step == 3: Line {
+                ComboBox {
+                    model: [@tr("pixels"), @tr("percent")];
+                    current-index <=> root.form.resize-unit;
+                    selected => {
+                        root.edited();
+                    }
+                }
+                if root.form.resize-unit == 0: SpinBox {
+                    minimum: 0;
+                    maximum: 30000;
+                    value <=> root.form.width;
+                    edited => {
+                        root.edited();
+                    }
+                }
+                if root.form.resize-unit == 0: PlainText {
+                    text: "×";
+                }
+                if root.form.resize-unit == 0: SpinBox {
+                    minimum: 0;
+                    maximum: 30000;
+                    value <=> root.form.height;
+                    edited => {
+                        root.edited();
+                    }
+                }
+                if root.form.resize-unit == 1: SpinBox {
+                    minimum: 1;
+                    maximum: 1000;
+                    value <=> root.form.percent;
+                    edited => {
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 3: CheckBox {
+                enabled: root.form.resize-unit == 0;
+                text: @tr("Keep the proportions");
+                checked <=> root.form.keep-aspect;
+                toggled => {
+                    root.edited();
+                }
+            }
+            if root.step == 3: CheckBox {
+                text: @tr("Only make smaller");
+                checked <=> root.form.only-shrink;
+                toggled => {
+                    root.edited();
+                }
+            }
+            if root.step == 3 && root.form.resize-unit == 0 && root.form.keep-aspect: Hint {
+                text: @tr("The image fits into this box; 0 = any.");
+            }
+            if root.step == 4: NumberLine {
+                label: @tr("Strength (%):");
+                value <=> root.form.denoise-strength;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 4: Hint {
+                text: @tr("Smooths only as much as the image has noise; edges stay. An image without noise is left alone.");
+            }
+            if root.step == 5: Line {
+                ComboBox {
+                    model: [@tr("Natural"), @tr("Wow"), @tr("Dark photo")];
+                    current-index <=> root.form.look;
+                    selected => {
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 5: NumberLine {
+                label: @tr("Strength (%):");
+                value <=> root.form.strength;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 6: Line {
+                ComboBox {
+                    model: [@tr("Auto contrast"), @tr("Auto levels")];
+                    current-index <=> root.form.auto-kind;
+                    selected => {
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 6: Hint {
+                text: root.form.auto-kind == 0 ? @tr("The darkest becomes black, the lightest white; the colours stay.")
+                    : @tr("The same for red, green and blue alone: also takes a colour cast away.");
+            }
+            if root.step == 7: HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 4px;
+                    AdjustRow {
+                        label-width: 80px;
+                        label: @tr("Brightness");
+                        value <=> root.form.brightness;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 80px;
+                        label: @tr("Contrast");
+                        value <=> root.form.contrast;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 80px;
+                        label: @tr("Gamma");
+                        minimum: -1;
+                        maximum: 0.699;
+                        value <=> root.form.gamma-log;
+                        shown: round(pow(10, root.form.gamma-log) * 100) / 100;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 80px;
+                        label: @tr("Saturation");
+                        value <=> root.form.saturation;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 4px;
+                    AdjustRow {
+                        label-width: 50px;
+                        label: @tr("Red");
+                        value <=> root.form.red;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 50px;
+                        label: @tr("Green");
+                        value <=> root.form.green;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    AdjustRow {
+                        label-width: 50px;
+                        label: @tr("Blue");
+                        value <=> root.form.blue;
+                        changed => {
+                            root.edited();
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        Button {
+                            text: @tr("Reset");
+                            clicked => {
+                                root.form.brightness = 0;
+                                root.form.contrast = 0;
+                                root.form.gamma-log = 0;
+                                root.form.saturation = 0;
+                                root.form.red = 0;
+                                root.form.green = 0;
+                                root.form.blue = 0;
+                                root.changed();
+                            }
+                        }
+                    }
+                }
+            }
+            if root.step == 8: Line {
+                ComboBox {
+                    model: [@tr("Grayscale"), @tr("Sepia"), @tr("Negative")];
+                    current-index <=> root.form.filter-kind;
+                    selected => {
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 9: NumberLine {
+                label: @tr("Radius:");
+                unit: "px";
+                value <=> root.form.blur-radius;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 10: NumberLine {
+                label: @tr("Strength (%):");
+                maximum: 200;
+                value <=> root.form.sharpen-strength;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 10: Hint {
+                text: @tr("Best after resizing: smaller images look a little soft.");
+            }
+            if root.step == 11: ColorLine {
+                value <=> root.form.background-color;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 12: ShapeFields {
+                place-text: @tr("Place of the image:");
+                shape <=> root.form.canvas-shape;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 12 && !root.form.canvas-transparent: ColorLine {
+                value <=> root.form.canvas-color;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 12: CheckBox {
+                text: @tr("Transparent (PNG, WebP, TIFF)");
+                checked <=> root.form.canvas-transparent;
+                toggled => {
+                    root.edited();
+                }
+            }
+            if root.step == 12: Hint {
+                text: @tr("Adds room around the image; nothing is cut off.");
+            }
+            if root.step == 13: Line {
+                Label {
+                    text: @tr("Width:");
+                }
+                SpinBox {
+                    minimum: 1;
+                    maximum: root.form.frame-unit == 0 ? 5000 : 100;
+                    value <=> root.form.frame-width;
+                    edited => {
+                        root.edited();
+                    }
+                }
+                ComboBox {
+                    model: [@tr("pixels"), @tr("percent")];
+                    current-index <=> root.form.frame-unit;
+                    selected => {
+                        if (root.form.frame-unit == 1 && root.form.frame-width > 100) {
+                            root.form.frame-width = 5;
+                        }
+                        root.edited();
+                    }
+                }
+            }
+            if root.step == 13: ColorLine {
+                value <=> root.form.frame-color;
+                edited => {
+                    root.edited();
+                }
+            }
+            if root.step == 14: Hint {
+                text: root.has-watermark ? @tr("The saved watermark is drawn. After resizing it has the same size on every image.")
+                    : @tr("None saved yet: Image → Watermark… → Save as default");
+            }
+        }
+    }
+}

@@ -1,0 +1,413 @@
+// Linux: the small program at the start of the file that is clicked. The real one is a library, packed behind it in the
+// same file (packed.rs), and is loaded from here. If that fails because Qt or another library is missing, there is still somebody to say so: a
+// window drawn without any library of the desktop (window.rs), or the terminal; and it can install what is missing.
+
+mod packed;
+mod window;
+
+use std::ffi::{CStr, CString};
+use std::io::IsTerminal;
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::process::CommandExt;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+const LIBRARY: &str = "libexoimageviewer_app.so";
+const APPIMAGE_PAGE: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest");
+
+pub fn main() {
+    let own = std::env::current_exe().unwrap_or_default();
+    let folder = own.parent().unwrap_or(Path::new("/")).to_path_buf();
+    // Not packed: beside it (right after building), or in the folder of libraries (AppImage, a package).
+    let places = [folder.join(LIBRARY), folder.join("../lib/exoimageviewer").join(LIBRARY)];
+    let library = match packed::unpacked(&own) {
+        Ok(None) => places.iter().find(|place| place.is_file()).cloned().ok_or(Problem::Incomplete),
+        Ok(Some(library)) => Ok(library),
+        Err(err) => Err(Problem::Other(format!("{}: {err}", own.display()))),
+    };
+    let problem = match library {
+        Ok(library) => match load(&library).or_else(|err| from_memory(&own, err)) {
+            Ok(program) => std::process::exit(program()),
+            Err(err) => Problem::from(&missing_libraries(&library), err),
+        },
+        Err(problem) => problem,
+    };
+    let code = problem.code();
+    let help = Help::new(&problem, Language::of_user(), &|name| in_path(name), &known_to_pacman);
+    if tell(&help) {
+        // Everything is there now: once more from the start.
+        let err = Command::new(&own).args(std::env::args_os().skip(1)).exec();
+        eprintln!("ExoImageViewer: {err}");
+    }
+    std::process::exit(code);
+}
+
+/// The start function of the program in the library.
+fn load(library: &Path) -> Result<extern "C" fn() -> i32, String> {
+    let path = CString::new(library.as_os_str().as_bytes()).map_err(|err| err.to_string())?;
+    // SAFETY: our own library, which stays loaded until the end; the function has exactly this type (src/lib.rs).
+    unsafe {
+        let handle = libc::dlopen(path.as_ptr(), libc::RTLD_NOW);
+        if handle.is_null() {
+            return Err(last_error());
+        }
+        let start = libc::dlsym(handle, c"exoimageviewer_main".as_ptr());
+        if start.is_null() {
+            return Err(last_error());
+        }
+        Ok(std::mem::transmute::<*mut libc::c_void, extern "C" fn() -> i32>(start))
+    }
+}
+
+/// A folder from which nothing may be started (mounted with "noexec"): then the library is loaded from memory.
+fn from_memory(own: &Path, err: String) -> Result<extern "C" fn() -> i32, String> {
+    if !err.contains("failed to map segment") {
+        return Err(err);
+    }
+    match packed::in_memory(own) {
+        Ok(Some(library)) => load(&library),
+        _ => Err(err),
+    }
+}
+
+fn last_error() -> String {
+    // SAFETY: dlerror gives a text or null; it is copied at once.
+    unsafe {
+        let text = libc::dlerror();
+        if text.is_null() {
+            return "unknown error".into();
+        }
+        CStr::from_ptr(text).to_string_lossy().into_owned()
+    }
+}
+
+/// The names of all libraries that are not there (the loader itself only tells the first one).
+fn missing_libraries(library: &Path) -> Vec<String> {
+    let output = Command::new("ldd").arg(library).env("LC_ALL", "C").stderr(Stdio::null()).output();
+    output.map(|output| not_found(&String::from_utf8_lossy(&output.stdout))).unwrap_or_default()
+}
+
+fn not_found(ldd: &str) -> Vec<String> {
+    let mut names: Vec<String> = ldd
+        .lines()
+        .filter(|line| line.trim_end().ends_with("=> not found"))
+        .filter_map(|line| line.split_whitespace().next())
+        .map(str::to_string)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+#[derive(Debug, PartialEq)]
+enum Problem {
+    /// The program is missing in the file (a broken download).
+    Incomplete,
+    Missing(Vec<String>),
+    /// The libraries of the system are older than the program needs.
+    TooOld(String),
+    Other(String),
+}
+
+impl Problem {
+    fn from(missing: &[String], err: String) -> Self {
+        // "libQt6Core.so.6: cannot open shared object file: No such file or directory"
+        let first =
+            err.split(": cannot open shared object file").next().filter(|name| name.len() < err.len());
+        if !missing.is_empty() {
+            Self::Missing(missing.to_vec())
+        } else if let Some(name) = first {
+            Self::Missing(vec![name.to_string()])
+        } else if err.contains("version `") || err.contains("undefined symbol") {
+            Self::TooOld(err)
+        } else {
+            Self::Other(err)
+        }
+    }
+
+    /// The exit code: as a shell has it for "not found" and "cannot be run".
+    fn code(&self) -> i32 {
+        match self {
+            Self::Incomplete | Self::Missing(_) => 127,
+            Self::TooOld(_) | Self::Other(_) => 126,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Language {
+    Hungarian,
+    German,
+    English,
+}
+
+impl Language {
+    fn of_user() -> Self {
+        let value = ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .filter_map(|name| std::env::var(name).ok())
+            .find(|value| !value.is_empty())
+            .unwrap_or_default();
+        Self::of(&value)
+    }
+
+    fn of(locale: &str) -> Self {
+        match locale.get(..2) {
+            Some("hu") => Self::Hungarian,
+            Some("de") => Self::German,
+            _ => Self::English,
+        }
+    }
+
+    /// The translations of the program are in the library that could not be loaded.
+    fn pick(self, hungarian: &'static str, german: &'static str, english: &'static str) -> &'static str {
+        match self {
+            Self::Hungarian => hungarian,
+            Self::German => german,
+            Self::English => english,
+        }
+    }
+}
+
+/// What the user is told, and what can be done.
+struct Help {
+    language: Language,
+    title: &'static str,
+    /// Paragraphs.
+    text: Vec<String>,
+    /// The command that installs what is missing (without sudo / pkexec).
+    command: Vec<String>,
+}
+
+impl Help {
+    fn new(
+        problem: &Problem,
+        language: Language,
+        has: &dyn Fn(&str) -> bool,
+        known: &dyn Fn(&str) -> bool,
+    ) -> Self {
+        let mut text = Vec::new();
+        let mut command = Vec::new();
+        match problem {
+            Problem::Incomplete => text.push(
+                language
+                    .pick(
+                        "A programfájl nem teljes. Töltsd le újra.",
+                        "Die Programmdatei ist unvollständig. Bitte laden Sie sie erneut herunter.",
+                        "The program file is not complete. Please download it again.",
+                    )
+                    .into(),
+            ),
+            Problem::Missing(names) => {
+                text.push(
+                    language
+                        .pick(
+                            "A programhoz szükséges könyvtárak közül ezek hiányoznak erről a gépről:",
+                            "Diese Bibliotheken, die das Programm braucht, fehlen auf diesem Computer:",
+                            "These libraries that the program needs are missing on this computer:",
+                        )
+                        .into(),
+                );
+                text.push(names.join("  "));
+                command = install_command(names, has, known);
+                if command.is_empty() {
+                    text.push(
+                        language
+                            .pick(
+                                "Telepítsd a rendszer csomagkezelőjével azokat a csomagokat, amelyekben ezek vannak (Qt 6, libjpeg-turbo, fontconfig).",
+                                "Installieren Sie mit der Paketverwaltung des Systems die Pakete, die sie enthalten (Qt 6, libjpeg-turbo, fontconfig).",
+                                "Install the packages with these in them with the package manager of the system (Qt 6, libjpeg-turbo, fontconfig).",
+                            )
+                            .into(),
+                    );
+                }
+            }
+            Problem::TooOld(detail) => {
+                text.push(
+                    language
+                        .pick(
+                            "A rendszer könyvtárai régebbiek, mint ami a programnak kell. Frissítsd a rendszert.",
+                            "Die Bibliotheken des Systems sind älter, als das Programm sie braucht. Bitte aktualisieren Sie das System.",
+                            "The libraries of the system are older than the program needs. Please update the system.",
+                        )
+                        .into(),
+                );
+                text.push(detail.clone());
+            }
+            Problem::Other(detail) => text.push(detail.clone()),
+        }
+        text.push(format!(
+            "{} {APPIMAGE_PAGE}",
+            language.pick(
+                "Vagy használd az AppImage-et, abban minden benne van:",
+                "Oder verwenden Sie das AppImage, darin ist alles enthalten:",
+                "Or use the AppImage, it has everything in it:",
+            )
+        ));
+        let title = language.pick(
+            "Az ExoImageViewer nem tud elindulni",
+            "ExoImageViewer kann nicht starten",
+            "ExoImageViewer cannot start",
+        );
+        Self { language, title, text, command }
+    }
+
+    /// Ready to be pasted into a terminal.
+    fn command_line(&self) -> String {
+        if self.command.is_empty() {
+            return String::new();
+        }
+        let words = self.command.iter().map(|word| {
+            let plain = word.chars().all(|c| c.is_ascii_alphanumeric() || "-_.+/:".contains(c));
+            if plain {
+                word.clone()
+            } else {
+                format!("'{word}'")
+            }
+        });
+        format!("sudo {}", words.collect::<Vec<_>>().join(" "))
+    }
+
+    /// Runs the command as the administrator. In a terminal the package manager asks its own questions.
+    fn install(&self, in_terminal: bool) -> bool {
+        let mut command = Command::new(if in_terminal { "sudo" } else { "pkexec" });
+        command.args(&self.command);
+        if !in_terminal {
+            // Nobody can answer there.
+            command.arg(if self.command[0] == "pacman" { "--noconfirm" } else { "-y" }).stdin(Stdio::null());
+        }
+        command.status().is_ok_and(|status| status.success())
+    }
+}
+
+/// Empty when it is not known how to get them.
+fn install_command(
+    names: &[String],
+    has: &dyn Fn(&str) -> bool,
+    known: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
+    let words = |list: &[&str]| list.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
+    if has("pacman") {
+        let mut packages: Vec<&str> = names.iter().filter_map(|name| arch_package(name)).collect();
+        packages.sort_unstable();
+        packages.dedup();
+        packages.retain(|package| known(package));
+        return if packages.is_empty() {
+            Vec::new()
+        } else {
+            [words(&["pacman", "-S", "--needed"]), words(&packages)].concat()
+        };
+    }
+    // These two find a package by the library in it.
+    for manager in ["dnf", "zypper"] {
+        if has(manager) {
+            let wanted = names.iter().map(|name| format!("{name}()(64bit)"));
+            return words(&[manager, "install"]).into_iter().chain(wanted).collect();
+        }
+    }
+    Vec::new()
+}
+
+fn arch_package(library: &str) -> Option<&'static str> {
+    [
+        ("libQt6Svg", "qt6-svg"),
+        ("libQt6", "qt6-base"),
+        ("libturbojpeg", "libjpeg-turbo"),
+        ("libjpeg", "libjpeg-turbo"),
+        ("libfontconfig", "fontconfig"),
+        ("libstdc++", "libstdc++"),
+        ("libgcc_s", "libgcc"),
+    ]
+    .iter()
+    .find(|(start, _)| library.starts_with(start))
+    .map(|(_, package)| *package)
+}
+
+/// Whether pacman still knows a package under this name.
+fn known_to_pacman(package: &str) -> bool {
+    let answer =
+        Command::new("pacman").args(["-Si", package]).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    answer.is_ok_and(|status| status.success())
+}
+
+fn in_path(name: &str) -> bool {
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|folder| folder.join(name).is_file()))
+}
+
+/// Tells it where the user is: in the terminal or in a window. True: installed, try again.
+fn tell(help: &Help) -> bool {
+    let command = help.command_line();
+    eprintln!("{}\n\n{}", help.title, help.text.join("\n"));
+    if !command.is_empty() {
+        eprintln!("\n  {command}");
+    }
+    if std::io::stderr().is_terminal() {
+        return !command.is_empty()
+            && std::io::stdin().is_terminal()
+            && ask(help.language)
+            && help.install(true);
+    }
+    match window::show(help) {
+        Ok(installed) => installed,
+        // No X11 (also not through Wayland): a message of the desktop.
+        Err(err) => {
+            eprintln!("{err}");
+            let text = [help.text.join("\n"), command].join("\n");
+            let _ = Command::new("notify-send").args(["--expire-time=0", help.title, &text]).status();
+            false
+        }
+    }
+}
+
+fn ask(language: Language) -> bool {
+    eprint!(
+        "\n{} ",
+        language.pick("Telepítsem most? [i/N]", "Jetzt installieren? [j/N]", "Install them now? [y/N]")
+    );
+    let mut answer = String::new();
+    std::io::stdin().read_line(&mut answer).is_ok()
+        && matches!(answer.trim().chars().next(), Some('i' | 'I' | 'j' | 'J' | 'y' | 'Y'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LDD: &str = "\tlinux-vdso.so.1 (0x00007ffd)\n\tlibQt6Widgets.so.6 => not found\n\tlibQt6Core.so.6 => not found\n\tlibturbojpeg.so.0 => not found\n\tlibQt6Core.so.6 => not found\n\tlibc.so.6 => /usr/lib/libc.so.6 (0x00007f)\n";
+
+    #[test]
+    fn what_is_wrong() {
+        let missing = not_found(LDD);
+        assert_eq!(missing, ["libQt6Core.so.6", "libQt6Widgets.so.6", "libturbojpeg.so.0"]);
+        let first = "libQt6Core.so.6: cannot open shared object file: No such file or directory";
+        assert_eq!(Problem::from(&missing, first.into()), Problem::Missing(missing));
+        // Without ldd at least the one that the loader names.
+        assert_eq!(Problem::from(&[], first.into()), Problem::Missing(vec!["libQt6Core.so.6".into()]));
+        let old = "/lib/libc.so.6: version `GLIBC_2.43' not found (required by x.so)";
+        assert_eq!(Problem::from(&[], old.into()), Problem::TooOld(old.into()));
+        assert_eq!(Problem::from(&[], old.into()).code(), 126);
+        assert_eq!(Problem::from(&[], "file too short".into()), Problem::Other("file too short".into()));
+    }
+
+    #[test]
+    fn how_to_install() {
+        let problem = Problem::Missing(not_found(LDD));
+        let help = |manager: &'static str, known: bool| {
+            Help::new(&problem, Language::of("hu_HU.UTF-8"), &move |name| name == manager, &move |_| known)
+        };
+        assert_eq!(help("pacman", true).command_line(), "sudo pacman -S --needed libjpeg-turbo qt6-base");
+        assert_eq!(
+            help("dnf", true).command_line(),
+            "sudo dnf install 'libQt6Core.so.6()(64bit)' 'libQt6Widgets.so.6()(64bit)' 'libturbojpeg.so.0()(64bit)'"
+        );
+        // Nothing to offer: an explanation instead.
+        for unknown in [help("pacman", false), help("apt", true)] {
+            assert_eq!(unknown.command_line(), "");
+            assert!(unknown.text.iter().any(|line| line.contains("csomagkezelő")));
+        }
+        assert_eq!(Language::of("de_AT"), Language::German);
+        assert_eq!(Language::of("C"), Language::English);
+        assert_eq!(Language::of(""), Language::English);
+    }
+}

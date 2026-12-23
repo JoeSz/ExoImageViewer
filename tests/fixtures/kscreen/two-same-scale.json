@@ -1,0 +1,6 @@
+{
+  "_note": "Made by hand in the format of kscreen-doctor -j (Plasma 6), not recorded on a real machine.",
+  "outputs": [
+{"connected": true, "enabled": true, "id": 1, "name": "eDP-1", "pos": {"x": 0, "y": 0}, "rotation": 1, "scale": 1, "size": {"width": 1920, "height": 1200}, "currentModeId": "1-1", "modes": [{"id": "1-1", "name": "1920x1200@60", "refreshRate": 60, "size": {"width": 1920, "height": 1200}}, {"id": "1-2", "name": "1024x768@60", "refreshRate": 60, "size": {"width": 1024, "height": 768}}]},{"connected": true, "enabled": true, "id": 2, "name": "DP-2", "pos": {"x": 1920, "y": 0}, "rotation": 1, "scale": 1, "size": {"width": 3440, "height": 1440}, "currentModeId": "2-1", "modes": [{"id": "2-1", "name": "3440x1440@60", "refreshRate": 60, "size": {"width": 3440, "height": 1440}}, {"id": "2-2", "name": "1024x768@60", "refreshRate": 60, "size": {"width": 1024, "height": 768}}]}
+  ]
+}

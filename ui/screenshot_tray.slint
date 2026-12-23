@@ -1,0 +1,35 @@
+// The icon next to the clock while the program stands by for screenshots (src/app/standby.rs).
+
+export component ScreenshotTray inherits SystemTrayIcon {
+    // "Ctrl+Print takes a picture. 3 saved."
+    in property <string> state;
+    callback open();
+    callback leave();
+
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    title: "ExoImageViewer";
+    tooltip: root.state;
+    clicked => {
+        root.open();
+    }
+
+    Menu {
+        MenuItem {
+            title: root.state;
+            enabled: false;
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: @tr("Show the window (ends the stand-by)");
+            activated => {
+                root.open();
+            }
+        }
+        MenuItem {
+            title: @tr("Quit");
+            activated => {
+                root.leave();
+            }
+        }
+    }
+}

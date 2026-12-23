@@ -1,0 +1,111 @@
+// Colour picker window, like the ColorForm of the old JSImageViewer: a small window that stays on top, with a
+// colour swatch (the HEX code written on it in black or white, whichever reads better) and editable HEX and RGB
+// fields below on the normal theme background (widgets on the coloured background were unreadable with a dark
+// theme). While "following" it shows the colour under the mouse on the image; a click on the image holds it, the
+// next click follows again. Esc closes it. Everything is handled in Rust (src/app.rs).
+
+import { Button, LineEdit, Palette } from "std-widgets.slint";
+
+export component ColorWindow inherits Window {
+    title: @tr("Color");
+    icon: @image-url("icons/color/color-picker.svg");
+    always-on-top: true;
+    preferred-width: 320px;
+    forward-focus: keys;
+
+    // --- set by Rust ---
+    in property <color> swatch: #808080;
+    // Black or white, whichever reads better on the swatch.
+    in property <color> text-color: #000000;
+    in property <bool> frozen;
+    in-out property <string> hex-text;
+    in-out property <string> rgb-text;
+
+    // --- handled in Rust ---
+    callback hex-edited(string);
+    callback rgb-edited(string);
+    callback copy-hex();
+    callback copy-rgb();
+    callback escape();
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.escape();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // The colour itself.
+            Rectangle {
+                height: 72px;
+                background: root.swatch;
+                Text {
+                    text: root.hex-text;
+                    color: root.text-color;
+                    font-size: 22px;
+                    font-weight: 600;
+                }
+            }
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+
+                Text {
+                    text: root.frozen
+                        ? @tr("Held. Click on the image to follow the mouse again.")
+                        : @tr("Follows the mouse. Click on the image to hold the color.");
+                    color: Palette.foreground;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "HEX";
+                        width: 40px;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        text <=> root.hex-text;
+                        accepted(text) => {
+                            root.hex-edited(text);
+                        }
+                    }
+                    Button {
+                        text: @tr("Copy");
+                        clicked => {
+                            root.copy-hex();
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "RGB";
+                        width: 40px;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        text <=> root.rgb-text;
+                        accepted(text) => {
+                            root.rgb-edited(text);
+                        }
+                    }
+                    Button {
+                        text: @tr("Copy");
+                        clicked => {
+                            root.copy-rgb();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,250 @@
+// The parts of the window for a PDF (round 3, task 35): the page field in the status bar, the scroll bar, the question
+// for the password, and the choice before saving a page as a picture. The pages themselves are drawn by Rust.
+
+import { Button, ComboBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { SmallButton } from "animation_bar.slint";
+
+export component PdfBar inherits HorizontalLayout {
+    in property <int> page;
+    in property <int> pages;
+    // Grows by one: the field wants the keyboard.
+    in property <int> ask;
+    in-out property <bool> editing: input.has-focus;
+    callback go(int);
+    callback left();
+    spacing: 3px;
+    horizontal-stretch: 0;
+
+    changed page => {
+        if (!input.has-focus) {
+            input.text = root.page;
+        }
+    }
+    changed ask => {
+        input.focus();
+        input.select-all();
+    }
+
+    SmallButton {
+        name: @tr("Previous page");
+        commands: "M 10 1 L 2 6 L 10 11 Z";
+        clicked => {
+            root.go(root.page - 1);
+        }
+    }
+    Rectangle {
+        width: 40px;
+        height: 22px;
+        border-width: 1px;
+        border-radius: 3px;
+        border-color: input.has-focus ? Palette.accent-background : Palette.border;
+        background: Palette.control-background;
+        input := TextInput {
+            x: 4px;
+            width: parent.width - 8px;
+            height: 100%;
+            text: root.page;
+            input-type: InputType.number;
+            color: Palette.control-foreground;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            accessible-role: text-input;
+            accessible-label: @tr("Page");
+            changed has-focus => {
+                root.editing = self.has-focus;
+                self.text = root.page;
+            }
+            accepted => {
+                // An empty or senseless number: back to the page.
+                root.go(self.text.is-float() ? clamp(self.text.to-float(), 1, root.pages) : root.page);
+            }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.left();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+    Text {
+        text: "/ " + root.pages;
+        horizontal-stretch: 0;
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+    SmallButton {
+        name: @tr("Next page");
+        commands: "M 2 1 L 10 6 L 2 11 Z";
+        clicked => {
+            root.go(root.page + 1);
+        }
+    }
+}
+
+export component PdfScrollBar inherits Rectangle {
+    // Parts of the whole length.
+    in property <float> at;
+    in property <float> size;
+    callback scrolled(float);
+    property <length> grip-height: max(28px, root.size * root.height);
+    property <length> way: max(1px, root.height - root.grip-height);
+    width: 12px;
+    background: touch.has-hover || touch.pressed ? #80808050 : transparent;
+
+    Rectangle {
+        x: 2px;
+        width: parent.width - 4px;
+        y: clamp(root.at / max(0.0001, 1 - root.size), 0, 1) * root.way;
+        height: root.grip-height;
+        border-radius: 4px;
+        background: touch.has-hover || touch.pressed ? #707070e0 : #808080a0;
+    }
+    touch := TouchArea {
+        // Where in the grip it was taken.
+        property <length> grip;
+        function follow() {
+            root.scrolled(clamp((self.mouse-y - self.grip) / root.way, 0, 1) * (1 - root.size));
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.grip = self.mouse-y - clamp(root.at / max(0.0001, 1 - root.size), 0, 1) * root.way;
+                // Beside the grip: it comes to the mouse.
+                if (self.grip < 0px || self.grip > root.grip-height) {
+                    self.grip = root.grip-height / 2;
+                    self.follow();
+                }
+            }
+        }
+        moved => {
+            self.follow();
+        }
+    }
+}
+
+component Box inherits Rectangle {
+    in property <length> box-width: 420px;
+    background: #00000060;
+    TouchArea { }
+    Rectangle {
+        width: min(parent.width - 40px, root.box-width);
+        height: inner.preferred-height;
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+        inner := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            @children
+        }
+    }
+}
+
+export component PdfPasswordDialog inherits Box {
+    in property <string> file;
+    in property <bool> wrong;
+    in-out property <string> password;
+    callback accepted();
+    callback cancelled();
+    Text {
+        text: @tr("Password");
+        color: Palette.foreground;
+        font-weight: 700;
+    }
+    Text {
+        text: root.wrong ? @tr("This password is wrong. {} can only be opened with the right one.", root.file) : @tr("{} is protected by a password.", root.file);
+        color: Palette.foreground;
+        wrap: word-wrap;
+    }
+    LineEdit {
+        input-type: InputType.password;
+        text <=> root.password;
+        accepted => {
+            root.accepted();
+        }
+        init => {
+            self.focus();
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button {
+            text: @tr("Cancel");
+            clicked => {
+                root.cancelled();
+            }
+        }
+        Button {
+            text: @tr("Open");
+            primary: true;
+            clicked => {
+                root.accepted();
+            }
+        }
+    }
+}
+
+export component PdfSaveDialog inherits Box {
+    in property <int> page;
+    in-out property <int> dpi;
+    // 0 PNG, 1 JPEG
+    in-out property <int> format;
+    callback accepted();
+    callback cancelled();
+    Text {
+        text: @tr("Save page {} as a picture", root.page);
+        color: Palette.foreground;
+        font-weight: 700;
+    }
+    GridLayout {
+        spacing: 8px;
+        Row {
+            Text {
+                text: @tr("Format:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            ComboBox {
+                model: ["PNG", "JPEG"];
+                current-index <=> root.format;
+            }
+        }
+        Row {
+            Text {
+                text: @tr("Resolution (DPI):");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            SpinBox {
+                minimum: 20;
+                maximum: 1200;
+                value <=> root.dpi;
+            }
+        }
+    }
+    Text {
+        text: @tr("96: as on the screen, 150: for reading, 300: for printing.");
+        color: Palette.foreground;
+        opacity: 0.7;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button {
+            text: @tr("Cancel");
+            clicked => {
+                root.cancelled();
+            }
+        }
+        Button {
+            text: @tr("Save…");
+            primary: true;
+            clicked => {
+                root.accepted();
+            }
+        }
+    }
+}

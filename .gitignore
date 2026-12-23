@@ -1,0 +1,5 @@
+/target/
+/dist/
+*.toml.tmp
+# The old C# JSImageViewer source: reference only, not part of this project.
+/__c#/

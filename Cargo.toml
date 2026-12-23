@@ -1,0 +1,122 @@
+[package]
+name = "exoimageviewer"
+version = "0.3.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+# The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
+repository = "https://github.com/JoeSz/ExoImageViewer"
+description = "Fast image viewer with zoom, selection, crop and multi-monitor screenshots"
+publish = false
+default-run = "exoimageviewer"
+
+# The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
+[lib]
+name = "exoimageviewer_app"
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[features]
+# libjpeg-turbo built from source and linked in, instead of the one of the system (Linux; for systems with an older
+# version than 3.0). Set TURBOJPEG_SOURCE=vendor, too.
+bundled-jpeg = ["turbojpeg/cmake"]
+
+[dependencies]
+# UI toolkit. On Windows (and macOS) its own winit backend with the Fluent style.
+slint = "1.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# HTTPS for the map tiles (OpenStreetMap) of the properties panel, loaded only on "Load map", and for the look for a
+# newer version (button in the "About" window).
+ureq = "3"
+# The checksum of a downloaded update (already used by ureq).
+ring = "0.17"
+toml = "1"
+directories = "6"
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+thiserror = "2"
+# Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO (pure Rust).
+image = "0.25"
+# PNG written row by row, so saving can show its progress (already used by image).
+png = "0.18"
+# Compressing the picture of the print PDF (task 18; already used by the image decoders).
+flate2 = "1"
+# The system language, when the settings switch back to "system language" while the program runs.
+sys-locale = "0.3"
+# Images on the system clipboard (Wayland through the data-control protocol, X11, Windows).
+arboard = { version = "3.7", features = ["wayland-data-control"] }
+# Moving files to the trash / recycle bin (freedesktop trash on Linux, recycle bin on Windows).
+trash = "5"
+# Lossy (and lossless) WebP saving with libwebp (built from the bundled source by the crate).
+webp = "0.3"
+# The same library directly, for writing animated WebP; and the GIF writer (task 34b). Both were there already, as
+# parts of `webp` and `image`.
+libwebp-sys = "0.9"
+gif = "0.14"
+# Reading / writing the EXIF and ICC blocks of JPEG, PNG and WebP files when saving (pure Rust).
+img-parts = "0.4"
+# EXIF data for the properties panel (pure Rust).
+kamadak-exif = "0.6"
+# Text and text watermarks (task 16): the system fonts (fontdb) and drawing their glyphs (ab_glyph); both
+# pure Rust and already used by Slint.
+fontdb = "0.24"
+ab_glyph = "0.2"
+# Drawing on the image: lines, arrows, circles with smooth edges (task 28; pure Rust, already used by Slint).
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+# SVG drawings, drawn anew for every zoom (task 33; pure Rust, already used by Slint). No svgz here: unpacking has a
+# size limit of our own.
+resvg = { version = "0.49", default-features = false, features = ["text", "raster-images"] }
+# JPEG XL, only reading (task 33; pure Rust), with colour management for embedded profiles.
+jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
+# Draws the pages of PDF files (task 35; pure Rust, brings the standard fonts with it).
+hayro = "0.10"
+# The user guide: Markdown to a web page (already used by Slint).
+pulldown-cmark = { version = "0.13", default-features = false }
+# Natural sort order: img2 before img10.
+natord = "1"
+# Fast (SIMD) image scaling for the view and the mip levels.
+fast_image_resize = { version = "6", features = ["rayon"] }
+# Reads the raw data of cameras (task 36; LGPL-2.1).
+rawler = "0.8"
+# The system's own file dialog (KDE: through the XDG desktop portal).
+rfd = "0.18"
+# Command line: exoimageviewer [FILE] [--screenshot MODE] [--delay SECONDS]
+clap = { version = "4", features = ["derive"] }
+
+# On Linux the Qt backend gives the native (Breeze) look on KDE; it is not in Slint's default features.
+[target.'cfg(target_os = "linux")'.dependencies]
+slint = { version = "1.19", features = ["backend-qt"] }
+# Lossless JPEG rotate / flip / crop with the system's libjpeg-turbo (Arch: package libjpeg-turbo), linked
+# through pkg-config, nothing built from source.
+turbojpeg = { version = "1.6", default-features = false, features = ["pkg-config"] }
+# D-Bus (pure Rust): KWin tells the free screen area and places the window (KDE), later the KWin screenshot.
+zbus = "5"
+# Tags, rating and comment that Dolphin keeps next to a file (extended attributes) survive saving over it.
+xattr = "1"
+# A few lines of C++ that give Qt light or dark colours (src/theme.rs); both are used by Slint's Qt backend already.
+# qttypes only tells the build script where Qt is.
+cpp = "0.5"
+qttypes = { version = "0.2", default-features = false }
+# The message window of the starter, for when Qt is missing (pure Rust; already used by Slint).
+x11rb = { version = "0.13", features = ["resource_manager"] }
+libc = "0.2"
+
+# On Windows libjpeg-turbo is built from source (cmake + nasm, cross-compiled with MinGW) and linked statically.
+[target.'cfg(target_os = "windows")'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
+# The work area of the monitor (screen without the taskbar), from the Windows API.
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# The Start menu shortcut of the system integration (COM IShellLink; already used by other crates of the build).
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
+
+# macOS (built on a CI runner): libjpeg-turbo from source like on Windows (needs nasm: brew install nasm).
+[target.'cfg(target_os = "macos")'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
+
+[build-dependencies]
+slint-build = "1.19"
+cpp_build = "0.5"
+
+[profile.release]
+# No debug symbols in the shipped program: much smaller file.
+strip = true

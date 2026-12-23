@@ -1,0 +1,741 @@
+// The window for making and changing animations (round 3, task 34b): the frames with small pictures, the live preview
+// (dragging on it cuts all frames), times, size and format; then the progress. Filled and read by Rust
+// (src/app/animation_window.rs).
+
+import { Button, CheckBox, ComboBox, ListView, Palette, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+
+export struct AnimationRow {
+    picture: image,
+    name: string,
+    time: string,
+    selected: bool,
+}
+
+export struct AnimationForm {
+    forever: bool,
+    plays: int,
+    // 0 none, 1 right, 2 half turn, 3 left, 4 flip horizontally, 5 flip vertically
+    turn: int,
+    // 0 = no limit
+    max-width: int,
+    max-height: int,
+    // 0 transparent edge, 1 black, 2 white, 3 fill colour, 4 filled (cut off)
+    fit: int,
+    // 0 GIF, 1 APNG, 2 WebP
+    format: int,
+    dither: bool,
+    quality: int,
+    lossless: bool,
+}
+
+component Label inherits Text {
+    color: Palette.foreground;
+    vertical-alignment: center;
+    wrap: word-wrap;
+}
+
+component Heading inherits Text {
+    color: Palette.foreground;
+    font-weight: 700;
+}
+
+component Panel inherits Rectangle {
+    background: #00000060;
+    TouchArea { }
+
+    Rectangle {
+        width: min(parent.width - 40px, 460px);
+        height: min(parent.height - 40px, box.preferred-height);
+        background: Palette.background;
+        border-color: Palette.border;
+        border-width: 1px;
+        border-radius: 6px;
+        clip: true;
+        box := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            @children
+        }
+    }
+}
+
+export component AnimationWindow inherits Window {
+    title: @tr("Make an animation");
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 1040px;
+    preferred-height: 720px;
+    min-width: 920px;
+    min-height: 440px;
+    default-font-size: 13px;
+
+    in property <[AnimationRow]> rows;
+    in property <int> selected-count;
+    in-out property <AnimationForm> form;
+    // Frames whose picture is still being read.
+    in property <int> loading;
+    in property <string> error-text;
+    // Preview: the finished frame (whole picture, not cut), its size in pixels of the animation before cutting.
+    in property <image> preview;
+    in property <float> canvas-width;
+    in property <float> canvas-height;
+    in property <int> shown;
+    in property <bool> playing;
+    // The part that stays (0..1); width 0: everything.
+    in-out property <float> crop-x;
+    in-out property <float> crop-y;
+    in-out property <float> crop-w;
+    in-out property <float> crop-h;
+    in property <string> size-text;
+    in property <string> length-text;
+    // "" while it is being worked out.
+    in property <string> estimate-text;
+    in-out property <int> time: 100;
+    // 0 = milliseconds, 1 = frames per second
+    in-out property <int> time-unit;
+    // 0 = editing, 1 = saving, 2 = saved, 3 = question: replace the frames or add to them
+    in-out property <int> stage;
+    in property <int> done-count;
+    in property <bool> stopping;
+    in property <string> done-text;
+    in property <bool> done-can-open;
+
+    callback add-files();
+    callback add-folder();
+    callback add-main-folder();
+    callback files-dropped(data-transfer);
+    callback row-clicked(int, bool, bool);
+    callback select-all();
+    callback remove-selected();
+    callback double-selected();
+    callback move-selected(bool);
+    callback reverse();
+    callback there-and-back();
+    callback clear();
+    // true: for all frames, false: for the selected ones
+    callback set-time(bool);
+    // Faster (true) or slower: twice.
+    callback change-speed(bool);
+    callback changed();
+    callback toggle-play();
+    callback save();
+    callback save-frames();
+    callback stop();
+    callback open-result();
+    // 0 replace, 1 add
+    callback answer(int);
+    callback close-window();
+
+    property <bool> has-frames: root.rows.length > 0;
+    property <bool> has-selection: root.selected-count > 0;
+    property <bool> ready: root.has-frames && root.loading == 0;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (root.stage != 0) {
+                return reject;
+            }
+            if (event.text == Key.Delete) {
+                root.remove-selected();
+                return accept;
+            }
+            if (event.text == " ") {
+                root.toggle-play();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "a" || event.text == "A")) {
+                root.select-all();
+                return accept;
+            }
+            if (event.modifiers.alt && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                root.move-selected(event.text == Key.DownArrow);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.row-clicked(clamp(root.shown + (event.text == Key.UpArrow ? -1 : 1), 0, root.rows.length - 1), event.modifiers.shift, false);
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Button {
+                    text: @tr("Add files…");
+                    clicked => {
+                        root.add-files();
+                    }
+                }
+                Button {
+                    text: @tr("Add folder…");
+                    clicked => {
+                        root.add-folder();
+                    }
+                }
+                Button {
+                    text: @tr("Main window's folder");
+                    clicked => {
+                        root.add-main-folder();
+                    }
+                }
+                Button {
+                    text: @tr("Clear list");
+                    enabled: root.has-frames;
+                    clicked => {
+                        root.clear();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 10px;
+
+                // The frames
+                VerticalLayout {
+                    width: 270px;
+                    spacing: 6px;
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-width: 1px;
+                        border-color: Palette.border;
+                        DropArea {
+                            can-drop(event) => {
+                                return event.proposed-action;
+                            }
+                            dropped(event) => {
+                                root.files-dropped(event.data);
+                                return event.proposed-action;
+                            }
+                        }
+                        if !root.has-frames: Label {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            text: @tr("Add pictures or an animation with the buttons above, or drop them here.");
+                            opacity: 0.7;
+                            horizontal-alignment: center;
+                        }
+                        if root.has-frames: ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            for row[index] in root.rows: Rectangle {
+                                height: 58px;
+                                background: row.selected ? Palette.selection-background : transparent;
+                                property <brush> ink: row.selected ? Palette.selection-foreground : Palette.foreground;
+                                Rectangle {
+                                    x: 0;
+                                    width: 3px;
+                                    background: index == root.shown ? Palette.accent-background : transparent;
+                                }
+                                Image {
+                                    x: 8px;
+                                    y: 4px;
+                                    width: 66px;
+                                    height: 50px;
+                                    source: row.picture;
+                                    image-fit: contain;
+                                }
+                                Text {
+                                    x: 82px;
+                                    y: 9px;
+                                    width: parent.width - 98px;
+                                    text: (index + 1) + ". " + row.name;
+                                    color: ink;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    x: 82px;
+                                    y: 31px;
+                                    text: row.time;
+                                    color: ink;
+                                    opacity: 0.75;
+                                }
+                                TouchArea {
+                                    pointer-event(event) => {
+                                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                                            keys.focus();
+                                            root.row-clicked(index, event.modifiers.shift, event.modifiers.control);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        Button {
+                            text: "▲";
+                            accessible-label: @tr("Move to the front");
+                            enabled: root.has-selection;
+                            clicked => {
+                                root.move-selected(false);
+                            }
+                        }
+                        Button {
+                            text: "▼";
+                            accessible-label: @tr("Move to the back");
+                            enabled: root.has-selection;
+                            clicked => {
+                                root.move-selected(true);
+                            }
+                        }
+                        Button {
+                            horizontal-stretch: 1;
+                            text: @tr("Duplicate");
+                            enabled: root.has-selection;
+                            clicked => {
+                                root.double-selected();
+                            }
+                        }
+                        Button {
+                            horizontal-stretch: 1;
+                            text: @tr("Remove");
+                            enabled: root.has-selection;
+                            clicked => {
+                                root.remove-selected();
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        Button {
+                            horizontal-stretch: 1;
+                            text: @tr("Backwards");
+                            enabled: root.rows.length > 1;
+                            clicked => {
+                                root.reverse();
+                            }
+                        }
+                        Button {
+                            horizontal-stretch: 1;
+                            text: @tr("There and back");
+                            enabled: root.rows.length > 2;
+                            clicked => {
+                                root.there-and-back();
+                            }
+                        }
+                    }
+                }
+
+                // The preview
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    area := Rectangle {
+                        vertical-stretch: 1;
+                        horizontal-stretch: 1;
+                        min-width: 160px;
+                        background: Palette.alternate-background;
+                        clip: true;
+                        property <float> zoom: min((self.width - 16px) / 1px / max(1, root.canvas-width), (self.height - 16px) / 1px / max(1, root.canvas-height), 3);
+                        if root.has-frames && root.canvas-width > 0: Rectangle {
+                            width: root.canvas-width * area.zoom * 1px;
+                            height: root.canvas-height * area.zoom * 1px;
+                            Image {
+                                width: 100%;
+                                height: 100%;
+                                source: root.preview;
+                                image-fit: fill;
+                            }
+                            // What is cut off is darker.
+                            if root.crop-w > 0: Rectangle {
+                                x: 0;
+                                y: 0;
+                                height: root.crop-y * parent.height;
+                                background: #000000a0;
+                            }
+                            if root.crop-w > 0: Rectangle {
+                                x: 0;
+                                y: (root.crop-y + root.crop-h) * parent.height;
+                                height: parent.height - self.y;
+                                background: #000000a0;
+                            }
+                            if root.crop-w > 0: Rectangle {
+                                x: 0;
+                                y: root.crop-y * parent.height;
+                                width: root.crop-x * parent.width;
+                                height: root.crop-h * parent.height;
+                                background: #000000a0;
+                            }
+                            if root.crop-w > 0: Rectangle {
+                                x: (root.crop-x + root.crop-w) * parent.width;
+                                y: root.crop-y * parent.height;
+                                width: parent.width - self.x;
+                                height: root.crop-h * parent.height;
+                                background: #000000a0;
+                            }
+                            if root.crop-w > 0: Rectangle {
+                                x: root.crop-x * parent.width;
+                                y: root.crop-y * parent.height;
+                                width: root.crop-w * parent.width;
+                                height: root.crop-h * parent.height;
+                                border-width: 1px;
+                                border-color: #ffffff;
+                            }
+                            cutter := TouchArea {
+                                mouse-cursor: crosshair;
+                                property <float> from-x: clamp(self.pressed-x / self.width, 0, 1);
+                                property <float> from-y: clamp(self.pressed-y / self.height, 0, 1);
+                                property <float> to-x: clamp(self.mouse-x / self.width, 0, 1);
+                                property <float> to-y: clamp(self.mouse-y / self.height, 0, 1);
+                                moved => {
+                                    if (self.pressed && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) {
+                                        root.crop-x = min(self.from-x, self.to-x);
+                                        root.crop-y = min(self.from-y, self.to-y);
+                                        root.crop-w = max(0.001, abs(self.to-x - self.from-x));
+                                        root.crop-h = max(0.001, abs(self.to-y - self.from-y));
+                                    }
+                                }
+                                pointer-event(event) => {
+                                    if (event.kind == PointerEventKind.up) {
+                                        root.changed();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            text: root.playing ? @tr("Stop") : @tr("Play");
+                            enabled: root.rows.length > 1;
+                            clicked => {
+                                root.toggle-play();
+                            }
+                        }
+                        Label {
+                            horizontal-stretch: 1;
+                            wrap: no-wrap;
+                            overflow: elide;
+                            text: !root.has-frames ? "" : @tr("frame {} / {}", root.shown + 1, root.rows.length) + "   " + root.length-text
+                                + (root.loading > 0 ? "   " + @tr("(reading: {} to go)", root.loading) : "");
+                        }
+                        Button {
+                            text: @tr("Remove the crop");
+                            visible: root.crop-w > 0;
+                            clicked => {
+                                root.crop-w = 0;
+                                root.changed();
+                            }
+                        }
+                    }
+                    Label {
+                        text: @tr("Drag on the picture with the mouse to cut all frames to that part.");
+                        opacity: 0.7;
+                    }
+                }
+
+                // Settings
+                ScrollView {
+                    width: 292px;
+                    VerticalLayout {
+                        padding-right: 14px;
+                        spacing: 7px;
+                        alignment: start;
+                        Heading {
+                            text: @tr("Time of a frame");
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            SpinBox {
+                                horizontal-stretch: 1;
+                                minimum: root.time-unit == 0 ? 20 : 1;
+                                maximum: root.time-unit == 0 ? 60000 : 50;
+                                value <=> root.time;
+                            }
+                            ComboBox {
+                                horizontal-stretch: 1;
+                                min-width: 120px;
+                                model: [@tr("ms"), @tr("frames / s")];
+                                current-index <=> root.time-unit;
+                                selected => {
+                                    root.time = root.time-unit == 0 ? clamp(round(1000 / max(1, root.time)), 20, 60000) : clamp(round(1000 / max(1, root.time)), 1, 50);
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Button {
+                                horizontal-stretch: 1;
+                                text: @tr("For all");
+                                enabled: root.has-frames;
+                                clicked => {
+                                    root.set-time(true);
+                                }
+                            }
+                            Button {
+                                horizontal-stretch: 1;
+                                text: @tr("For the selected ones");
+                                enabled: root.has-selection;
+                                clicked => {
+                                    root.set-time(false);
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Button {
+                                horizontal-stretch: 1;
+                                text: @tr("Twice as fast");
+                                enabled: root.has-frames;
+                                clicked => {
+                                    root.change-speed(true);
+                                }
+                            }
+                            Button {
+                                horizontal-stretch: 1;
+                                text: @tr("Half as fast");
+                                enabled: root.has-frames;
+                                clicked => {
+                                    root.change-speed(false);
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            CheckBox {
+                                text: root.form.forever ? @tr("Repeat for ever") : @tr("Repeat, times:");
+                                checked <=> root.form.forever;
+                                toggled => {
+                                    root.changed();
+                                }
+                            }
+                            if !root.form.forever: SpinBox {
+                                minimum: 1;
+                                maximum: 1000;
+                                value <=> root.form.plays;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+
+                        Heading {
+                            text: @tr("Size");
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Label {
+                                horizontal-stretch: 1;
+                                text: @tr("Rotate / flip:");
+                            }
+                            ComboBox {
+                                width: 160px;
+                                model: [@tr("No"), @tr("Rotate right"), @tr("Rotate by 180°"), @tr("Rotate left"), @tr("Flip horizontally"), @tr("Flip vertically")];
+                                current-index <=> root.form.turn;
+                                selected => {
+                                    // The part that was cut out was on the picture as it stood before.
+                                    root.crop-w = 0;
+                                    root.changed();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Label {
+                                horizontal-stretch: 1;
+                                text: @tr("Largest width (0: any):");
+                            }
+                            SpinBox {
+                                width: 110px;
+                                minimum: 0;
+                                maximum: 16383;
+                                value <=> root.form.max-width;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Label {
+                                horizontal-stretch: 1;
+                                text: @tr("Largest height (0: any):");
+                            }
+                            SpinBox {
+                                width: 110px;
+                                minimum: 0;
+                                maximum: 16383;
+                                value <=> root.form.max-height;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+                        Label {
+                            text: @tr("Pictures of another shape than the first one:");
+                        }
+                        ComboBox {
+                            model: [@tr("fit in, transparent edge"), @tr("fit in, black edge"), @tr("fit in, white edge"), @tr("fit in, edge in the fill colour"), @tr("fill, cut off the rest")];
+                            current-index <=> root.form.fit;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+
+                        Heading {
+                            text: @tr("Format");
+                        }
+                        ComboBox {
+                            model: [@tr("GIF: opens everywhere"), @tr("APNG: all colours, larger"), @tr("WebP: smallest file")];
+                            current-index <=> root.form.format;
+                            selected => {
+                                root.changed();
+                            }
+                        }
+                        if root.form.format == 0: CheckBox {
+                            text: @tr("Mix colours (smoother)");
+                            checked <=> root.form.dither;
+                            toggled => {
+                                root.changed();
+                            }
+                        }
+                        if root.form.format == 0: Label {
+                            text: @tr("256 colours in a frame; a pixel is either transparent or not.");
+                            opacity: 0.7;
+                        }
+                        if root.form.format == 2: CheckBox {
+                            text: @tr("Lossless");
+                            checked <=> root.form.lossless;
+                            toggled => {
+                                root.changed();
+                            }
+                        }
+                        if root.form.format == 2 && !root.form.lossless: HorizontalLayout {
+                            spacing: 6px;
+                            Label {
+                                horizontal-stretch: 1;
+                                text: @tr("Quality:");
+                            }
+                            SpinBox {
+                                width: 110px;
+                                minimum: 1;
+                                maximum: 100;
+                                value <=> root.form.quality;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+                        if root.ready: Label {
+                            text: @tr("Size: {}", root.size-text);
+                        }
+                        if root.ready: Label {
+                            text: root.estimate-text == "" ? @tr("File: working out the size…") : @tr("File: about {}", root.estimate-text);
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                Label {
+                    horizontal-stretch: 1;
+                    text: root.error-text;
+                    color: #e03030;
+                }
+                Button {
+                    text: @tr("Save the frames as pictures…");
+                    enabled: root.ready;
+                    clicked => {
+                        root.save-frames();
+                    }
+                }
+                Button {
+                    text: @tr("Save the animation…");
+                    primary: true;
+                    enabled: root.ready;
+                    clicked => {
+                        root.save();
+                    }
+                }
+                Button {
+                    text: @tr("Close");
+                    clicked => {
+                        root.close-window();
+                    }
+                }
+            }
+        }
+    }
+
+    if root.stage == 1: Panel {
+        Label {
+            text: root.stopping ? @tr("Stopping…") : @tr("Saving: frame {} / {}", root.done-count, root.rows.length);
+        }
+        ProgressIndicator {
+            progress: root.done-count / max(1, root.rows.length);
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button {
+                text: @tr("Cancel");
+                enabled: !root.stopping;
+                clicked => {
+                    root.stop();
+                }
+            }
+        }
+    }
+
+    if root.stage == 2: Panel {
+        Label {
+            text: root.done-text;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 6px;
+            if root.done-can-open: Button {
+                text: @tr("Show it in the main window");
+                clicked => {
+                    root.stage = 0;
+                    root.open-result();
+                }
+            }
+            Button {
+                text: @tr("OK");
+                primary: true;
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+        }
+    }
+
+    if root.stage == 3: Panel {
+        Label {
+            text: @tr("There are already {} frames in the list. What should happen with them?", root.rows.length);
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 6px;
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    root.stage = 0;
+                }
+            }
+            Button {
+                text: @tr("Add to them");
+                clicked => {
+                    root.stage = 0;
+                    root.answer(1);
+                }
+            }
+            Button {
+                text: @tr("Replace them");
+                primary: true;
+                clicked => {
+                    root.stage = 0;
+                    root.answer(0);
+                }
+            }
+        }
+    }
+}

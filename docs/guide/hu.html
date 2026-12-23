@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExoImageViewer: használati útmutató</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<nav>
+<p class="languages"><a href="en.html" lang="en">English</a>
+<strong>Magyar</strong>
+<a href="de.html" lang="de">Deutsch</a>
+</p>
+<ul>
+<li><a href="#első-lépések">Első lépések</a></li>
+<li><a href="#billentyűk-és-egér">Billentyűk és egér</a></li>
+<li><a href="#szerkesztés">Szerkesztés</a></li>
+<li><a href="#animáció-pdf-és-raw">Animáció, PDF és RAW</a></li>
+<li><a href="#kötegelt-feldolgozás">Kötegelt feldolgozás</a></li>
+<li><a href="#képernyőkép">Képernyőkép</a></li>
+<li><a href="#parancssor">Parancssor</a></li>
+<li><a href="#kérdések-és-válaszok">Kérdések és válaszok</a></li>
+</ul>
+</nav>
+<main>
+<h1 id="exoimageviewer-használati-útmutató">ExoImageViewer: használati útmutató</h1>
+<p>Nyelvek: <a href="en.html">English</a> · Magyar · <a href="de.html">Deutsch</a></p>
+<p>Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és PDF-eket mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.</p>
+<p><img src="pictures/main-hu.webp" alt="A főablak a tulajdonságpanellel"></p>
+<h2 id="első-lépések">Első lépések</h2>
+<p>Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, a <strong>Ctrl+O</strong> billentyűkkel, vagy így indítva: <code>exoimageviewer kep.jpg</code>. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.</p>
+<p>Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Megnyitás ezzel” listában: <strong>Eszközök → Beállítások… → Rendszer → Integrálás a rendszerbe</strong>. KDE-n ez az összes monitor képernyőképéhez is kell. Semmit nem telepít, és ugyanez a gomb vissza is vonja.</p>
+<h2 id="billentyűk-és-egér">Billentyűk és egér</h2>
+<div class="table"><table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><strong>→ ↓ PageDown</strong>, <strong>← ↑ PageUp</strong></td><td>következő, előző kép</td></tr>
+<tr><td><strong>Home</strong>, <strong>End</strong></td><td>első, utolsó kép</td></tr>
+<tr><td><strong>+</strong>, <strong>-</strong></td><td>nagyítás, kicsinyítés</td></tr>
+<tr><td><strong>Ctrl+F</strong>, <strong>Ctrl+W</strong></td><td>ablakhoz, szélességhez igazítás</td></tr>
+<tr><td><strong>Ctrl+H</strong></td><td>valódi méret, újra: igazítás</td></tr>
+<tr><td><strong>Z</strong> nyomva tartva</td><td>nagyítólencse az egérnél</td></tr>
+<tr><td><strong>F5</strong></td><td>a mappa és a kép újraolvasása</td></tr>
+<tr><td><strong>F11</strong></td><td>teljes képernyő</td></tr>
+<tr><td><strong>Ctrl+C</strong>, <strong>Ctrl+V</strong></td><td>a kép (vagy a kijelölt rész) másolása, a vágólapon lévő kép megjelenítése</td></tr>
+<tr><td><strong>Ctrl+S</strong>, <strong>Ctrl+Shift+S</strong></td><td>mentés, mentés másként</td></tr>
+<tr><td><strong>Ctrl+Z</strong>, <strong>Ctrl+Y</strong></td><td>visszavonás, újra</td></tr>
+<tr><td><strong>R</strong>, <strong>L</strong></td><td>forgatás jobbra, balra</td></tr>
+<tr><td><strong>H</strong>, <strong>V</strong></td><td>tükrözés vízszintesen, függőlegesen</td></tr>
+<tr><td><strong>T</strong></td><td>fények és színek javítása</td></tr>
+<tr><td><strong>D</strong></td><td>rajzolás</td></tr>
+<tr><td><strong>C</strong></td><td>két kép összehasonlítása</td></tr>
+<tr><td><strong>B</strong></td><td>kötegelt feldolgozás</td></tr>
+<tr><td><strong>Ctrl+Shift+X</strong>, <strong>Ctrl+Shift+R</strong></td><td>vágás a kijelölésre, átméretezés</td></tr>
+<tr><td><strong>Ctrl+U</strong>, <strong>Ctrl+Shift+U</strong></td><td>finom forgatás, dokumentum kiegyenesítése</td></tr>
+<tr><td><strong>A</strong></td><td>mi látszik az átlátszó részek mögött</td></tr>
+<tr><td><strong>F2</strong>, <strong>Delete</strong></td><td>átnevezés, kukába</td></tr>
+<tr><td><strong>Ctrl+1 … Ctrl+0</strong>, <strong>Alt+1 … Alt+0</strong></td><td>a fájl másolása, áthelyezése egy kedvenc mappába</td></tr>
+<tr><td><strong>Ctrl+E</strong> vagy <strong>F4</strong></td><td>szerkesztés másik programban</td></tr>
+<tr><td><strong>Ctrl+P</strong></td><td>nyomtatás</td></tr>
+<tr><td><strong>Alt+Enter</strong></td><td>tulajdonságpanel</td></tr>
+<tr><td><strong>Ctrl+M</strong> vagy <strong>F10</strong></td><td>az elrejtett menüsor vissza</td></tr>
+<tr><td><strong>F1</strong></td><td>ez az útmutató</td></tr>
+<tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható)</td></tr>
+</tbody></table></div>
+<p>Az egér: a görgő a következő képre lép, <strong>Ctrl</strong> + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt.</p>
+<h2 id="szerkesztés">Szerkesztés</h2>
+<p><img src="pictures/draw-hu.webp" alt="Rajzolás a képre"></p>
+<ul>
+<li><strong>Rajzolás (D):</strong> nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík és másik kép. Minden elem mozgatható, méretezhető és átállítható, amíg az <strong>OK</strong> gombot meg nem nyomod. Kép a gombbal, <strong>Ctrl+V</strong>-vel vagy egy fájl behúzásával kerül be.</li>
+<li><strong>Javítás (T):</strong> fények, kontraszt, színek, szintek és görbék. A <strong>Kép → Kép javítása…</strong> magától csinálja.</li>
+<li><strong>Dokumentum kiegyenesítése…:</strong> a lefényképezett lapból szabályos téglalap lesz.</li>
+<li><strong>RAW előhívása…</strong>, vörösszem-javítás, <strong>Szöveg…</strong>, <strong>Vízjel…</strong> és a szűrők a <strong>Kép</strong> menüben vannak.</li>
+</ul>
+<p><img src="pictures/adjust-hu.webp" alt="Fények és színek az oldalsó panelen"></p>
+<p>A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül mentődik. Jelszó vagy név elrejtésére a tömör takarócsíkot használd, ne a homályosítást vagy a pixelesítést: azokat néha vissza lehet fejteni.</p>
+<h2 id="animáció-pdf-és-raw">Animáció, PDF és RAW</h2>
+<p>A GIF, WebP és APNG animációk maguktól elindulnak. A <strong>szóköz</strong> megállítja őket, a <strong>,</strong> és a <strong>.</strong> kockánként léptet. Az <strong>Eszközök → Animáció készítése…</strong> képekből készít újat, vagy meglévőt módosít.</p>
+<p>A PDF oldalanként látszik; a <strong>Ctrl+G</strong> egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.</p>
+<p>A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a <strong>Kép</strong> menüből lehet őket.</p>
+<h2 id="kötegelt-feldolgozás">Kötegelt feldolgozás</h2>
+<p><img src="pictures/batch-hu.webp" alt="Sok kép egyszerre"></p>
+<p>A <strong>B</strong> ablaka sok képet alakít át egyszerre: forgatás, átméretezés, vágás, javítás, vízjel, átalakítás, átnevezés, a helyadatok törlése. Az új fájlok külön mappába kerülnek, hacsak mást nem kérsz. A beállítások receptként elmenthetők és újra használhatók, a parancssorból is:</p>
+<pre><code>exoimageviewer --no-gui --batch-recipe &quot;Webre 1920&quot; ~/Képek/nyaralas
+</code></pre>
+<h2 id="képernyőkép">Képernyőkép</h2>
+<p>Az <strong>Eszközök → Képernyőkép</strong> az összes monitort, egy monitort, az aktív ablakot vagy egy területet fényképez le. A <strong>Beállítások → Képernyőkép</strong> fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.</p>
+<p><strong>Készenlét az óra mellett:</strong> az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból <strong>Ctrl+Print</strong>) minden lenyomása ment egy képet. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.</p>
+<p>Az <strong>Időzített sorozat…</strong> néhány másodpercenként készít egy képet.</p>
+<h2 id="parancssor">Parancssor</h2>
+<div class="table"><table>
+<thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>exoimageviewer --screenshot all</code></td><td>képernyőkép az összes monitorról, az ablakban megjelenítve</td></tr>
+<tr><td><code>exoimageviewer --screenshot window --no-gui -o kep.png</code></td><td>elmenti az aktív ablakot, saját ablak nélkül</td></tr>
+<tr><td><code>exoimageviewer --screenshot all --series</code></td><td>még egy sorszámozott kép a mai mappába</td></tr>
+<tr><td><code>exoimageviewer --standby</code></td><td>az óra mellett indul</td></tr>
+<tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir kicsi</code></td><td>kisebb képeket készít</td></tr>
+<tr><td><code>exoimageviewer --help</code></td><td>az összes kapcsoló</td></tr>
+</tbody></table></div>
+<h2 id="kérdések-és-válaszok">Kérdések és válaszok</h2>
+<h3 id="milyen-fájlokat-nyit-meg">Milyen fájlokat nyit meg?</h3>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP és TIFF formátumba tud.</p>
+<h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
+<p>Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).</p>
+<h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
+<p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
+<h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>
+<p>Mindkettő egyetlen fájl. A normál program kisebb, gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a <strong>Beállítások → Gombok és listák kinézete</strong> sorban változtathatod meg.</p>
+<h3 id="hogyan-kapok-újabb-verziót">Hogyan kapok újabb verziót?</h3>
+<p><strong>Súgó → Névjegy → Újabb verzió keresése</strong>, majd <strong>Frissítés most</strong>. A program letölti az új fájlt a GitHubról, ellenőrzi, és próbaképpen egyszer elindítja. Csak ezután cseréli le a régit. Ha bármi nem sikerül, a régi verzió marad. Macen, és ahol a mappa írásvédett, csak a letöltési oldalra visz a gomb.</p>
+<h3 id="mennyi-memóriát-használ">Mennyi memóriát használ?</h3>
+<p>A megnyitott kép kitömörítve van a memóriában, ezért sokkal több kell neki, mint a fájlnak. A két következő és a két előző kép előre betöltődik. Ha kevés a memória, semmit nem tölt be előre. A korlát a beállításokban van.</p>
+</main>
+</body>
+</html>
