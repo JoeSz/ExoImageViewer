@@ -117,7 +117,7 @@ A letöltött fájlnál előbb engedélyezni kell a futtatást: `chmod +x FÁJL`
 
 ### Normál program vagy AppImage?
 
-Mindkettő egyetlen fájl. A normál program gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a **Beállítások → Gombok és listák kinézete** sorban változtathatod meg.
+A normál program két fájl egy mappában: az `exoimageviewer`, ezt indítod, és mellette az `exoimageviewer.app`. Gyorsabban indul, kevesebb memóriát használ, és a rendszer Qt 6-ját használja. Az AppImage egyetlen fájl. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a **Beállítások → Gombok és listák kinézete** sorban változtathatod meg.
 
 ### Hogyan kapok újabb verziót?
 

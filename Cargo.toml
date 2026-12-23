@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -21,8 +21,8 @@ doctest = false
 bundled-jpeg = ["turbojpeg/cmake"]
 
 [dependencies]
-# UI toolkit. On Windows (and macOS) its own winit backend with the Fluent style.
-slint = "1.19"
+# UI toolkit. What draws the windows is chosen per system below, so that nothing unused is in the program.
+slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # HTTPS for the map tiles (OpenStreetMap) of the properties panel, loaded only on "Load map", and for the look for a
@@ -35,8 +35,9 @@ directories = "6"
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
-# Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO (pure Rust).
-image = "0.25"
+# Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO ... (pure Rust). All of its formats but "avif", which is only a
+# writer for AVIF (large, not used).
+image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
 # PNG written row by row, so saving can show its progress (already used by image).
 png = "0.18"
 # Compressing the picture of the print PDF (task 18; already used by the image decoders).
@@ -83,9 +84,13 @@ rfd = "0.18"
 # Command line: exoimageviewer [FILE] [--screenshot MODE] [--delay SECONDS]
 clap = { version = "4", features = ["derive"] }
 
+# Windows and macOS: Slint's own winit backend with the Fluent style.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-default", "renderer-femtovg", "renderer-software"] }
+
 # On Linux the Qt backend gives the native (Breeze) look on KDE; it is not in Slint's default features.
 [target.'cfg(target_os = "linux")'.dependencies]
-slint = { version = "1.19", features = ["backend-qt"] }
+slint = { version = "1.19", default-features = false, features = ["backend-qt"] }
 # Lossless JPEG rotate / flip / crop with the system's libjpeg-turbo (Arch: package libjpeg-turbo), linked
 # through pkg-config, nothing built from source.
 turbojpeg = { version = "1.6", default-features = false, features = ["pkg-config"] }
@@ -112,6 +117,10 @@ windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] 
 # macOS (built on a CI runner): libjpeg-turbo from source like on Windows (needs nasm: brew install nasm).
 [target.'cfg(target_os = "macos")'.dependencies]
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
+
+[dev-dependencies]
+# The tests draw the real window without a display.
+slint = { version = "1.19", default-features = false, features = ["renderer-software"] }
 
 [build-dependencies]
 slint-build = "1.19"

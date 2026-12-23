@@ -117,7 +117,7 @@ A downloaded file must first be allowed to run: `chmod +x FILE`, or in its prope
 
 ### Normal program or AppImage?
 
-Both are one file. The normal program starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. **Settings → Look of buttons and lists** changes the look.
+The normal program is two files in one folder: `exoimageviewer`, which you start, and `exoimageviewer.app` beside it. It starts faster, needs less memory and uses the Qt 6 of the system. The AppImage is one single file. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. **Settings → Look of buttons and lists** changes the look.
 
 ### How do I get a newer version?
 

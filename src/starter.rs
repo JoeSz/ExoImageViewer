@@ -1,35 +1,37 @@
-// Linux: the small program at the start of the file that is clicked. The real one is a library, packed behind it in the
-// same file (packed.rs), and is loaded from here. If that fails because Qt or another library is missing, there is
-// still somebody to say so: a window drawn without any library of the desktop (window.rs), or the terminal; and it can
-// install what is missing.
+// Linux: the small program that is clicked. The real one is the file exoimageviewer.app beside it (a library), and is
+// loaded from here; the system reads only the parts of it that are used. If that fails because Qt or another library is
+// missing, there is still somebody to say so: a window drawn without any library of the desktop (window.rs), or the
+// terminal; and it can install what is missing.
+//
+// All that the two files know of each other is the function `exoimageviewer_main`: a starter of one version also starts
+// the program of another one. The update (src/update.rs) counts on that.
 
-mod packed;
 mod window;
 
 use std::ffi::{CStr, CString};
-use std::io::IsTerminal;
+use std::fs::File;
+use std::io::{IsTerminal, Read};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+/// The program beside the starter (tools/pack-linux.sh), and the name that cargo gives it.
+const PROGRAM: &str = "exoimageviewer.app";
 const LIBRARY: &str = "libexoimageviewer_app.so";
 const APPIMAGE_PAGE: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest");
 
 pub fn main() {
     let own = std::env::current_exe().unwrap_or_default();
     let folder = own.parent().unwrap_or(Path::new("/")).to_path_buf();
-    // Not packed: beside it (right after building), or in the folder of libraries (AppImage, a package).
-    let places = [folder.join(LIBRARY), folder.join("../lib/exoimageviewer").join(LIBRARY)];
-    let library = match packed::in_memory(&own) {
-        Ok(None) => places.iter().find(|place| place.is_file()).cloned().ok_or(Problem::Incomplete),
-        Ok(Some(library)) => Ok(library),
-        Err(err) => Err(Problem::Other(format!("{}: {err}", own.display()))),
-    };
+    // Beside it, also right after building; or in the folder of libraries (AppImage, a package).
+    let places =
+        [folder.join(PROGRAM), folder.join(LIBRARY), folder.join("../lib/exoimageviewer").join(LIBRARY)];
+    let library = places.into_iter().find(|place| is_complete(place)).ok_or(Problem::Incomplete);
     let problem = match library {
         Ok(library) => match load(&library) {
             Ok(program) => {
-                packed::remove_old_copies();
+                remove_old_copies();
                 std::process::exit(program())
             }
             Err(err) => Problem::from(&missing_libraries(&library), err),
@@ -44,6 +46,29 @@ pub fn main() {
         eprintln!("ExoImageViewer: {err}");
     }
     std::process::exit(code);
+}
+
+/// Whether the file is there up to its end (the loader of the system would crash on half a file). The head of a library
+/// says where its last table lies, which is the end of the file.
+fn is_complete(library: &Path) -> bool {
+    let mut head = [0; 64];
+    let Ok(mut file) = File::open(library) else { return false };
+    if file.read_exact(&mut head).is_err() || !head.starts_with(b"\x7fELF") {
+        return false;
+    }
+    let number =
+        |from: usize, to: usize| head[from..to].iter().rev().fold(0, |sum, byte| sum << 8 | u64::from(*byte));
+    let end = number(40, 48).saturating_add(number(58, 60) * number(60, 62));
+    file.metadata().is_ok_and(|info| info.is_file() && info.len() >= end)
+}
+
+/// Version 0.3.0 unpacked itself into the cache folder: that is not needed any more.
+fn remove_old_copies() {
+    let absolute = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
+    let cache = absolute("XDG_CACHE_HOME").or_else(|| Some(absolute("HOME")?.join(".cache")));
+    if let Some(cache) = cache {
+        let _ = std::fs::remove_dir_all(cache.join("exoimageviewer/program"));
+    }
 }
 
 /// The start function of the program in the library.
@@ -94,7 +119,7 @@ fn not_found(ldd: &str) -> Vec<String> {
 
 #[derive(Debug, PartialEq)]
 enum Problem {
-    /// The program is missing in the file (a broken download).
+    /// There is only the starter, or half a program.
     Incomplete,
     Missing(Vec<String>),
     /// The libraries of the system are older than the program needs.
@@ -185,9 +210,9 @@ impl Help {
             Problem::Incomplete => text.push(
                 language
                     .pick(
-                        "A programfájl nem teljes. Töltsd le újra.",
-                        "Die Programmdatei ist unvollständig. Bitte laden Sie sie erneut herunter.",
-                        "The program file is not complete. Please download it again.",
+                        "Az exoimageviewer.app fájl hiányzik mellőle, vagy nem teljes. A kettőnek egy mappában kell lennie; ha nincs meg, töltsd le újra a programot.",
+                        "Die Datei exoimageviewer.app fehlt daneben oder ist unvollständig. Beide müssen im selben Ordner liegen; ist sie nicht mehr da, laden Sie das Programm bitte erneut herunter.",
+                        "The file exoimageviewer.app is missing beside it, or it is not complete. Both have to be in the same folder; if it is gone, please download the program again.",
                     )
                     .into(),
             ),
@@ -381,6 +406,25 @@ mod tests {
         assert_eq!(Problem::from(&[], old.into()), Problem::TooOld(old.into()));
         assert_eq!(Problem::from(&[], old.into()).code(), 126);
         assert_eq!(Problem::from(&[], "file too short".into()), Problem::Other("file too short".into()));
+    }
+
+    #[test]
+    fn half_a_program() {
+        // This test program itself is such a file.
+        let whole = std::env::current_exe().unwrap();
+        assert!(is_complete(&whole));
+        let half = std::env::temp_dir().join(format!("exoimageviewer-half-{}", std::process::id()));
+        let content = std::fs::read(whole).unwrap();
+        for part in [
+            &content[..content.len() / 2],
+            &content[..30],
+            b"a text that is longer than the head of a library, so it is read".as_slice(),
+        ] {
+            std::fs::write(&half, part).unwrap();
+            assert!(!is_complete(&half));
+        }
+        std::fs::remove_file(&half).unwrap();
+        assert!(!is_complete(&half) && !is_complete(&std::env::temp_dir()));
     }
 
     #[test]

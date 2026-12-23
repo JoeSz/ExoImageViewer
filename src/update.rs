@@ -2,11 +2,14 @@
 // in the "About" window. The place of the project is `repository` in Cargo.toml; as long as it is empty, neither the
 // link nor the button is shown.
 //
-// "Update now" loads the file of the release that fits this program (one file on Windows and Linux, or the AppImage),
-// compares its SHA-256 with the one GitHub names, starts it once with --version, and only then puts it in the place of
-// the old one. Whatever goes wrong before that: the old program stays as it was.
+// "Update now" loads the file of the release that fits this program (the .exe, the AppImage, or for Linux an archive with
+// the starter and the program), compares its SHA-256 with the one GitHub names, starts it once with --version, and only
+// then puts it in the place of the old one. Whatever goes wrong before that: the old program stays as it was.
+//
+// No helper program is needed for that: on Linux a file in use can be replaced (what runs keeps the old one until it
+// ends), on Windows it can be renamed.
 
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -36,6 +39,9 @@ pub struct Download {
 
 /// The error of `install` when the system does not let the new program run.
 pub const DOES_NOT_START: &str = "does not start";
+/// Linux: the two files of the program (src/starter.rs); the second one always has this name.
+const STARTER: &str = "exoimageviewer";
+const PROGRAM: &str = "exoimageviewer.app";
 /// No program of ours is that big.
 const LARGEST: u64 = 1 << 30;
 
@@ -93,16 +99,10 @@ impl Kind {
         if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
             return Self::Other;
         }
-        if std::env::current_exe().is_ok_and(|exe| exe != own) {
+        if crate::integrate::running_file() != own {
             return Self::AppImage;
         }
-        // The one file with everything in it (src/starter/packed.rs).
-        let mut mark = [0; 8];
-        let read = std::fs::File::open(own).and_then(|mut file| {
-            file.seek(SeekFrom::End(-8))?;
-            file.read_exact(&mut mark)
-        });
-        if read.is_ok() && &mark == b"EXOIVPK1" {
+        if own.with_file_name(PROGRAM).is_file() {
             Self::Linux
         } else {
             Self::Other
@@ -113,7 +113,7 @@ impl Kind {
     fn file_name(self, version: &str) -> Option<String> {
         let ending = match self {
             Self::Windows => "windows-x86_64.exe",
-            Self::Linux => "linux-x86_64",
+            Self::Linux => "linux-x86_64.tar.gz",
             Self::AppImage => "linux-x86_64.AppImage",
             Self::Other => return None,
         };
@@ -138,16 +138,72 @@ pub fn install(own: &Path, file: &Download, version: &str, progress: &dyn Fn(u8)
     let folder = own.parent().ok_or("no folder")?;
     // Beside the old one, so taking its place is one step. (.exe: Windows starts nothing else.)
     let part = folder.join(format!(".exoimageviewer-{}-new.exe", std::process::id()));
-    let result = download(file, &part, progress)
-        .and_then(|()| {
-            progress(100);
-            starts(&part, version)
-        })
-        .and_then(|()| replace(own, &part, &file.name).map_err(|err| err.to_string()));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
+    let result = download(file, &part, progress).and_then(|()| {
+        progress(100);
+        if file.name.ends_with(".tar.gz") {
+            return install_pair(own, &part, version);
+        }
+        starts(&part, version)?;
+        replace(own, &part, &file.name).map_err(|err| err.to_string())
+    });
+    // (Gone already if it took the place of the old one.)
+    let _ = std::fs::remove_file(&part);
     result.map(|new| crate::integrate::follow_update_to(&new))
+}
+
+/// Linux: the two files in the archive take the places of `own` and of the program beside it.
+fn install_pair(own: &Path, archive: &Path, version: &str) -> Result<PathBuf, String> {
+    // Tried together, under their real names.
+    let trial = archive.with_extension("trial");
+    std::fs::create_dir(&trial).map_err(|err| err.to_string())?;
+    let result =
+        unpack(archive, &trial).and_then(|()| starts(&trial.join(STARTER), version)).and_then(|()| {
+            // The program first: if the second step fails, the old starter starts the new program just as well.
+            std::fs::rename(trial.join(PROGRAM), own.with_file_name(PROGRAM))
+                .and_then(|()| std::fs::rename(trial.join(STARTER), own))
+                .map_err(|err| err.to_string())
+        });
+    let _ = std::fs::remove_dir_all(&trial);
+    result.map(|()| own.to_path_buf())
+}
+
+/// Takes the starter and the program out of a .tar.gz, nothing else that may be in it.
+fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
+    const BLOCK: u64 = 512;
+    let broken = |err: std::io::Error| format!("tar.gz: {err}");
+    let mut input = flate2::read::GzDecoder::new(std::fs::File::open(archive).map_err(broken)?);
+    let mut wanted = vec![STARTER, PROGRAM];
+    while !wanted.is_empty() {
+        // One block before every file: its name, its size (octal) and what it is ("0": a file).
+        let mut head = [0; BLOCK as usize];
+        input.read_exact(&mut head).map_err(broken)?;
+        let text = |from: usize, to: usize| {
+            let text = head[from..to].split(|byte| *byte == 0).next().unwrap_or_default();
+            String::from_utf8_lossy(text).trim().to_string()
+        };
+        let (path, size) = (text(0, 100), text(124, 136));
+        // (Two empty blocks are the end.)
+        let size = u64::from_str_radix(&size, 8).ok().filter(|size| *size <= LARGEST);
+        let size = size.ok_or("tar.gz: not complete")?;
+        let name = path.rsplit('/').next().unwrap_or_default();
+        let mut content = (&mut input).take(size);
+        let copied = match wanted.iter().position(|wanted| *wanted == name).filter(|_| head[156] == b'0') {
+            Some(index) => {
+                let mut file =
+                    std::fs::File::create_new(folder.join(wanted.remove(index))).map_err(broken)?;
+                let copied = std::io::copy(&mut content, &mut file).map_err(broken)?;
+                file.sync_all().map_err(broken)?;
+                copied
+            }
+            None => std::io::copy(&mut content, &mut std::io::sink()).map_err(broken)?,
+        };
+        if copied != size {
+            return Err("tar.gz: not complete".into());
+        }
+        let filling = size.next_multiple_of(BLOCK) - size;
+        std::io::copy(&mut (&mut input).take(filling), &mut std::io::sink()).map_err(broken)?;
+    }
+    Ok(())
 }
 
 fn download(file: &Download, target: &Path, progress: &dyn Fn(u8)) -> Result<(), String> {
@@ -343,7 +399,7 @@ mod tests {
             )
         };
         let answer = |from: &str, digest: &str| {
-            let assets = ["linux-x86_64", "linux-x86_64.AppImage", "windows-x86_64.exe"]
+            let assets = ["linux-x86_64.tar.gz", "linux-x86_64.AppImage", "windows-x86_64.exe"]
                 .map(|ending| asset(&format!("exoimageviewer-0.3.0-{ending}"), from, digest));
             format!(r#"{{"tag_name":"v0.3.0","assets":[{}]}}"#, assets.join(","))
         };
@@ -353,7 +409,7 @@ mod tests {
         let wanted = file(&good, Kind::AppImage).unwrap();
         assert_eq!(wanted.name, "exoimageviewer-0.3.0-linux-x86_64.AppImage");
         assert_eq!((wanted.size, &wanted.sha256), (7, &sum));
-        assert!(file(&good, Kind::Linux).unwrap().address.ends_with("/exoimageviewer-0.3.0-linux-x86_64"));
+        assert!(file(&good, Kind::Linux).unwrap().address.ends_with("-0.3.0-linux-x86_64.tar.gz"));
         assert!(file(&good, Kind::Windows).unwrap().name.ends_with(".exe"));
         assert_eq!(file(&good, Kind::Other), None);
         // From somewhere else, without a checksum or with a strange one: only the page.
@@ -381,39 +437,88 @@ mod tests {
         address
     }
 
+    #[cfg(unix)]
+    fn offer(name: &str, content: Vec<u8>) -> Download {
+        let sum = ring::digest::digest(&ring::digest::SHA256, &content);
+        Download {
+            name: format!("exoimageviewer-9.0.0-{name}"),
+            size: content.len() as u64,
+            sha256: sum.as_ref().iter().map(|byte| format!("{byte:02x}")).collect(),
+            address: serve(content),
+        }
+    }
+
+    #[cfg(unix)]
+    const GOOD: &str = "#!/bin/sh\necho exoimageviewer 9.0.0\n";
+
     #[test]
     #[cfg(unix)]
     fn update_takes_the_place_only_when_it_is_good() {
         let folder = crate::test_fixtures::temp_dir("update");
         let own = folder.join("viewer");
         std::fs::write(&own, "old").unwrap();
-        let sum = |data: &[u8]| {
-            let sum = ring::digest::digest(&ring::digest::SHA256, data);
-            sum.as_ref().iter().map(|byte| format!("{byte:02x}")).collect::<String>()
-        };
-        let offer = |script: &str| Download {
-            name: "exoimageviewer-9.0.0-linux-x86_64".into(),
-            address: serve(script.as_bytes().to_vec()),
-            size: script.len() as u64,
-            sha256: sum(script.as_bytes()),
-        };
+        let offer = |script: &str| offer("linux-x86_64.AppImage", script.into());
         let files = || std::fs::read_dir(&folder).unwrap().count();
-        let good = "#!/bin/sh\necho exoimageviewer 9.0.0\n";
         let quiet = |_: u8| {};
 
         // A wrong checksum, a wrong size, one that does not run, another version: the old one stays.
-        let wrong = Download { sha256: sum(b"other"), ..offer(good) };
+        let wrong = Download { sha256: "ab".repeat(32), ..offer(GOOD) };
         assert_eq!(install(&own, &wrong, "9.0.0", &quiet), Err("SHA-256".into()));
-        assert!(install(&own, &Download { size: 5, ..offer(good) }, "9.0.0", &quiet).is_err());
+        assert!(install(&own, &Download { size: 5, ..offer(GOOD) }, "9.0.0", &quiet).is_err());
         for script in ["#!/bin/sh\nexit 1\n", "not a program", "#!/bin/sh\necho exoimageviewer 8.0.0\n"] {
             assert_eq!(install(&own, &offer(script), "9.0.0", &quiet), Err(DOES_NOT_START.into()));
         }
         assert_eq!((std::fs::read_to_string(&own).unwrap().as_str(), files()), ("old", 1));
 
         let seen = std::cell::RefCell::new(Vec::new());
-        install(&own, &offer(good), "9.0.0", &|percent| seen.borrow_mut().push(percent)).unwrap();
-        assert_eq!((std::fs::read_to_string(&own).unwrap().as_str(), files()), (good, 1));
+        install(&own, &offer(GOOD), "9.0.0", &|percent| seen.borrow_mut().push(percent)).unwrap();
+        assert_eq!((std::fs::read_to_string(&own).unwrap().as_str(), files()), (GOOD, 1));
         assert_eq!(seen.borrow().last(), Some(&100));
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn update_of_the_starter_and_the_program() {
+        let folder = crate::test_fixtures::temp_dir("update-pair");
+        let (own, program) = (folder.join("viewer"), folder.join(PROGRAM));
+        std::fs::write(&own, "old starter").unwrap();
+        std::fs::write(&program, "old program").unwrap();
+        // Packed by the real tar, like tools/pack-linux.sh does it.
+        let packed = crate::test_fixtures::temp_dir("update-packed");
+        let archive = |files: &[(&str, &str)]| {
+            let inside = packed.join("exoimageviewer");
+            let _ = std::fs::remove_dir_all(&inside);
+            std::fs::create_dir(&inside).unwrap();
+            for (name, content) in files {
+                std::fs::write(inside.join(name), content).unwrap();
+            }
+            let file = packed.join("a.tar.gz");
+            let mut tar = Command::new("tar");
+            tar.arg("-czf").arg(&file).arg("-C").arg(&packed).arg("exoimageviewer");
+            assert!(tar.status().unwrap().success());
+            offer("linux-x86_64.tar.gz", std::fs::read(file).unwrap())
+        };
+        let state = || {
+            let text = |path: &Path| std::fs::read_to_string(path).unwrap();
+            (text(&own), text(&program), std::fs::read_dir(&folder).unwrap().count())
+        };
+        let quiet = |_: u8| {};
+        let old = ("old starter".to_string(), "old program".to_string(), 2);
+
+        // One of the two is missing, or it does not start: both old ones stay.
+        assert!(install(&own, &archive(&[(STARTER, GOOD)]), "9.0.0", &quiet).is_err());
+        assert!(install(&own, &offer("linux-x86_64.tar.gz", GOOD.into()), "9.0.0", &quiet).is_err());
+        let bad = archive(&[(STARTER, "#!/bin/sh\nexit 1\n"), (PROGRAM, "new")]);
+        assert_eq!(install(&own, &bad, "9.0.0", &quiet), Err(DOES_NOT_START.into()));
+        assert_eq!(state(), old);
+
+        // Longer than one block; and a file that nobody wants.
+        let new = "new program ".repeat(1000);
+        let good = archive(&[("LICENSE", "text"), (STARTER, GOOD), (PROGRAM, &new)]);
+        install(&own, &good, "9.0.0", &quiet).unwrap();
+        assert_eq!(state(), (GOOD.to_string(), new, 2));
+        std::fs::remove_dir_all(folder).unwrap();
+        std::fs::remove_dir_all(packed).unwrap();
     }
 }
