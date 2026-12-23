@@ -779,9 +779,6 @@ msgstr "Nyomtatás…"
 msgid "Print"
 msgstr "Nyomtatás"
 
-msgid "Placement:"
-msgstr "Elhelyezés:"
-
 msgid "Original size"
 msgstr "Eredeti méret"
 
@@ -796,9 +793,6 @@ msgstr "Felbontás (DPI):"
 
 msgid "Quick print"
 msgstr "Gyors nyomtatás"
-
-msgid "Printed size: {} × {} mm (made smaller if it does not fit on the paper)."
-msgstr "Nyomtatott méret: {} × {} mm (kisebb lesz, ha nem fér el a papíron)."
 
 msgid "Sent to the printer."
 msgstr "Elküldve a nyomtatóra."
@@ -1972,9 +1966,6 @@ msgstr "Készenlét az óra mellett (billentyűparancsra)"
 msgid "Paper:"
 msgstr "Papír:"
 
-msgid "Printer and copies are chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
-msgstr "A nyomtatót és a példányszámot a rendszer nyomtatási ablakában választod ki. Ha ott más papírt adsz meg, a kép ahhoz igazodik."
-
 msgid "Show the window (ends the stand-by)"
 msgstr "Ablak megnyitása (a készenlét véget ér)"
 
@@ -2323,3 +2314,60 @@ msgstr "A(z) {} kétféle képernyőképhez is be volt írva: csak az első tart
 
 msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Stand-by."
 msgstr "A billentyűparancs nem használható: {}. Lehet, hogy egy másik programé: válassz más billentyűket itt: Beállítások → Készenlét."
+
+msgid "inches"
+msgstr "hüvelyk"
+
+msgid "Own size"
+msgstr "Saját méret"
+
+msgid "Width × height:"
+msgstr "Szélesség × magasság:"
+
+msgid "Position:"
+msgstr "Hely a papíron:"
+
+msgid "Position {} of 9"
+msgstr "{}. hely a 9-ből"
+
+msgid "Margins:"
+msgstr "Margók:"
+
+msgid "Left"
+msgstr "Bal"
+
+msgid "Right"
+msgstr "Jobb"
+
+msgid "Top"
+msgstr "Felső"
+
+msgid "Bottom"
+msgstr "Alsó"
+
+msgid "Unit:"
+msgstr "Mértékegység:"
+
+msgid "Below the image:"
+msgstr "A kép alatt:"
+
+msgid "File name"
+msgstr "Fájlnév"
+
+msgid "Date"
+msgstr "Dátum"
+
+msgid "Copies:"
+msgstr "Példányszám:"
+
+msgid "The printer is chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
+msgstr "A nyomtatót a rendszer nyomtatási ablakában választod ki. Ha ott más papírt adsz meg, a kép ahhoz igazodik."
+
+msgid "Printed size: {} × {} inches"
+msgstr "Nyomtatott méret: {} × {} hüvelyk"
+
+msgid "Printed size: {} × {} cm"
+msgstr "Nyomtatott méret: {} × {} cm"
+
+msgid "(made smaller to fit on the paper)"
+msgstr "(kicsinyítve, hogy elférjen a papíron)"

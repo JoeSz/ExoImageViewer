@@ -12,7 +12,7 @@ import { AnimationBar } from "animation_bar.slint";
 import { EffectTab } from "effect_tab.slint";
 import { AnimationForm, AnimationRow, AnimationWindow } from "animation_window.slint";
 import { DrawPanel } from "draw_panel.slint";
-import { PrintDialog, PrintPreview } from "print_dialog.slint";
+import { PaperRect, PrintPreview, PrintWindow } from "print_window.slint";
 import { AboutDialog } from "about_dialog.slint";
 import { SeriesDialog } from "series_dialog.slint";
 import { ScreenshotTray } from "screenshot_tray.slint";
@@ -25,7 +25,7 @@ import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 
 // Re-exported so the Rust side can reach them.
-export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
+export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -649,20 +649,10 @@ export component MainWindow inherits Window {
     callback draw-insert-picture();
     callback draw-accepted();
     callback draw-cancelled();
-    // Printing (task 18): the small placement dialog before the system's print dialog.
+    // Printing: the print window is open (set by Rust).
     in-out property <bool> print-open;
-    in-out property <int> print-fit;
-    in-out property <string> print-dpi;
-    in-out property <bool> print-landscape;
-    in property <[string]> print-papers;
-    in-out property <int> print-paper;
-    in property <string> print-size-text;
-    in property <bool> print-quick;
-    in property <PrintPreview> print-preview;
     callback open-print();
-    callback print-changed();
-    // true = quick print on the default printer, without the system's dialog.
-    callback print-accepted(bool);
+    callback print-raise();
     // Help menu.
     in-out property <bool> about-open;
     in property <string> about-version;
@@ -3874,29 +3864,13 @@ export component MainWindow inherits Window {
             }
         }
 
-        if root.print-open: PrintDialog {
-            fit-index <=> root.print-fit;
-            dpi-text <=> root.print-dpi;
-            landscape <=> root.print-landscape;
-            papers: root.print-papers;
-            paper-index <=> root.print-paper;
-            size-text: root.print-size-text;
-            quick-available: root.print-quick;
-            preview: root.print-preview;
-            changed => {
-                root.print-changed();
-            }
-            print => {
-                root.print-accepted(false);
-                keys.focus();
-            }
-            quick-print => {
-                root.print-accepted(true);
-                keys.focus();
-            }
-            cancelled => {
-                root.print-open = false;
-                keys.focus();
+        // The print window belongs to the image: this window waits.
+        if root.print-open: Rectangle {
+            background: #00000060;
+            TouchArea {
+                clicked => {
+                    root.print-raise();
+                }
             }
         }
 

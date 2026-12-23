@@ -25,10 +25,13 @@ pub enum PrintFit {
     FitPage,
     /// Covers the whole printable area; what sticks out is cut off.
     FillPage,
+    /// As wide as typed (made smaller when it does not fit on the paper).
+    OwnSize,
 }
 
 /// All fit choices in the order of the dialog's drop-down list.
-pub const ALL_FITS: [PrintFit; 3] = [PrintFit::OriginalSize, PrintFit::FitPage, PrintFit::FillPage];
+pub const ALL_FITS: [PrintFit; 4] =
+    [PrintFit::OriginalSize, PrintFit::FitPage, PrintFit::FillPage, PrintFit::OwnSize];
 
 /// The paper, in millimetres, already turned to the chosen orientation.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -85,46 +88,38 @@ pub struct Placement {
     pub crop: (u32, u32, u32, u32),
 }
 
-/// The image on the paper: centred in the area inside the margins. `dpi` only matters for `OriginalSize`.
-pub fn image_rect_on_page(img_w: u32, img_h: u32, dpi: f64, page: &PageSetup, fit: PrintFit) -> Placement {
-    let img_w = img_w.max(1);
-    let img_h = img_h.max(1);
-    let area_x = page.margin_left_mm;
-    let area_y = page.margin_top_mm;
-    let area_w = (page.width_mm - page.margin_left_mm - page.margin_right_mm).max(1.0);
-    let area_h = (page.height_mm - page.margin_top_mm - page.margin_bottom_mm).max(1.0);
-    let centred = |w: f64, h: f64, crop| Placement {
-        x_mm: area_x + (area_w - w) / 2.0,
-        y_mm: area_y + (area_h - h) / 2.0,
-        w_mm: w,
-        h_mm: h,
-        crop,
-    };
-    let whole = (0, 0, img_w, img_h);
-    match fit {
-        PrintFit::OriginalSize => {
-            let dpi = if dpi > 0.0 { dpi } else { DEFAULT_DPI };
-            let w = img_w as f64 / dpi * 25.4;
-            let h = img_h as f64 / dpi * 25.4;
-            // Too large for the paper: made smaller, never cut.
-            let scale = (area_w / w).min(area_h / h).min(1.0);
-            centred(w * scale, h * scale, whole)
-        }
-        PrintFit::FitPage => {
-            let scale = (area_w / img_w as f64).min(area_h / img_h as f64);
-            centred(img_w as f64 * scale, img_h as f64 * scale, whole)
-        }
-        PrintFit::FillPage => {
-            // The part of the image with the area's aspect ratio, from the middle.
-            let area_aspect = area_w / area_h;
-            let (crop_w, crop_h) = if img_w as f64 / img_h as f64 > area_aspect {
-                (((img_h as f64 * area_aspect).round() as u32).clamp(1, img_w), img_h)
-            } else {
-                (img_w, ((img_w as f64 / area_aspect).round() as u32).clamp(1, img_h))
-            };
-            centred(area_w, area_h, ((img_w - crop_w) / 2, (img_h - crop_h) / 2, crop_w, crop_h))
-        }
+/// The image on the paper, and the line of text below it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OnPage {
+    pub picture: Placement,
+    pub caption: Option<Placement>,
+}
+
+/// Resolution of the picture the caption is drawn as.
+const CAPTION_DPI: f64 = 300.0;
+/// Between the image and its caption.
+const CAPTION_GAP_MM: f64 = 1.0;
+
+/// The caption as a picture with a transparent background (None: no text, or no font on the system).
+pub fn caption_picture(text: &str) -> Option<RgbaImage> {
+    if text.trim().is_empty() {
+        return None;
     }
+    let style = crate::edit::TextStyle {
+        font_family: crate::fonts::plain_font().into(),
+        // About 9 pt.
+        size_px: 46.0,
+        color: [0, 0, 0, 255],
+        bold: false,
+        italic: false,
+        background: crate::edit::TextBackground::None,
+    };
+    let letters = crate::edit::text_picture(text, &style).ok()?;
+    // Free pixels around: a smoothed edge would bleed over to the other side.
+    let edge = 4;
+    let mut out = RgbaImage::new(letters.width() + 2 * edge, letters.height() + 2 * edge);
+    image::imageops::replace(&mut out, &letters, i64::from(edge), i64::from(edge));
+    Some(out)
 }
 
 /// The DPI used when the file names none (Windows' screen DPI; screenshots have none).
@@ -233,20 +228,135 @@ pub struct Layout {
     pub landscape: bool,
     /// None: what the printer has set.
     pub paper: Option<&'static Paper>,
+    /// Across and down: 0 = left / top, 1 = middle, 2 = right / bottom.
+    pub place: [u8; 2],
+    /// Left, top, right, bottom of the paper as it lies (mm). What the printer cannot reach is kept free anyway.
+    pub margins: [f64; 4],
+    /// For `OwnSize`: as wide as this (mm).
+    pub own_width: f64,
+    pub copies: u32,
+}
+
+impl Default for Layout {
+    fn default() -> Self {
+        Layout {
+            dpi: DEFAULT_DPI,
+            fit: PrintFit::default(),
+            landscape: false,
+            paper: None,
+            place: [1, 1],
+            margins: [0.0; 4],
+            own_width: 100.0,
+            copies: 1,
+        }
+    }
 }
 
 impl Layout {
-    /// The paper as it lies, with 5 mm margins.
+    /// The paper as it lies, with the margins.
     pub fn page(&self) -> PageSetup {
         let page = match self.paper {
-            Some(paper) => PageSetup::new(paper.width_mm, paper.height_mm, 5.0),
+            Some(paper) => PageSetup::new(paper.width_mm, paper.height_mm, 0.0),
             None => system_paper(),
         };
-        if self.landscape {
-            page.turned()
-        } else {
-            page
+        self.with_margins(if self.landscape { page.turned() } else { page })
+    }
+
+    /// The paper of the printer: its margins, or the chosen ones where they are wider.
+    fn with_margins(&self, page: PageSetup) -> PageSetup {
+        let [left, top, right, bottom] = self.margins;
+        PageSetup {
+            margin_left_mm: page.margin_left_mm.max(left),
+            margin_top_mm: page.margin_top_mm.max(top),
+            margin_right_mm: page.margin_right_mm.max(right),
+            margin_bottom_mm: page.margin_bottom_mm.max(bottom),
+            ..page
         }
+    }
+
+    /// Where the image and its caption go; both sizes in pixels.
+    pub fn arrange(&self, size: (u32, u32), caption: Option<(u32, u32)>, page: &PageSetup) -> OnPage {
+        let Some((text_w, text_h)) = caption else {
+            return OnPage { picture: self.picture_on(size, page), caption: None };
+        };
+        let area_w = (page.width_mm - page.margin_left_mm - page.margin_right_mm).max(1.0);
+        let mm = |px: u32| f64::from(px.max(1)) / CAPTION_DPI * 25.4;
+        // Too long for the paper: smaller.
+        let scale = (area_w / mm(text_w)).min(1.0);
+        let (w, h) = (mm(text_w) * scale, mm(text_h) * scale);
+        let above = PageSetup { margin_bottom_mm: page.margin_bottom_mm + h + CAPTION_GAP_MM, ..*page };
+        let picture = self.picture_on(size, &above);
+        // Below the middle of the image, inside the margins.
+        let x = (picture.x_mm + (picture.w_mm - w) / 2.0)
+            .min(page.margin_left_mm + area_w - w)
+            .max(page.margin_left_mm);
+        let y = picture.y_mm + picture.h_mm + CAPTION_GAP_MM;
+        let caption = Placement { x_mm: x, y_mm: y, w_mm: w, h_mm: h, crop: (0, 0, text_w, text_h) };
+        OnPage { picture, caption: Some(caption) }
+    }
+
+    /// The image in the area inside the margins, at its place.
+    fn picture_on(&self, (img_w, img_h): (u32, u32), page: &PageSetup) -> Placement {
+        let img_w = img_w.max(1);
+        let img_h = img_h.max(1);
+        let area_x = page.margin_left_mm;
+        let area_y = page.margin_top_mm;
+        let area_w = (page.width_mm - page.margin_left_mm - page.margin_right_mm).max(1.0);
+        let area_h = (page.height_mm - page.margin_top_mm - page.margin_bottom_mm).max(1.0);
+        let [across, down] = self.place.map(|step| f64::from(step.min(2)) / 2.0);
+        let placed = |w: f64, h: f64, crop| Placement {
+            x_mm: area_x + (area_w - w) * across,
+            y_mm: area_y + (area_h - h) * down,
+            w_mm: w,
+            h_mm: h,
+            crop,
+        };
+        let whole = (0, 0, img_w, img_h);
+        // Too large for the paper: made smaller, never cut.
+        let at_most = |w: f64, h: f64| {
+            let scale = (area_w / w).min(area_h / h).min(1.0);
+            placed(w * scale, h * scale, whole)
+        };
+        match self.fit {
+            PrintFit::OriginalSize | PrintFit::OwnSize => {
+                let (w, h) = self.wished((img_w, img_h));
+                at_most(w, h)
+            }
+            PrintFit::FitPage => {
+                let scale = (area_w / img_w as f64).min(area_h / img_h as f64);
+                placed(img_w as f64 * scale, img_h as f64 * scale, whole)
+            }
+            PrintFit::FillPage => {
+                // The part of the image with the area's aspect ratio, from its place (the middle, a corner).
+                let area_aspect = area_w / area_h;
+                let (crop_w, crop_h) = if img_w as f64 / img_h as f64 > area_aspect {
+                    (((img_h as f64 * area_aspect).round() as u32).clamp(1, img_w), img_h)
+                } else {
+                    (img_w, ((img_w as f64 / area_aspect).round() as u32).clamp(1, img_h))
+                };
+                let from = |room: u32, part: f64| (f64::from(room) * part).floor() as u32;
+                placed(
+                    area_w,
+                    area_h,
+                    (from(img_w - crop_w, across), from(img_h - crop_h, down), crop_w, crop_h),
+                )
+            }
+        }
+    }
+
+    /// The size asked for (mm), before it is made to fit on the paper; only for the original and the own size.
+    pub fn wished(&self, (img_w, img_h): (u32, u32)) -> (f64, f64) {
+        let (w, h) = (f64::from(img_w.max(1)), f64::from(img_h.max(1)));
+        let width = if self.fit == PrintFit::OwnSize {
+            if self.own_width > 0.0 {
+                self.own_width
+            } else {
+                100.0
+            }
+        } else {
+            w / if self.dpi > 0.0 { self.dpi } else { DEFAULT_DPI } * 25.4
+        };
+        (width, width * h / w)
     }
 }
 
@@ -257,9 +367,14 @@ static SYSTEM_PAPER: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::ne
 pub fn system_paper() -> PageSetup {
     let known = *SYSTEM_PAPER.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     match known {
-        Some((width, height)) => PageSetup::new(width, height, 5.0),
-        None => default_paper(&sys_locale::get_locale().unwrap_or_default(), 5.0),
+        Some((width, height)) => PageSetup::new(width, height, 0.0),
+        None => default_paper(&sys_locale::get_locale().unwrap_or_default(), 0.0),
     }
+}
+
+/// Inches are usual where the paper is Letter.
+pub fn inches_usual() -> bool {
+    default_paper(&sys_locale::get_locale().unwrap_or_default(), 0.0) == PageSetup::letter(0.0)
 }
 
 /// Asks the system which paper is set. It may take a moment (the printer may be in the network): not on the UI thread.
@@ -383,27 +498,46 @@ fn rgb_on_white(img: &RgbaImage, crop: (u32, u32, u32, u32)) -> (u32, u32, Vec<u
     (cw, ch, out)
 }
 
-/// A one-page PDF with the image on it, placed by `image_rect_on_page`.
-pub fn make_pdf(img: &RgbaImage, dpi: f64, page: &PageSetup, fit: PrintFit) -> Result<Vec<u8>, String> {
-    let place = image_rect_on_page(img.width(), img.height(), dpi, page, fit);
-    let (w, h, rgb) = rgb_on_white(img, place.crop);
-    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
-    encoder.write_all(&rgb).map_err(|e| e.to_string())?;
-    let pixels = encoder.finish().map_err(|e| e.to_string())?;
-
+/// A one-page PDF with the image and its caption on it.
+pub fn make_pdf(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: &Layout,
+    page: &PageSetup,
+) -> Result<Vec<u8>, String> {
+    let places = layout.arrange(img.dimensions(), caption.map(RgbaImage::dimensions), page);
+    let parts: Vec<(&RgbaImage, Placement)> =
+        std::iter::once((img, places.picture)).chain(caption.zip(places.caption)).collect();
     // PDF units are points (1/72 inch), measured from the bottom left corner.
     let pt = |mm: f64| mm / 25.4 * 72.0;
     let page_w = pt(page.width_mm);
     let page_h = pt(page.height_mm);
-    let content = format!(
-        "q {:.3} 0 0 {:.3} {:.3} {:.3} cm /Im0 Do Q\n",
-        pt(place.w_mm),
-        pt(place.h_mm),
-        pt(place.x_mm),
-        page_h - pt(place.y_mm) - pt(place.h_mm)
-    );
+    let (mut content, mut names, mut pictures) = (String::new(), String::new(), Vec::new());
+    for (index, (picture, place)) in parts.into_iter().enumerate() {
+        let (w, h, rgb) = rgb_on_white(picture, place.crop);
+        let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        encoder.write_all(&rgb).map_err(|e| e.to_string())?;
+        let pixels = encoder.finish().map_err(|e| e.to_string())?;
+        content += &format!(
+            "q {:.3} 0 0 {:.3} {:.3} {:.3} cm /Im{index} Do Q\n",
+            pt(place.w_mm),
+            pt(place.h_mm),
+            pt(place.x_mm),
+            page_h - pt(place.y_mm) - pt(place.h_mm)
+        );
+        names += &format!("/Im{index} {} 0 R ", index + 5);
+        let mut object = format!(
+            "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 \
+             /Filter /FlateDecode /Length {} >>\nstream\n",
+            pixels.len()
+        )
+        .into_bytes();
+        object.extend_from_slice(&pixels);
+        object.extend_from_slice(b"\nendstream");
+        pictures.push(object);
+    }
 
-    let mut pdf: Vec<u8> = Vec::with_capacity(pixels.len() + 1024);
+    let mut pdf: Vec<u8> = Vec::with_capacity(pictures.iter().map(Vec::len).sum::<usize>() + 2048);
     let mut offsets = Vec::new();
     pdf.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
     let mut object = |pdf: &mut Vec<u8>, body: &[u8]| {
@@ -418,23 +552,17 @@ pub fn make_pdf(img: &RgbaImage, dpi: f64, page: &PageSetup, fit: PrintFit) -> R
         &mut pdf,
         format!(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {page_w:.3} {page_h:.3}] \
-             /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"
+             /Resources << /XObject << {names}>> >> /Contents 4 0 R >>"
         )
         .as_bytes(),
     );
-    let mut picture = format!(
-        "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 \
-         /Filter /FlateDecode /Length {} >>\nstream\n",
-        pixels.len()
-    )
-    .into_bytes();
-    picture.extend_from_slice(&pixels);
-    picture.extend_from_slice(b"\nendstream");
-    object(&mut pdf, &picture);
     let mut stream = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
     stream.extend_from_slice(content.as_bytes());
     stream.extend_from_slice(b"endstream");
     object(&mut pdf, &stream);
+    for picture in &pictures {
+        object(&mut pdf, picture);
+    }
 
     let xref = pdf.len();
     pdf.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).as_bytes());
@@ -467,19 +595,34 @@ pub fn quick_print_available() -> bool {
 /// Print with the system's print dialog (the user picks the printer there; paper and orientation are set
 /// already, but can be changed).
 #[cfg(target_os = "linux")]
-pub fn print_with_dialog(img: &RgbaImage, layout: Layout, title: &str) -> Result<PrintOutcome, String> {
-    portal_print(img, layout, title)
+pub fn print_with_dialog(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<PrintOutcome, String> {
+    portal_print(img, caption, layout, title)
 }
 
 #[cfg(windows)]
-pub fn print_with_dialog(img: &RgbaImage, layout: Layout, title: &str) -> Result<PrintOutcome, String> {
-    gdi_print(img, layout, title, false)
+pub fn print_with_dialog(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<PrintOutcome, String> {
+    gdi_print(img, caption, layout, title, false)
 }
 
 /// macOS: no print dialog without AppKit: the PDF opens in Preview, which prints it (Cmd+P).
 #[cfg(not(any(target_os = "linux", windows)))]
-pub fn print_with_dialog(img: &RgbaImage, layout: Layout, title: &str) -> Result<PrintOutcome, String> {
-    let pdf = make_pdf(img, layout.dpi, &layout.page(), layout.fit)?;
+pub fn print_with_dialog(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<PrintOutcome, String> {
+    let pdf = make_pdf(img, caption, &layout, &layout.page())?;
     let file = std::env::temp_dir().join(format!("exoimageviewer-print-{}.pdf", std::process::id()));
     std::fs::write(&file, pdf).map_err(|e| e.to_string())?;
     let _ = title;
@@ -493,18 +636,28 @@ pub fn print_with_dialog(img: &RgbaImage, layout: Layout, title: &str) -> Result
 
 /// Print on the default printer without a dialog.
 #[cfg(windows)]
-pub fn quick_print(img: &RgbaImage, layout: Layout, title: &str) -> Result<(), String> {
-    gdi_print(img, layout, title, true).map(|_| ())
+pub fn quick_print(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<(), String> {
+    gdi_print(img, caption, layout, title, true).map(|_| ())
 }
 
 /// Print on the default printer without a dialog.
 #[cfg(not(windows))]
-pub fn quick_print(img: &RgbaImage, layout: Layout, title: &str) -> Result<(), String> {
-    let pdf = make_pdf(img, layout.dpi, &layout.page(), layout.fit)?;
+pub fn quick_print(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<(), String> {
+    let pdf = make_pdf(img, caption, &layout, &layout.page())?;
     // The PDF page has the right orientation already; CUPS turns it to the paper.
     let media = layout.paper.map(|paper| format!("media={}", paper.media));
     let mut child = std::process::Command::new("lp")
-        .args(["-t", title])
+        .args(["-t", title, "-n", &layout.copies.max(1).to_string()])
         .args(media.iter().flat_map(|media| ["-o", media.as_str()]))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
@@ -551,11 +704,16 @@ pub fn page_from_portal(
 /// Linux: PreparePrint (the desktop's print dialog: printer, paper, orientation, copies) → the PDF for the chosen
 /// paper → Print with the PDF as a file descriptor. The PDF is made only after the dialog: the paper is known then.
 #[cfg(target_os = "linux")]
-fn portal_print(img: &RgbaImage, layout: Layout, title: &str) -> Result<PrintOutcome, String> {
-    print_through_portal((layout.landscape, layout.paper), title, |page| {
+fn portal_print(
+    img: &RgbaImage,
+    caption: Option<&RgbaImage>,
+    layout: Layout,
+    title: &str,
+) -> Result<PrintOutcome, String> {
+    print_through_portal(&layout, title, |page| {
         // No paper in the answer: the chosen one.
-        let page = page.unwrap_or_else(|| layout.page());
-        let pdf = make_pdf(img, layout.dpi, &page, layout.fit)?;
+        let page = page.map_or_else(|| layout.page(), |page| layout.with_margins(page));
+        let pdf = make_pdf(img, caption, &layout, &page)?;
         // In the runtime folder (RAM), removed at once: the open file stays readable through its descriptor.
         let dir = std::env::var_os("XDG_RUNTIME_DIR")
             .map(std::path::PathBuf::from)
@@ -571,7 +729,8 @@ fn portal_print(img: &RgbaImage, layout: Layout, title: &str) -> Result<PrintOut
 /// Prints a PDF file as it is, with the system's print dialog.
 #[cfg(target_os = "linux")]
 pub fn print_pdf(path: &Path, landscape: bool, title: &str) -> Result<PrintOutcome, String> {
-    print_through_portal((landscape, None), title, |_| std::fs::File::open(path).map_err(|e| e.to_string()))
+    let layout = Layout { landscape, margins: [f64::NAN; 4], ..Layout::default() };
+    print_through_portal(&layout, title, |_| std::fs::File::open(path).map_err(|e| e.to_string()))
 }
 
 /// macOS: Preview prints it (Cmd+P).
@@ -588,7 +747,7 @@ pub fn print_pdf(path: &Path, _landscape: bool, _title: &str) -> Result<PrintOut
 /// `document` makes the PDF for the paper chosen in the dialog (None: the desktop did not say which).
 #[cfg(target_os = "linux")]
 fn print_through_portal(
-    (landscape, paper): (bool, Option<&'static Paper>),
+    layout: &Layout,
     title: &str,
     document: impl FnOnce(Option<PageSetup>) -> Result<std::fs::File, String>,
 ) -> Result<PrintOutcome, String> {
@@ -618,14 +777,22 @@ fn print_through_portal(
         message.body().deserialize().map_err(|e| e.to_string())
     };
 
-    // The chosen orientation and paper are preselected in the dialog.
-    let orientation = if landscape { "landscape" } else { "portrait" };
+    // What was chosen here is preselected in the dialog. The margins are the narrowest one on all sides: the desktops do
+    // not agree on which side is which on a turned paper. (The wider ones are kept by `with_margins`.)
+    let margin = layout.margins.iter().copied().fold(f64::INFINITY, f64::min);
+    let orientation = if layout.landscape { "landscape" } else { "portrait" };
     let (code, results) = ask("PreparePrint", &|token| {
         let mut settings: HashMap<&str, Value> = HashMap::new();
         settings.insert("orientation", Value::from(orientation));
+        settings.insert("n-copies", Value::from(layout.copies.max(1).to_string()));
         let mut page_setup: HashMap<&str, Value> = HashMap::new();
         page_setup.insert("Orientation", Value::from(orientation));
-        if let Some(paper) = paper {
+        if margin.is_finite() {
+            for side in ["MarginTop", "MarginBottom", "MarginLeft", "MarginRight"] {
+                page_setup.insert(side, Value::from(margin));
+            }
+        }
+        if let Some(paper) = layout.paper {
             // "iso_a4": the name without the size.
             let name = paper.media.rsplit_once('_').map_or(paper.media, |(name, _)| name);
             settings.insert("paper-format", Value::from(name));
@@ -703,12 +870,13 @@ fn ended_early(code: u32) -> Option<Result<PrintOutcome, String>> {
 #[cfg(windows)]
 fn gdi_print(
     img: &RgbaImage,
+    caption: Option<&RgbaImage>,
     layout: Layout,
     title: &str,
     default_printer: bool,
 ) -> Result<PrintOutcome, String> {
     let picture = |_| Some(std::borrow::Cow::Borrowed(img));
-    gdi_print_pages((1, 0), layout, title, default_printer, picture)
+    gdi_print_pages((1, 0), (layout, caption), title, default_printer, picture)
 }
 
 /// Prints the pages of a document as pictures (`picture` makes them, one after the other); in the dialog the user
@@ -722,8 +890,8 @@ pub fn print_pages(
 ) -> Result<PrintOutcome, String> {
     let picture = |page| picture(page).map(std::borrow::Cow::Owned);
     let landscape = pages.get(current).is_some_and(|(w, h)| w > h);
-    let layout = Layout { dpi: 300.0, fit: PrintFit::OriginalSize, landscape, paper: None };
-    gdi_print_pages((pages.len(), current), layout, title, false, picture)
+    let layout = Layout { dpi: 300.0, fit: PrintFit::OriginalSize, landscape, ..Layout::default() };
+    gdi_print_pages((pages.len(), current), (layout, None), title, false, picture)
 }
 
 /// Windows: the print dialog (or the default printer without it), then the pictures drawn with GDI, one on each page.
@@ -731,7 +899,7 @@ pub fn print_pages(
 #[cfg(windows)]
 fn gdi_print_pages<'a>(
     (count, current): (usize, usize),
-    Layout { dpi, fit, landscape, paper }: Layout,
+    (layout, caption): (Layout, Option<&RgbaImage>),
     title: &str,
     default_printer: bool,
     picture: impl Fn(usize) -> Option<std::borrow::Cow<'a, RgbaImage>>,
@@ -739,9 +907,9 @@ fn gdi_print_pages<'a>(
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::Graphics::Gdi::{
         DeleteDC, GetDeviceCaps, ResetDCW, SetStretchBltMode, StretchDIBits, BITMAPINFO, BITMAPINFOHEADER,
-        BI_RGB, DEVMODEW, DIB_RGB_COLORS, DMORIENT_LANDSCAPE, DMORIENT_PORTRAIT, DM_FORMNAME, DM_ORIENTATION,
-        DM_PAPERLENGTH, DM_PAPERSIZE, DM_PAPERWIDTH, HALFTONE, HORZRES, LOGPIXELSX, LOGPIXELSY,
-        PHYSICALHEIGHT, PHYSICALOFFSETX, PHYSICALOFFSETY, PHYSICALWIDTH, SRCCOPY, VERTRES,
+        BI_RGB, DEVMODEW, DIB_RGB_COLORS, DMORIENT_LANDSCAPE, DMORIENT_PORTRAIT, DM_COPIES, DM_FORMNAME,
+        DM_ORIENTATION, DM_PAPERLENGTH, DM_PAPERSIZE, DM_PAPERWIDTH, HALFTONE, HORZRES, LOGPIXELSX,
+        LOGPIXELSY, PHYSICALHEIGHT, PHYSICALOFFSETX, PHYSICALOFFSETY, PHYSICALWIDTH, SRCCOPY, VERTRES,
     };
     use windows_sys::Win32::Storage::Xps::{EndDoc, EndPage, StartDocW, StartPage, DOCINFOW};
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
@@ -767,14 +935,18 @@ fn gdi_print_pages<'a>(
             dialog.Flags |= PD_RETURNDEFAULT;
         }
         dialog.nCopies = 1;
-        // Paper, portrait or landscape is written into the settings of the default printer (for this job only).
+        // Without the dialog the pages are sent again for every copy: not every driver makes copies itself.
+        let (copies, sent) =
+            if default_printer { (1, layout.copies.max(1)) } else { (layout.copies.max(1), 1) };
+        // Copies, paper, portrait or landscape are written into the settings of the default printer (for this job only).
         let turn = |settings| {
             let mode = GlobalLock(settings).cast::<DEVMODEW>();
             if !mode.is_null() {
-                (*mode).dmFields |= DM_ORIENTATION;
+                (*mode).dmFields |= DM_ORIENTATION | DM_COPIES;
+                (*mode).Anonymous1.Anonymous1.dmCopies = i16::try_from(copies).unwrap_or(i16::MAX);
                 (*mode).Anonymous1.Anonymous1.dmOrientation =
-                    (if landscape { DMORIENT_LANDSCAPE } else { DMORIENT_PORTRAIT }) as i16;
-                if let Some(paper) = paper {
+                    (if layout.landscape { DMORIENT_LANDSCAPE } else { DMORIENT_PORTRAIT }) as i16;
+                if let Some(paper) = layout.paper {
                     // The name of the old paper would win.
                     (*mode).dmFields = ((*mode).dmFields | DM_PAPERSIZE) & !DM_FORMNAME;
                     let size = &mut (*mode).Anonymous1.Anonymous1;
@@ -831,15 +1003,15 @@ fn gdi_print_pages<'a>(
         let (print_w, print_h) = (caps(HORZRES), caps(VERTRES));
         let mm_x = |px: f64| px / dpi_x * 25.4;
         let mm_y = |px: f64| px / dpi_y * 25.4;
-        // The printer's unprintable edges are the margins.
-        let page = PageSetup {
+        // The printer's unprintable edges, or the chosen margins where they are wider.
+        let page = layout.with_margins(PageSetup {
             width_mm: mm_x(paper_w),
             height_mm: mm_y(paper_h),
             margin_left_mm: mm_x(off_x),
             margin_top_mm: mm_y(off_y),
             margin_right_mm: mm_x((paper_w - print_w - off_x).max(0.0)),
             margin_bottom_mm: mm_y((paper_h - print_h - off_y).max(0.0)),
-        };
+        });
         let chosen = if dialog.Flags & PD_PAGENUMS != 0 {
             usize::from(dialog.nFromPage.max(1)) - 1..usize::from(dialog.nToPage).min(count)
         } else {
@@ -853,11 +1025,8 @@ fn gdi_print_pages<'a>(
             lpszDatatype: std::ptr::null(),
             fwType: 0,
         };
-        // One after the other: all of them together would not fit into the memory.
-        let print_one = |number: usize| -> Option<()> {
-            let img = picture(number)?;
-            let place = image_rect_on_page(img.width(), img.height(), dpi, &page, fit);
-            let (w, h, rgb) = rgb_on_white(&img, place.crop);
+        let draw = |img: &RgbaImage, place: Placement| -> bool {
+            let (w, h, rgb) = rgb_on_white(img, place.crop);
             // GDI wants blue, green, red, unused, top row first (negative height).
             let mut bgrx = Vec::with_capacity(w as usize * h as usize * 4);
             for pixel in rgb.chunks_exact(3) {
@@ -873,10 +1042,6 @@ fn gdi_print_pages<'a>(
                 biCompression: BI_RGB,
                 ..std::mem::zeroed()
             };
-            if StartPage(dc) <= 0 {
-                return None;
-            }
-            SetStretchBltMode(dc, HALFTONE);
             // Device coordinates start at the printable corner, not at the paper's.
             let dest_x = (place.x_mm / 25.4 * dpi_x - off_x).round() as i32;
             let dest_y = (place.y_mm / 25.4 * dpi_y - off_y).round() as i32;
@@ -897,7 +1062,24 @@ fn gdi_print_pages<'a>(
                 DIB_RGB_COLORS,
                 SRCCOPY,
             );
-            (EndPage(dc) > 0 && drawn != 0).then_some(())
+            drawn != 0
+        };
+        // One after the other: all of them together would not fit into the memory.
+        let print_one = |number: usize| -> Option<()> {
+            let img = picture(number)?;
+            let places = layout.arrange(img.dimensions(), caption.map(RgbaImage::dimensions), &page);
+            for _ in 0..sent {
+                if StartPage(dc) <= 0 {
+                    return None;
+                }
+                SetStretchBltMode(dc, HALFTONE);
+                let drawn = draw(&img, places.picture)
+                    && caption.zip(places.caption).is_none_or(|(text, place)| draw(text, place));
+                if EndPage(dc) <= 0 || !drawn {
+                    return None;
+                }
+            }
+            Some(())
         };
         let mut result = Err("the printer refused the job".to_string());
         if StartDocW(dc, &doc) > 0 {
@@ -919,6 +1101,70 @@ mod tests {
 
     fn near(a: f64, b: f64) -> bool {
         (a - b).abs() < 0.05
+    }
+
+    fn image_rect_on_page(w: u32, h: u32, dpi: f64, page: &PageSetup, fit: PrintFit) -> Placement {
+        Layout { dpi, fit, ..Layout::default() }.arrange((w, h), None, page).picture
+    }
+
+    #[test]
+    fn place_and_own_size() {
+        let page = PageSetup::a4(10.0);
+        let at = |place, fit| {
+            let layout = Layout { place, fit, own_width: 60.0, ..Layout::default() };
+            layout.arrange((3000, 2000), None, &page).picture
+        };
+        let corner = at([0, 0], PrintFit::OwnSize);
+        assert!(near(corner.w_mm, 60.0) && near(corner.h_mm, 40.0), "{corner:?}");
+        assert!(near(corner.x_mm, 10.0) && near(corner.y_mm, 10.0), "{corner:?}");
+        let other = at([2, 2], PrintFit::OwnSize);
+        assert!(near(other.x_mm, 140.0) && near(other.y_mm, 247.0), "{other:?}");
+        // Filled: the place says which part of the image stays.
+        let width = at([0, 1], PrintFit::FillPage).crop.2;
+        assert_eq!(at([0, 1], PrintFit::FillPage).crop.0, 0);
+        assert_eq!(at([2, 1], PrintFit::FillPage).crop.0, 3000 - width);
+        // Wider than the paper: made smaller.
+        let layout = Layout { fit: PrintFit::OwnSize, own_width: 500.0, ..Layout::default() };
+        assert!(near(layout.arrange((3000, 2000), None, &page).picture.w_mm, 190.0));
+        assert_eq!(layout.wished((3000, 1500)), (500.0, 250.0));
+    }
+
+    #[test]
+    fn margins_of_the_printer_stay() {
+        let layout = Layout { margins: [0.0, 20.0, 5.0, 1.0], ..Layout::default() };
+        let page = layout.with_margins(PageSetup::a4(4.0));
+        let all = (page.margin_left_mm, page.margin_top_mm, page.margin_right_mm, page.margin_bottom_mm);
+        assert_eq!(all, (4.0, 20.0, 5.0, 4.0));
+        // They belong to the paper as it lies.
+        let paper = PAPERS.first();
+        assert_eq!(Layout { landscape: true, paper, ..layout }.page().margin_top_mm, 20.0);
+    }
+
+    #[test]
+    fn caption_below_the_image() {
+        let text = caption_picture("01-morning.jpg · 2026-07-18").unwrap();
+        assert!(caption_picture(" ").is_none());
+        let page = PageSetup::a4(10.0);
+        for fit in ALL_FITS {
+            for place in [[0, 0], [1, 1], [2, 2]] {
+                let layout = Layout { fit, place, own_width: 30.0, ..Layout::default() };
+                let OnPage { picture, caption } =
+                    layout.arrange((1000, 1500), Some(text.dimensions()), &page);
+                let caption = caption.unwrap();
+                assert!(caption.y_mm >= picture.y_mm + picture.h_mm, "{fit:?} {place:?}");
+                assert!(caption.y_mm + caption.h_mm <= 287.05, "{fit:?} {place:?}");
+                assert!(caption.x_mm >= 9.95 && caption.x_mm + caption.w_mm <= 200.05, "{fit:?} {place:?}");
+            }
+        }
+        // Too long: smaller, not cut.
+        let long = Layout::default().arrange((100, 100), Some((9000, 60)), &page).caption.unwrap();
+        assert!(near(long.w_mm, 190.0) && near(long.x_mm, 10.0), "{long:?}");
+        // Two pictures in the file.
+        let img = RgbaImage::from_pixel(30, 20, image::Rgba([200, 10, 10, 255]));
+        let pdf = make_pdf(&img, Some(&text), &Layout::default(), &page).unwrap();
+        let pdf = String::from_utf8_lossy(&pdf);
+        assert!(pdf.contains("/Im0 5 0 R /Im1 6 0 R") && pdf.contains("/Im1 Do"));
+        assert!(pdf.contains("/Size 7 "));
     }
 
     #[test]
@@ -962,7 +1208,7 @@ mod tests {
     fn pdf_is_valid() {
         let mut img = RgbaImage::from_pixel(30, 20, image::Rgba([200, 10, 10, 255]));
         img.put_pixel(0, 0, image::Rgba([0, 0, 0, 0]));
-        let pdf = make_pdf(&img, 96.0, &PageSetup::a4(10.0), PrintFit::FitPage).unwrap();
+        let pdf = make_pdf(&img, None, &Layout::default(), &PageSetup::a4(10.0)).unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
         assert!(pdf.ends_with(b"%%EOF\n"));
         let text = String::from_utf8_lossy(&pdf);
@@ -1011,7 +1257,7 @@ mod tests {
 
     #[test]
     fn landscape_and_portrait_paper() {
-        let layout = |landscape, paper| Layout { dpi: 96.0, fit: PrintFit::FitPage, landscape, paper };
+        let layout = |landscape, paper| Layout { landscape, paper, margins: [5.0; 4], ..Layout::default() };
         let (standing, lying) = (layout(false, None).page(), layout(true, None).page());
         assert!(standing.height_mm > standing.width_mm);
         assert_eq!((lying.width_mm, lying.height_mm), (standing.height_mm, standing.width_mm));

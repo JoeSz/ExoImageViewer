@@ -244,8 +244,8 @@ pub fn draw_text(img: &DynamicImage, t: &TextOverlay) -> Result<DynamicImage, Ov
     Ok(same_kind(img, canvas))
 }
 
-/// The text alone on a transparent picture of the box size (for text watermarks).
-fn text_picture(text: &str, style: &TextStyle) -> Result<RgbaImage, OverlayError> {
+/// The text alone on a transparent picture of the box size (text watermarks, the caption of a printed image).
+pub fn text_picture(text: &str, style: &TextStyle) -> Result<RgbaImage, OverlayError> {
     let l = layout(text, style)?;
     let mut canvas = RgbaImage::new((l.width + 2 * l.pad).max(1), (l.height + 2 * l.pad).max(1));
     draw_layout(&mut canvas, &l, style, 0, 0);

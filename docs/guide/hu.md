@@ -80,6 +80,17 @@ A PDF oldalanként látszik; a **Ctrl+G** egy megadott oldalra ugrik. Egy oldal 
 
 A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a **Kép** menüből lehet őket.
 
+## Nyomtatás
+
+A **Ctrl+P** ablaka előnézetben mutatja a papírt. Itt állíthatod be:
+
+- **Méret:** eredeti méret, a papírhoz igazítva, a teljes lap kitöltve, vagy saját méret centiméterben vagy hüvelykben (elég az egyik oldalt beírni, a másik követi).
+- **Hely a papíron:** kilenc hely közül választhatsz. Ha a kép kitölti a lapot, ezzel döntöd el, melyik része maradjon meg.
+- **Margók**, papír, álló vagy fekvő lap, példányszám. A nyomtató által el nem érhető szél mindenképp üresen marad.
+- **A kép alatt:** a fájlnév és a dátum (a fénykép készítésének napja, ha nincs, akkor a fájlé).
+
+A **Nyomtatás…** a rendszer nyomtatási ablakát nyitja meg, ott választod ki a nyomtatót. A **Gyors nyomtatás** azonnal az alapértelmezett nyomtatóra küld.
+
 ## Kötegelt feldolgozás
 
 ![Sok kép egyszerre](pictures/batch-hu.webp)
