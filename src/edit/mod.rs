@@ -27,8 +27,8 @@ pub use history::History;
 pub(crate) use ops::resize_lanczos;
 pub use ops::{apply, height_for_width, is_jpeg_lossless_op, EditOp};
 pub use overlay::{
-    draw_text, draw_watermark, placement_origin, text_box_size, OverlayError, Placement, TextBackground,
-    TextOverlay, TextStyle, Watermark, WatermarkSource,
+    draw_text, draw_watermark, placement_origin, text_box_size, text_picture, OverlayError, Placement,
+    TextBackground, TextOverlay, TextStyle, Watermark, WatermarkSource,
 };
 pub use picture::Picture;
 pub use redeye::{find_pupil, EyeAt};

@@ -1,0 +1,411 @@
+// Printing (round 2, task 18; round 4, task 42): how the image is laid on the paper, with a preview, then the system's
+// print dialog (or quick print on the default printer). The printer is chosen in the system's dialog.
+
+import { Button, CheckBox, ComboBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { Chip } from "adjust_tab.slint";
+
+// A place on the paper, as parts of the paper (0..1).
+export struct PaperRect {
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+// The paper with the image on it.
+export struct PrintPreview {
+    picture: image,
+    // width / height
+    ratio: float,
+    place: PaperRect,
+    // Without the margins.
+    area: PaperRect,
+    caption: image,
+    // Width 0: no caption.
+    caption-place: PaperRect,
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        width: 120px;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+component Rest inherits Rectangle {
+    horizontal-stretch: 1;
+}
+
+// A number that may have a decimal point or comma.
+component NumberField inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <string> text;
+    in property <length> label-width;
+    callback edited();
+    spacing: 6px;
+    if root.label != "": Text {
+        text: root.label;
+        width: root.label-width;
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+    LineEdit {
+        width: 74px;
+        text <=> root.text;
+        accessible-label: root.label;
+        edited => {
+            root.edited();
+        }
+    }
+}
+
+export component PrintWindow inherits Window {
+    title: @tr("Print");
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    always-on-top: true;
+    preferred-width: 860px;
+    preferred-height: 600px;
+    min-width: 640px;
+    min-height: 560px;
+    default-font-size: 13px;
+    forward-focus: keys;
+
+    // Order of crate::print::ALL_FITS: original size, fit to page, fill the page, own size.
+    in-out property <int> fit-index;
+    in-out property <string> dpi-text;
+    // 0 = as the image, 1 = portrait, 2 = landscape.
+    in-out property <int> orientation;
+    // The first one is the paper of the printer.
+    in property <[string]> papers;
+    in-out property <int> paper-index;
+    // 0..8, row by row; 4 = the middle.
+    in-out property <int> place: 4;
+    // Lengths in the chosen unit.
+    in-out property <bool> inches;
+    in-out property <string> own-width;
+    in-out property <string> own-height;
+    in-out property <string> margin-left;
+    in-out property <string> margin-top;
+    in-out property <string> margin-right;
+    in-out property <string> margin-bottom;
+    in-out property <bool> caption-name;
+    in-out property <bool> caption-date;
+    in-out property <int> copies: 1;
+    in property <bool> copies-available: true;
+    // "Printed size: 15 × 10 cm" (made by the Rust side).
+    in property <string> size-text;
+    in property <PrintPreview> preview;
+    in property <bool> quick-available;
+
+    callback changed();
+    // The width or the height was typed: the other one follows.
+    callback sized(/* height */ bool);
+    callback unit-chosen(/* inches */ bool);
+    // true = quick print on the default printer, without the system's dialog.
+    callback print(bool);
+    callback cancelled();
+
+    property <string> unit: root.inches ? @tr("inches") : "cm";
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+                return accept;
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            padding: 14px;
+            spacing: 16px;
+
+            // The preview: grey desk, white paper, the image where it will be printed.
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #80808040;
+                border-radius: 4px;
+                Rectangle {
+                    property <length> room-w: parent.width - 32px;
+                    property <length> room-h: parent.height - 32px;
+                    width: root.preview.ratio > 0 ? min(self.room-w, self.room-h * root.preview.ratio) : 0px;
+                    height: root.preview.ratio > 0 ? self.width / root.preview.ratio : 0px;
+                    background: white;
+                    border-color: #00000060;
+                    border-width: 1px;
+                    clip: true;
+                    Image {
+                        x: parent.width * root.preview.place.x;
+                        y: parent.height * root.preview.place.y;
+                        width: parent.width * root.preview.place.w;
+                        height: parent.height * root.preview.place.h;
+                        source: root.preview.picture;
+                        image-fit: fill;
+                    }
+                    if root.preview.caption-place.w > 0: Image {
+                        x: parent.width * root.preview.caption-place.x;
+                        y: parent.height * root.preview.caption-place.y;
+                        width: parent.width * root.preview.caption-place.w;
+                        height: parent.height * root.preview.caption-place.h;
+                        source: root.preview.caption;
+                        image-fit: fill;
+                    }
+                    Rectangle {
+                        x: parent.width * root.preview.area.x;
+                        y: parent.height * root.preview.area.y;
+                        width: parent.width * root.preview.area.w;
+                        height: parent.height * root.preview.area.h;
+                        border-color: #3080e080;
+                        border-width: 1px;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                width: 400px;
+                spacing: 9px;
+                Line {
+                    label: @tr("Paper:");
+                    ComboBox {
+                        horizontal-stretch: 1;
+                        model: root.papers;
+                        current-index <=> root.paper-index;
+                        selected => {
+                            root.changed();
+                        }
+                    }
+                }
+                Line {
+                    label: @tr("Orientation:");
+                    for text[index] in [@tr("Automatic"), @tr("Portrait"), @tr("Landscape")]: Chip {
+                        height: 28px;
+                        text: text;
+                        checked: root.orientation == index;
+                        clicked => {
+                            root.orientation = index;
+                            root.changed();
+                        }
+                    }
+                    Rest { }
+                }
+                Line {
+                    label: @tr("Size:");
+                    ComboBox {
+                        horizontal-stretch: 1;
+                        model: [@tr("Original size"), @tr("Fit to page"), @tr("Fill the page (cut off)"), @tr("Own size")];
+                        current-index <=> root.fit-index;
+                        selected => {
+                            root.changed();
+                        }
+                    }
+                }
+                if root.fit-index == 0: Line {
+                    label: @tr("Resolution (DPI):");
+                    NumberField {
+                        text <=> root.dpi-text;
+                        edited => {
+                            root.changed();
+                        }
+                    }
+                    Rest { }
+                }
+                if root.fit-index == 3: Line {
+                    label: @tr("Width × height:");
+                    NumberField {
+                        text <=> root.own-width;
+                        edited => {
+                            root.sized(false);
+                        }
+                    }
+                    Text {
+                        text: "×";
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    NumberField {
+                        text <=> root.own-height;
+                        edited => {
+                            root.sized(true);
+                        }
+                    }
+                    Text {
+                        text: root.unit;
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    Rest { }
+                }
+                Line {
+                    label: "";
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.size-text;
+                        color: Palette.foreground;
+                        opacity: 0.8;
+                        wrap: word-wrap;
+                    }
+                }
+                Line {
+                    label: @tr("Position:");
+                    // Nine fields, like the paper.
+                    Rectangle {
+                        width: 76px;
+                        height: 76px;
+                        border-width: 1px;
+                        border-color: Palette.border;
+                        border-radius: 3px;
+                        for index in 9: Rectangle {
+                            property <bool> chosen: root.place == index;
+                            x: 3px + mod(index, 3) * 24px;
+                            y: 3px + floor(index / 3) * 24px;
+                            width: 22px;
+                            height: 22px;
+                            border-radius: 2px;
+                            background: self.chosen ? Palette.accent-background
+                                : spot.has-hover ? Palette.accent-background.transparentize(0.7)
+                                : Palette.foreground.transparentize(0.9);
+                            accessible-role: button;
+                            accessible-label: @tr("Position {} of 9", index + 1);
+                            accessible-action-default => {
+                                spot.choose();
+                            }
+                            spot := TouchArea {
+                                function choose() {
+                                    root.place = index;
+                                    root.changed();
+                                }
+                                clicked => {
+                                    self.choose();
+                                }
+                            }
+                        }
+                    }
+                    Rest { }
+                }
+                Line {
+                    label: @tr("Margins:");
+                    VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            NumberField {
+                                label: @tr("Left");
+                                label-width: 44px;
+                                text <=> root.margin-left;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                            NumberField {
+                                label: @tr("Right");
+                                label-width: 44px;
+                                text <=> root.margin-right;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            NumberField {
+                                label: @tr("Top");
+                                label-width: 44px;
+                                text <=> root.margin-top;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                            NumberField {
+                                label: @tr("Bottom");
+                                label-width: 44px;
+                                text <=> root.margin-bottom;
+                                edited => {
+                                    root.changed();
+                                }
+                            }
+                        }
+                    }
+                    Rest { }
+                }
+                Line {
+                    label: @tr("Unit:");
+                    for text[index] in ["cm", @tr("inches")]: Chip {
+                        height: 28px;
+                        text: text;
+                        checked: root.inches == (index == 1);
+                        clicked => {
+                            root.unit-chosen(index == 1);
+                        }
+                    }
+                    Rest { }
+                }
+                Line {
+                    label: @tr("Below the image:");
+                    CheckBox {
+                        text: @tr("File name");
+                        checked <=> root.caption-name;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    CheckBox {
+                        text: @tr("Date");
+                        checked <=> root.caption-date;
+                        toggled => {
+                            root.changed();
+                        }
+                    }
+                    Rest { }
+                }
+                if root.copies-available: Line {
+                    label: @tr("Copies:");
+                    SpinBox {
+                        width: 110px;
+                        minimum: 1;
+                        maximum: 999;
+                        value <=> root.copies;
+                    }
+                    Rest { }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+                Text {
+                    text: @tr("The printer is chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one.");
+                    color: Palette.foreground;
+                    opacity: 0.7;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.quick-available: Button {
+                        text: @tr("Quick print");
+                        clicked => {
+                            root.print(true);
+                        }
+                    }
+                    Rest { }
+                    Button {
+                        text: @tr("Cancel");
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                    Button {
+                        text: @tr("Print…");
+                        primary: true;
+                        clicked => {
+                            root.print(false);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

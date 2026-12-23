@@ -160,8 +160,10 @@ export global Tr {
     public pure function wallpaper-failed(reason: string) -> string {
         @tr("The wallpaper cannot be set: {}", reason)
     }
-    public pure function print-size(width: string, height: string) -> string {
-        @tr("Printed size: {} × {} mm (made smaller if it does not fit on the paper).", width, height)
+    // "15", "10", in centimetres or inches; `smaller`: it did not fit on the paper.
+    public pure function print-size(width: string, height: string, inches: bool, smaller: bool) -> string {
+        (inches ? @tr("Printed size: {} × {} inches", width, height) : @tr("Printed size: {} × {} cm", width, height))
+            + (smaller ? " " + @tr("(made smaller to fit on the paper)") : "")
     }
     public pure function batch-running() -> string {
         @tr("Batch processing is still running. Wait for it or stop it first.")

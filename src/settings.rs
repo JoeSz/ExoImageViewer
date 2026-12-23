@@ -156,6 +156,40 @@ impl Default for ScreenshotSettings {
     }
 }
 
+/// How the last image was printed (with `print_fit` and `print_paper`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PrintSettings {
+    /// Across and down: 0 = left / top, 1 = middle, 2 = right / bottom.
+    pub place: [u8; 2],
+    /// Left, top, right, bottom.
+    pub margins_mm: [f64; 4],
+    /// Width of the own size.
+    pub width_mm: f64,
+    /// None: what is usual in the region.
+    pub inches: Option<bool>,
+    pub caption_name: bool,
+    pub caption_date: bool,
+}
+
+impl PrintSettings {
+    pub const MARGIN: std::ops::RangeInclusive<f64> = 0.0..=100.0;
+    pub const WIDTH: std::ops::RangeInclusive<f64> = 1.0..=5000.0;
+}
+
+impl Default for PrintSettings {
+    fn default() -> Self {
+        Self {
+            place: [1, 1],
+            margins_mm: [5.0; 4],
+            width_mm: 100.0,
+            inches: None,
+            caption_name: false,
+            caption_date: false,
+        }
+    }
+}
+
 /// Another program for files of certain types ("Edit", task 26).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -391,6 +425,7 @@ pub struct Settings {
     /// Ten favourite folders (keys 1..9 and 0). Stored as a table, because TOML arrays cannot hold empty slots.
     #[serde(with = "favorites_table")]
     pub favorites: [Option<PathBuf>; 10],
+    pub print: PrintSettings,
     pub screenshot: ScreenshotSettings,
     pub series: SeriesSettings,
     pub standby: StandbySettings,
@@ -467,6 +502,7 @@ impl Default for Settings {
             single_instance: false,
             ask_save_options: true,
             favorites: Default::default(),
+            print: PrintSettings::default(),
             screenshot: ScreenshotSettings::default(),
             series: SeriesSettings::default(),
             standby: StandbySettings::default(),
@@ -536,6 +572,15 @@ impl Settings {
         self.magnifier.size = self.magnifier.size.clamp(*sizes.start(), *sizes.end());
         let delays = ScreenshotSettings::DELAYS;
         self.screenshot.delay_s = self.screenshot.delay_s.clamp(*delays.start(), *delays.end());
+        self.print.place = self.print.place.map(|step| step.min(2));
+        for margin in &mut self.print.margins_mm {
+            if !PrintSettings::MARGIN.contains(margin) {
+                *margin = 5.0;
+            }
+        }
+        if !PrintSettings::WIDTH.contains(&self.print.width_mm) {
+            self.print.width_mm = 100.0;
+        }
         self.least_canvas = [self.least_canvas[0].clamp(480, 4000), self.least_canvas[1].clamp(100, 4000)];
         // The one external editor of earlier versions is the first program of the list, for every type.
         if let Some(command) = self.external_editor.take().filter(|c| !c.trim().is_empty()) {
@@ -814,6 +859,8 @@ mod tests {
         settings.screenshot.name_pattern = "shot_%H%M".into();
         settings.series.interval_s = 60;
         settings.series.minimize = false;
+        settings.print.margins_mm = [0.0, 12.7, 5.0, 100.0];
+        settings.print.inches = Some(true);
         settings.screenshot.pointer = true;
         settings.screenshot.rect = [10, 20, 300, 200];
         settings.standby.into_series = true;

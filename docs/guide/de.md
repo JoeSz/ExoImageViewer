@@ -79,6 +79,17 @@ PDF-Dateien werden Seite für Seite gezeigt; **Strg+G** springt zu einer Seite. 
 
 RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü **Bild** entwickeln.
 
+## Drucken
+
+**Strg+P** öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:
+
+- **Größe:** Originalgröße, an das Papier angepasst, das ganze Blatt gefüllt oder eine eigene Größe in Zentimetern oder Zoll (Sie geben eine Seite ein, die andere folgt).
+- **Position:** einer von neun Plätzen auf dem Papier. Füllt das Bild das Blatt, bestimmt die Position, welcher Teil erhalten bleibt.
+- **Ränder**, Papier, Hoch- oder Querformat und die Anzahl der Exemplare. Der Rand, den der Drucker nicht erreicht, bleibt in jedem Fall frei.
+- **Unter dem Bild:** Dateiname und Datum (Aufnahmedatum des Fotos, sonst das Datum der Datei).
+
+**Drucken…** öffnet den Druckdialog des Systems, in dem Sie den Drucker wählen. **Schnelldruck** druckt sofort auf dem Standarddrucker.
+
 ## Stapelverarbeitung
 
 ![Viele Bilder auf einmal](pictures/batch-de.webp)

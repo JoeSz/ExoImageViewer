@@ -19,6 +19,7 @@ mod menu;
 mod notes;
 mod pdf;
 mod player;
+mod print_window;
 mod redeye;
 mod series;
 mod standby;
@@ -65,10 +66,7 @@ struct EditState {
     history: History,
     mips: MipChain,
 }
-use crate::{
-    ColorWindow, InfoRow, MainWindow, OverlayForm, PrintPreview, SelNumbers, SettingsWindow, Theme, Tr,
-    TypeRow,
-};
+use crate::{ColorWindow, InfoRow, MainWindow, OverlayForm, SelNumbers, SettingsWindow, Theme, Tr, TypeRow};
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
 #[derive(Clone, Copy)]
@@ -675,7 +673,7 @@ fn connect_callbacks(ui: &MainWindow) {
     develop::connect(ui);
     redeye::connect(ui);
     player::connect(ui);
-    connect_print(ui);
+    print_window::connect(ui);
     series::connect(ui);
     standby::connect(ui);
     notes::connect(ui);
@@ -1068,7 +1066,7 @@ fn close_dialogs(ui: &MainWindow) {
     ui.set_rotate_open(false);
     ui.set_enhance_open(false);
     ui.set_overlay_open(false);
-    ui.set_print_open(false);
+    print_window::close(ui);
     ui.set_about_open(false);
     ui.set_series_open(false);
     ui.set_pdf_password_open(false);
@@ -3035,173 +3033,6 @@ fn set_wallpaper(ui: &MainWindow, index: i32) {
     }
 }
 
-/// Printing (task 18): the placement dialog, then the system's print dialog (or quick print) on a worker thread.
-fn connect_print(ui: &MainWindow) {
-    ui.on_open_print(action(ui, |ui| {
-        if ui.get_modal() {
-            return;
-        }
-        if ui.get_pdf_open() {
-            pdf::print(ui);
-            return;
-        }
-        tone::settle(ui);
-        let found = with_state(|st| {
-            st.current_image()?;
-            let dpi = st.shown.as_ref().and_then(|s| crate::print::file_dpi(&s.loaded.path));
-            let landscape = st.current_image().is_some_and(|img| img.width() > img.height());
-            Some((st.settings.print_fit, dpi, landscape))
-        });
-        let Some((fit, dpi, landscape)) = found else { return };
-        ui.set_print_landscape(landscape);
-        let index = crate::print::ALL_FITS.iter().position(|f| *f == fit).unwrap_or(1);
-        ui.set_print_fit(index as i32);
-        let dpi = dpi.unwrap_or(crate::print::DEFAULT_DPI);
-        ui.set_print_dpi(format!("{}", (dpi * 10.0).round() / 10.0).into());
-        ui.set_print_quick(crate::print::quick_print_available());
-        let paper = with_state(|st| st.settings.print_paper.clone());
-        let index = crate::print::PAPERS.iter().position(|p| p.key == paper).map_or(0, |i| i + 1);
-        list_papers(ui);
-        ui.set_print_paper(index as i32);
-        update_print_size(ui);
-        ui.set_print_open(true);
-        // The paper of the printer may have been changed since the last time.
-        let weak = ui.as_weak();
-        let _ = std::thread::Builder::new().name("paper".into()).spawn(move || {
-            crate::print::ask_system_paper();
-            let _ = weak.upgrade_in_event_loop(|ui| {
-                if ui.get_print_open() {
-                    let index = ui.get_print_paper();
-                    list_papers(&ui);
-                    ui.set_print_paper(index);
-                    update_print_size(&ui);
-                }
-            });
-        });
-    }));
-    ui.on_print_changed(action(ui, update_print_size));
-    let weak = ui.as_weak();
-    ui.on_print_accepted(move |quick| {
-        if let Some(ui) = weak.upgrade() {
-            if !is_saving() {
-                start_print(&ui, quick);
-            }
-        }
-    });
-}
-
-/// The papers for the drop-down list: the one of the printer, then all others.
-fn list_papers(ui: &MainWindow) {
-    let own = crate::print::paper_name(&crate::print::system_paper());
-    let mut names = vec![tr(ui).invoke_printer_paper(own.into())];
-    names.extend(crate::print::PAPERS.iter().map(|paper| paper.name.into()));
-    ui.set_print_papers(ModelRc::new(VecModel::from(names)));
-}
-
-fn print_layout_of(ui: &MainWindow) -> crate::print::Layout {
-    let paper = usize::try_from(ui.get_print_paper() - 1).ok();
-    crate::print::Layout {
-        dpi: print_dpi_of(ui),
-        fit: print_fit_of(ui),
-        landscape: ui.get_print_landscape(),
-        paper: paper.and_then(|index| crate::print::PAPERS.get(index)),
-    }
-}
-
-fn print_fit_of(ui: &MainWindow) -> crate::print::PrintFit {
-    crate::print::ALL_FITS.get(ui.get_print_fit().max(0) as usize).copied().unwrap_or_default()
-}
-
-/// The DPI field; the default when it holds no sensible number.
-fn print_dpi_of(ui: &MainWindow) -> f64 {
-    match ui.get_print_dpi().trim().replace(',', ".").parse::<f64>() {
-        Ok(dpi) if (1.0..=10000.0).contains(&dpi) => dpi,
-        _ => crate::print::DEFAULT_DPI,
-    }
-}
-
-/// The preview, and "Printed size: 210 × 297 mm" for the original size.
-fn update_print_size(ui: &MainWindow) {
-    let layout = print_layout_of(ui);
-    if let Some(preview) = with_state(|st| print_preview(st, layout)) {
-        ui.set_print_preview(preview);
-    }
-    let size = with_state(|st| st.current_image().map(|img| (img.width(), img.height())));
-    let text = match size {
-        Some((w, h)) if print_fit_of(ui) == crate::print::PrintFit::OriginalSize => {
-            let dpi = print_dpi_of(ui);
-            let mm = |px: u32| format!("{:.0}", px as f64 / dpi * 25.4);
-            tr(ui).invoke_print_size(mm(w).into(), mm(h).into())
-        }
-        _ => SharedString::new(),
-    };
-    ui.set_print_size_text(text);
-}
-
-/// The chosen paper with the image on it, placed by the same function as in print.
-fn print_preview(st: &AppState, layout: crate::print::Layout) -> Option<PrintPreview> {
-    let (w, h) = st.current_image().map(|img| (img.width(), img.height()))?;
-    let page = layout.page();
-    let place = crate::print::image_rect_on_page(w, h, layout.dpi, &page, layout.fit);
-    // Twice the size it is shown in, for high resolution screens. Paper is white.
-    let small = small_copy(st, 800.0, 800.0, [255; 4])?;
-    let (cx, cy, cw, ch) = place.crop;
-    let scaled =
-        |v: u32, small: u32, full: u32| (f64::from(v) * f64::from(small) / f64::from(full)).round() as u32;
-    let (sw, sh) = small.dimensions();
-    let small = image::imageops::crop_imm(
-        &small,
-        scaled(cx, sw, w),
-        scaled(cy, sh, h),
-        scaled(cw, sw, w).max(1),
-        scaled(ch, sh, h).max(1),
-    )
-    .to_image();
-    let part = |mm: f64, whole: f64| (mm / whole) as f32;
-    Some(PrintPreview {
-        picture: slint_image(&small),
-        ratio: part(page.width_mm, page.height_mm),
-        x: part(place.x_mm, page.width_mm),
-        y: part(place.y_mm, page.height_mm),
-        w: part(place.w_mm, page.width_mm),
-        h: part(place.h_mm, page.height_mm),
-        margin_x: part(page.margin_left_mm, page.width_mm),
-        margin_y: part(page.margin_top_mm, page.height_mm),
-    })
-}
-
-fn start_print(ui: &MainWindow, quick: bool) {
-    let layout = print_layout_of(ui);
-    ui.set_print_open(false);
-    let job = with_state(|st| {
-        st.settings.print_fit = layout.fit;
-        st.settings.print_paper = layout.paper.map(|paper| paper.key.to_string()).unwrap_or_default();
-        let img = st.current_image()?.clone();
-        let title =
-            st.shown.as_ref().map(|s| file_name(&s.loaded.path)).unwrap_or_else(|| "ExoImageViewer".into());
-        Some((img, title))
-    });
-    let Some((img, title)) = job else { return };
-    let weak = ui.as_weak();
-    let spawned = std::thread::Builder::new().name("print".into()).spawn(move || {
-        use crate::print::PrintOutcome;
-        let rgba = img.to_rgba8();
-        let result = if quick {
-            crate::print::quick_print(&rgba, layout, &title).map(|()| PrintOutcome::Printed)
-        } else {
-            crate::print::print_with_dialog(&rgba, layout, &title)
-        };
-        let _ = weak.upgrade_in_event_loop(move |ui| match result {
-            Ok(PrintOutcome::Printed) => ui.set_info_note(tr(&ui).invoke_print_sent()),
-            Ok(PrintOutcome::Cancelled) => {}
-            Err(err) => ui.set_info_text(tr(&ui).invoke_print_failed(err.into())),
-        });
-    });
-    if let Err(err) = spawned {
-        ui.set_info_text(tr(ui).invoke_print_failed(err.to_string().into()));
-    }
-}
-
 /// A map service button: the photo's position in the browser.
 fn open_map(ui: &MainWindow, service: &str) {
     let result = with_state(|st| {
@@ -4459,6 +4290,7 @@ fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
         SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.global::<Theme>().invoke_apply(index)));
         batch_window::set_theme(index);
         animation_window::set_theme(index);
+        print_window::set_theme(index);
         return;
     }
     crate::theme::apply_qt(index);

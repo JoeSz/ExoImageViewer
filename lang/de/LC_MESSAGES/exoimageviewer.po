@@ -779,9 +779,6 @@ msgstr "Drucken…"
 msgid "Print"
 msgstr "Drucken"
 
-msgid "Placement:"
-msgstr "Platzierung:"
-
 msgid "Original size"
 msgstr "Originalgröße"
 
@@ -796,9 +793,6 @@ msgstr "Auflösung (DPI):"
 
 msgid "Quick print"
 msgstr "Schnelldruck"
-
-msgid "Printed size: {} × {} mm (made smaller if it does not fit on the paper)."
-msgstr "Druckgröße: {} × {} mm (wird verkleinert, wenn sie nicht auf das Papier passt)."
 
 msgid "Sent to the printer."
 msgstr "An den Drucker gesendet."
@@ -1972,9 +1966,6 @@ msgstr "Bereitschaft neben der Uhr (per Tastenkombination)"
 msgid "Paper:"
 msgstr "Papier:"
 
-msgid "Printer and copies are chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
-msgstr "Drucker und Anzahl der Exemplare wählen Sie im Druckdialog des Systems. Wird dort ein anderes Papier gewählt, passt sich das Bild diesem an."
-
 msgid "Show the window (ends the stand-by)"
 msgstr "Fenster anzeigen (beendet die Bereitschaft)"
 
@@ -2323,3 +2314,60 @@ msgstr "{} war für zwei Arten von Bildschirmfotos eingetragen: Nur die erste be
 
 msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Stand-by."
 msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Vielleicht gehört sie einem anderen Programm: Wählen Sie andere Tasten unter Einstellungen → Bereitschaft."
+
+msgid "inches"
+msgstr "Zoll"
+
+msgid "Own size"
+msgstr "Eigene Größe"
+
+msgid "Width × height:"
+msgstr "Breite × Höhe:"
+
+msgid "Position:"
+msgstr "Position:"
+
+msgid "Position {} of 9"
+msgstr "Position {} von 9"
+
+msgid "Margins:"
+msgstr "Ränder:"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Unit:"
+msgstr "Einheit:"
+
+msgid "Below the image:"
+msgstr "Unter dem Bild:"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Copies:"
+msgstr "Exemplare:"
+
+msgid "The printer is chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one."
+msgstr "Den Drucker wählen Sie im Druckdialog des Systems. Wird dort ein anderes Papier gewählt, passt sich das Bild diesem an."
+
+msgid "Printed size: {} × {} inches"
+msgstr "Druckgröße: {} × {} Zoll"
+
+msgid "Printed size: {} × {} cm"
+msgstr "Druckgröße: {} × {} cm"
+
+msgid "(made smaller to fit on the paper)"
+msgstr "(verkleinert, damit es auf das Papier passt)"

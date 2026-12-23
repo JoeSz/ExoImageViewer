@@ -79,6 +79,17 @@ PDF files are shown page by page; **Ctrl+G** goes to a page. A page can be saved
 
 RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu **Image**.
 
+## Printing
+
+**Ctrl+P** opens a window with a preview of the paper. Choose there:
+
+- **Size:** original size, as large as the paper, the whole paper filled, or your own size in centimetres or inches (type one side, the other one follows).
+- **Position:** one of nine places on the paper. If the image fills the paper, the position decides which part is kept.
+- **Margins**, paper, portrait or landscape, and the number of copies. The parts of the paper that the printer cannot reach stay free anyway.
+- **Below the image:** the file name and the date (when the photo was taken, otherwise the date of the file).
+
+**Print…** opens the print dialog of the system, where you choose the printer. **Quick print** uses the default printer at once.
+
 ## Batch processing
 
 ![Many pictures in one go](pictures/batch-en.webp)
