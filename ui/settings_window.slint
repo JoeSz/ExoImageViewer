@@ -19,6 +19,24 @@ component SettingRow inherits HorizontalLayout {
     @children
 }
 
+// A command or a folder: typed, or chosen in the system's dialog.
+component BrowseField inherits HorizontalLayout {
+    in-out property <string> text <=> field.text;
+    in property <string> placeholder-text <=> field.placeholder-text;
+    callback browse();
+    spacing: 4px;
+    field := LineEdit { }
+
+    Button {
+        width: 34px;
+        text: "…";
+        accessible-label: @tr("Browse");
+        clicked => {
+            root.browse();
+        }
+    }
+}
+
 // A program for "Edit": name, command, file types ("" = all).
 export struct ProgramRow {
     name: string,
@@ -110,6 +128,11 @@ export component SettingsWindow inherits Window {
     callback favorite-edited(int, string);
     callback browse-favorite(int);
     callback toggle-integration();
+    // The system's dialog: 0 image browser, 1 screenshot command, 2 folder of the screenshots, 3 of the series.
+    callback browse(int);
+    // Where these settings are kept.
+    in property <string> settings-file;
+    callback open-settings-folder();
 
     keys := FocusScope {
         key-pressed(event) => {
@@ -191,8 +214,11 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("Image browser (Ctrl+Shift+B)");
-                            LineEdit {
+                            BrowseField {
                                 text <=> root.image-browser;
+                                browse => {
+                                    root.browse(0);
+                                }
                                 placeholder-text: "photo-browser";
                             }
                         }
@@ -386,9 +412,12 @@ export component SettingsWindow inherits Window {
                         }
                         if root.shot-method-offered && root.shot-method == 4: SettingRow {
                             label: @tr("Its command");
-                            LineEdit {
+                            BrowseField {
                                 placeholder-text: "grim {file}";
                                 text <=> root.shot-command;
+                                browse => {
+                                    root.browse(1);
+                                }
                             }
                         }
                         if root.shot-method-offered && root.shot-method == 4: Text {
@@ -421,8 +450,11 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("Folder");
-                            LineEdit {
+                            BrowseField {
                                 text <=> root.shot-folder;
+                                browse => {
+                                    root.browse(2);
+                                }
                             }
                         }
                         SettingRow {
@@ -438,8 +470,11 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("Folder of the series");
-                            LineEdit {
+                            BrowseField {
                                 text <=> root.series-folder;
+                                browse => {
+                                    root.browse(3);
+                                }
                             }
                         }
                         SettingRow {
@@ -527,6 +562,25 @@ export component SettingsWindow inherits Window {
                                 text: root.integration-installed ? @tr("Remove integration") : @tr("Integrate into the system");
                                 clicked => {
                                     root.toggle-integration();
+                                }
+                            }
+                        }
+                        Text {
+                            text: @tr("These settings are kept in this file:");
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit {
+                                read-only: true;
+                                horizontal-stretch: 1;
+                                text: root.settings-file;
+                            }
+                            Button {
+                                text: @tr("Open folder");
+                                clicked => {
+                                    root.open-settings-folder();
                                 }
                             }
                         }

@@ -42,6 +42,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **Ctrl+P** | print |
 | **Alt+Enter** | properties panel |
 | **Ctrl+M** or **F10** | show the menu bar again |
+| **Alt** + underlined letter | open a menu, for example **Alt+F** for File |
 | **F1** | this guide |
 | **Esc** | close what is open; with nothing open: quit (can be switched off in the settings) |
 
@@ -51,7 +52,10 @@ The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the setti
 
 ![Drawing on a picture](pictures/draw-en.webp)
 
-- **Draw (D):** arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, and other pictures. Every element can be moved, resized and changed until you press **OK**. A picture comes in with the button, with **Ctrl+V** or by dropping a file.
+- **Draw (D):** arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, an eraser, a fill, and other pictures. Every element can be changed until you press **OK**, and all but a fill can be moved too. A picture comes in with the button, with **Ctrl+V** or by dropping a file.
+- **Eraser:** makes the picture, and what was drawn so far, transparent. JPEG has no transparency: there the background colour chosen for saving takes its place.
+- **Fill:** click an area, and the connected part of a similar colour gets the chosen colour. The **Tolerance** slider sets how similar it has to be; an area that is already filled follows it.
+- **Compare (C):** two pictures side by side or in turn. The button **Differences (D)** paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The **Tolerance** leaves out the faint noise of JPEG files.
 - **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
 - **Straighten document…** makes a photographed page rectangular.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
@@ -113,11 +117,15 @@ A downloaded file must first be allowed to run: `chmod +x FILE`, or in its prope
 
 ### Normal program or AppImage?
 
-Both are one file. The normal program is smaller, starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. **Settings → Look of buttons and lists** changes the look.
+Both are one file. The normal program starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. **Settings → Look of buttons and lists** changes the look.
 
 ### How do I get a newer version?
 
 **Help → About → Look for a newer version**, then **Update now**. The new file is loaded from GitHub, checked and started once for a test. Only then does it replace the old one. If anything goes wrong, the old version stays. On a Mac, and where the folder is write-protected, there is only a link to the download page.
+
+### Where are the settings?
+
+Beside the program: `exoimageviewer-settings-linux.toml` or `exoimageviewer-settings-windows.toml`. If the folder of the program is write-protected, they are with the settings of the user: `~/.config/exoimageviewer/settings.toml` on Linux, `%APPDATA%\exoimageviewer\settings.toml` on Windows. **Settings → System** shows the exact place.
 
 ### How much memory does it use?
 

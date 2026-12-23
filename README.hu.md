@@ -54,7 +54,8 @@ Debian, Windows, macOS és az AppImage: `.github/workflows/build.yml`.
 - `src/`: a program (`lib.rs` indulás, `app.rs` a felület bekötése, `settings.rs` beállítások; `main.rs` és `starter.rs`: a kattintható fájl).
 - `lang/<nyelv>/LC_MESSAGES/exoimageviewer.po`: fordítások (magyar, német); a programba fordítódnak.
 - `ui/icons/papirus/`: Papirus ikonok, `ui/icons/own/`: saját ikonok.
-- Beállítások: `~/.config/exoimageviewer/settings.toml` (kilépéskor íródik).
+- Beállítások: a program mellett, `exoimageviewer-settings-linux.toml` (kilépéskor íródik); írásvédett mappánál
+  `~/.config/exoimageviewer/settings.toml`. Próbához máshová: `EXOIMAGEVIEWER_SETTINGS=/út/fájl.toml`.
 
 ## Útmutató és új verziók
 

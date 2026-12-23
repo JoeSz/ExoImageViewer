@@ -194,6 +194,20 @@ pub fn render_picture(
     buffer
 }
 
+/// What is seen where the image is fully transparent.
+pub fn render_behind(view: &ViewState, background: [u8; 4], under: Under) -> SharedPixelBuffer<Rgba8Pixel> {
+    let (mut buffer, visible, backdrop) = empty_canvas(view, background, under);
+    let Some((x0, y0, x1, y1)) = visible else { return buffer };
+    let stride = buffer.width() as usize;
+    let out = buffer.make_mut_slice();
+    for y in y0..y1 {
+        for x in x0..x1 {
+            out[y as usize * stride + x as usize] = backdrop.at(x, y);
+        }
+    }
+    buffer
+}
+
 /// The part of the canvas with the image on it: left, top, right, bottom.
 type Visible = (u32, u32, u32, u32);
 
@@ -313,6 +327,11 @@ fn recolored(mut img: RgbaImage, recolor: Recolor) -> RgbaImage {
     let row = img.width() as usize * 4;
     crate::edit::par_rows(&mut img, row, |_, row| recolor(row));
     img
+}
+
+/// The whole image in another size.
+pub(super) fn scaled_to(src: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+    resize(src, width, height, ResizeAlg::Convolution(FilterType::Bilinear), None)
 }
 
 /// Resizes `src` (or the `crop` rectangle of it: left, top, width, height) to width x height with `alg`.

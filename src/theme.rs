@@ -9,6 +9,8 @@ mod qt {
     cpp! {{
         #include <QtGui/QPalette>
         #include <QtGui/QStyleHints>
+        #include <QtGui/QWindow>
+        #include <QtWidgets/QWidget>
         #include <QtWidgets/QApplication>
         #include <QtWidgets/QStyle>
         #include <QtWidgets/QStyleFactory>
@@ -103,10 +105,45 @@ mod qt {
             QApplication::setPalette(p);
         })
     }
+
+    /// Slint does not tell which window of Qt is which: gives every new one this name. (`window` is there so that it
+    /// has been made.)
+    pub fn name_window(_window: &slint::Window, name: &str) {
+        let (text, length) = (name.as_ptr(), name.len());
+        // SAFETY: called on the UI thread; the name is only read here.
+        cpp!(unsafe [text as "const char *", length as "size_t"] {
+            if (!qApp) return;
+            const QString name = length ? QString::fromUtf8(text, int(length)) : QStringLiteral("other");
+            for (QWidget *widget : QApplication::topLevelWidgets())
+                if (widget->objectName().isEmpty()) widget->setObjectName(name);
+        })
+    }
+
+    /// The window `name`, which is already shown, stays in front of `below`; both can be used. Wayland has no "always
+    /// on top", but a window that belongs to another one is always kept above it.
+    pub fn keep_above(name: &str, below: &str) {
+        let (text, length) = (name.as_ptr(), name.len());
+        let (text2, length2) = (below.as_ptr(), below.len());
+        // SAFETY: like `name_window`.
+        cpp!(unsafe [text as "const char *", length as "size_t", text2 as "const char *", length2 as "size_t"] {
+            if (!qApp) return;
+            QWidget *above = nullptr, *below = nullptr;
+            for (QWidget *widget : QApplication::topLevelWidgets()) {
+                if (widget->objectName() == QString::fromUtf8(text, int(length))) above = widget;
+                if (widget->objectName() == QString::fromUtf8(text2, int(length2))) below = widget;
+            }
+            if (!above || !below || !above->windowHandle() || !below->windowHandle()) return;
+            if (above->windowHandle()->transientParent() == below->windowHandle()) return;
+            // It only counts when the window appears.
+            above->hide();
+            above->windowHandle()->setTransientParent(below->windowHandle());
+            above->show();
+        })
+    }
 }
 
 #[cfg(target_os = "linux")]
-pub use qt::{apply as apply_qt, looks, set_look};
+pub use qt::{apply as apply_qt, keep_above, looks, name_window, set_look};
 
 #[cfg(not(target_os = "linux"))]
 pub fn looks() -> Vec<String> {
@@ -118,3 +155,10 @@ pub fn set_look(_name: &str) {}
 
 #[cfg(not(target_os = "linux"))]
 pub fn apply_qt(_choice: i32) {}
+
+#[cfg(not(target_os = "linux"))]
+pub fn name_window(_window: &slint::Window, _name: &str) {}
+
+/// (There the window is "always on top" by itself.)
+#[cfg(not(target_os = "linux"))]
+pub fn keep_above(_name: &str, _below: &str) {}

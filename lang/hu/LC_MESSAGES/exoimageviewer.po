@@ -2124,3 +2124,31 @@ msgstr "Nagyítás (+)"
 
 msgid "Zoom out (-)"
 msgstr "Kicsinyítés (-)"
+
+# 0.4.0: menu, settings beside the program, differences, eraser and fill
+msgid "Browse"
+msgstr "Tallózás"
+
+msgid "Open folder"
+msgstr "Mappa megnyitása"
+
+msgid "These settings are kept in this file:"
+msgstr "Ezek a beállítások ebben a fájlban vannak:"
+
+msgid "Differences (D)"
+msgstr "Különbségek (D)"
+
+msgid "{} % differ"
+msgstr "{} % eltér"
+
+msgid "Eraser (makes transparent)"
+msgstr "Radír (átlátszóvá tesz)"
+
+msgid "Fill an area"
+msgstr "Terület kitöltése"
+
+msgid "Erases the image too. In a JPEG the background colour appears there."
+msgstr "A képet is törli. JPEG-ben a háttérszín kerül oda."
+
+msgid "Click into the area to fill."
+msgstr "Kattints a kitöltendő területre."

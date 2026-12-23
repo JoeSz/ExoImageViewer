@@ -9,8 +9,8 @@ use ab_glyph::{Font, OutlineCurve, PxScale, ScaleFont};
 use image::{DynamicImage, RgbaImage};
 use serde::{Deserialize, Serialize};
 use tiny_skia::{
-    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, PixmapMut, PixmapPaint, Rect,
-    Stroke, Transform,
+    Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, Path, PathBuilder, Pattern, Pixmap, PixmapMut,
+    PixmapPaint, PixmapRef, Rect, SpreadMode, Stroke, Transform,
 };
 
 use super::filters::par_rows;
@@ -37,13 +37,17 @@ pub enum Tool {
     Number,
     /// Solid colour, for hiding something.
     Redact,
+    /// Freehand: what is under it becomes transparent, also the image.
+    Eraser,
+    /// The area of about the same colour around the click (its `size` is the tolerance in percent).
+    Fill,
     /// Another picture, pasted or from a file. (No tool to draw with, so it is not in `ALL`.)
     Picture,
 }
 
 impl Tool {
     /// Those the user draws with, in the order of the buttons.
-    pub const ALL: [Tool; 9] = [
+    pub const ALL: [Tool; 11] = [
         Tool::Arrow,
         Tool::Line,
         Tool::Rect,
@@ -53,14 +57,16 @@ impl Tool {
         Tool::Text,
         Tool::Number,
         Tool::Redact,
+        Tool::Eraser,
+        Tool::Fill,
     ];
 
     pub fn is_freehand(self) -> bool {
-        matches!(self, Tool::Marker | Tool::Pen)
+        matches!(self, Tool::Marker | Tool::Pen | Tool::Eraser)
     }
 
     pub fn has_shadow(self) -> bool {
-        !matches!(self, Tool::Marker | Tool::Redact)
+        !matches!(self, Tool::Marker | Tool::Redact | Tool::Eraser | Tool::Fill)
     }
 
     /// Has an inside that can be filled.
@@ -101,6 +107,8 @@ impl ToolStyle {
             Tool::Marker => ([255, 235, 59], 20.0),
             Tool::Text | Tool::Number => ([229, 57, 53], 36.0),
             Tool::Redact => ([0, 0, 0], 4.0),
+            Tool::Eraser => ([0, 0, 0], 30.0),
+            Tool::Fill => ([229, 57, 53], 12.0),
             _ => ([229, 57, 53], 4.0),
         };
         let opacity = if tool == Tool::Marker { 49 } else { 100 };
@@ -176,6 +184,21 @@ pub fn regular(from: Point, to: Point) -> Point {
 }
 
 impl Item {
+    pub fn new(tool: Tool, points: Vec<Point>, style: &ToolStyle) -> Item {
+        Item {
+            tool,
+            points,
+            text: String::new(),
+            color: style.color,
+            size: style.size,
+            shadow: style.shadow && tool.has_shadow(),
+            opacity: style.opacity,
+            head: style.head,
+            fill: style.fill && tool.has_fill(),
+            picture: None,
+        }
+    }
+
     /// Left, top, right, bottom of the element without the thickness of its line.
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
         let first = self.points.first().copied().unwrap_or_default();
@@ -199,6 +222,8 @@ impl Item {
         let (l, t, r, b) = self.bounds();
         match self.tool {
             _ if self.points.is_empty() => Vec::new(),
+            // (It belongs to its place on the image.)
+            Tool::Fill => Vec::new(),
             Tool::Text | Tool::Number => vec![(r, b)],
             _ if self.points.len() < 2 => Vec::new(),
             Tool::Arrow | Tool::Line => self.points.clone(),
@@ -208,7 +233,9 @@ impl Item {
 
     pub fn moved(&self, dx: f64, dy: f64) -> Item {
         let mut item = self.clone();
-        item.points.iter_mut().for_each(|p| *p = (p.0 + dx, p.1 + dy));
+        if self.tool != Tool::Fill {
+            item.points.iter_mut().for_each(|p| *p = (p.0 + dx, p.1 + dy));
+        }
         item
     }
 
@@ -231,7 +258,7 @@ impl Item {
                     / before;
                 item.size = (self.size * (along / before) as f32).clamp(6.0, 4000.0);
             }
-            Tool::Marker | Tool::Pen => {
+            Tool::Marker | Tool::Pen | Tool::Eraser => {
                 let fixed = handles[(index + 2) % 4];
                 let factor = |to: f64, handle: f64, fixed: f64| {
                     // A straight stroke has no height (or width) to change.
@@ -268,6 +295,7 @@ impl Item {
                 }
                 item.points = vec![fixed, (fixed.0 + w * fx, fixed.1 + h * fy)];
             }
+            Tool::Fill => {}
             Tool::Rect | Tool::Ellipse | Tool::Redact => {
                 let fixed = handles[(index + 2) % 4];
                 item.points = vec![fixed, if shift { regular(fixed, to) } else { to }];
@@ -284,6 +312,10 @@ impl Item {
             Tool::Text | Tool::Number | Tool::Redact | Tool::Picture => {
                 p.0 >= l - slack && p.0 <= r + slack && p.1 >= t - slack && p.1 <= b + slack
             }
+            Tool::Fill => self.picture.as_ref().is_some_and(|picture| {
+                let place = ((p.0 - l).floor(), (p.1 - t).floor());
+                place.0 >= 0.0 && place.1 >= 0.0 && picture.covers(place.0 as u32, place.1 as u32)
+            }),
             Tool::Rect if self.fill => {
                 p.0 >= l - reach && p.0 <= r + reach && p.1 >= t - reach && p.1 <= b + reach
             }
@@ -446,9 +478,33 @@ fn freehand_path(points: &[(f32, f32)]) -> Option<Path> {
 
 /// Draws the elements from number `from` on (the ones before are already on the canvas, but they count for the
 /// numbers); an image pixel is `zoom` canvas pixels big, `origin` is the image place at the top left corner.
-pub fn draw_items(canvas: &mut PixmapMut, items: &[Item], from: usize, zoom: f64, origin: Point) {
+/// `behind`: the canvas without the image, it appears where something is erased.
+pub fn draw_items(
+    canvas: &mut PixmapMut,
+    items: &[Item],
+    from: usize,
+    zoom: f64,
+    origin: Point,
+    behind: Option<PixmapRef>,
+) {
     for (index, item) in items.iter().enumerate().skip(from) {
-        draw_item(canvas, item, number_of(items, index), zoom, origin);
+        if item.tool != Tool::Eraser {
+            draw_item(canvas, item, number_of(items, index), zoom, origin);
+        } else if let Some(behind) = behind {
+            let opacity = f32::from(item.opacity.min(100)) / 100.0;
+            let place = Transform::identity();
+            let shader = Pattern::new(behind, SpreadMode::Pad, FilterQuality::Nearest, opacity, place);
+            draw_eraser(canvas, item, zoom, origin, &Paint { shader, anti_alias: true, ..Paint::default() });
+        }
+    }
+}
+
+fn draw_eraser(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Point, paint: &Paint) {
+    let to = |p: &Point| (((p.0 - origin.0) * zoom) as f32, ((p.1 - origin.1) * zoom) as f32);
+    let points: Vec<(f32, f32)> = item.points.iter().map(to).collect();
+    if let Some(path) = freehand_path(&points) {
+        let line = stroke(item.size * zoom as f32, LineCap::Round, LineJoin::Round);
+        canvas.stroke_path(&path, paint, &line, Transform::identity(), None);
     }
 }
 
@@ -458,6 +514,9 @@ fn wider(rect: Option<Rect>, by: f32) -> Option<Rect> {
 
 /// How far an element with its line, arrow head and shadow reaches over its ends, in image pixels.
 fn reach_over(item: &Item) -> f64 {
+    if item.tool == Tool::Fill {
+        return 1.0;
+    }
     let head = if item.tool == Tool::Arrow { f64::from(item.head) / 100.0 } else { 1.0 };
     f64::from(item.size) * 3.0 * head.max(1.0) + 60.0
 }
@@ -510,7 +569,7 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
                 _ => picture.draw_shadow(canvas, place, soft),
             }
         }
-        return picture.draw(canvas, place, f32::from(opacity) / 100.0);
+        return picture.draw(canvas, place, f32::from(opacity) / 100.0, item.tool == Tool::Fill);
     }
     let shape = match item.tool {
         Tool::Arrow => Shape::filled(arrow_path(to(first), to(last), size, f32::from(item.head) / 100.0)),
@@ -533,7 +592,7 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
             let ((l, t), (r, b)) = (to((l.floor(), t.floor())), to((r.ceil(), b.ceil())));
             Shape::filled(Rect::from_ltrb(l, t, r, b).map(PathBuilder::from_rect))
         }
-        Tool::Picture => None,
+        Tool::Picture | Tool::Fill | Tool::Eraser => None,
     };
     let Some(shape) = shape else { return };
     let (cap, join) = match item.tool {
@@ -646,28 +705,67 @@ pub fn draw_selection(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Po
 
 /// The image with the drawing burnt in. Pixels without drawing stay exactly as they were.
 pub fn apply_drawing(img: &DynamicImage, items: &[Item]) -> DynamicImage {
-    // Only the part that is drawn on needs a layer of its own.
-    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
-    let mut area: Option<(f64, f64, f64, f64)> = None;
-    for item in items {
-        let (l, t, r, b) = item.bounds();
-        let more = reach_over(item);
-        let (l, t, r, b) = (l - more, t - more, r + more, b + more);
-        area = Some(area.map_or((l, t, r, b), |a| (a.0.min(l), a.1.min(t), a.2.max(r), a.3.max(b))));
+    if items.is_empty() {
+        return img.clone();
     }
-    let Some((l, t, r, b)) = area else { return img.clone() };
-    let (l, t) = (l.floor().clamp(0.0, w), t.floor().clamp(0.0, h));
-    let (r, b) = (r.ceil().clamp(0.0, w), b.ceil().clamp(0.0, h));
-    let Some(mut layer) = Pixmap::new((r - l).max(0.0) as u32, (b - t).max(0.0) as u32) else {
-        return img.clone(); // everything outside the image
-    };
-    layer.fill(Color::TRANSPARENT);
-    draw_items(&mut layer.as_mut(), items, 0, 1.0, (l, t));
     let mut out = img.to_rgba8();
-    lay_over(&mut out, &layer, l as usize, t as usize);
-    same_kind(img, out)
+    let mut from = 0;
+    // What lies under the eraser goes with the image; what was drawn later stays.
+    for part in items.split_inclusive(|item| item.tool == Tool::Eraser) {
+        let eraser = part.last().filter(|item| item.tool == Tool::Eraser);
+        let drawn = part.len() - usize::from(eraser.is_some());
+        if let Some((mut layer, l, t)) = layer_for(&out, &part[..drawn]) {
+            draw_items(&mut layer.as_mut(), &items[..from + drawn], from, 1.0, (l as f64, t as f64), None);
+            lay_over(&mut out, &layer, l, t);
+        }
+        if let Some((eraser, (mut layer, l, t))) = eraser.zip(layer_for(&out, &part[drawn..])) {
+            let alpha = (f32::from(eraser.opacity.min(100)) * 2.55).round() as u8;
+            draw_eraser(&mut layer.as_mut(), eraser, 1.0, (l as f64, t as f64), &paint([0; 3], alpha));
+            erase(&mut out, &layer, l, t);
+        }
+        from += part.len();
+    }
+    // An image without transparency gets it from the eraser.
+    if items.iter().any(|item| item.tool == Tool::Eraser) {
+        DynamicImage::ImageRgba8(out)
+    } else {
+        same_kind(img, out)
+    }
 }
 
+/// An empty layer for the part of the image that these elements are on, and its place. None: no part of it.
+fn layer_for(img: &RgbaImage, items: &[Item]) -> Option<(Pixmap, usize, usize)> {
+    let (w, h) = (f64::from(img.width()), f64::from(img.height()));
+    let areas = items.iter().map(|item| {
+        let ((l, t, r, b), more) = (item.bounds(), reach_over(item));
+        (l - more, t - more, r + more, b + more)
+    });
+    let (l, t, r, b) = areas.reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))?;
+    let (l, t) = (l.floor().clamp(0.0, w), t.floor().clamp(0.0, h));
+    let (r, b) = (r.ceil().clamp(0.0, w), b.ceil().clamp(0.0, h));
+    let mut layer = Pixmap::new((r - l).max(0.0) as u32, (b - t).max(0.0) as u32)?;
+    layer.fill(Color::TRANSPARENT);
+    Some((layer, l as usize, t as usize))
+}
+
+/// Takes away as much of the image as the layer covers.
+fn erase(img: &mut RgbaImage, layer: &Pixmap, left: usize, top: usize) {
+    let stride = img.width() as usize * 4;
+    let (lw, lh) = (layer.width() as usize, layer.height() as usize);
+    let rows = &mut img.as_mut()[top * stride..(top + lh) * stride];
+    par_rows(rows, stride, |y, row| {
+        let gone = layer.data()[y * lw * 4..][..lw * 4].as_chunks::<4>().0;
+        for (d, s) in row[left * 4..].as_chunks_mut::<4>().0.iter_mut().zip(gone) {
+            if s[3] > 0 {
+                d[3] = ((u32::from(d[3]) * u32::from(255 - s[3]) + 127) / 255) as u8;
+                // Nobody finds it again in the saved file.
+                if d[3] == 0 {
+                    *d = [0; 4];
+                }
+            }
+        }
+    });
+}
 /// Lays the (premultiplied) layer over the image at (left, top).
 fn lay_over(img: &mut RgbaImage, layer: &Pixmap, left: usize, top: usize) {
     let stride = img.width() as usize * 4;
@@ -916,7 +1014,7 @@ mod tests {
             let started = std::time::Instant::now();
             for _ in 0..10 {
                 let mut pixmap = PixmapMut::from_bytes(&mut canvas, 3840, 2160).unwrap();
-                draw_items(&mut pixmap, std::slice::from_ref(&one), 0, 1.0, (0.0, 0.0));
+                draw_items(&mut pixmap, std::slice::from_ref(&one), 0, 1.0, (0.0, 0.0), None);
             }
             println!("{tool:?}: {:.2} ms", started.elapsed().as_secs_f64() * 100.0);
         }
@@ -930,9 +1028,41 @@ mod tests {
         let img = white(80, 60);
         let saved = apply_drawing(&img, &items).to_rgba8();
         let mut canvas = img.to_rgba8();
-        draw_items(&mut PixmapMut::from_bytes(&mut canvas, 80, 60).unwrap(), &items, 0, 1.0, (0.0, 0.0));
+        draw_items(
+            &mut PixmapMut::from_bytes(&mut canvas, 80, 60).unwrap(),
+            &items,
+            0,
+            1.0,
+            (0.0, 0.0),
+            None,
+        );
         for (a, b) in saved.pixels().zip(canvas.pixels()) {
             assert!(a.0.iter().zip(b.0).all(|(a, b)| a.abs_diff(b) <= 2), "{a:?} {b:?}");
         }
+    }
+
+    #[test]
+    fn eraser_takes_the_image_and_what_was_drawn_before() {
+        let line = |y: f64| item(Tool::Line, &[(5.0, y), (55.0, y)], 6.0);
+        let mut eraser = item(Tool::Eraser, &[(30.0, 5.0), (30.0, 35.0)], 10.0);
+        let out = apply_drawing(&white(60, 40), &[line(12.0), eraser.clone(), line(28.0)]);
+        assert!(matches!(out, DynamicImage::ImageRgba8(_)));
+        let out = out.to_rgba8();
+        assert_eq!(out.get_pixel(30, 12).0, [0; 4], "the line before is gone");
+        assert_eq!(out.get_pixel(30, 20).0, [0; 4]);
+        assert_eq!(out.get_pixel(30, 28).0, [255, 0, 0, 255], "the later one is not");
+        assert_eq!(out.get_pixel(15, 12).0, [255, 0, 0, 255]);
+        assert_eq!(out.get_pixel(15, 20).0, [255; 4]);
+        eraser.opacity = 50;
+        let half = apply_drawing(&white(60, 40), &[eraser.clone()]).to_rgba8().get_pixel(30, 20).0;
+        assert!(half[3].abs_diff(128) <= 1 && half[0] == 255, "{half:?}");
+        // The canvas shows the same: half of what lies behind the image.
+        let mut canvas = Pixmap::new(60, 40).unwrap();
+        canvas.fill(Color::WHITE);
+        let mut behind = canvas.clone();
+        behind.fill(Color::BLACK);
+        draw_items(&mut canvas.as_mut(), &[eraser], 0, 1.0, (0.0, 0.0), Some(behind.as_ref()));
+        assert!(canvas.pixel(30, 20).unwrap().red().abs_diff(128) <= 1);
+        assert_eq!(canvas.pixel(15, 20).unwrap().red(), 255);
     }
 }

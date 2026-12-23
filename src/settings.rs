@@ -1,4 +1,5 @@
-// Program settings, kept as a TOML file: ~/.config/exoimageviewer/settings.toml on Linux.
+// Program settings, kept as a TOML file beside the program (exoimageviewer-settings-linux.toml). Where nothing can be
+// written there (/usr/bin, /Applications): in the user's settings folder, ~/.config/exoimageviewer/settings.toml on Linux.
 //
 // Rules: a missing file or a missing key means "use the default"; unknown keys are ignored (an older program
 // can read a newer file); a damaged file is kept as settings.toml.broken-<time> and the defaults are used.
@@ -6,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
@@ -394,11 +396,24 @@ impl Default for Settings {
 impl Settings {
     /// Where the settings file lives.
     pub fn path() -> PathBuf {
-        match directories::BaseDirs::new() {
-            Some(dirs) => dirs.config_dir().join("exoimageviewer").join("settings.toml"),
-            // No home directory (very unusual): fall back to the current directory.
-            None => PathBuf::from("exoimageviewer-settings.toml"),
-        }
+        static PLACE: OnceLock<PathBuf> = OnceLock::new();
+        let find = || {
+            // (For trials: not the settings of the user.)
+            if let Some(path) = std::env::var_os("EXOIMAGEVIEWER_SETTINGS").filter(|path| !path.is_empty()) {
+                return path.into();
+            }
+            let home = match directories::BaseDirs::new() {
+                Some(dirs) => dirs.config_dir().join("exoimageviewer").join("settings.toml"),
+                // No home directory (very unusual): fall back to the current directory.
+                None => PathBuf::from("exoimageviewer-settings.toml"),
+            };
+            // macOS: the program lies inside its bundle, which stays as it was signed.
+            if cfg!(any(test, target_os = "macos")) {
+                return home;
+            }
+            crate::integrate::program_file().parent().and_then(|dir| beside(dir, &home)).unwrap_or(home)
+        };
+        PLACE.get_or_init(find).clone()
     }
 
     /// Loads the settings. Never fails: problems are reported on stderr and the defaults are used.
@@ -433,6 +448,24 @@ impl Settings {
         }
         self
     }
+}
+
+/// The settings file in the folder of the program; the first time it starts with the settings that were in `home`.
+/// None: nothing can be written there. (Its name has the system in it: one folder may be used by two of them.)
+fn beside(folder: &Path, home: &Path) -> Option<PathBuf> {
+    let path = folder.join(format!("exoimageviewer-settings-{}.toml", std::env::consts::OS));
+    if path.is_file() {
+        return Some(path);
+    }
+    let part = folder.join(format!(".exoimageviewer-settings-{}", std::process::id()));
+    let old = fs::read(home).ok();
+    let made = fs::write(&part, old.as_deref().unwrap_or_default());
+    let done = match (&made, old) {
+        (Ok(()), Some(_)) => fs::rename(&part, &path),
+        _ => made,
+    };
+    let _ = fs::remove_file(&part);
+    done.ok().map(|()| path)
 }
 
 fn load_from(path: &Path) -> Settings {
@@ -821,5 +854,27 @@ mod tests {
         // And only once.
         save_to(&settings, &path).unwrap();
         assert_eq!(load_from(&path), settings);
+    }
+
+    #[test]
+    fn beside_the_program_if_possible() {
+        let dir = temp_dir("beside");
+        let (program, home) = (dir.join("program"), dir.join("home.toml"));
+        fs::create_dir_all(&program).unwrap();
+        // Nothing there yet: only the place.
+        let path = beside(&program, &home).unwrap();
+        assert_eq!(path.parent(), Some(program.as_path()));
+        assert_eq!(fs::read_dir(&program).unwrap().count(), 0);
+        // The old settings are taken over once and stay where they were.
+        fs::write(&home, "wrap_around = false\n").unwrap();
+        assert_eq!(beside(&program, &home).as_ref(), Some(&path));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "wrap_around = false\n");
+        fs::write(&home, "other").unwrap();
+        beside(&program, &home).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "wrap_around = false\n");
+        assert!(home.is_file());
+        assert_eq!(fs::read_dir(&program).unwrap().count(), 1);
+        assert_eq!(beside(&dir.join("missing"), &home), None);
+        fs::remove_dir_all(dir).unwrap();
     }
 }

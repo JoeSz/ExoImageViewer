@@ -58,8 +58,30 @@ impl Picture {
         self.0.see_through
     }
 
-    /// Draws it into the rectangle (left, top, width, height) of the canvas.
-    pub fn draw(&self, canvas: &mut PixmapMut, (l, t, w, h): (f32, f32, f32, f32), opacity: f32) {
+    /// This pixel is not transparent.
+    pub fn covers(&self, x: u32, y: u32) -> bool {
+        self.0.levels[0].pixel(x, y).is_some_and(|pixel| pixel.alpha() > 0)
+    }
+
+    /// The same shape in one colour.
+    pub fn tinted(&self, color: [u8; 3]) -> Option<Picture> {
+        let whole = &self.0.levels[0];
+        let mut pixels = RgbaImage::new(whole.width(), whole.height());
+        for (to, from) in pixels.as_mut().as_chunks_mut::<4>().0.iter_mut().zip(whole.pixels()) {
+            *to = [color[0], color[1], color[2], from.alpha()];
+        }
+        Picture::new(pixels)
+    }
+
+    /// Draws it into the rectangle (left, top, width, height) of the canvas. `pixels`: enlarged, its pixels are seen,
+    /// like those of the image.
+    pub fn draw(
+        &self,
+        canvas: &mut PixmapMut,
+        (l, t, w, h): (f32, f32, f32, f32),
+        opacity: f32,
+        pixels: bool,
+    ) {
         // The smallest copy that still has enough pixels.
         let enough = |level: &&Pixmap| level.width() as f32 >= w && level.height() as f32 >= h;
         let level = self.0.levels.iter().rev().find(enough).unwrap_or(&self.0.levels[0]);
@@ -76,7 +98,14 @@ impl Picture {
                 None,
             );
         } else {
-            draw_scaled(canvas, level.as_ref(), Transform::from_row(sx, 0.0, 0.0, sy, l, t), opacity);
+            let quality = if pixels && sx >= 1.0 { FilterQuality::Nearest } else { FilterQuality::Bilinear };
+            draw_scaled(
+                canvas,
+                level.as_ref(),
+                Transform::from_row(sx, 0.0, 0.0, sy, l, t),
+                opacity,
+                quality,
+            );
         }
     }
 
@@ -93,13 +122,25 @@ impl Picture {
             let (sin, cos) = (step as f32 * std::f32::consts::TAU / 12.0).sin_cos();
             let far = soft * if step % 2 == 0 { 0.9 } else { 0.45 };
             let (x, y) = (l + soft * 0.4 + cos * far, t + soft * 0.6 + sin * far);
-            draw_scaled(canvas, outline.as_ref(), Transform::from_row(sx, 0.0, 0.0, sy, x, y), 0.05);
+            draw_scaled(
+                canvas,
+                outline.as_ref(),
+                Transform::from_row(sx, 0.0, 0.0, sy, x, y),
+                0.05,
+                FilterQuality::Bilinear,
+            );
         }
     }
 }
 
-fn draw_scaled(canvas: &mut PixmapMut, picture: PixmapRef, place: Transform, opacity: f32) {
-    let paint = PixmapPaint { opacity, quality: FilterQuality::Bilinear, ..PixmapPaint::default() };
+fn draw_scaled(
+    canvas: &mut PixmapMut,
+    picture: PixmapRef,
+    place: Transform,
+    opacity: f32,
+    quality: FilterQuality,
+) {
+    let paint = PixmapPaint { opacity, quality, ..PixmapPaint::default() };
     canvas.draw_pixmap(0, 0, picture, &paint, place, None);
 }
 
@@ -145,7 +186,7 @@ mod tests {
         let source = RgbaImage::from_fn(9, 7, |x, y| Rgba([x as u8 * 20, y as u8 * 30, 7, 255]));
         let picture = Picture::new(source.clone()).unwrap();
         let mut canvas = Pixmap::new(20, 20).unwrap();
-        picture.draw(&mut canvas.as_mut(), (4.3, 5.0, 9.0, 7.0), 1.0);
+        picture.draw(&mut canvas.as_mut(), (4.3, 5.0, 9.0, 7.0), 1.0, false);
         for (x, y, p) in source.enumerate_pixels() {
             let q = canvas.pixel(x + 4, y + 5).unwrap();
             assert_eq!([q.red(), q.green(), q.blue(), q.alpha()], p.0);

@@ -96,7 +96,7 @@ fn draw(ui: &MainWindow, st: &AppState) -> Option<()> {
     let (lens, place) = lens_view(view, mouse, side, zoom);
     let mut buffer = render_shown(st, mips, &lens, ui.get_canvas_background().color());
     effects::preview(st, &lens, &mut buffer);
-    draw::preview(st, &lens, &mut buffer);
+    draw::preview(ui, st, &lens, &mut buffer);
     cut_out(&mut buffer, scale, st.settings.magnifier.square);
     ui.set_lens_image(slint::Image::from_rgba8(buffer));
     ui.set_lens_x((place.0 / scale) as f32);

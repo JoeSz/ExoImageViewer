@@ -14,6 +14,7 @@ mod draw;
 mod editors;
 mod effects;
 mod lens;
+mod menu;
 mod pdf;
 mod player;
 mod redeye;
@@ -53,8 +54,8 @@ use crate::settings::{
     PngLevel, Settings, ShotFormat, ShotMethod, SortOrder, ThemeChoice, Transparency, WindowCache, WindowMode,
 };
 use crate::view::{
-    format_color, parse_hex_color, parse_rgb_color, pixel_at, render_picture, render_view, render_view_with,
-    Handle, MipChain, Selection, Under, ViewState,
+    format_color, parse_hex_color, parse_rgb_color, pixel_at, render_behind, render_picture, render_view,
+    render_view_with, Handle, MipChain, Selection, Under, ViewState,
 };
 
 /// The edits of the shown image: the undo history and the mip levels of the current (edited) image.
@@ -332,6 +333,8 @@ pub fn run(
     started: Instant,
 ) -> anyhow::Result<()> {
     let ui = MainWindow::new()?;
+    crate::theme::name_window(ui.window(), "main");
+    menu::connect(&ui);
 
     // The language must be chosen after the window exists: before that Slint has no context to store it in.
     apply_language(settings.language.as_deref());
@@ -3073,6 +3076,40 @@ fn open_map(ui: &MainWindow, service: &str) {
     }
 }
 
+fn browse(window: &SettingsWindow, field: i32) {
+    let folder_field = |old: SharedString| {
+        let old = crate::settings::expand_home(&old);
+        // (A folder that will be made later: the one above it.)
+        let start = old.ancestors().find(|dir| dir.is_dir()).map(Path::to_path_buf);
+        let dialog = rfd::FileDialog::new();
+        let dialog = if let Some(start) = start { dialog.set_directory(start) } else { dialog };
+        dialog.pick_folder().map(|dir| dir.display().to_string())
+    };
+    let program = || rfd::FileDialog::new().pick_file().map(|file| file.display().to_string());
+    match field {
+        0 => {
+            if let Some(program) = program() {
+                window.set_image_browser(program.into());
+            }
+        }
+        1 => {
+            if let Some(program) = program() {
+                window.set_shot_command(format!("\"{program}\" {{file}}").into());
+            }
+        }
+        2 => {
+            if let Some(folder) = folder_field(window.get_shot_folder()) {
+                window.set_shot_folder(folder.into());
+            }
+        }
+        _ => {
+            if let Some(folder) = folder_field(window.get_series_folder()) {
+                window.set_series_folder(folder.into());
+            }
+        }
+    }
+}
+
 fn open_settings(ui: &MainWindow) {
     let exists = SETTINGS_WINDOW.with(|cell| cell.borrow().is_some());
     if !exists {
@@ -3128,6 +3165,19 @@ fn open_settings(ui: &MainWindow) {
         window.on_toggle_integration(move || {
             if let Some(ui) = weak.upgrade() {
                 toggle_integration(&ui);
+            }
+        });
+        let weak = window.as_weak();
+        window.on_browse(move |field| {
+            if let Some(window) = weak.upgrade() {
+                browse(&window, field);
+            }
+        });
+        window.set_settings_file(Settings::path().display().to_string().into());
+        window.on_open_settings_folder(|| {
+            let path = Settings::path();
+            if let Some(folder) = path.parent() {
+                let _ = with_state(|st| st.platform.open_url(&folder.display().to_string()));
             }
         });
         theme_new_window(&window.global::<Theme>());
@@ -3839,6 +3889,7 @@ fn set_picker(ui: &MainWindow, on: bool) {
         COLOR_WINDOW.with(|cell| {
             if let Some(window) = cell.borrow().as_ref() {
                 let _ = window.show();
+                crate::theme::keep_above("color", "main");
             }
         });
     } else {
@@ -3856,7 +3907,9 @@ fn set_picker(ui: &MainWindow, on: bool) {
 
 /// The colour window (like the old ColorForm). Its fields are editable: a typed colour is held.
 fn create_color_window(ui: &MainWindow) -> Result<ColorWindow, slint::PlatformError> {
+    crate::theme::name_window(ui.window(), "");
     let window = ColorWindow::new()?;
+    crate::theme::name_window(window.window(), "color");
     theme_new_window(&window.global::<Theme>());
 
     let weak = ui.as_weak();
@@ -4065,7 +4118,7 @@ fn redraw(ui: &MainWindow, st: &mut AppState) {
             effects::preview(st, view, &mut buffer);
             if st.draw.is_some() || st.straighten.is_some() {
                 base = Some((view.clone(), buffer.clone()));
-                draw::preview(st, view, &mut buffer);
+                draw::preview(ui, st, view, &mut buffer);
                 straighten::preview(ui, st, view, &mut buffer);
             }
             ui.set_canvas_image(slint::Image::from_rgba8(buffer));
@@ -4213,7 +4266,7 @@ fn draw_pan_picture(ui: &MainWindow, st: &AppState, view: &ViewState) -> bool {
     let bg = ui.get_canvas_background().color();
     let mut buffer = render_shown(st, mips, &padded, bg);
     effects::preview(st, &padded, &mut buffer);
-    draw::preview(st, &padded, &mut buffer);
+    draw::preview(ui, st, &padded, &mut buffer);
     straighten::preview(ui, st, &padded, &mut buffer);
     ui.set_canvas_image(slint::Image::from_rgba8(buffer));
     true
