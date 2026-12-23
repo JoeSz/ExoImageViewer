@@ -2,11 +2,12 @@
 // elements stay movable until OK, then the whole drawing is one step of the undo history.
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
-use tiny_skia::PixmapMut;
+use tiny_skia::{PixmapMut, PixmapRef};
 
 use super::*;
 use crate::edit::{
-    draw_items, draw_selection, Board, Change, DrawSettings, Item, Picture, Tool, ToolStyle, Under as Hovered,
+    draw_items, draw_selection, fill_area, Board, Change, DrawSettings, Item, Picture, Tool, ToolStyle,
+    Under as Hovered,
 };
 
 /// The drawing while the panel is open.
@@ -20,6 +21,15 @@ pub struct DrawEdit {
     base: Option<(ViewState, SharedPixelBuffer<Rgba8Pixel>)>,
     /// The same with the elements that lie below the one being changed: a drawing with many elements stays fast.
     settled: Option<(Vec<Item>, SharedPixelBuffer<Rgba8Pixel>)>,
+    /// The canvas without the image for the view of `base`: seen where something is erased.
+    behind: Option<SharedPixelBuffer<Rgba8Pixel>>,
+    /// This filled area got another tolerance and has to be looked for again.
+    refill: Option<usize>,
+}
+
+thread_local! {
+    /// Looking for the area takes a moment on a large photo: only when the slider rests.
+    static REFILL: slint::Timer = slint::Timer::default();
 }
 
 /// Slider range of a tool.
@@ -27,6 +37,8 @@ fn size_range(tool: Tool) -> (f32, f32) {
     match tool {
         Tool::Marker => (6.0, 80.0),
         Tool::Text | Tool::Number => (10.0, 160.0),
+        Tool::Eraser => (4.0, 200.0),
+        Tool::Fill => (0.0, 100.0),
         _ => (1.0, 40.0),
     }
 }
@@ -43,7 +55,7 @@ fn style_of(settings: &DrawSettings, tool: Tool) -> ToolStyle {
     style
 }
 
-/// Number of the tool in the panel; 0: none, 10: a picture (it has no button to draw with).
+/// Number of the tool in the panel; 0: none, 12: a picture (it has no button to draw with).
 fn tool_index(tool: Option<Tool>) -> i32 {
     if tool == Some(Tool::Picture) {
         return Tool::ALL.len() as i32 + 1;
@@ -62,6 +74,7 @@ pub fn connect(ui: &MainWindow) {
         let Some(ui) = weak.upgrade() else { return };
         let tool = usize::try_from(index - 1).ok().and_then(|i| Tool::ALL.get(i)).copied();
         with_state(|st| {
+            fill_again(st);
             let Some(draw) = st.draw.as_mut() else { return };
             draw.board.choose_tool(tool);
             if let Some(tool) = tool {
@@ -133,6 +146,7 @@ pub fn connect(ui: &MainWindow) {
 
 fn with_board(f: impl FnOnce(&mut Board)) {
     with_state(|st| {
+        fill_again(st);
         if let Some(draw) = st.draw.as_mut() {
             f(&mut draw.board);
         }
@@ -161,6 +175,8 @@ fn open(ui: &MainWindow) {
             scale: f64::from(ui.window().scale_factor()),
             base: None,
             settled: None,
+            behind: None,
+            refill: None,
         });
         ui.set_draw_open(true);
         redraw(ui, st);
@@ -230,6 +246,7 @@ fn place_for(view: &ViewState, size: (u32, u32), step: f64) -> [(f64, f64); 2] {
 
 fn insert_pictures(ui: &MainWindow, pictures: Vec<image::RgbaImage>) {
     with_state(|st| {
+        fill_again(st);
         let (Some(draw), Some(view)) = (st.draw.as_mut(), st.view.as_ref()) else { return };
         let style = style_of(&st.settings.drawing, Tool::Picture);
         // Several of them: each a little lower to the right, so none hides another.
@@ -237,18 +254,10 @@ fn insert_pictures(ui: &MainWindow, pictures: Vec<image::RgbaImage>) {
         for (number, picture) in pictures.into_iter().filter_map(Picture::new).enumerate() {
             let step = ((before + number) % 8) as f64 * 24.0 * draw.scale / view.zoom;
             draw.board.choose_tool(None);
-            draw.board.insert(Item {
-                tool: Tool::Picture,
-                points: place_for(view, picture.size(), step).to_vec(),
-                text: String::new(),
-                color: style.color,
-                size: 8.0 * draw.unit,
-                shadow: style.shadow,
-                opacity: style.opacity,
-                head: style.head,
-                fill: false,
-                picture: Some(picture),
-            });
+            let style = ToolStyle { size: 8.0 * draw.unit, ..style };
+            let points = place_for(view, picture.size(), step).to_vec();
+            let item = Item::new(Tool::Picture, points, &style);
+            draw.board.insert(Item { picture: Some(picture), ..item });
         }
     });
     refresh(ui);
@@ -263,9 +272,14 @@ fn change(ui: &MainWindow, what: Change, f: impl Fn(&mut ToolStyle)) {
         let mut style = style_of(&st.settings.drawing, tool);
         f(&mut style);
         st.settings.drawing.styles.insert(tool, style);
-        let unit = draw.unit;
+        let unit = unit_of(draw, tool);
         draw.board.change(what, |item| match what {
-            Change::Color => item.color = style.color,
+            Change::Color => {
+                item.color = style.color;
+                if tool == Tool::Fill {
+                    item.picture = item.picture.as_ref().and_then(|area| area.tinted(style.color));
+                }
+            }
             Change::Size => item.size = style.size * unit,
             Change::Shadow => item.shadow = style.shadow,
             Change::Opacity => item.opacity = style.opacity,
@@ -273,8 +287,55 @@ fn change(ui: &MainWindow, what: Change, f: impl Fn(&mut ToolStyle)) {
             Change::Fill => item.fill = style.fill,
             Change::Text => {}
         });
+        if (tool, what) == (Tool::Fill, Change::Size) {
+            draw.refill = draw.board.selected_index();
+            let ui = ui.as_weak();
+            let again = move || {
+                with_state(fill_again);
+                if let Some(ui) = ui.upgrade() {
+                    refresh(&ui);
+                }
+            };
+            let pause = std::time::Duration::from_millis(150);
+            REFILL.with(|timer| timer.start(slint::TimerMode::SingleShot, pause, again));
+        }
     });
     refresh(ui);
+}
+
+/// Image pixels per step of the size slider (for filling it is a tolerance).
+fn unit_of(draw: &DrawEdit, tool: Tool) -> f32 {
+    if tool == Tool::Fill {
+        1.0
+    } else {
+        draw.unit
+    }
+}
+
+/// Fills the area around the click.
+fn fill(st: &mut AppState, seed: (f64, f64), style: ToolStyle) {
+    let Some(items) = st.draw.as_ref().map(|draw| draw.board.items()) else { return };
+    let found = st.current_image().and_then(|img| fill_area(img, items, seed, style.size, style.color));
+    if let (Some((picture, [from, to])), Some(draw)) = (found, st.draw.as_mut()) {
+        let item = Item::new(Tool::Fill, vec![from, to, seed], &style);
+        draw.board.insert(Item { picture: Some(picture), ..item });
+    }
+}
+
+/// Looks for the area with the new tolerance, if that is still to be done.
+fn fill_again(st: &mut AppState) {
+    let Some(index) = st.draw.as_mut().and_then(|draw| draw.refill.take()) else { return };
+    let Some(items) = st.draw.as_ref().map(|draw| draw.board.items()) else { return };
+    let Some(item) = items.get(index).filter(|item| item.tool == Tool::Fill) else { return };
+    let Some(seed) = item.points.last().copied() else { return };
+    let below = &items[..index];
+    let found = st.current_image().and_then(|img| fill_area(img, below, seed, item.size, item.color));
+    if let (Some((picture, [from, to])), Some(draw)) = (found, st.draw.as_mut()) {
+        draw.board.follow_up(index, |item| {
+            item.points = vec![from, to, seed];
+            item.picture = Some(picture);
+        });
+    }
 }
 
 /// The canvas and the panel after a change of the elements.
@@ -301,7 +362,7 @@ fn show_values(ui: &MainWindow, st: &AppState) {
     if let Some(item) = selected {
         style = ToolStyle {
             color: item.color,
-            size: item.size / draw.unit,
+            size: item.size / unit_of(draw, tool),
             shadow: item.shadow,
             opacity: item.opacity,
             head: item.head,
@@ -327,10 +388,21 @@ fn show_values(ui: &MainWindow, st: &AppState) {
 }
 
 /// The drawing on the picture of the canvas.
-pub fn preview(st: &AppState, view: &ViewState, buffer: &mut SharedPixelBuffer<Rgba8Pixel>) {
+pub fn preview(ui: &MainWindow, st: &AppState, view: &ViewState, buffer: &mut SharedPixelBuffer<Rgba8Pixel>) {
     let Some(draw) = &st.draw else { return };
-    draw_on_canvas(draw.board.items(), 0, view, buffer);
+    let items = draw.board.items();
+    let behind = is_erased(items).then(|| behind(ui, st, view));
+    draw_on_canvas(items, 0, view, buffer, behind.as_ref());
     draw_frame(draw, view, buffer);
+}
+
+fn is_erased(items: &[Item]) -> bool {
+    items.iter().any(|item| item.tool == Tool::Eraser)
+}
+
+fn behind(ui: &MainWindow, st: &AppState, view: &ViewState) -> SharedPixelBuffer<Rgba8Pixel> {
+    let around = ui.get_canvas_background().color();
+    render_behind(view, [around.red(), around.green(), around.blue(), 255], under(st))
 }
 
 /// Frame and handles of the selected element.
@@ -343,7 +415,13 @@ fn draw_frame(draw: &DrawEdit, view: &ViewState, buffer: &mut SharedPixelBuffer<
 }
 
 /// The elements from number `from` on.
-fn draw_on_canvas(items: &[Item], from: usize, view: &ViewState, buffer: &mut SharedPixelBuffer<Rgba8Pixel>) {
+fn draw_on_canvas(
+    items: &[Item],
+    from: usize,
+    view: &ViewState,
+    buffer: &mut SharedPixelBuffer<Rgba8Pixel>,
+    behind: Option<&SharedPixelBuffer<Rgba8Pixel>>,
+) {
     if from >= items.len() {
         return;
     }
@@ -351,7 +429,8 @@ fn draw_on_canvas(items: &[Item], from: usize, view: &ViewState, buffer: &mut Sh
     let (w, h) = (buffer.width(), buffer.height());
     let bytes = buffer.make_mut_bytes();
     if let Some(mut canvas) = PixmapMut::from_bytes(bytes, w, h) {
-        draw_items(&mut canvas, items, from, view.zoom, (view.offset_x, view.offset_y));
+        let behind = behind.and_then(|b| PixmapRef::from_bytes(b.as_bytes(), b.width(), b.height()));
+        draw_items(&mut canvas, items, from, view.zoom, (view.offset_x, view.offset_y), behind);
     }
     // Beside the image nothing will be saved: there the canvas stays as it was.
     let (l, t) = view.image_to_screen(0.0, 0.0);
@@ -376,11 +455,19 @@ pub fn keep_base(st: &mut AppState, base: Option<(ViewState, SharedPixelBuffer<R
     if let Some(draw) = st.draw.as_mut() {
         draw.base = base;
         draw.settled = None;
+        draw.behind = None;
     }
 }
 
 /// Only the elements changed: draws them on the kept picture, or everything if the view is another one.
 fn repaint(ui: &MainWindow, st: &mut AppState) {
+    let missing = st.draw.as_ref().is_some_and(|draw| draw.behind.is_none() && is_erased(draw.board.items()));
+    if let (true, Some(view)) = (missing, &st.view) {
+        let behind = behind(ui, st, view);
+        if let Some(draw) = st.draw.as_mut() {
+            draw.behind = Some(behind);
+        }
+    }
     let (Some(draw), Some(view)) = (st.draw.as_mut(), st.view.as_ref()) else { return };
     let Some(base) = draw.base.as_ref().filter(|(of, _)| of == view).map(|(_, buffer)| buffer.clone()) else {
         redraw(ui, st);
@@ -393,12 +480,12 @@ fn repaint(ui: &MainWindow, st: &mut AppState) {
         Some((below, buffer)) if below[..] == items[..from] => buffer.clone(),
         _ => {
             let mut buffer = base;
-            draw_on_canvas(&items[..from], 0, view, &mut buffer);
+            draw_on_canvas(&items[..from], 0, view, &mut buffer, draw.behind.as_ref());
             draw.settled = Some((items[..from].to_vec(), buffer.clone()));
             buffer
         }
     };
-    draw_on_canvas(items, from, view, &mut buffer);
+    draw_on_canvas(items, from, view, &mut buffer, draw.behind.as_ref());
     draw_frame(draw, view, &mut buffer);
     st.pan_buffer = None;
     set_canvas_shift(ui, 0.0, 0.0);
@@ -414,12 +501,17 @@ fn slack(draw: &DrawEdit, view: &ViewState) -> f64 {
 
 /// Left button on the canvas.
 pub fn pressed(st: &mut AppState, point: (f64, f64)) {
+    fill_again(st);
     let (Some(draw), Some(view)) = (st.draw.as_mut(), st.view.as_ref()) else { return };
     let place = view.screen_to_image(point.0, point.1);
     let near = slack(draw, view);
     let mut style = style_of(&st.settings.drawing, draw.board.tool().unwrap_or(Tool::Arrow));
-    style.size *= draw.unit;
+    let tool = draw.board.tool();
+    style.size *= unit_of(draw, tool.unwrap_or(Tool::Arrow));
     draw.board.press(place, near, style);
+    if tool == Some(Tool::Fill) {
+        fill(st, place, style);
+    }
 }
 
 /// After `pressed`: the panel shows the element, a text is ready for typing.
@@ -467,7 +559,11 @@ pub fn cursor(st: &AppState, point: (f64, f64)) -> Option<i32> {
 
 /// OK: the drawing becomes one step of the undo history.
 pub fn accept(ui: &MainWindow) {
-    let Some(draw) = with_state(|st| st.draw.take()) else { return };
+    let finished = with_state(|st| {
+        fill_again(st);
+        st.draw.take()
+    });
+    let Some(draw) = finished else { return };
     ui.set_draw_open(false);
     ui.invoke_focus_canvas();
     let items = draw.board.finish();
@@ -502,6 +598,7 @@ fn cancel(ui: &MainWindow) {
 /// Esc: first only the selection, then like Cancel.
 pub fn escape(ui: &MainWindow) {
     let had_selection = with_state(|st| {
+        fill_again(st);
         let Some(draw) = st.draw.as_mut() else { return false };
         let had = draw.board.selected().is_some();
         draw.board.deselect();

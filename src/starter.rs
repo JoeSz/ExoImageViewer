@@ -1,6 +1,7 @@
 // Linux: the small program at the start of the file that is clicked. The real one is a library, packed behind it in the
-// same file (packed.rs), and is loaded from here. If that fails because Qt or another library is missing, there is still somebody to say so: a
-// window drawn without any library of the desktop (window.rs), or the terminal; and it can install what is missing.
+// same file (packed.rs), and is loaded from here. If that fails because Qt or another library is missing, there is
+// still somebody to say so: a window drawn without any library of the desktop (window.rs), or the terminal; and it can
+// install what is missing.
 
 mod packed;
 mod window;
@@ -20,14 +21,17 @@ pub fn main() {
     let folder = own.parent().unwrap_or(Path::new("/")).to_path_buf();
     // Not packed: beside it (right after building), or in the folder of libraries (AppImage, a package).
     let places = [folder.join(LIBRARY), folder.join("../lib/exoimageviewer").join(LIBRARY)];
-    let library = match packed::unpacked(&own) {
+    let library = match packed::in_memory(&own) {
         Ok(None) => places.iter().find(|place| place.is_file()).cloned().ok_or(Problem::Incomplete),
         Ok(Some(library)) => Ok(library),
         Err(err) => Err(Problem::Other(format!("{}: {err}", own.display()))),
     };
     let problem = match library {
-        Ok(library) => match load(&library).or_else(|err| from_memory(&own, err)) {
-            Ok(program) => std::process::exit(program()),
+        Ok(library) => match load(&library) {
+            Ok(program) => {
+                packed::remove_old_copies();
+                std::process::exit(program())
+            }
             Err(err) => Problem::from(&missing_libraries(&library), err),
         },
         Err(problem) => problem,
@@ -56,17 +60,6 @@ fn load(library: &Path) -> Result<extern "C" fn() -> i32, String> {
             return Err(last_error());
         }
         Ok(std::mem::transmute::<*mut libc::c_void, extern "C" fn() -> i32>(start))
-    }
-}
-
-/// A folder from which nothing may be started (mounted with "noexec"): then the library is loaded from memory.
-fn from_memory(own: &Path, err: String) -> Result<extern "C" fn() -> i32, String> {
-    if !err.contains("failed to map segment") {
-        return Err(err);
-    }
-    match packed::in_memory(own) {
-        Ok(Some(library)) => load(&library),
-        _ => Err(err),
     }
 }
 

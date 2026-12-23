@@ -1,7 +1,7 @@
 // Two images side by side, or in turn at one place (round 3, task 32). Rust draws both pictures and decides what the
 // mouse and the keys do; the keys are handled in main.slint.
 
-import { Palette } from "std-widgets.slint";
+import { Palette, Slider } from "std-widgets.slint";
 import { Chip } from "adjust_tab.slint";
 
 export struct CompareSide {
@@ -24,12 +24,18 @@ export component CompareView inherits Rectangle {
     // Both at the same place, one after the other.
     in property <bool> single;
     in property <string> zoom;
+    // What differs is red: from which difference on (0..100), and how much it is ("" = not known yet).
+    in property <bool> marking;
+    in-out property <float> tolerance;
+    in property <string> share;
     // The size of one picture, for Rust.
     out property <length> pane-width: panes.pane-width;
     out property <length> pane-height: panes.height;
     callback resized();
     callback mode-chosen(bool);
     callback link-toggled();
+    callback marking-toggled();
+    callback tolerance-changed();
     callback fit();
     callback actual-size();
     callback navigate(int, int);
@@ -90,6 +96,16 @@ export component CompareView inherits Rectangle {
                     root.actual-size();
                 }
             }
+            Rectangle {
+                width: 6px;
+            }
+            Chip {
+                text: @tr("Differences (D)");
+                checked: root.marking;
+                clicked => {
+                    root.marking-toggled();
+                }
+            }
             Text {
                 text: root.zoom;
                 color: Palette.foreground;
@@ -104,6 +120,36 @@ export component CompareView inherits Rectangle {
                 clicked => {
                     root.closed();
                 }
+            }
+        }
+
+        // (A row of its own: beside the buttons there is no room in a narrow window.)
+        if root.marking: HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: @tr("Tolerance:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                font-size: 12px;
+            }
+            Slider {
+                width: 160px;
+                height: 24px;
+                minimum: 0;
+                maximum: 50;
+                value <=> root.tolerance;
+                changed => {
+                    root.tolerance-changed();
+                }
+            }
+            Text {
+                text: round(root.tolerance) + "%" + (root.share != "" ? "   " + @tr("{} % differ", root.share) : "");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                font-size: 12px;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
             }
         }
 

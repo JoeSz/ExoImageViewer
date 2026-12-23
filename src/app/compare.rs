@@ -6,6 +6,7 @@
 use slint::Model;
 
 use super::*;
+use crate::view::Differences;
 use crate::CompareSide;
 
 struct Side {
@@ -54,6 +55,10 @@ pub struct Compare {
     active: usize,
     linked: bool,
     single: bool,
+    /// What differs is painted red.
+    marking: bool,
+    /// Between the two pictures that are there now; made when it is needed.
+    differences: Option<Differences>,
 }
 
 pub fn connect(ui: &MainWindow) {
@@ -82,6 +87,13 @@ pub fn connect(ui: &MainWindow) {
         }
         draw(ui, st);
     }));
+    ui.on_compare_marking_toggled(on_compare(ui, |ui, st| {
+        if let Some(compare) = st.compare.as_mut() {
+            compare.marking = !compare.marking;
+        }
+        draw(ui, st);
+    }));
+    ui.on_compare_tolerance_changed(on_compare(ui, draw));
     let weak = ui.as_weak();
     ui.on_compare_mode_chosen(move |single| {
         let Some(ui) = weak.upgrade() else { return };
@@ -190,6 +202,8 @@ pub fn open(ui: &MainWindow) {
             active: 1,
             linked: true,
             single: false,
+            marking: false,
+            differences: None,
         });
         fetch(ui, st);
         fit_window_to_image(ui, st);
@@ -273,6 +287,7 @@ fn take_over(ui: &MainWindow, st: &mut AppState, path: &Path, result: Result<Arc
         side.pending = None;
         side.path = path.to_path_buf();
         side.camera = crate::info::camera_info(path);
+        compare.differences = None;
         match &result {
             Ok(prepared) => {
                 let img = &prepared.loaded.image;
@@ -430,6 +445,14 @@ fn differences(ui: &MainWindow, sides: &[Side; 2]) -> [String; 2] {
     })
 }
 
+fn percent(share: f64) -> String {
+    match share * 100.0 {
+        0.0 => "0".into(),
+        few if few < 0.1 => "< 0.1".into(),
+        many => format!("{many:.1}"),
+    }
+}
+
 /// Draws both sides (in turn: the one to be seen) and their texts.
 pub fn draw(ui: &MainWindow, st: &mut AppState) {
     let (w, h) = pane_size(ui);
@@ -438,6 +461,15 @@ pub fn draw(ui: &MainWindow, st: &mut AppState) {
     fit_to_pane(&mut compare, w, h);
     let old = ui.get_compare_sides();
     let different = differences(ui, &compare.sides);
+    if let (true, None, [Some(a), Some(b)]) =
+        (compare.marking, &compare.differences, [&compare.sides[0].prepared, &compare.sides[1].prepared])
+    {
+        compare.differences = Some(Differences::between(&a.loaded.image, &b.loaded.image));
+    }
+    let marks = compare.differences.as_ref().filter(|_| compare.marking);
+    let tolerance = (ui.get_compare_tolerance() * 2.55).round().clamp(0.0, 254.0) as u8;
+    ui.set_compare_marking(compare.marking);
+    ui.set_compare_share(marks.map(|marks| percent(marks.share(tolerance))).unwrap_or_default().into());
     let rows: Vec<CompareSide> = compare
         .sides
         .iter()
@@ -447,7 +479,11 @@ pub fn draw(ui: &MainWindow, st: &mut AppState) {
             let seen = !compare.single || i == compare.active;
             let picture = match (&side.prepared, side.view.as_ref()) {
                 (Some(prepared), Some(view)) if seen => {
-                    slint::Image::from_rgba8(render_prepared(st, prepared, view, around))
+                    let mut picture = render_prepared(st, prepared, view, around);
+                    if let Some(marks) = marks {
+                        marks.mark(tolerance, view, &mut picture);
+                    }
+                    slint::Image::from_rgba8(picture)
                 }
                 (Some(_), _) => old.row_data(i).map(|row| row.picture).unwrap_or_default(),
                 _ => slint::Image::default(),

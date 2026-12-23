@@ -2124,3 +2124,31 @@ msgstr "Vergrößern (+)"
 
 msgid "Zoom out (-)"
 msgstr "Verkleinern (-)"
+
+# 0.4.0: menu, settings beside the program, differences, eraser and fill
+msgid "Browse"
+msgstr "Durchsuchen"
+
+msgid "Open folder"
+msgstr "Ordner öffnen"
+
+msgid "These settings are kept in this file:"
+msgstr "Diese Einstellungen liegen in dieser Datei:"
+
+msgid "Differences (D)"
+msgstr "Unterschiede (D)"
+
+msgid "{} % differ"
+msgstr "{} % weichen ab"
+
+msgid "Eraser (makes transparent)"
+msgstr "Radierer (macht transparent)"
+
+msgid "Fill an area"
+msgstr "Fläche füllen"
+
+msgid "Erases the image too. In a JPEG the background colour appears there."
+msgstr "Radiert auch das Bild. In einem JPEG erscheint dort die Hintergrundfarbe."
+
+msgid "Click into the area to fill."
+msgstr "Klicken Sie in die Fläche, die gefüllt werden soll."

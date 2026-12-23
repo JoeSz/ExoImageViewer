@@ -42,6 +42,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **Ctrl+P** | nyomtatás |
 | **Alt+Enter** | tulajdonságpanel |
 | **Ctrl+M** vagy **F10** | az elrejtett menüsor vissza |
+| **Alt** + aláhúzott betű | egy menü megnyitása, például **Alt+F** a Fájl menüé |
 | **F1** | ez az útmutató |
 | **Esc** | bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható) |
 
@@ -51,7 +52,10 @@ Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a be�
 
 ![Rajzolás a képre](pictures/draw-hu.webp)
 
-- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík és másik kép. Minden elem mozgatható, méretezhető és átállítható, amíg az **OK** gombot meg nem nyomod. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Radír:** átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.
+- **Kitöltés:** kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A **Tűrés** csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.
+- **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.
 - **Javítás (T):** fények, kontraszt, színek, szintek és görbék. A **Kép → Kép javítása…** magától csinálja.
 - **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
@@ -113,11 +117,15 @@ A letöltött fájlnál előbb engedélyezni kell a futtatást: `chmod +x FÁJL`
 
 ### Normál program vagy AppImage?
 
-Mindkettő egyetlen fájl. A normál program kisebb, gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a **Beállítások → Gombok és listák kinézete** sorban változtathatod meg.
+Mindkettő egyetlen fájl. A normál program gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a **Beállítások → Gombok és listák kinézete** sorban változtathatod meg.
 
 ### Hogyan kapok újabb verziót?
 
 **Súgó → Névjegy → Újabb verzió keresése**, majd **Frissítés most**. A program letölti az új fájlt a GitHubról, ellenőrzi, és próbaképpen egyszer elindítja. Csak ezután cseréli le a régit. Ha bármi nem sikerül, a régi verzió marad. Macen, és ahol a mappa írásvédett, csak a letöltési oldalra visz a gomb.
+
+### Hol vannak a beállítások?
+
+A program mellett: `exoimageviewer-settings-linux.toml` vagy `exoimageviewer-settings-windows.toml`. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon `~/.config/exoimageviewer/settings.toml`, Windowson `%APPDATA%\exoimageviewer\settings.toml`. A pontos helyet a **Beállítások → Rendszer** fül mutatja.
 
 ### Mennyi memóriát használ?
 

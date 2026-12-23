@@ -183,21 +183,16 @@ impl Board {
         let Some(tool) = self.tool else { return };
         let points = match tool {
             Tool::Text => vec![(p.0, p.1 - f64::from(style.size) / 2.0)],
-            Tool::Number | Tool::Pen | Tool::Marker => vec![p],
+            // (Its area is looked for in the image, then it comes by `insert`.)
+            Tool::Fill => {
+                self.action = Action::Nothing;
+                return;
+            }
+            Tool::Number => vec![p],
+            tool if tool.is_freehand() => vec![p],
             _ => vec![p, p],
         };
-        let item = Item {
-            tool,
-            points,
-            text: String::new(),
-            color: style.color,
-            size: style.size,
-            shadow: style.shadow && tool.has_shadow(),
-            opacity: style.opacity,
-            head: style.head,
-            fill: style.fill && tool.has_fill(),
-            picture: None,
-        };
+        let item = Item::new(tool, points, &style);
         self.items.push(item.clone());
         self.selected = Some(self.items.len() - 1);
         self.action = match tool {
@@ -219,8 +214,8 @@ impl Board {
             Action::New { .. } => {
                 let first = item.points[0];
                 match item.tool {
-                    Tool::Pen | Tool::Marker if shift => item.points = vec![first, straight(first, p)],
-                    Tool::Pen | Tool::Marker => {
+                    tool if tool.is_freehand() && shift => item.points = vec![first, straight(first, p)],
+                    tool if tool.is_freehand() => {
                         let last = item.points.last().copied().unwrap_or(first);
                         if (p.0 - last.0).hypot(p.1 - last.1) < step {
                             return false;
@@ -242,8 +237,8 @@ impl Board {
         if let (Action::New { under }, Some(item)) = (&action, self.selected()) {
             let (l, t, r, b) = item.bounds();
             let tool = item.tool;
-            // (A click with the pen is a dot.)
-            if (r - l).max(b - t) < smallest && tool != Tool::Pen {
+            // (A click with the pen or the eraser is a dot.)
+            if (r - l).max(b - t) < smallest && !matches!(tool, Tool::Pen | Tool::Eraser) {
                 self.items.pop();
                 self.selected = *under;
             } else if tool.is_freehand() {
@@ -252,7 +247,16 @@ impl Board {
             }
         }
         let before = std::mem::take(&mut self.before);
-        self.remember(before);
+        if action != Action::Nothing {
+            self.remember(before);
+        }
+    }
+
+    /// Changes the element `index` as part of the last step (a filled area after its tolerance).
+    pub fn follow_up(&mut self, index: usize, f: impl FnOnce(&mut Item)) {
+        if let Some(item) = self.items.get_mut(index) {
+            f(item);
+        }
     }
 
     /// Changes the selected element (colour, size, text ...).
@@ -270,7 +274,7 @@ impl Board {
         self.last_change = Some((index, what));
     }
 
-    /// Adds a finished element (a picture); it is selected and can be moved at once.
+    /// Adds a finished element (a picture, a filled area); it is selected.
     pub fn insert(&mut self, item: Item) {
         self.deselect();
         let before = self.items.clone();
@@ -498,5 +502,32 @@ mod tests {
         b.undo();
         b.undo();
         assert_eq!((b.items()[0].size, b.items()[0].color), (4.0, [1, 2, 3]));
+    }
+
+    #[test]
+    fn a_filled_area_is_one_step_and_stays_in_its_place() {
+        let mut b = board(Some(Tool::Fill));
+        b.press((5.0, 5.0), 1.0, style());
+        assert!(b.items().is_empty());
+        b.insert(Item::new(Tool::Fill, vec![(0.0, 0.0), (9.0, 9.0)], &style()));
+        b.release(1.0);
+        b.change(Change::Size, |item| item.size = 30.0);
+        b.follow_up(0, |item| item.points[1] = (20.0, 9.0));
+        b.drag((8.0, 8.0), false, 1.0);
+        assert_eq!(b.items()[0].points, [(0.0, 0.0), (20.0, 9.0)]);
+        assert!(b.items()[0].handles().is_empty());
+        b.undo();
+        assert_eq!((b.items()[0].size, b.items()[0].points[1]), (4.0, (9.0, 9.0)));
+        b.undo();
+        assert!(b.is_empty() && !b.has_undo());
+    }
+
+    #[test]
+    fn a_click_with_the_eraser_is_a_dot() {
+        let mut b = board(Some(Tool::Eraser));
+        b.press((5.0, 5.0), 1.0, style());
+        b.release(4.0);
+        assert_eq!(b.items().len(), 1);
+        assert!(b.selected().is_none());
     }
 }

@@ -12,7 +12,7 @@ component PanelButton inherits Rectangle {
     in property <bool> plain;
     callback clicked();
 
-    width: 30px;
+    width: 28px;
     height: 30px;
     border-radius: 4px;
     border-width: (touch.has-hover || root.checked) && root.enabled ? 1px : 0px;
@@ -80,8 +80,8 @@ component PercentSlider inherits HorizontalLayout {
 }
 
 export component DrawPanel inherits Rectangle {
-    // 0 select, 1 arrow, 2 line, 3 rectangle, 4 ellipse, 5 highlighter, 6 pen, 7 text, 8 number, 9 redact
-    // (as `kind` also 10: a picture)
+    // 0 select, 1 arrow, 2 line, 3 rectangle, 4 ellipse, 5 highlighter, 6 pen, 7 text, 8 number, 9 redact, 10 eraser, 11 fill
+    // (as `kind` also 12: a picture)
     in property <int> tool;
     // Whose look is shown: the selected element, or the next one of the tool. 0 = none.
     in property <int> kind;
@@ -126,7 +126,7 @@ export component DrawPanel inherits Rectangle {
         padding: 8px;
         spacing: 6px;
         HorizontalLayout {
-            spacing: 3px;
+            spacing: 0px;
             for entry[index] in [
                 { icon: @image-url("icons/draw/select.svg"), hint: @tr("Select and move") },
                 { icon: @image-url("icons/draw/arrow.svg"), hint: @tr("Arrow") },
@@ -138,6 +138,8 @@ export component DrawPanel inherits Rectangle {
                 { icon: @image-url("icons/draw/text.svg"), hint: @tr("Text") },
                 { icon: @image-url("icons/draw/number.svg"), hint: @tr("Number (counts itself)") },
                 { icon: @image-url("icons/draw/redact.svg"), hint: @tr("Redact (solid colour)") },
+                { icon: @image-url("icons/draw/eraser.svg"), hint: @tr("Eraser (makes transparent)") },
+                { icon: @image-url("icons/draw/fill.svg"), hint: @tr("Fill an area") },
             ]: PanelButton {
                 icon: entry.icon;
                 hint: entry.hint;
@@ -154,7 +156,7 @@ export component DrawPanel inherits Rectangle {
                 }
             }
             Rectangle {
-                width: 9px;
+                width: 7px;
                 Rectangle {
                     width: 1px;
                     height: 22px;
@@ -218,13 +220,13 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.kind == 10: Text {
+            if root.kind == 12: Text {
                 text: @tr("Drag the picture or its corners (Shift: without keeping its proportions).");
                 color: Palette.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.kind != 0 && root.kind != 10: HorizontalLayout {
+            if root.kind != 0 && root.kind != 10 && root.kind != 12: HorizontalLayout {
                 spacing: 3px;
                 for swatch in [
                     #e53935, #fb8c00, #ffeb3b, #43a047, #1e88e5, #8e24aa, #000000, #ffffff,
@@ -246,19 +248,19 @@ export component DrawPanel inherits Rectangle {
                     }
                 }
             }
-            if root.kind != 0 && root.kind != 10: LineEdit {
+            if root.kind != 0 && root.kind != 10 && root.kind != 12: LineEdit {
                 width: 86px;
                 text <=> root.color-text;
                 edited => {
                     root.color-typed(self.text);
                 }
             }
-            if root.kind != 0 && root.kind < 9: Text {
-                text: root.kind == 7 || root.kind == 8 ? @tr("Size:") : @tr("Thickness:");
+            if root.kind != 0 && root.kind != 9 && root.kind != 12: Text {
+                text: root.kind == 7 || root.kind == 8 ? @tr("Size:") : root.kind == 11 ? @tr("Tolerance:") : @tr("Thickness:");
                 color: Palette.foreground;
                 vertical-alignment: center;
             }
-            if root.kind != 0 && root.kind < 9: Slider {
+            if root.kind != 0 && root.kind != 9 && root.kind != 12: Slider {
                 min-width: 90px;
                 max-width: 220px;
                 minimum: root.size-min;
@@ -268,11 +270,23 @@ export component DrawPanel inherits Rectangle {
                     root.size-changed();
                 }
             }
-            if root.kind != 0 && root.kind < 9: Text {
-                text: round(root.size);
-                width: 26px;
+            if root.kind != 0 && root.kind != 9 && root.kind != 12: Text {
+                text: round(root.size) + (root.kind == 11 ? "%" : "");
+                width: root.kind == 11 ? 36px : 26px;
                 color: Palette.foreground;
                 vertical-alignment: center;
+            }
+            if root.kind == 10: Text {
+                text: @tr("Erases the image too. In a JPEG the background colour appears there.");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.kind == 11: Text {
+                text: @tr("Click into the area to fill.");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
             }
             if root.kind == 7 && root.has-selected: LineEdit {
                 property <int> wish: root.text-focus;
@@ -332,7 +346,7 @@ export component DrawPanel inherits Rectangle {
                     root.fill-changed();
                 }
             }
-            if root.kind != 0 && root.kind != 5 && root.kind != 9: CheckBox {
+            if root.kind != 0 && root.kind != 5 && (root.kind < 9 || root.kind == 12): CheckBox {
                 text: @tr("Shadow");
                 checked <=> root.shadow;
                 toggled => {

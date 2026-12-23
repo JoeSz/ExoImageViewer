@@ -61,6 +61,7 @@
 <tr><td><strong>Ctrl+P</strong></td><td>nyomtatás</td></tr>
 <tr><td><strong>Alt+Enter</strong></td><td>tulajdonságpanel</td></tr>
 <tr><td><strong>Ctrl+M</strong> vagy <strong>F10</strong></td><td>az elrejtett menüsor vissza</td></tr>
+<tr><td><strong>Alt</strong> + aláhúzott betű</td><td>egy menü megnyitása, például <strong>Alt+F</strong> a Fájl menüé</td></tr>
 <tr><td><strong>F1</strong></td><td>ez az útmutató</td></tr>
 <tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható)</td></tr>
 </tbody></table></div>
@@ -68,7 +69,10 @@
 <h2 id="szerkesztés">Szerkesztés</h2>
 <p><img src="pictures/draw-hu.webp" alt="Rajzolás a képre"></p>
 <ul>
-<li><strong>Rajzolás (D):</strong> nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík és másik kép. Minden elem mozgatható, méretezhető és átállítható, amíg az <strong>OK</strong> gombot meg nem nyomod. Kép a gombbal, <strong>Ctrl+V</strong>-vel vagy egy fájl behúzásával kerül be.</li>
+<li><strong>Rajzolás (D):</strong> nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az <strong>OK</strong> gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. Kép a gombbal, <strong>Ctrl+V</strong>-vel vagy egy fájl behúzásával kerül be.</li>
+<li><strong>Radír:</strong> átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.</li>
+<li><strong>Kitöltés:</strong> kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A <strong>Tűrés</strong> csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.</li>
+<li><strong>Összehasonlítás (C):</strong> két kép egymás mellett vagy felváltva. A <strong>Különbségek (D)</strong> gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a <strong>Tűrés</strong> szűri ki.</li>
 <li><strong>Javítás (T):</strong> fények, kontraszt, színek, szintek és görbék. A <strong>Kép → Kép javítása…</strong> magától csinálja.</li>
 <li><strong>Dokumentum kiegyenesítése…:</strong> a lefényképezett lapból szabályos téglalap lesz.</li>
 <li><strong>RAW előhívása…</strong>, vörösszem-javítás, <strong>Szöveg…</strong>, <strong>Vízjel…</strong> és a szűrők a <strong>Kép</strong> menüben vannak.</li>
@@ -107,9 +111,11 @@
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
 <p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
 <h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>
-<p>Mindkettő egyetlen fájl. A normál program kisebb, gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a <strong>Beállítások → Gombok és listák kinézete</strong> sorban változtathatod meg.</p>
+<p>Mindkettő egyetlen fájl. A normál program gyorsabban indul, és a rendszer Qt 6-ját használja. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a <strong>Beállítások → Gombok és listák kinézete</strong> sorban változtathatod meg.</p>
 <h3 id="hogyan-kapok-újabb-verziót">Hogyan kapok újabb verziót?</h3>
 <p><strong>Súgó → Névjegy → Újabb verzió keresése</strong>, majd <strong>Frissítés most</strong>. A program letölti az új fájlt a GitHubról, ellenőrzi, és próbaképpen egyszer elindítja. Csak ezután cseréli le a régit. Ha bármi nem sikerül, a régi verzió marad. Macen, és ahol a mappa írásvédett, csak a letöltési oldalra visz a gomb.</p>
+<h3 id="hol-vannak-a-beállítások">Hol vannak a beállítások?</h3>
+<p>A program mellett: <code>exoimageviewer-settings-linux.toml</code> vagy <code>exoimageviewer-settings-windows.toml</code>. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon <code>~/.config/exoimageviewer/settings.toml</code>, Windowson <code>%APPDATA%\exoimageviewer\settings.toml</code>. A pontos helyet a <strong>Beállítások → Rendszer</strong> fül mutatja.</p>
 <h3 id="mennyi-memóriát-használ">Mennyi memóriát használ?</h3>
 <p>A megnyitott kép kitömörítve van a memóriában, ezért sokkal több kell neki, mint a fájlnak. A két következő és a két előző kép előre betöltődik. Ha kevés a memória, semmit nem tölt be előre. A korlát a beállításokban van.</p>
 </main>

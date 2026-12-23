@@ -61,6 +61,7 @@
 <tr><td><strong>Strg+P</strong></td><td>drucken</td></tr>
 <tr><td><strong>Alt+Eingabe</strong></td><td>Eigenschaftenleiste</td></tr>
 <tr><td><strong>Strg+M</strong> oder <strong>F10</strong></td><td>ausgeblendete Menüleiste wieder zeigen</td></tr>
+<tr><td><strong>Alt</strong> + unterstrichener Buchstabe</td><td>ein Menü öffnen, zum Beispiel <strong>Alt+D</strong> für Datei</td></tr>
 <tr><td><strong>F1</strong></td><td>dieses Handbuch</td></tr>
 <tr><td><strong>Esc</strong></td><td>schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar)</td></tr>
 </tbody></table></div>
@@ -68,7 +69,10 @@
 <h2 id="bearbeiten">Bearbeiten</h2>
 <p><img src="pictures/draw-de.webp" alt="Auf dem Bild zeichnen"></p>
 <ul>
-<li><strong>Zeichnen (D):</strong> Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen und andere Bilder. Jedes Element lässt sich verschieben und ändern, bis Sie <strong>OK</strong> drücken. Ein Bild fügen Sie mit der Schaltfläche, mit <strong>Strg+V</strong> oder durch Hineinziehen einer Datei ein.</li>
+<li><strong>Zeichnen (D):</strong> Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen, Radierer, Füllung und andere Bilder. Jedes Element lässt sich ändern, bis Sie <strong>OK</strong> drücken, und alle außer der Füllung lassen sich auch verschieben. Ein Bild fügen Sie mit der Schaltfläche, mit <strong>Strg+V</strong> oder durch Hineinziehen einer Datei ein.</li>
+<li><strong>Radierer:</strong> macht das Bild und das bisher Gezeichnete transparent. JPEG kennt keine Transparenz: Dort erscheint die Hintergrundfarbe, die für das Speichern eingestellt ist.</li>
+<li><strong>Füllen:</strong> Klicken Sie in eine Fläche, und der zusammenhängende Teil mit ähnlicher Farbe bekommt die gewählte Farbe. Wie ähnlich sie sein muss, stellen Sie mit <strong>Toleranz</strong> ein; eine schon gefüllte Fläche folgt dem Regler.</li>
+<li><strong>Vergleichen (C):</strong> zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche <strong>Unterschiede (D)</strong> färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die <strong>Toleranz</strong> lässt das feine Rauschen von JPEG-Dateien weg.</li>
 <li><strong>Anpassen (T):</strong> Licht, Kontrast, Farben, Tonwerte und Kurven. <strong>Bild → Bild verbessern…</strong> macht es von selbst.</li>
 <li><strong>Dokument geraderichten…</strong> macht aus einer fotografierten Seite ein gerades Rechteck.</li>
 <li><strong>RAW entwickeln…</strong>, das Entfernen roter Augen, <strong>Text…</strong>, <strong>Wasserzeichen…</strong> und die Filter finden Sie im Menü <strong>Bild</strong>.</li>
@@ -107,9 +111,11 @@
 <h3 id="unter-linux-startet-es-nicht">Unter Linux startet es nicht</h3>
 <p>Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: <code>chmod +x DATEI</code> oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6 und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.</p>
 <h3 id="normales-programm-oder-appimage">Normales Programm oder AppImage?</h3>
-<p>Beide sind eine einzige Datei. Das normale Programm ist kleiner, startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter <strong>Einstellungen → Aussehen von Schaltflächen und Listen</strong> ändern Sie das Aussehen.</p>
+<p>Beide sind eine einzige Datei. Das normale Programm startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter <strong>Einstellungen → Aussehen von Schaltflächen und Listen</strong> ändern Sie das Aussehen.</p>
 <h3 id="wie-bekomme-ich-eine-neuere-version">Wie bekomme ich eine neuere Version?</h3>
 <p><strong>Hilfe → Über ExoImageViewer → Neuere Version suchen</strong>, dann <strong>Jetzt aktualisieren</strong>. Die neue Datei wird von GitHub geladen, geprüft und einmal probeweise gestartet. Erst danach ersetzt sie die alte. Geht etwas schief, bleibt die alte Version. Auf dem Mac und bei schreibgeschütztem Ordner führt die Schaltfläche nur zur Download-Seite.</p>
+<h3 id="wo-liegen-die-einstellungen">Wo liegen die Einstellungen?</h3>
+<p>Neben dem Programm: <code>exoimageviewer-settings-linux.toml</code> oder <code>exoimageviewer-settings-windows.toml</code>. Ist der Ordner des Programms schreibgeschützt, liegen sie bei den Einstellungen des Benutzers: unter Linux <code>~/.config/exoimageviewer/settings.toml</code>, unter Windows <code>%APPDATA%\exoimageviewer\settings.toml</code>. <strong>Einstellungen → System</strong> zeigt den genauen Ort.</p>
 <h3 id="wie-viel-speicher-braucht-es">Wie viel Speicher braucht es?</h3>
 <p>Ein offenes Bild liegt entpackt im Speicher und braucht deshalb viel mehr als seine Datei. Die zwei nächsten und die zwei vorigen Bilder werden vorab geladen. Ist der Speicher knapp, wird nichts vorab geladen. Die Grenze steht in den Einstellungen.</p>
 </main>

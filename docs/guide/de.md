@@ -42,6 +42,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **Strg+P** | drucken |
 | **Alt+Eingabe** | Eigenschaftenleiste |
 | **Strg+M** oder **F10** | ausgeblendete Menüleiste wieder zeigen |
+| **Alt** + unterstrichener Buchstabe | ein Menü öffnen, zum Beispiel **Alt+D** für Datei |
 | **F1** | dieses Handbuch |
 | **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar) |
 
@@ -51,7 +52,10 @@ Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (
 
 ![Auf dem Bild zeichnen](pictures/draw-de.webp)
 
-- **Zeichnen (D):** Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen und andere Bilder. Jedes Element lässt sich verschieben und ändern, bis Sie **OK** drücken. Ein Bild fügen Sie mit der Schaltfläche, mit **Strg+V** oder durch Hineinziehen einer Datei ein.
+- **Zeichnen (D):** Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen, Radierer, Füllung und andere Bilder. Jedes Element lässt sich ändern, bis Sie **OK** drücken, und alle außer der Füllung lassen sich auch verschieben. Ein Bild fügen Sie mit der Schaltfläche, mit **Strg+V** oder durch Hineinziehen einer Datei ein.
+- **Radierer:** macht das Bild und das bisher Gezeichnete transparent. JPEG kennt keine Transparenz: Dort erscheint die Hintergrundfarbe, die für das Speichern eingestellt ist.
+- **Füllen:** Klicken Sie in eine Fläche, und der zusammenhängende Teil mit ähnlicher Farbe bekommt die gewählte Farbe. Wie ähnlich sie sein muss, stellen Sie mit **Toleranz** ein; eine schon gefüllte Fläche folgt dem Regler.
+- **Vergleichen (C):** zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche **Unterschiede (D)** färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die **Toleranz** lässt das feine Rauschen von JPEG-Dateien weg.
 - **Anpassen (T):** Licht, Kontrast, Farben, Tonwerte und Kurven. **Bild → Bild verbessern…** macht es von selbst.
 - **Dokument geraderichten…** macht aus einer fotografierten Seite ein gerades Rechteck.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
@@ -113,11 +117,15 @@ Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: `chmod +x DA
 
 ### Normales Programm oder AppImage?
 
-Beide sind eine einzige Datei. Das normale Programm ist kleiner, startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter **Einstellungen → Aussehen von Schaltflächen und Listen** ändern Sie das Aussehen.
+Beide sind eine einzige Datei. Das normale Programm startet schneller und nutzt das Qt 6 des Systems. Das AppImage bringt Qt und das Breeze-Aussehen von KDE mit, für Systeme ohne Qt 6. Unter **Einstellungen → Aussehen von Schaltflächen und Listen** ändern Sie das Aussehen.
 
 ### Wie bekomme ich eine neuere Version?
 
 **Hilfe → Über ExoImageViewer → Neuere Version suchen**, dann **Jetzt aktualisieren**. Die neue Datei wird von GitHub geladen, geprüft und einmal probeweise gestartet. Erst danach ersetzt sie die alte. Geht etwas schief, bleibt die alte Version. Auf dem Mac und bei schreibgeschütztem Ordner führt die Schaltfläche nur zur Download-Seite.
+
+### Wo liegen die Einstellungen?
+
+Neben dem Programm: `exoimageviewer-settings-linux.toml` oder `exoimageviewer-settings-windows.toml`. Ist der Ordner des Programms schreibgeschützt, liegen sie bei den Einstellungen des Benutzers: unter Linux `~/.config/exoimageviewer/settings.toml`, unter Windows `%APPDATA%\exoimageviewer\settings.toml`. **Einstellungen → System** zeigt den genauen Ort.
 
 ### Wie viel Speicher braucht es?
 

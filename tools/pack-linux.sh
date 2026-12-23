@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes the one program file for Linux out of the two that cargo builds: the starter with the compressed program behind
+# Makes the one program file for Linux out of the two that cargo builds: the starter with the program behind
 # it (src/starter/packed.rs reads it).
 #
 # Usage: pack-linux.sh [OUTPUT_FILE]     after `cargo build --release`, in the project folder
@@ -15,12 +15,10 @@ main() {
     # shellcheck disable=SC2064 # the value of now
     trap "rm -rf '$folder'" EXIT
 
-    # -n: no name and time, the same program gives the same file.
-    gzip -9 -n < "$BUILT/libexoimageviewer_app.so" > "$folder/program.gz"
     cp "$BUILT/exoimageviewer" "$folder/exoimageviewer"
     {
-        cat "$folder/program.gz"
-        printf '%016x' "$(stat -c %s "$folder/program.gz")"
+        cat "$BUILT/libexoimageviewer_app.so"
+        printf '%016x' "$(stat -c %s "$BUILT/libexoimageviewer_app.so")"
         printf 'EXOIVPK1'
     } >> "$folder/exoimageviewer"
     chmod 755 "$folder/exoimageviewer"

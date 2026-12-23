@@ -61,6 +61,7 @@
 <tr><td><strong>Ctrl+P</strong></td><td>print</td></tr>
 <tr><td><strong>Alt+Enter</strong></td><td>properties panel</td></tr>
 <tr><td><strong>Ctrl+M</strong> or <strong>F10</strong></td><td>show the menu bar again</td></tr>
+<tr><td><strong>Alt</strong> + underlined letter</td><td>open a menu, for example <strong>Alt+F</strong> for File</td></tr>
 <tr><td><strong>F1</strong></td><td>this guide</td></tr>
 <tr><td><strong>Esc</strong></td><td>close what is open; with nothing open: quit (can be switched off in the settings)</td></tr>
 </tbody></table></div>
@@ -68,7 +69,10 @@
 <h2 id="editing">Editing</h2>
 <p><img src="pictures/draw-en.webp" alt="Drawing on a picture"></p>
 <ul>
-<li><strong>Draw (D):</strong> arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, and other pictures. Every element can be moved, resized and changed until you press <strong>OK</strong>. A picture comes in with the button, with <strong>Ctrl+V</strong> or by dropping a file.</li>
+<li><strong>Draw (D):</strong> arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, an eraser, a fill, and other pictures. Every element can be changed until you press <strong>OK</strong>, and all but a fill can be moved too. A picture comes in with the button, with <strong>Ctrl+V</strong> or by dropping a file.</li>
+<li><strong>Eraser:</strong> makes the picture, and what was drawn so far, transparent. JPEG has no transparency: there the background colour chosen for saving takes its place.</li>
+<li><strong>Fill:</strong> click an area, and the connected part of a similar colour gets the chosen colour. The <strong>Tolerance</strong> slider sets how similar it has to be; an area that is already filled follows it.</li>
+<li><strong>Compare (C):</strong> two pictures side by side or in turn. The button <strong>Differences (D)</strong> paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The <strong>Tolerance</strong> leaves out the faint noise of JPEG files.</li>
 <li><strong>Adjust (T):</strong> light, contrast, colours, levels and curves. <strong>Image → Improve image…</strong> does it by itself.</li>
 <li><strong>Straighten document…</strong> makes a photographed page rectangular.</li>
 <li><strong>Develop RAW…</strong>, <strong>Red-eye removal…</strong>, <strong>Text…</strong>, <strong>Watermark…</strong> and the filters are in the menu <strong>Image</strong>.</li>
@@ -107,9 +111,11 @@
 <h3 id="it-does-not-start-on-linux">It does not start on Linux</h3>
 <p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
 <h3 id="normal-program-or-appimage">Normal program or AppImage?</h3>
-<p>Both are one file. The normal program is smaller, starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. <strong>Settings → Look of buttons and lists</strong> changes the look.</p>
+<p>Both are one file. The normal program starts faster and uses the Qt 6 of the system. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. <strong>Settings → Look of buttons and lists</strong> changes the look.</p>
 <h3 id="how-do-i-get-a-newer-version">How do I get a newer version?</h3>
 <p><strong>Help → About → Look for a newer version</strong>, then <strong>Update now</strong>. The new file is loaded from GitHub, checked and started once for a test. Only then does it replace the old one. If anything goes wrong, the old version stays. On a Mac, and where the folder is write-protected, there is only a link to the download page.</p>
+<h3 id="where-are-the-settings">Where are the settings?</h3>
+<p>Beside the program: <code>exoimageviewer-settings-linux.toml</code> or <code>exoimageviewer-settings-windows.toml</code>. If the folder of the program is write-protected, they are with the settings of the user: <code>~/.config/exoimageviewer/settings.toml</code> on Linux, <code>%APPDATA%\exoimageviewer\settings.toml</code> on Windows. <strong>Settings → System</strong> shows the exact place.</p>
 <h3 id="how-much-memory-does-it-use">How much memory does it use?</h3>
 <p>An open picture lies unpacked in the memory, so it needs far more than its file. The two next and the two previous pictures are loaded ahead. When memory is short, nothing is loaded ahead. The limit is in the settings.</p>
 </main>
