@@ -1,0 +1,335 @@
+// The toolbar's buttons: icon and name of each (the keys are those of src/toolbar.rs), and the list in the settings
+// where they are chosen (task 43).
+
+import { Button, CheckBox, Palette, ScrollView } from "std-widgets.slint";
+
+// One line of the list: a button, or "-", a line between two groups.
+export struct ToolRow {
+    key: string,
+    shown: bool,
+}
+
+export global ToolInfo {
+    public pure function icon(key: string) -> image {
+        if (key == "open") {
+            return @image-url("icons/color/document-open.svg");
+        }
+        if (key == "save") {
+            return @image-url("icons/color/document-save.svg");
+        }
+        if (key == "save-as") {
+            return @image-url("icons/color/document-save-as.svg");
+        }
+        if (key == "print") {
+            return @image-url("icons/color/document-print.svg");
+        }
+        if (key == "edit") {
+            return @image-url("icons/color/document-edit.svg");
+        }
+        if (key == "undo") {
+            return @image-url("icons/color/edit-undo.svg");
+        }
+        if (key == "redo") {
+            return @image-url("icons/color/edit-redo.svg");
+        }
+        if (key == "previous") {
+            return @image-url("icons/color/go-previous.svg");
+        }
+        if (key == "next") {
+            return @image-url("icons/color/go-next.svg");
+        }
+        if (key == "refresh") {
+            return @image-url("icons/color/view-refresh.svg");
+        }
+        if (key == "zoom-in") {
+            return @image-url("icons/color/zoom-in.svg");
+        }
+        if (key == "zoom-out") {
+            return @image-url("icons/color/zoom-out.svg");
+        }
+        if (key == "fit-window") {
+            return @image-url("icons/color/zoom-fit-best.svg");
+        }
+        if (key == "fit-width") {
+            return @image-url("icons/color/zoom-fit-width.svg");
+        }
+        if (key == "actual-size") {
+            return @image-url("icons/color/zoom-original.svg");
+        }
+        if (key == "full-screen") {
+            return @image-url("icons/color/view-fullscreen.svg");
+        }
+        if (key == "magnifier") {
+            return @image-url("icons/color/magnifier.svg");
+        }
+        if (key == "rotate-left") {
+            return @image-url("icons/color/object-rotate-left.svg");
+        }
+        if (key == "rotate-right") {
+            return @image-url("icons/color/object-rotate-right.svg");
+        }
+        if (key == "rotate-fine") {
+            return @image-url("icons/color/transform-rotate.svg");
+        }
+        if (key == "flip-h") {
+            return @image-url("icons/color/object-flip-horizontal.svg");
+        }
+        if (key == "flip-v") {
+            return @image-url("icons/color/object-flip-vertical.svg");
+        }
+        if (key == "crop") {
+            return @image-url("icons/color/transform-crop.svg");
+        }
+        if (key == "resize") {
+            return @image-url("icons/color/transform-scale.svg");
+        }
+        if (key == "draw") {
+            return @image-url("icons/color/image-draw.svg");
+        }
+        if (key == "picker") {
+            return @image-url("icons/color/color-picker.svg");
+        }
+        if (key == "compare") {
+            return @image-url("icons/color/view-compare.svg");
+        }
+        if (key == "screenshot") {
+            return @image-url("icons/color/screenshot-all-monitors.svg");
+        }
+        if (key == "batch") {
+            return @image-url("icons/color/batch.svg");
+        }
+        if (key == "settings") {
+            return @image-url("icons/color/settings.svg");
+        }
+        if (key == "menu-bar") {
+            return @image-url("icons/color/show-menubar.svg");
+        }
+        if (key == "properties") {
+            return @image-url("icons/color/document-properties.svg");
+        }
+        @image-url("")
+    }
+    public pure function name(key: string) -> string {
+        if (key == "open") {
+            return @tr("Open…");
+        }
+        if (key == "save") {
+            return @tr("Save");
+        }
+        if (key == "save-as") {
+            return @tr("Save as…");
+        }
+        if (key == "print") {
+            return @tr("Print…");
+        }
+        if (key == "edit") {
+            return @tr("Edit in another program");
+        }
+        if (key == "undo") {
+            return @tr("Undo");
+        }
+        if (key == "redo") {
+            return @tr("Redo");
+        }
+        if (key == "previous") {
+            return @tr("Previous image");
+        }
+        if (key == "next") {
+            return @tr("Next image");
+        }
+        if (key == "refresh") {
+            return @tr("Refresh (F5)");
+        }
+        if (key == "zoom-in") {
+            return @tr("Zoom in");
+        }
+        if (key == "zoom-out") {
+            return @tr("Zoom out");
+        }
+        if (key == "fit-window") {
+            return @tr("Fit to window");
+        }
+        if (key == "fit-width") {
+            return @tr("Fit width");
+        }
+        if (key == "actual-size") {
+            return @tr("Actual size (100%)");
+        }
+        if (key == "full-screen") {
+            return @tr("Full screen");
+        }
+        if (key == "magnifier") {
+            return @tr("Magnifier");
+        }
+        if (key == "rotate-left") {
+            return @tr("Rotate left");
+        }
+        if (key == "rotate-right") {
+            return @tr("Rotate right");
+        }
+        if (key == "rotate-fine") {
+            return @tr("Fine rotation…");
+        }
+        if (key == "flip-h") {
+            return @tr("Flip horizontally");
+        }
+        if (key == "flip-v") {
+            return @tr("Flip vertically");
+        }
+        if (key == "crop") {
+            return @tr("Crop to selection");
+        }
+        if (key == "resize") {
+            return @tr("Resize…");
+        }
+        if (key == "draw") {
+            return @tr("Draw on the image");
+        }
+        if (key == "picker") {
+            return @tr("Color picker");
+        }
+        if (key == "compare") {
+            return @tr("Compare two images");
+        }
+        if (key == "screenshot") {
+            return @tr("Screenshot of all monitors");
+        }
+        if (key == "batch") {
+            return @tr("Batch processing…");
+        }
+        if (key == "settings") {
+            return @tr("Settings (Ctrl+,)");
+        }
+        if (key == "menu-bar") {
+            return @tr("Menu bar");
+        }
+        if (key == "properties") {
+            return @tr("Properties panel");
+        }
+        @tr("Separator line")
+    }
+}
+
+export component ToolList inherits HorizontalLayout {
+    in property <[ToolRow]> rows;
+    property <int> current;
+    property <length> line-height: 30px;
+    // Where the row is afterwards.
+    callback move(int, int) -> int;
+    callback add-line(int) -> int;
+    callback remove-line(int);
+    callback usual();
+
+    // Keeps the chosen row on the screen.
+    function choose(index: int) {
+        root.current = index;
+        if (index * root.line-height < -list.content-y) {
+            list.content-y = -index * root.line-height;
+        } else if ((index + 1) * root.line-height > -list.content-y + list.visible-height) {
+            list.content-y = list.visible-height - (index + 1) * root.line-height;
+        }
+    }
+
+    spacing: 12px;
+    list := ScrollView {
+        horizontal-stretch: 1;
+        min-height: 300px;
+        VerticalLayout {
+            alignment: start;
+            for row[index] in root.rows: Rectangle {
+                height: root.line-height;
+                border-radius: 4px;
+                clip: true;
+                background: index == root.current ? Palette.accent-background.transparentize(0.75)
+                    : area.has-hover ? Palette.accent-background.transparentize(0.9) : transparent;
+                accessible-role: list-item;
+                accessible-label: ToolInfo.name(row.key);
+                area := TouchArea {
+                    clicked => {
+                        root.current = index;
+                    }
+                }
+
+                if row.key == "-": Rectangle {
+                    x: 40px;
+                    width: parent.width - 60px;
+                    height: 1px;
+                    background: Palette.foreground.transparentize(0.5);
+                }
+                if row.key != "-": HorizontalLayout {
+                    padding-left: 8px;
+                    spacing: 6px;
+                    CheckBox {
+                        width: 26px;
+                        accessible-label: ToolInfo.name(row.key);
+                        checked <=> row.shown;
+                        toggled => {
+                            root.current = index;
+                        }
+                    }
+                    Rectangle {
+                        width: 24px;
+                        Image {
+                            source: ToolInfo.icon(row.key);
+                            width: 22px;
+                            height: 22px;
+                            opacity: row.shown ? 1 : 0.5;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: ToolInfo.name(row.key);
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        alignment: start;
+        spacing: 6px;
+        Button {
+            text: @tr("Up");
+            enabled: root.current > 0;
+            clicked => {
+                root.choose(root.move(root.current, -1));
+            }
+        }
+        Button {
+            text: @tr("Down");
+            enabled: root.current + 1 < root.rows.length;
+            clicked => {
+                root.choose(root.move(root.current, 1));
+            }
+        }
+        Rectangle {
+            height: 8px;
+        }
+        Button {
+            text: @tr("Add a line below");
+            clicked => {
+                root.choose(root.add-line(root.current));
+            }
+        }
+        Button {
+            text: @tr("Remove the line");
+            enabled: root.current < root.rows.length && root.rows[root.current].key == "-";
+            clicked => {
+                root.remove-line(root.current);
+            }
+        }
+        Rectangle {
+            height: 8px;
+        }
+        Button {
+            text: @tr("Original toolbar");
+            clicked => {
+                root.usual();
+                root.choose(0);
+            }
+        }
+    }
+}

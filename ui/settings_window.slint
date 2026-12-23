@@ -3,6 +3,7 @@
 // The system integration button acts at once (it is not a setting but two files).
 
 import { Button, CheckBox, ComboBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
+import { ToolList, ToolRow } from "toolbar.slint";
 
 // A label and its control in one line.
 component SettingRow inherits HorizontalLayout {
@@ -145,8 +146,8 @@ export struct TypeRow {
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    // (Nine tabs beside each other, in German.)
-    preferred-width: 860px;
+    // (Ten tabs beside each other, in German.)
+    preferred-width: 960px;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -174,6 +175,12 @@ export component SettingsWindow inherits Window {
     in-out property <bool> show-menubar;
     in-out property <bool> show-toolbar;
     in-out property <bool> show-statusbar;
+    // The buttons of the toolbar, also the hidden ones.
+    in property <[ToolRow]> tools;
+    callback tool-move(int, int) -> int;
+    callback tool-line(int) -> int;
+    callback tool-remove(int);
+    callback tools-usual();
     // The area for the image is at least this big when the window fits the image.
     in-out property <int> least-w: 480;
     in-out property <int> least-h: 320;
@@ -194,13 +201,16 @@ export component SettingsWindow inherits Window {
     callback program-up(int);
     callback browse-program(int);
     public function show-programs() {
-        tabs.current-index = 3;
+        tabs.current-index = 4;
     }
     public function show-screenshots() {
-        tabs.current-index = 5;
+        tabs.current-index = 6;
     }
     public function show-standby() {
-        tabs.current-index = 6;
+        tabs.current-index = 7;
+    }
+    public function show-tools() {
+        tabs.current-index = 2;
     }
     // Command of the image browser (Ctrl+Shift+B), started with the image's folder.
     in-out property <string> image-browser;
@@ -428,6 +438,34 @@ export component SettingsWindow inherits Window {
                         CheckBox {
                             text: @tr("File date on the image");
                             checked <=> root.hud-date;
+                        }
+                    }
+                }
+
+                Tab {
+                    title: @tr("Toolbar");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        CheckBox {
+                            text: @tr("Show the toolbar");
+                            checked <=> root.show-toolbar;
+                        }
+                        ToolList {
+                            vertical-stretch: 1;
+                            rows: root.tools;
+                            move(index, by) => {
+                                root.tool-move(index, by)
+                            }
+                            add-line(index) => {
+                                root.tool-line(index)
+                            }
+                            remove-line(index) => {
+                                root.tool-remove(index);
+                            }
+                            usual => {
+                                root.tools-usual();
+                            }
                         }
                     }
                 }

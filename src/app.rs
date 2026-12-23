@@ -25,6 +25,7 @@ mod series;
 mod standby;
 mod straighten;
 mod tone;
+mod toolbar;
 mod vector;
 
 use std::cell::RefCell;
@@ -347,6 +348,7 @@ pub fn run(
     apply_language(settings.language.as_deref());
     ui.set_show_menubar(settings.show_menubar);
     ui.set_show_toolbar(settings.show_toolbar);
+    toolbar::connect(&ui, &settings.toolbar);
     ui.set_show_statusbar(settings.show_statusbar);
     ui.set_show_image_border(settings.show_image_border);
     ui.set_show_sidebar(settings.show_sidebar);
@@ -827,6 +829,7 @@ fn connect_callbacks(ui: &MainWindow) {
     ui.on_canvas_resized(move || {
         let Some(ui) = weak.upgrade() else { return };
         let ui = &ui;
+        toolbar::update(ui);
         // The user maximised the window: its size is the current work area (another screen, another panel).
         if ui.window().is_maximized() && !ui.window().is_fullscreen() {
             remember_work_area(ui);
@@ -3203,6 +3206,7 @@ fn open_settings(ui: &MainWindow) {
         });
         theme_new_window(&window.global::<Theme>());
         editors::connect_settings(&window);
+        toolbar::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
     }
     // Favourites into the shared model.
@@ -3222,6 +3226,7 @@ fn open_settings(ui: &MainWindow) {
         let cell = cell.borrow();
         let Some(window) = cell.as_ref() else { return };
         editors::fill_settings(window);
+        toolbar::fill_settings(&settings.toolbar);
         window.set_language_index(match settings.language.as_deref() {
             Some("en") => 1,
             Some("hu") => 2,
@@ -3392,6 +3397,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     with_state(|st| {
         let s = &mut st.settings;
         s.show_toolbar = window.get_show_toolbar();
+        s.toolbar = toolbar::from_settings_window(ui);
         s.show_statusbar = window.get_show_statusbar();
         s.magnifier.size = window.get_magnifier_size().max(0) as u32;
         s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];

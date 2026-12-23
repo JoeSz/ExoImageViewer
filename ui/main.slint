@@ -23,9 +23,10 @@ import { BatchForm, BatchShape } from "batch_steps.slint";
 import { NumberBox, NumberEditing } from "number_box.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
+import { ToolInfo, ToolRow } from "toolbar.slint";
 
 // Re-exported so the Rust side can reach them.
-export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
+export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -136,8 +137,52 @@ component ToolButton inherits Rectangle {
 // Thin vertical line between toolbar groups.
 component ToolSeparator inherits Rectangle {
     width: 1px;
-    height: 22px;
-    background: Palette.border;
+    height: 30px;
+    Rectangle {
+        height: 22px;
+        background: Palette.border;
+    }
+}
+
+// Small button with an arrow that opens a list.
+component ToolArrow inherits Rectangle {
+    in property <string> hint;
+    // "»" instead of the arrow.
+    in property <bool> double;
+    callback clicked;
+    width: 14px;
+    height: 30px;
+    border-radius: 4px;
+    background: area.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    if !root.double: Path {
+        width: 8px;
+        height: 5px;
+        viewbox-width: 8;
+        viewbox-height: 5;
+        fill: Palette.foreground;
+        commands: "M 0 0 L 8 0 L 4 5 Z";
+    }
+    if root.double: Text {
+        text: "»";
+        font-size: 18px;
+        color: Palette.foreground;
+    }
+    area := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            ToolbarHint.text = self.has-hover ? root.hint : "";
+        }
+    }
+
+    @children
 }
 
 // Not to be seen: a name of the menu bar, to know its width. (The bar draws it in this weight on Linux, with 11 px on
@@ -233,6 +278,104 @@ export component MainWindow inherits Window {
     in-out property <bool> show-menubar: true;
     // Task 13: toolbar, status bar, a frame around the image (rect of the image on the canvas below).
     in-out property <bool> show-toolbar: true;
+    // Its buttons ("-" = a line between groups), those the window is too narrow for, and its smallest width.
+    in property <[string]> tools;
+    in property <[string]> tools-more;
+    in property <length> toolbar-least;
+    callback open-toolbar-settings();
+    pure function tool-name(key: string) -> string {
+        key == "edit" && root.editors.length > 0 ? @tr("Edit in {}", root.editors[0]) : ToolInfo.name(key)
+    }
+    pure function tool-enabled(key: string) -> bool {
+        if (key == "open" || key == "screenshot" || key == "batch" || key == "settings" || key == "menu-bar"
+            || key == "properties" || key == "full-screen") {
+            return true;
+        }
+        if (key == "save") {
+            return root.is-dirty;
+        }
+        if (key == "undo") {
+            return root.can-undo;
+        }
+        if (key == "redo") {
+            return root.can-redo;
+        }
+        if (key == "crop") {
+            return root.has-selection;
+        }
+        if (key == "save-as" || key == "print" || key == "edit" || key == "previous" || key == "next" || key == "refresh"
+            || key == "zoom-in" || key == "zoom-out" || key == "fit-window" || key == "fit-width" || key == "actual-size") {
+            return root.has-image;
+        }
+        root.is-picture
+    }
+    pure function tool-checked(key: string) -> bool {
+        (key == "magnifier" && root.magnifier-on) || (key == "draw" && root.draw-open) || (key == "picker" && root.picker-mode)
+            || (key == "menu-bar" && root.show-menubar) || (key == "properties" && root.show-sidebar)
+    }
+    function run-tool(key: string) {
+        if (key == "open") {
+            root.open-file();
+        } else if (key == "save") {
+            root.save();
+        } else if (key == "save-as") {
+            root.save-as();
+        } else if (key == "print") {
+            root.open-print();
+        } else if (key == "edit") {
+            root.open-external();
+        } else if (key == "undo") {
+            root.undo();
+        } else if (key == "redo") {
+            root.redo();
+        } else if (key == "previous") {
+            root.navigate(-1);
+        } else if (key == "next") {
+            root.navigate(1);
+        } else if (key == "refresh") {
+            root.refresh();
+        } else if (key == "zoom-in") {
+            root.zoom-center(1);
+        } else if (key == "zoom-out") {
+            root.zoom-center(-1);
+        } else if (key == "fit-window") {
+            root.fit-window();
+        } else if (key == "fit-width") {
+            root.fit-width();
+        } else if (key == "actual-size") {
+            root.actual-size();
+        } else if (key == "full-screen") {
+            root.toggle-fullscreen();
+        } else if (key == "magnifier") {
+            root.magnifier-on = !root.magnifier-on;
+            root.magnifier-changed();
+        } else if (key == "rotate-left" || key == "rotate-right" || key == "flip-h" || key == "flip-v" || key == "crop") {
+            root.edit-op(key);
+        } else if (key == "rotate-fine") {
+            root.open-rotate();
+        } else if (key == "resize") {
+            root.open-resize();
+        } else if (key == "draw") {
+            root.open-draw();
+        } else if (key == "picker") {
+            root.picker-mode = !root.picker-mode;
+            root.picker-toggled();
+        } else if (key == "compare") {
+            root.open-compare();
+        } else if (key == "screenshot") {
+            root.screenshot(0);
+        } else if (key == "batch") {
+            root.open-batch();
+        } else if (key == "settings") {
+            root.open-settings();
+        } else if (key == "menu-bar") {
+            root.show-menubar = !root.show-menubar;
+            root.menubar-toggled();
+        } else if (key == "properties") {
+            root.show-sidebar = !root.show-sidebar;
+            root.sidebar-toggled();
+        }
+    }
     in-out property <bool> show-statusbar: true;
     in-out property <bool> show-image-border;
     in property <length> image-x;
@@ -1897,207 +2040,79 @@ export component MainWindow inherits Window {
 
         VerticalLayout {
             // Toolbar (hidden in full screen, and switchable).
-            if !root.fullscreen && root.show-toolbar: HorizontalLayout {
-                padding: 3px;
-                spacing: 1px;
-                alignment: start;
-
-                ToolButton {
-                    icon: @image-url("icons/color/document-open.svg");
-                    hint: @tr("Open…");
-                    clicked => {
-                        root.open-file();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/document-save.svg");
-                    hint: @tr("Save");
-                    enabled: root.is-dirty;
-                    clicked => {
-                        root.save();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/document-edit.svg");
-                    hint: root.editors.length > 0 ? @tr("Edit in {}", root.editors[0]) : @tr("Edit in another program");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.open-external();
-                    }
-                }
-                // Several programs for this type: the arrow shows them.
-                if root.editors.length > 1: Rectangle {
-                    width: 14px;
-                    height: 30px;
-                    border-radius: 4px;
-                    background: arrow-area.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
-                    Path {
-                        width: 8px;
-                        height: 5px;
-                        viewbox-width: 8;
-                        viewbox-height: 5;
-                        fill: Palette.foreground;
-                        commands: "M 0 0 L 8 0 L 4 5 Z";
-                    }
-                    arrow-area := TouchArea {
-                        clicked => {
-                            editor-list.show({ x: 0px, y: parent.height });
+            if !root.fullscreen && root.show-toolbar: ContextMenuArea {
+                min-width: root.toolbar-least;
+                height: 36px;
+                Menu {
+                    MenuItem {
+                        title: @tr("Choose the buttons…");
+                        activated => {
+                            root.open-toolbar-settings();
                         }
                     }
-                    editor-list := ContextMenuArea {
-                        enabled: false;
-                        Menu {
-                            for name[index] in root.editors: MenuItem {
-                                title: name;
-                                activated => {
-                                    root.open-with(index);
+                }
+                Rectangle {
+                    clip: true;
+                    HorizontalLayout {
+                        x: 0px;
+                        padding: 3px;
+                        spacing: 1px;
+                        alignment: start;
+                        for key in root.tools: HorizontalLayout {
+                            spacing: 1px;
+                            if key == "-": ToolSeparator { }
+                            if key != "-": ToolButton {
+                                icon: ToolInfo.icon(key);
+                                hint: root.tool-name(key);
+                                enabled: root.tool-enabled(key);
+                                checked: root.tool-checked(key);
+                                clicked => {
+                                    root.run-tool(key);
+                                }
+                            }
+                            // Several programs for this type: the arrow shows them.
+                            if key == "edit" && root.editors.length > 1: ToolArrow {
+                                editor-list := ContextMenuArea {
+                                    enabled: false;
+                                    Menu {
+                                        for name[index] in root.editors: MenuItem {
+                                            title: name;
+                                            activated => {
+                                                root.open-with(index);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                clicked => {
+                                    editor-list.show({ x: 0px, y: self.height });
                                 }
                             }
                         }
-                    }
-                }
-                ToolSeparator { }
-                ToolButton {
-                    icon: @image-url("icons/color/go-previous.svg");
-                    hint: @tr("Previous image");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.navigate(-1);
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/go-next.svg");
-                    hint: @tr("Next image");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.navigate(1);
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/view-refresh.svg");
-                    hint: @tr("Refresh (F5)");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.refresh();
-                    }
-                }
-                ToolSeparator { }
-                ToolButton {
-                    icon: @image-url("icons/color/zoom-in.svg");
-                    hint: @tr("Zoom in");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.zoom-center(1);
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/zoom-out.svg");
-                    hint: @tr("Zoom out");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.zoom-center(-1);
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/zoom-fit-best.svg");
-                    hint: @tr("Fit to window");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.fit-window();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/zoom-fit-width.svg");
-                    hint: @tr("Fit width");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.fit-width();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/zoom-original.svg");
-                    hint: @tr("Actual size (100%)");
-                    enabled: root.has-image;
-                    clicked => {
-                        root.actual-size();
-                    }
-                }
-                ToolSeparator { }
-                ToolButton {
-                    icon: @image-url("icons/color/object-rotate-left.svg");
-                    hint: @tr("Rotate left");
-                    enabled: root.is-picture;
-                    clicked => {
-                        root.edit-op("rotate-left");
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/object-rotate-right.svg");
-                    hint: @tr("Rotate right");
-                    enabled: root.is-picture;
-                    clicked => {
-                        root.edit-op("rotate-right");
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/transform-crop.svg");
-                    hint: @tr("Crop to selection");
-                    enabled: root.has-selection;
-                    clicked => {
-                        root.edit-op("crop");
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/image-draw.svg");
-                    hint: @tr("Draw on the image");
-                    enabled: root.is-picture;
-                    checked: root.draw-open;
-                    clicked => {
-                        root.open-draw();
-                    }
-                }
-                ToolSeparator { }
-                ToolButton {
-                    icon: @image-url("icons/color/color-picker.svg");
-                    hint: @tr("Color picker");
-                    enabled: root.is-picture;
-                    checked: root.picker-mode;
-                    clicked => {
-                        root.picker-mode = !root.picker-mode;
-                        root.picker-toggled();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/screenshot-all-monitors.svg");
-                    hint: @tr("Screenshot of all monitors");
-                    clicked => {
-                        root.screenshot(0);
-                    }
-                }
-                ToolSeparator { }
-                ToolButton {
-                    icon: @image-url("icons/color/settings.svg");
-                    hint: @tr("Settings (Ctrl+,)");
-                    clicked => {
-                        root.open-settings();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/show-menubar.svg");
-                    hint: @tr("Menu bar");
-                    checked: root.show-menubar;
-                    clicked => {
-                        root.show-menubar = !root.show-menubar;
-                        root.menubar-toggled();
-                    }
-                }
-                ToolButton {
-                    icon: @image-url("icons/color/document-properties.svg");
-                    hint: @tr("Properties panel");
-                    checked: root.show-sidebar;
-                    clicked => {
-                        root.show-sidebar = !root.show-sidebar;
-                        root.sidebar-toggled();
+                        // What the window is too narrow for.
+                        if root.tools-more.length > 0: ToolArrow {
+                            width: 20px;
+                            double: true;
+                            hint: @tr("More buttons");
+                            more-list := ContextMenuArea {
+                                enabled: false;
+                                Menu {
+                                    for key in root.tools-more: MenuItem {
+                                        title: root.tool-name(key);
+                                        enabled: root.tool-enabled(key);
+                                        checkable: root.tool-checked(key);
+                                        checked: root.tool-checked(key);
+                                        activated => {
+                                            root.run-tool(key);
+                                        }
+                                    }
+                                }
+                            }
+
+                            clicked => {
+                                more-list.show({ x: 0px, y: self.height });
+                            }
+                        }
                     }
                 }
             }

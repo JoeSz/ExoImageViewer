@@ -52,6 +52,8 @@ Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (
 
 Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll es dann mit dem ersten weitergehen: **Einstellungen → Allgemein**. Auf der Registerkarte **Einstellungen → Dateitypen** schalten Sie die Typen aus, die beim Blättern nicht erscheinen sollen.
 
+Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und bringen Sie die gewählte Zeile mit **Nach oben** und **Nach unten** an ihren Platz. In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
+
 ## Bearbeiten
 
 ![Auf dem Bild zeichnen](pictures/draw-de.webp)

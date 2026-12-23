@@ -2371,3 +2371,27 @@ msgstr "Druckgröße: {} × {} cm"
 
 msgid "(made smaller to fit on the paper)"
 msgstr "(verkleinert, damit es auf das Papier passt)"
+
+msgid "Choose the buttons…"
+msgstr "Schaltflächen auswählen…"
+
+msgid "More buttons"
+msgstr "Weitere Schaltflächen"
+
+msgid "Separator line"
+msgstr "Trennlinie"
+
+msgid "Up"
+msgstr "Nach oben"
+
+msgid "Down"
+msgstr "Nach unten"
+
+msgid "Add a line below"
+msgstr "Trennlinie darunter"
+
+msgid "Remove the line"
+msgstr "Trennlinie entfernen"
+
+msgid "Original toolbar"
+msgstr "Ursprüngliche Leiste"
