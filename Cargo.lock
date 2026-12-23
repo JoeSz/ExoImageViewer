@@ -1550,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -1575,6 +1575,7 @@ dependencies = [
  "png",
  "pulldown-cmark",
  "qttypes",
+ "raw-window-handle",
  "rawler",
  "resvg",
  "rfd",

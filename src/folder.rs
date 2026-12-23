@@ -7,6 +7,7 @@ use std::cmp::Ordering;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 use std::time::SystemTime;
 
 use crate::settings::SortOrder;
@@ -23,6 +24,39 @@ pub fn is_supported_image(path: &Path) -> bool {
         .and_then(|ext| ext.to_str())
         .map(|ext| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
         .unwrap_or(false)
+}
+
+/// The file types, as groups with one name, for the settings.
+pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
+    ("JPEG", &["jpg", "jpeg"]),
+    ("PNG", &["png"]),
+    ("WebP", &["webp"]),
+    ("GIF", &["gif"]),
+    ("BMP", &["bmp"]),
+    ("TIFF", &["tif", "tiff"]),
+    ("ICO", &["ico"]),
+    ("JPEG XL", &["jxl"]),
+    ("SVG", &["svg", "svgz"]),
+    ("PDF", &["pdf"]),
+    ("Canon RAW", &["cr2", "cr3"]),
+    ("Nikon RAW", &["nef"]),
+    ("Sony RAW", &["arw"]),
+    ("Fujifilm RAW", &["raf"]),
+    ("Olympus RAW", &["orf"]),
+    ("Panasonic RAW", &["rw2"]),
+    ("DNG", &["dng"]),
+];
+
+static TYPES_OFF: RwLock<Vec<String>> = RwLock::new(Vec::new());
+
+/// The types that are left out of a folder (settings), in lower case.
+pub fn set_types_off(types: &[String]) {
+    *TYPES_OFF.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
+        types.iter().map(|ext| ext.to_lowercase()).collect();
+}
+
+fn is_switched_off(path: &Path, off: &[String]) -> bool {
+    path.extension().is_some_and(|ext| off.contains(&ext.to_string_lossy().to_lowercase()))
 }
 
 /// By the name only.
@@ -229,12 +263,16 @@ fn same_file_name(entry: &Path, file: &Path) -> bool {
 
 /// All image and PDF files of `dir` (no subfolders), sorted.
 fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
+    let off = TYPES_OFF.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     let mut entries = Vec::new();
     for entry in fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
-        if (is_supported_image(&path) || is_pdf_name(&path)) && path.is_file() {
+        if (is_supported_image(&path) || is_pdf_name(&path))
+            && !is_switched_off(&path, &off)
+            && path.is_file()
+        {
             entries.push(path);
         }
     }
@@ -311,6 +349,16 @@ mod tests {
         assert_eq!(list.next_pdf(&c, false), Some(a.clone()));
         assert_eq!((list.next_pdf(&c, true), list.next_pdf(&a, false)), (None, None));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn every_type_is_in_one_group() {
+        let grouped: Vec<&str> = TYPE_GROUPS.iter().flat_map(|(_, types)| types.iter().copied()).collect();
+        assert!(IMAGE_EXTENSIONS.iter().all(|ext| grouped.iter().filter(|g| *g == ext).count() == 1));
+        assert_eq!(grouped.len(), IMAGE_EXTENSIONS.len() + 1); // and the PDF
+        let off = ["cr2".to_string()];
+        assert!(is_switched_off(Path::new("a.CR2"), &off) && !is_switched_off(Path::new("a.jpg"), &off));
+        assert!(!is_switched_off(Path::new("cr2"), &off));
     }
 
     #[test]

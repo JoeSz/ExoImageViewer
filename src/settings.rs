@@ -186,11 +186,17 @@ pub struct MagnifierSettings {
     pub square: bool,
     /// Screen pixels per image pixel.
     pub factor: f64,
+    /// Width of the glass, logical pixels.
+    pub size: u32,
+}
+
+impl MagnifierSettings {
+    pub const SIZES: std::ops::RangeInclusive<u32> = 100..=800;
 }
 
 impl Default for MagnifierSettings {
     fn default() -> Self {
-        Self { square: false, factor: 1.0 }
+        Self { square: false, factor: 1.0, size: 260 }
     }
 }
 
@@ -282,6 +288,12 @@ pub struct Settings {
     /// On-image text: the file's date and time.
     pub hud_date: bool,
     pub window_mode: WindowMode,
+    /// In the mode "fits the image" the area for the image is at least this big (logical pixels).
+    pub least_canvas: [u32; 2],
+    /// The colour around the image; None = that of the program.
+    pub canvas_color: Option<[u8; 3]>,
+    /// File types left out when paging through a folder ("cr2", "pdf"); a file opened by itself is always shown.
+    pub types_off: Vec<String>,
     pub transparency: Transparency,
     pub theme: ThemeChoice,
     /// Linux: the style of buttons and lists, as Qt names it ("Breeze", "Fusion" …); "" = as the system.
@@ -296,6 +308,8 @@ pub struct Settings {
     pub fill_color: [u8; 3],
     /// Fine rotation leaves the corners transparent (formats with alpha; JPEG still gets `fill_color`).
     pub rotate_transparent: bool,
+    /// Fine rotation cuts the slanting edges off.
+    pub rotate_crop: bool,
     /// How the last printed image was laid on the paper (task 18).
     pub print_fit: crate::print::PrintFit,
     /// The paper chosen for printing (its key in crate::print::PAPERS); "" = what the printer has set.
@@ -356,6 +370,7 @@ impl Default for Settings {
             image_browser: None,
             fill_color: [255, 255, 255],
             rotate_transparent: false,
+            rotate_crop: false,
             print_fit: crate::print::PrintFit::FitPage,
             print_paper: String::new(),
             prefetch_mb: 1024,
@@ -368,6 +383,9 @@ impl Default for Settings {
             hud_position: true,
             hud_date: true,
             window_mode: WindowMode::FitImage,
+            least_canvas: [480, 320],
+            canvas_color: None,
+            types_off: Vec::new(),
             transparency: Transparency::Checker,
             theme: ThemeChoice::System,
             look: String::new(),
@@ -440,6 +458,9 @@ impl Settings {
         if !(1.0..=64.0).contains(&self.magnifier.factor) {
             self.magnifier.factor = 1.0;
         }
+        let sizes = MagnifierSettings::SIZES;
+        self.magnifier.size = self.magnifier.size.clamp(*sizes.start(), *sizes.end());
+        self.least_canvas = [self.least_canvas[0].clamp(480, 4000), self.least_canvas[1].clamp(100, 4000)];
         // The one external editor of earlier versions is the first program of the list, for every type.
         if let Some(command) = self.external_editor.take().filter(|c| !c.trim().is_empty()) {
             if self.programs.iter().all(|p| p.command != command) {

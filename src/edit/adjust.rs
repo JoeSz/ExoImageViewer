@@ -10,6 +10,8 @@ pub struct Adjustments {
     /// Like FreeImage / JSImageViewer: above 1 lighter, below 1 darker.
     pub gamma: f32,
     pub saturation: i16,
+    /// Turns the colours, degrees: -180..=180.
+    pub hue: i16,
     pub red: i16,
     pub green: i16,
     pub blue: i16,
@@ -17,7 +19,16 @@ pub struct Adjustments {
 
 impl Default for Adjustments {
     fn default() -> Self {
-        Adjustments { brightness: 0, contrast: 0, gamma: 1.0, saturation: 0, red: 0, green: 0, blue: 0 }
+        Adjustments {
+            brightness: 0,
+            contrast: 0,
+            gamma: 1.0,
+            saturation: 0,
+            hue: 0,
+            red: 0,
+            green: 0,
+            blue: 0,
+        }
     }
 }
 
@@ -25,7 +36,7 @@ impl Adjustments {
     pub fn is_identity(&self) -> bool {
         let gamma_neutral = (self.gamma - 1.0).abs() < 1e-3;
         gamma_neutral
-            && [self.brightness, self.contrast, self.saturation, self.red, self.green, self.blue]
+            && [self.brightness, self.contrast, self.saturation, self.hue, self.red, self.green, self.blue]
                 .iter()
                 .all(|v| *v == 0)
     }

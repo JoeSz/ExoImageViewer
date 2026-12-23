@@ -44,10 +44,17 @@ export struct ProgramRow {
     types: string,
 }
 
+// File types of one kind ("JPEG", "jpg jpeg"), paged through or left out.
+export struct TypeRow {
+    name: string,
+    types: string,
+    on: bool,
+}
+
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 520px;
+    preferred-width: 740px;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -73,6 +80,18 @@ export component SettingsWindow inherits Window {
     in-out property <bool> wrap-around;
     in-out property <bool> escape-quits;
     in-out property <bool> show-menubar;
+    in-out property <bool> show-toolbar;
+    in-out property <bool> show-statusbar;
+    // The area for the image is at least this big when the window fits the image.
+    in-out property <int> least-w: 480;
+    in-out property <int> least-h: 320;
+    // Around the image: 0 as the program, 1 white, 2 black, 3 grey, 4 the typed colour.
+    in-out property <int> canvas-index;
+    in-out property <string> canvas-text;
+    in-out property <int> magnifier-size: 260;
+    in-out property <[TypeRow]> types;
+    // The name of the pressed keys ("Ctrl+Alt+F9"), "" while they are no complete shortcut.
+    pure callback keys-caught(string, bool, bool, bool, bool) -> string;
     in-out property <bool> single-instance;
     in-out property <bool> hud-position;
     in-out property <bool> hud-date;
@@ -83,10 +102,10 @@ export component SettingsWindow inherits Window {
     callback program-up(int);
     callback browse-program(int);
     public function show-programs() {
-        tabs.current-index = 1;
+        tabs.current-index = 3;
     }
     public function show-screenshots() {
-        tabs.current-index = 3;
+        tabs.current-index = 5;
     }
     // Command of the image browser (Ctrl+Shift+B), started with the image's folder.
     in-out property <string> image-browser;
@@ -169,38 +188,10 @@ export component SettingsWindow inherits Window {
                             }
                         }
                         SettingRow {
-                            label: @tr("Window size");
-                            ComboBox {
-                                model: [@tr("Fits the image (at most the free screen)"), @tr("Stays as I set it")];
-                                current-index <=> root.window-mode-index;
-                            }
-                        }
-                        SettingRow {
                             label: @tr("Mouse wheel");
                             ComboBox {
                                 model: [@tr("Wheel: next image, Ctrl + wheel: zoom"), @tr("Wheel: zoom, Ctrl + wheel: next image")];
                                 current-index <=> root.wheel-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Colours of the program");
-                            ComboBox {
-                                model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
-                                current-index <=> root.theme-index;
-                            }
-                        }
-                        if root.look-offered: SettingRow {
-                            label: @tr("Look of buttons and lists");
-                            ComboBox {
-                                model: root.looks;
-                                current-index <=> root.look-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Transparent areas");
-                            ComboBox {
-                                model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
-                                current-index <=> root.transparency-index;
                             }
                         }
                         SettingRow {
@@ -231,8 +222,101 @@ export component SettingsWindow inherits Window {
                             checked <=> root.escape-quits;
                         }
                         CheckBox {
+                            text: @tr("Only one running program: a second start opens its image here (from the next start)");
+                            checked <=> root.single-instance;
+                        }
+                    }
+                }
+
+                Tab {
+                    title: @tr("View");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        SettingRow {
+                            label: @tr("Window size");
+                            ComboBox {
+                                model: [@tr("Fits the image (at most the free screen)"), @tr("Stays as I set it")];
+                                current-index <=> root.window-mode-index;
+                            }
+                        }
+                        SettingRow {
+                            label: @tr("Then the area for the image is at least");
+                            SpinBox {
+                                enabled: root.window-mode-index == 0;
+                                minimum: 480;
+                                maximum: 4000;
+                                step-size: 20;
+                                value <=> root.least-w;
+                            }
+                            Text {
+                                text: "×";
+                                color: Palette.foreground;
+                                vertical-alignment: center;
+                            }
+                            SpinBox {
+                                enabled: root.window-mode-index == 0;
+                                minimum: 100;
+                                maximum: 4000;
+                                step-size: 20;
+                                value <=> root.least-h;
+                            }
+                        }
+                        SettingRow {
+                            label: @tr("Around the image");
+                            ComboBox {
+                                model: [@tr("As the program"), @tr("White"), @tr("Black"), @tr("Grey"), @tr("Own colour")];
+                                current-index <=> root.canvas-index;
+                            }
+                            LineEdit {
+                                width: 100px;
+                                enabled: root.canvas-index == 4;
+                                placeholder-text: "#404040";
+                                text <=> root.canvas-text;
+                            }
+                        }
+                        SettingRow {
+                            label: @tr("Transparent areas");
+                            ComboBox {
+                                model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
+                                current-index <=> root.transparency-index;
+                            }
+                        }
+                        SettingRow {
+                            label: @tr("Colours of the program");
+                            ComboBox {
+                                model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                current-index <=> root.theme-index;
+                            }
+                        }
+                        if root.look-offered: SettingRow {
+                            label: @tr("Look of buttons and lists");
+                            ComboBox {
+                                model: root.looks;
+                                current-index <=> root.look-index;
+                            }
+                        }
+                        SettingRow {
+                            label: @tr("Width of the magnifier (pixels)");
+                            SpinBox {
+                                minimum: 100;
+                                maximum: 800;
+                                step-size: 20;
+                                value <=> root.magnifier-size;
+                            }
+                        }
+                        CheckBox {
                             text: @tr("Show the menu bar");
                             checked <=> root.show-menubar;
+                        }
+                        CheckBox {
+                            text: @tr("Show the toolbar");
+                            checked <=> root.show-toolbar;
+                        }
+                        CheckBox {
+                            text: @tr("Show the status bar");
+                            checked <=> root.show-statusbar;
                         }
                         CheckBox {
                             text: @tr("Type and position on the image");
@@ -242,9 +326,40 @@ export component SettingsWindow inherits Window {
                             text: @tr("File date on the image");
                             checked <=> root.hud-date;
                         }
-                        CheckBox {
-                            text: @tr("Only one running program: a second start opens its image here (from the next start)");
-                            checked <=> root.single-instance;
+                    }
+                }
+
+                Tab {
+                    title: @tr("File types");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Text {
+                            text: @tr("Only the chosen types are shown when you page through a folder. A file you open yourself is always shown.");
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        ScrollView {
+                            vertical-stretch: 1;
+                            min-height: 240px;
+                            VerticalLayout {
+                                alignment: start;
+                                spacing: 4px;
+                                for type in root.types: HorizontalLayout {
+                                    spacing: 8px;
+                                    CheckBox {
+                                        width: 180px;
+                                        text: type.name;
+                                        checked <=> type.on;
+                                    }
+                                    Text {
+                                        text: type.types;
+                                        color: Palette.foreground;
+                                        opacity: 0.7;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -493,6 +608,46 @@ export component SettingsWindow inherits Window {
                             LineEdit {
                                 text <=> root.standby-shortcut;
                             }
+                            catcher := FocusScope {
+                                property <bool> catching;
+                                // Only by the button, not with Tab.
+                                focus-on-click: false;
+                                focus-on-tab-navigation: false;
+                                changed has-focus => {
+                                    if (!self.has-focus) {
+                                        self.catching = false;
+                                    }
+                                }
+                                key-pressed(event) => {
+                                    if (!self.catching) {
+                                        return reject;
+                                    }
+                                    if (event.text == Key.Escape) {
+                                        self.catching = false;
+                                        return accept;
+                                    }
+                                    if (root.keys-caught(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) != "") {
+                                        root.standby-shortcut = root.keys-caught(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                                        self.catching = false;
+                                    }
+                                    accept
+                                }
+                                HorizontalLayout {
+                                    Button {
+                                        text: catcher.catching ? @tr("Press the keys now…") : @tr("Press them");
+                                        clicked => {
+                                            catcher.catching = true;
+                                            catcher.focus();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            text: @tr("The Print key does not reach the window: type it, or choose another one.");
+                            color: Palette.foreground;
+                            opacity: 0.7;
+                            wrap: word-wrap;
                         }
                         SettingRow {
                             label: @tr("It takes");

@@ -3,7 +3,7 @@
 // - KDE Plasma (KWin, Wayland and X11): a small KWin script, loaded over D-Bus, reports the area of the screen the
 //   new window will open on. A second script sizes and centres the window, because on Wayland a program cannot
 //   place its own window (only the compositor can).
-// - Windows: the work area of the monitor under the mouse, from the Windows API; the program places the window.
+// - Windows: the work area of the monitor of the window (at the start: under the mouse), from the Windows API; the program places the window.
 // - Elsewhere: unknown (None); the window then keeps its size until the user maximises it once.
 
 /// The free area of a screen and the frame the window manager draws around a window. Logical pixels.
@@ -20,7 +20,8 @@ pub struct Screen {
     pub scale: f64,
 }
 
-/// The screen a new window opens on (KDE: the active screen; Windows: the one under the mouse).
+/// The screen a new window opens on (KDE: the active screen; Windows: the one the main window is on, before there is
+/// one that under the mouse).
 pub fn query() -> Option<Screen> {
     imp::query()
 }
@@ -34,11 +35,33 @@ pub fn real_frame() -> Option<(f64, f64)> {
     None
 }
 
-/// KDE: KWin gives the main window `client_w` x `client_h` (logical pixels; the frame is added and the result kept
-/// inside the free area) and centres it there, in one step. Runs in the background; if KWin does not confirm it,
-/// `on_fail` runs (on a worker thread). False where KWin is not available: the caller sets the size itself.
-pub fn place(client_w: f64, client_h: f64, on_fail: Box<dyn FnOnce() + Send>) -> bool {
-    imp::place(client_w, client_h, on_fail)
+/// What the size of the main window follows from (logical pixels): the image, the parts of the window around it, and
+/// the least size of the area for the image.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[derive(Debug, Clone, Copy)]
+pub struct Fit {
+    pub img: (f64, f64),
+    pub chrome: (f64, f64),
+    pub min: (f64, f64),
+}
+
+/// KDE: KWin gives the main window the size for the image (the frame is added and the result kept inside the free
+/// area of the monitor the window is on) and centres it there, in one step. A window that has this size already stays
+/// where it is, except with `force`. Runs in the background; `done` (on a worker thread) gets that monitor, or None if
+/// KWin did not confirm. False where KWin is not available: the caller sets the size itself.
+pub fn place(fit: &Fit, force: bool, done: Box<dyn FnOnce(Option<Screen>) + Send>) -> bool {
+    imp::place(fit, force, done)
+}
+
+/// KDE: KWin moves the window of this program that opens now (or the file dialog of the desktop) over the middle of the
+/// main window; in the background. False where KWin is not available.
+pub fn centre_newest() -> bool {
+    imp::centre_newest()
+}
+
+#[cfg(windows)]
+pub fn main_window_number() -> Option<std::num::NonZeroIsize> {
+    imp::main_window().and_then(|window| std::num::NonZeroIsize::new(window as isize))
 }
 
 /// KDE: KWin brings the minimised main window back. On Wayland a program can only ask to be minimised, not for the way
@@ -228,7 +251,8 @@ mod imp {
         parse_report(&text)
     }
 
-    pub fn place(client_w: f64, client_h: f64, on_fail: Box<dyn FnOnce() + Send>) -> bool {
+    /// KWin works the size out itself, for the monitor the window is on now.
+    pub fn place(fit: &super::Fit, force: bool, done: Box<dyn FnOnce(Option<Screen>) + Send>) -> bool {
         let Some(link) = link() else { return false };
         let script = format!(
             r#"(function () {{ try {{
@@ -237,17 +261,25 @@ mod imp {
         // windows). Not the full title: Wayland may not have passed a new title on yet.
         if (w.pid !== {pid} || !w.normalWindow || w.fullScreen || w.caption.indexOf("ExoImageViewer") < 0) continue;
         const area = workspace.clientArea(KWin.PlacementArea, w);
-        const fw = w.frameGeometry.width - w.clientGeometry.width;
-        const fh = w.frameGeometry.height - w.clientGeometry.height;
-        const width = Math.min({client_w} + fw, area.width);
-        const height = Math.min({client_h} + fh, area.height);
-        w.frameGeometry = {{
-            x: Math.round(area.x + (area.width - width) / 2),
-            y: Math.round(area.y + (area.height - height) / 2),
-            width: Math.round(width),
-            height: Math.round(height)
-        }};
-        callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "placed");
+        const now = w.frameGeometry;
+        const fw = now.width - w.clientGeometry.width;
+        const fh = now.height - w.clientGeometry.height;
+        const part = Math.min(1, Math.max(1, area.width - fw - {chrome_w}) / {img_w},
+            Math.max(1, area.height - fh - {chrome_h}) / {img_h});
+        const width = Math.round(Math.min(Math.max({img_w} * part, {min_w}) + {chrome_w} + fw, area.width));
+        const height = Math.round(Math.min(Math.max({img_h} * part, {min_h}) + {chrome_h} + fh, area.height));
+        // A maximised window stays as it is; one that has its size already stays where the user put it.
+        const same = Math.abs(now.width - width) <= 1 && Math.abs(now.height - height) <= 1;
+        if (w.maximizeMode !== 3 && ({force} || !same)) {{
+            w.frameGeometry = {{
+                x: Math.round(area.x + (area.width - width) / 2),
+                y: Math.round(area.y + (area.height - height) / 2),
+                width: width,
+                height: height
+            }};
+        }}
+        callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "placed" + JSON.stringify(
+            {{ x: area.x, y: area.y, w: area.width, h: area.height, fw: fw, fh: fh }}));
         return;
     }}
     callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "no window");
@@ -255,34 +287,93 @@ mod imp {
     callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "error: " + String(e));
 }} }})();
 "#,
+            img_w = fit.img.0,
+            img_h = fit.img.1,
+            chrome_w = fit.chrome.0,
+            chrome_h = fit.chrome.1,
+            min_w = fit.min.0,
+            min_h = fit.min.1,
             pid = std::process::id(),
             unique = link.unique,
         );
-        debug(&format!("place {client_w:.0} x {client_h:.0}"));
-        run_and_expect(link, script, "placed", on_fail);
+        debug(&format!("place {:?}", fit));
+        run_and_expect(
+            link,
+            script,
+            "placed",
+            Box::new(|answer| done(answer.and_then(|a| parse_report(&a)))),
+        );
         true
     }
 
-    /// Runs the script and waits for its answer in the background; without the expected one `on_fail` runs.
+    /// The window opened last (a dialog of this program, or the desktop's file dialog) over the middle of the main one.
+    /// Each is moved once: after that the user may put it anywhere.
+    pub fn centre_newest() -> bool {
+        static MOVED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        let Some(link) = link() else { return false };
+        std::thread::spawn(move || {
+            // The window may not have reached KWin yet.
+            for wait in [60, 150, 300, 600] {
+                std::thread::sleep(Duration::from_millis(wait));
+                let known = MOVED.lock().map(|ids| ids.clone()).unwrap_or_default();
+                let script = format!(
+                    r#"(function () {{ try {{
+    const known = {known};
+    let main = null, newest = null;
+    for (const w of {WINDOWS}) {{
+        if (w.fullScreen || w.popupWindow || w.tooltip) continue;
+        const own = w.pid === {pid};
+        if (own && w.caption.indexOf("ExoImageViewer") >= 0) main = w;
+        else if ((own || (w.active && String(w.resourceClass).indexOf("portal") >= 0))
+            && known.indexOf(String(w.internalId)) < 0) newest = w;
+    }}
+    if (!main || !newest) {{
+        callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "nothing new");
+        return;
+    }}
+    const m = main.frameGeometry, n = newest.frameGeometry;
+    const area = workspace.clientArea(KWin.PlacementArea, main);
+    const at = (from, room, start, side, size) =>
+        Math.round(Math.max(start, Math.min(from + (room - size) / 2, start + side - size)));
+    newest.frameGeometry = {{ x: at(m.x, m.width, area.x, area.width, n.width),
+        y: at(m.y, m.height, area.y, area.height, n.height), width: n.width, height: n.height }};
+    callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "centred" + newest.internalId);
+}} catch (e) {{
+    callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", "error: " + String(e));
+}} }})();
+"#,
+                    known = serde_json::to_string(&known).unwrap_or_else(|_| "[]".into()),
+                    pid = std::process::id(),
+                    unique = link.unique,
+                );
+                if let Some(id) = answer_of(link, script, "centred") {
+                    if let Ok(mut ids) = MOVED.lock() {
+                        ids.push(id);
+                    }
+                    return;
+                }
+            }
+        });
+        true
+    }
+
+    /// Runs the script and waits for its answer in the background. `done` gets what follows the expected word, or None.
     fn run_and_expect(
         link: &'static Link,
         script: String,
         expected: &'static str,
-        on_fail: Box<dyn FnOnce() + Send>,
+        done: Box<dyn FnOnce(Option<String>) + Send>,
     ) {
-        std::thread::spawn(move || {
-            let done = {
-                let Ok(replies) = link.replies.lock() else { return on_fail() };
-                while replies.try_recv().is_ok() {}
-                std::thread::spawn(move || run_script(link, &script));
-                let answer = replies.recv_timeout(Duration::from_millis(600));
-                debug(&format!("{expected}: {answer:?}"));
-                answer.as_deref() == Ok(expected)
-            };
-            if !done {
-                on_fail();
-            }
-        });
+        std::thread::spawn(move || done(answer_of(link, script, expected)));
+    }
+
+    fn answer_of(link: &'static Link, script: String, expected: &str) -> Option<String> {
+        let replies = link.replies.lock().ok()?;
+        while replies.try_recv().is_ok() {}
+        std::thread::spawn(move || run_script(link, &script));
+        let answer = replies.recv_timeout(Duration::from_millis(600));
+        debug(&format!("{expected}: {answer:?}"));
+        answer.ok()?.strip_prefix(expected).map(str::to_string)
     }
 
     pub fn restore(on_fail: Box<dyn FnOnce() + Send>) -> bool {
@@ -303,7 +394,12 @@ mod imp {
             pid = std::process::id(),
             unique = link.unique,
         );
-        run_and_expect(link, script, "restored", on_fail);
+        let done = |answer: Option<String>| {
+            if answer.is_none() {
+                on_fail();
+            }
+        };
+        run_and_expect(link, script, "restored", Box::new(done));
         true
     }
 }
@@ -313,7 +409,8 @@ mod imp {
     use super::Screen;
     use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT};
     use windows_sys::Win32::Graphics::Gdi::{
-        GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
+        GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        MONITOR_DEFAULTTOPRIMARY,
     };
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForMonitor, MDT_EFFECTIVE_DPI};
@@ -325,9 +422,15 @@ mod imp {
     pub fn query() -> Option<Screen> {
         // SAFETY: plain Win32 calls with stack-allocated, correctly sized out-structures.
         unsafe {
-            let mut cursor = POINT { x: 0, y: 0 };
-            GetCursorPos(&mut cursor);
-            let monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY);
+            // The monitor the window is on; before there is one, that of the mouse.
+            let monitor = match main_window() {
+                Some(window) => MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+                None => {
+                    let mut cursor = POINT { x: 0, y: 0 };
+                    GetCursorPos(&mut cursor);
+                    MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY)
+                }
+            };
             let mut info: MONITORINFO = std::mem::zeroed();
             info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
             if GetMonitorInfoW(monitor, &mut info) == 0 {
@@ -358,7 +461,7 @@ mod imp {
     /// Looks at the windows of the calling thread until it finds the main window.
     unsafe extern "system" fn find_main(window: HWND, found: LPARAM) -> BOOL {
         let mut title = [0u16; 512];
-        // SAFETY: `found` points to the variable in real_frame(), which waits for this call; the buffer has the size given.
+        // SAFETY: `found` points to the variable in main_window(), which waits for this call; the buffer has the size given.
         unsafe {
             let len = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32).max(0) as usize;
             if IsWindowVisible(window) != 0
@@ -371,14 +474,19 @@ mod imp {
         1
     }
 
-    pub fn real_frame() -> Option<(f64, f64)> {
+    pub fn main_window() -> Option<HWND> {
         let mut window: HWND = std::ptr::null_mut();
-        // SAFETY: plain Win32 calls with stack-allocated out-structures.
+        // SAFETY: `window` lives until the call has come back.
         unsafe {
             EnumThreadWindows(GetCurrentThreadId(), Some(find_main), &mut window as *mut HWND as LPARAM);
-            if window.is_null() {
-                return None;
-            }
+        }
+        (!window.is_null()).then_some(window)
+    }
+
+    pub fn real_frame() -> Option<(f64, f64)> {
+        let window = main_window()?;
+        // SAFETY: plain Win32 calls with stack-allocated out-structures.
+        unsafe {
             let (mut outer, mut client): (RECT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
             if GetWindowRect(window, &mut outer) == 0 || GetClientRect(window, &mut client) == 0 {
                 return None;
@@ -392,8 +500,12 @@ mod imp {
         }
     }
 
-    pub fn place(_client_w: f64, _client_h: f64, _on_fail: Box<dyn FnOnce() + Send>) -> bool {
+    pub fn place(_fit: &super::Fit, _force: bool, _done: Box<dyn FnOnce(Option<Screen>) + Send>) -> bool {
         false // Windows lets the program place its window itself.
+    }
+
+    pub fn centre_newest() -> bool {
+        false
     }
 
     pub fn restore(_on_fail: Box<dyn FnOnce() + Send>) -> bool {
@@ -407,7 +519,10 @@ mod imp {
     pub fn query() -> Option<Screen> {
         None
     }
-    pub fn place(_client_w: f64, _client_h: f64, _on_fail: Box<dyn FnOnce() + Send>) -> bool {
+    pub fn place(_fit: &super::Fit, _force: bool, _done: Box<dyn FnOnce(Option<Screen>) + Send>) -> bool {
+        false
+    }
+    pub fn centre_newest() -> bool {
         false
     }
     pub fn restore(_on_fail: Box<dyn FnOnce() + Send>) -> bool {

@@ -21,6 +21,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **+**, **-** | vergrößern, verkleinern |
 | **Strg+F**, **Strg+W** | an das Fenster, an die Breite anpassen |
 | **Strg+H** | tatsächliche Größe, noch einmal: anpassen |
+| **1 … 9**, **0** | 100 % … 900 %, das ganze Bild |
 | **Z** gedrückt halten | Lupe an der Maus |
 | **F5** | Ordner und Bild neu lesen |
 | **F11** | Vollbild |
@@ -43,10 +44,13 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **Alt+Eingabe** | Eigenschaftenleiste |
 | **Strg+M** oder **F10** | ausgeblendete Menüleiste wieder zeigen |
 | **Alt** + unterstrichener Buchstabe | ein Menü öffnen, zum Beispiel **Alt+D** für Datei |
+| **Strg+,** | Einstellungen |
 | **F1** | dieses Handbuch |
 | **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar) |
 
-Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus.
+Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus. Lage und Größe der Auswahl lassen sich in der Statusleiste auch als Zahlen eingeben. Ein einfacher Rechtsklick öffnet ein Menü mit den häufigsten Aktionen und der Liste **Öffnen mit**.
+
+Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll es dann mit dem ersten weitergehen: **Einstellungen → Allgemein**. Auf der Registerkarte **Einstellungen → Dateitypen** schalten Sie die Typen aus, die beim Blättern nicht erscheinen sollen.
 
 ## Bearbeiten
 
@@ -105,7 +109,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP und TIFF.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel.
 
 ### Sendet es etwas ins Internet?
 

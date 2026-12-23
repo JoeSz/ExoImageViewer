@@ -21,6 +21,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **+**, **-** | nagyítás, kicsinyítés |
 | **Ctrl+F**, **Ctrl+W** | ablakhoz, szélességhez igazítás |
 | **Ctrl+H** | valódi méret, újra: igazítás |
+| **1 … 9**, **0** | 100 % … 900 %, a teljes kép |
 | **Z** nyomva tartva | nagyítólencse az egérnél |
 | **F5** | a mappa és a kép újraolvasása |
 | **F11** | teljes képernyő |
@@ -43,10 +44,13 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **Alt+Enter** | tulajdonságpanel |
 | **Ctrl+M** vagy **F10** | az elrejtett menüsor vissza |
 | **Alt** + aláhúzott betű | egy menü megnyitása, például **Alt+F** a Fájl menüé |
+| **Ctrl+,** | beállítások |
 | **F1** | ez az útmutató |
 | **Esc** | bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható) |
 
-Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt.
+Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a **Megnyitás ezzel** listával.
+
+A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
 
 ## Szerkesztés
 
@@ -56,7 +60,8 @@ Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a be�
 - **Radír:** átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.
 - **Kitöltés:** kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A **Tűrés** csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.
 - **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.
-- **Javítás (T):** fények, kontraszt, színek, szintek és görbék. A **Kép → Kép javítása…** magától csinálja.
+- **Javítás (T):** fények, kontraszt, színek, színárnyalat, szintek és görbék. Minden csúszka mellett szám is van, amit átírhatsz. A **Kép → Kép javítása…** magától csinálja.
+- **Finom forgatás (Ctrl+U):** a **Szélek levágása** levágja a ferde széleket; a világos keret mutatja, mi marad.
 - **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
 
@@ -105,7 +110,7 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet.
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP és TIFF formátumba tud.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig.
 
 ### Küld valamit az internetre?
 

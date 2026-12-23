@@ -40,6 +40,7 @@
 <tr><td><strong>+</strong>, <strong>-</strong></td><td>nagyítás, kicsinyítés</td></tr>
 <tr><td><strong>Ctrl+F</strong>, <strong>Ctrl+W</strong></td><td>ablakhoz, szélességhez igazítás</td></tr>
 <tr><td><strong>Ctrl+H</strong></td><td>valódi méret, újra: igazítás</td></tr>
+<tr><td><strong>1 … 9</strong>, <strong>0</strong></td><td>100 % … 900 %, a teljes kép</td></tr>
 <tr><td><strong>Z</strong> nyomva tartva</td><td>nagyítólencse az egérnél</td></tr>
 <tr><td><strong>F5</strong></td><td>a mappa és a kép újraolvasása</td></tr>
 <tr><td><strong>F11</strong></td><td>teljes képernyő</td></tr>
@@ -62,10 +63,12 @@
 <tr><td><strong>Alt+Enter</strong></td><td>tulajdonságpanel</td></tr>
 <tr><td><strong>Ctrl+M</strong> vagy <strong>F10</strong></td><td>az elrejtett menüsor vissza</td></tr>
 <tr><td><strong>Alt</strong> + aláhúzott betű</td><td>egy menü megnyitása, például <strong>Alt+F</strong> a Fájl menüé</td></tr>
+<tr><td><strong>Ctrl+,</strong></td><td>beállítások</td></tr>
 <tr><td><strong>F1</strong></td><td>ez az útmutató</td></tr>
 <tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható)</td></tr>
 </tbody></table></div>
-<p>Az egér: a görgő a következő képre lép, <strong>Ctrl</strong> + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt.</p>
+<p>Az egér: a görgő a következő képre lép, <strong>Ctrl</strong> + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a <strong>Megnyitás ezzel</strong> listával.</p>
+<p>A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: <strong>Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel</strong>. A <strong>Beállítások → Fájltípusok</strong> fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.</p>
 <h2 id="szerkesztés">Szerkesztés</h2>
 <p><img src="pictures/draw-hu.webp" alt="Rajzolás a képre"></p>
 <ul>
@@ -73,7 +76,8 @@
 <li><strong>Radír:</strong> átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.</li>
 <li><strong>Kitöltés:</strong> kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A <strong>Tűrés</strong> csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.</li>
 <li><strong>Összehasonlítás (C):</strong> két kép egymás mellett vagy felváltva. A <strong>Különbségek (D)</strong> gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a <strong>Tűrés</strong> szűri ki.</li>
-<li><strong>Javítás (T):</strong> fények, kontraszt, színek, szintek és görbék. A <strong>Kép → Kép javítása…</strong> magától csinálja.</li>
+<li><strong>Javítás (T):</strong> fények, kontraszt, színek, színárnyalat, szintek és görbék. Minden csúszka mellett szám is van, amit átírhatsz. A <strong>Kép → Kép javítása…</strong> magától csinálja.</li>
+<li><strong>Finom forgatás (Ctrl+U):</strong> a <strong>Szélek levágása</strong> levágja a ferde széleket; a világos keret mutatja, mi marad.</li>
 <li><strong>Dokumentum kiegyenesítése…:</strong> a lefényképezett lapból szabályos téglalap lesz.</li>
 <li><strong>RAW előhívása…</strong>, vörösszem-javítás, <strong>Szöveg…</strong>, <strong>Vízjel…</strong> és a szűrők a <strong>Kép</strong> menüben vannak.</li>
 </ul>
@@ -105,7 +109,7 @@
 </tbody></table></div>
 <h2 id="kérdések-és-válaszok">Kérdések és válaszok</h2>
 <h3 id="milyen-fájlokat-nyit-meg">Milyen fájlokat nyit meg?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP és TIFF formátumba tud.</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
 <p>Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>

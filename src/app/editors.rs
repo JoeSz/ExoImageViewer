@@ -14,13 +14,20 @@ thread_local! {
     static OFFERED: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Instead of a place in the settings: any program, chosen in the list of the system.
+const CHOOSE: usize = usize::MAX;
+
 pub fn connect(ui: &MainWindow) {
     ui.on_open_external(when_free(ui, |ui| edit_with(ui, 0)));
     let weak = ui.as_weak();
     ui.on_open_with(move |place| {
         if let Some(ui) = weak.upgrade() {
             if !is_saving() && !ui.get_modal() {
-                edit_with(&ui, place.max(0) as usize);
+                if let Ok(place) = usize::try_from(place) {
+                    edit_with(&ui, place);
+                } else if with_state(|st| current_file(st)).is_some() {
+                    guarded(&ui, AfterAsk::EditWith(CHOOSE));
+                }
             }
         }
     });
@@ -60,10 +67,58 @@ fn edit_with(ui: &MainWindow, place: usize) {
 
 /// After the question about unsaved changes.
 pub fn start_program(ui: &MainWindow, program: usize) {
+    if program == CHOOSE {
+        if let Some(path) = with_state(|st| current_file(st)) {
+            choose_program(ui, path);
+        }
+        return;
+    }
     let found =
         with_state(|st| Some((current_file(st)?, st.settings.programs.get(program)?.command.clone())));
     let Some((path, command)) = found else { return };
     if let Err(err) = with_state(|st| st.platform.open_with(&command, &path)) {
+        ui.set_info_text(tr(ui).invoke_file_op_failed(err.to_string().into()));
+    }
+}
+
+/// "Open with": the system shows its programs for this file and starts the chosen one.
+#[cfg(windows)]
+fn choose_program(ui: &MainWindow, path: PathBuf) {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::{SHOpenWithDialog, OAIF_EXEC, OPENASINFO};
+    // (0x800704C7: closed without choosing.)
+    const CANCELLED: i32 = 0x8007_04C7_u32 as i32;
+    let file: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    let info = OPENASINFO { pcszFile: file.as_ptr(), pcszClass: std::ptr::null(), oaifInFlags: OAIF_EXEC };
+    let owner = crate::screen::main_window_number().map_or(0, |number| number.get());
+    // SAFETY: `file` and `info` live until the dialog is closed; the owner is a window of this program.
+    let result = unsafe { SHOpenWithDialog(owner as _, &info) };
+    if result < 0 && result != CANCELLED {
+        choose_file(ui, &path);
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn choose_program(ui: &MainWindow, path: PathBuf) {
+    let weak = ui.as_weak();
+    crate::screen::centre_newest();
+    // The desktop may need a moment to answer.
+    std::thread::spawn(move || {
+        if crate::portal::open_with(&path).is_err() {
+            let _ = weak.upgrade_in_event_loop(move |ui| choose_file(&ui, &path));
+        }
+    });
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn choose_program(ui: &MainWindow, path: PathBuf) {
+    choose_file(ui, &path);
+}
+
+/// Where the system has no such list: the file of the program itself.
+fn choose_file(ui: &MainWindow, path: &Path) {
+    let Some(program) = dialogs::file_dialog().pick_file() else { return };
+    if let Err(err) = with_state(|st| st.platform.open_with(&program.display().to_string(), path)) {
         ui.set_info_text(tr(ui).invoke_file_op_failed(err.to_string().into()));
     }
 }
@@ -109,7 +164,7 @@ pub fn connect_settings(window: &SettingsWindow) {
     });
     window.on_browse_program(|index| {
         // No state is borrowed while the system's dialog is open.
-        let Some(file) = rfd::FileDialog::new().pick_file() else { return };
+        let Some(file) = dialogs::file_dialog().pick_file() else { return };
         with_rows(|rows| {
             if let Some(mut row) = rows.row_data(index as usize) {
                 row.command = file.display().to_string().into();

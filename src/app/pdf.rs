@@ -520,7 +520,7 @@ pub fn load_again(ui: &MainWindow, path: PathBuf) {
 
 pub fn show_status(ui: &MainWindow, st: &AppState, pdf: &PdfView) {
     let name = file_name(pdf.path());
-    let place = st.folder.as_ref().map(|f| format!("{} / {}", f.position(), f.len()));
+    let place = st.folder.as_ref().map(|f| format!("{}/{}", f.position(), f.len()));
     let mut left = vec![name.clone()];
     left.extend(place.clone());
     left.push(human_size(pdf.file_size));
@@ -532,10 +532,10 @@ pub fn show_status(ui: &MainWindow, st: &AppState, pdf: &PdfView) {
         }
     }
     left.push(format_time(pdf.modified));
-    ui.set_status_left(left.join("   |   ").into());
+    ui.set_status_left(left.join(SEPARATOR).into());
     ui.set_status_right(SharedString::new());
-    ui.set_hud_position(format!("Pdf {}", place.unwrap_or_default().replace(' ', "")).trim().into());
-    ui.set_hud_date(format_time(pdf.modified).into());
+    ui.set_hud_position(format!("Pdf {}", place.unwrap_or_default()).trim().into());
+    ui.set_hud_date(format_minutes(pdf.modified).into());
     ui.set_hud_edited(false);
     ui.set_is_dirty(false);
     ui.set_window_title(format!("{name} - ExoImageViewer").into());
@@ -614,7 +614,7 @@ fn save_page(ui: &MainWindow, jpeg: bool) {
     let dpi = f64::from(ui.get_pdf_dpi().clamp(20, 1200));
     let (name, extension) = if jpeg { ("JPEG", "jpg") } else { ("PNG", "png") };
     let stem = file.path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    let mut dialog = rfd::FileDialog::new()
+    let mut dialog = dialogs::file_dialog()
         .set_title(tr(ui).invoke_save_as_title().as_str())
         .set_file_name(format!("{stem}-{:03}.{extension}", page + 1))
         .add_filter(name, &[extension]);

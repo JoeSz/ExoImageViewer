@@ -24,6 +24,7 @@ pub use fill::fill_area;
 pub(crate) use filters::par_rows;
 pub use filters::{flatten_alpha, rotated_size, Filter};
 pub use history::History;
+pub(crate) use ops::resize_lanczos;
 pub use ops::{apply, height_for_width, is_jpeg_lossless_op, EditOp};
 pub use overlay::{
     draw_text, draw_watermark, placement_origin, text_box_size, OverlayError, Placement, TextBackground,

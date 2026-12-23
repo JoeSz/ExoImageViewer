@@ -441,7 +441,7 @@ fn differences(ui: &MainWindow, sides: &[Side; 2]) -> [String; 2] {
             .filter(|line| !other.contains(line))
             .map(text)
             .collect::<Vec<_>>()
-            .join("   |   ")
+            .join(SEPARATOR)
     })
 }
 
@@ -491,10 +491,10 @@ pub fn draw(ui: &MainWindow, st: &mut AppState) {
             let details = side.prepared.as_ref().map(|prepared| {
                 let img = &prepared.loaded;
                 let place =
-                    st.folder.as_ref().and_then(|f| Some(format!("{} / {}", f.place(&side.path)?, f.len())));
+                    st.folder.as_ref().and_then(|f| Some(format!("{}/{}", f.place(&side.path)?, f.len())));
                 let size = format!("{} × {}", img.image.width(), img.image.height());
                 let texts = [human_size(img.file_size), size, format_time(img.modified)];
-                place.into_iter().chain(texts).collect::<Vec<_>>().join("   |   ")
+                place.into_iter().chain(texts).collect::<Vec<_>>().join(SEPARATOR)
             });
             let message = match &side.pending {
                 Some(path) if side.prepared.is_none() => tr(ui).invoke_loading(file_name(path).into()),

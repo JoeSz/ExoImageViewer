@@ -185,8 +185,24 @@ impl Tone {
                 })
             }),
             saturation: 1.0 + f32::from(a.saturation.clamp(-100, 100)) / 100.0,
+            hue: (a.hue % 360 != 0).then(|| hue_matrix(f32::from(a.hue))),
         }
     }
+}
+
+/// Turns red, green and blue around the grey axis; the brightness stays (the weights are those of the saturation).
+fn hue_matrix(degrees: f32) -> [[f32; 3]; 3] {
+    const L: [f32; 3] = [0.299, 0.587, 0.114];
+    // (The table below turns from red to blue; the usual way, as in HSV, is from red to green.)
+    let (sin, cos) = (-degrees).to_radians().sin_cos();
+    // What the turn by 90 degrees does to the part without the brightness.
+    const TURN: [[f32; 3]; 3] = [[0.168, 0.330, -0.497], [-0.328, 0.035, 0.292], [1.250, -1.050, -0.203]];
+    std::array::from_fn(|row| {
+        std::array::from_fn(|col| {
+            let own = if row == col { 1.0 } else { 0.0 };
+            L[col] + cos * (own - L[col]) + sin * TURN[row][col]
+        })
+    })
 }
 
 /// A `Tone` ready to be used on pixels.
@@ -194,6 +210,7 @@ impl Tone {
 pub struct ToneTables {
     luts: [[u8; 256]; 3],
     saturation: f32,
+    hue: Option<[[f32; 3]; 3]>,
 }
 
 impl ToneTables {
@@ -205,6 +222,12 @@ impl ToneTables {
             let l = 0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2]);
             for c in &mut p[..3] {
                 *c = (l + (f32::from(*c) - l) * self.saturation).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+        if let Some(turn) = &self.hue {
+            let old = [f32::from(p[0]), f32::from(p[1]), f32::from(p[2])];
+            for (c, row) in p.iter_mut().zip(turn) {
+                *c = (row[0] * old[0] + row[1] * old[1] + row[2] * old[2]).round().clamp(0.0, 255.0) as u8;
             }
         }
     }
@@ -346,6 +369,26 @@ mod tests {
         let straight: [u8; 256] = std::array::from_fn(|v| v as u8);
         assert!((0..3).all(|k| lut(&Tone::default(), k) == straight));
         assert_eq!(apply_tone(&gradient(), &Tone::default()).to_rgb8(), gradient().to_rgb8());
+    }
+
+    #[test]
+    fn hue_turns_colours_but_not_grey() {
+        let turned = |hue: i16, mut p: [u8; 3]| {
+            let adjust = Adjustments { hue, ..Adjustments::default() };
+            Tone { adjust, ..Tone::default() }.tables().map(&mut p);
+            p
+        };
+        for hue in [-180, -90, 30, 120, 180] {
+            let grey = turned(hue, [128, 128, 128]);
+            assert!(grey.iter().all(|c| c.abs_diff(128) <= 1), "{hue}: {grey:?}");
+        }
+        assert_eq!(turned(0, [200, 40, 60]), [200, 40, 60]);
+        // A third of the way round: red becomes green.
+        let green = turned(120, [200, 60, 60]);
+        assert!(green[1] > green[0] && green[1] > green[2], "{green:?}");
+        // There and back.
+        let back = turned(-40, turned(40, [150, 110, 100]));
+        assert!(back.iter().zip([150, 110, 100]).all(|(a, b)| a.abs_diff(b) <= 3), "{back:?}");
     }
 
     #[test]

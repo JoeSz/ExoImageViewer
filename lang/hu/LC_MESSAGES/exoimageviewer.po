@@ -1251,9 +1251,6 @@ msgstr "Szerkesztés: {}"
 msgid "Edit in another program"
 msgstr "Szerkesztés másik programban"
 
-msgid "Edit in"
-msgstr "Szerkesztés ezzel"
-
 msgid "No program is set for this file type yet: add one here (e.g. gimp)."
 msgstr "Ehhez a fájltípushoz még nincs program beállítva: itt adhatsz hozzá (pl. gimp)."
 
@@ -2152,3 +2149,93 @@ msgstr "A képet is törli. JPEG-ben a háttérszín kerül oda."
 
 msgid "Click into the area to fill."
 msgstr "Kattints a kitöltendő területre."
+
+msgid "Hue"
+msgstr "Színárnyalat"
+
+msgid "Cut the edges off"
+msgstr "Szélek levágása"
+
+msgid "Zoom"
+msgstr "Nagyítás"
+
+msgid "{} % (key {})"
+msgstr "{} % ({} billentyű)"
+
+msgid "Settings (Ctrl+,)"
+msgstr "Beállítások (Ctrl+,)"
+
+msgid "Rotate and flip"
+msgstr "Forgatás és tükrözés"
+
+msgid "Edit the image"
+msgstr "Kép szerkesztése"
+
+msgid "Selection: left edge"
+msgstr "Kijelölés: bal széle"
+
+msgid "Selection: top edge"
+msgstr "Kijelölés: felső széle"
+
+msgid "Selection: width"
+msgstr "Kijelölés: szélesség"
+
+msgid "Selection: height"
+msgstr "Kijelölés: magasság"
+
+msgid "Then the area for the image is at least"
+msgstr "Ilyenkor a kép helye legalább ekkora"
+
+msgid "Around the image"
+msgstr "A kép körül"
+
+msgid "As the program"
+msgstr "Mint a program"
+
+msgid "Grey"
+msgstr "Szürke"
+
+msgid "Own colour"
+msgstr "Saját szín"
+
+msgid "Width of the magnifier (pixels)"
+msgstr "A nagyító szélessége (képpont)"
+
+msgid "Show the toolbar"
+msgstr "Eszköztár megjelenítése"
+
+msgid "Show the status bar"
+msgstr "Állapotsor megjelenítése"
+
+msgid "File types"
+msgstr "Fájltípusok"
+
+msgid "Only the chosen types are shown when you page through a folder. A file you open yourself is always shown."
+msgstr "Lapozáskor csak a bejelölt típusok jönnek. Amit te magad nyitsz meg, az mindig látszik."
+
+msgid "Press the keys now…"
+msgstr "Nyomd le a billentyűket…"
+
+msgid "Press them"
+msgstr "Lenyomással"
+
+msgid "The Print key does not reach the window: type it, or choose another one."
+msgstr "A Print billentyű nem jut el az ablakig: azt írd be, vagy válassz másikat."
+
+msgid "Comment in the file"
+msgstr "Megjegyzés a fájlban"
+
+msgid "This is the only image in the folder."
+msgstr "Ez az egyetlen kép a mappában."
+
+msgid "This is the last image in the folder."
+msgstr "Ez az utolsó kép a mappában."
+
+msgid "This is the first image in the folder."
+msgstr "Ez az első kép a mappában."
+
+msgid "Open with"
+msgstr "Megnyitás ezzel"
+
+msgid "Another program…"
+msgstr "Másik program…"

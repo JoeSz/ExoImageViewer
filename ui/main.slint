@@ -4,7 +4,7 @@
 import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox, Spinner } from "std-widgets.slint";
 import { Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ProgramRow, SettingsWindow } from "settings_window.slint";
+import { ProgramRow, SettingsWindow, TypeRow } from "settings_window.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -20,12 +20,20 @@ import { DevelopPanel, RedEyePanel } from "photo_panels.slint";
 import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
+import { NumberBox, NumberEditing } from "number_box.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, AnimationForm, AnimationRow, AnimationWindow }
+export { ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PrintPreview, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
+export struct SelNumbers {
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
 export struct InfoRow {
     key: string,
     value: string,
@@ -348,6 +356,33 @@ export component MainWindow inherits Window {
     in property <int> canvas-cursor;
     // The selection frame in logical pixels of the canvas.
     in property <bool> has-selection;
+    // The same in pixels of the image, as number fields in the status bar.
+    in property <SelNumbers> sel-numbers;
+    in property <float> sel-max-w;
+    in property <float> sel-max-h;
+    callback selection-typed(SelNumbers);
+    // A field that disappears while it has the keyboard would keep it.
+    function numbers-gone() {
+        if (NumberEditing.active) {
+            NumberEditing.active = false;
+            keys.focus();
+        }
+    }
+    changed has-selection => {
+        root.numbers-gone();
+    }
+    changed sidebar-tab => {
+        root.numbers-gone();
+    }
+    changed show-sidebar => {
+        root.numbers-gone();
+    }
+    property <int> numbers-left: NumberEditing.left;
+    changed numbers-left => {
+        keys.focus();
+    }
+    // A short message over the image, also in full screen (the end of the folder).
+    in-out property <string> canvas-note;
     in property <length> sel-x;
     in property <length> sel-y;
     in property <length> sel-w;
@@ -430,10 +465,13 @@ export component MainWindow inherits Window {
             + (index == 0 ? file-name.place : index == 1 ? edit-name.place : index == 2 ? view-name.place
                 : index == 3 ? image-name.place : index == 4 ? tools-name.place : help-name.place) / 2
     }
-    property <bool> text-keys: !root.modal && !root.zoom-editing && !root.pdf-page-editing;
+    property <bool> text-keys: !root.modal && !root.zoom-editing && !root.pdf-page-editing && !NumberEditing.active;
     out property <length> canvas-width: canvas.width;
     out property <length> canvas-height: canvas.height;
-    out property <brush> canvas-background: Palette.alternate-background;
+    // The colour around the image: that of the program, or an own one (settings).
+    in property <bool> canvas-colored;
+    in property <color> canvas-color;
+    out property <brush> canvas-background: root.canvas-colored ? root.canvas-color : Palette.alternate-background;
     // Another theme: the picture on the canvas holds the old colour around the image.
     changed canvas-background => {
         root.canvas-resized();
@@ -444,6 +482,8 @@ export component MainWindow inherits Window {
     // 0 as the system, 1 light, 2 dark
     in-out property <int> theme;
     callback theme-chosen(int);
+    // 1 to 9: that many hundred percent; 0: the whole image.
+    callback zoom-digit(int);
     // 100%, and with the same key back to the whole image.
     callback actual-size-or-fit();
 
@@ -486,6 +526,7 @@ export component MainWindow inherits Window {
     in-out property <bool> rotate-open;
     in-out property <float> rotate-angle;
     in-out property <bool> rotate-transparent;
+    in-out property <bool> rotate-crop;
     in property <color> rotate-fill: white;
     in-out property <string> rotate-fill-text;
     in property <image> rotate-preview;
@@ -539,6 +580,7 @@ export component MainWindow inherits Window {
     in-out property <float> adj-contrast;
     in-out property <float> adj-gamma-log;
     in-out property <float> adj-saturation;
+    in-out property <float> adj-hue;
     in-out property <float> adj-red;
     in-out property <float> adj-green;
     in-out property <float> adj-blue;
@@ -901,12 +943,20 @@ export component MainWindow inherits Window {
                     root.open-external();
                 }
             }
-            if root.editors.length > 1: Menu {
-                title: @tr("Edit in");
+            Menu {
+                title: @tr("Open with");
+                enabled: root.has-image;
                 for name[index] in root.editors: MenuItem {
                     title: name;
                     activated => {
                         root.open-with(index);
+                    }
+                }
+                if root.editors.length > 0: MenuSeparator { }
+                MenuItem {
+                    title: @tr("Another program…");
+                    activated => {
+                        root.open-with(-1);
                     }
                 }
             }
@@ -933,14 +983,6 @@ export component MainWindow inherits Window {
                 enabled: root.has-image;
                 activated => {
                     root.navigate(1);
-                }
-            }
-            MenuItem {
-                title: @tr("Refresh (read again from the disk)");
-                shortcut: root.menu-keys ? @keys(F5) : @keys();
-                enabled: root.has-image;
-                activated => {
-                    root.refresh();
                 }
             }
             MenuSeparator { }
@@ -980,6 +1022,16 @@ export component MainWindow inherits Window {
                 enabled: root.has-image;
                 activated => {
                     root.actual-size-or-fit();
+                }
+            }
+            Menu {
+                title: @tr("Zoom");
+                enabled: root.has-image;
+                for hundred in 9: MenuItem {
+                    title: @tr("{} % (key {})", (hundred + 1) * 100, hundred + 1);
+                    activated => {
+                        root.zoom-digit(hundred + 1);
+                    }
                 }
             }
             MenuItem {
@@ -1156,6 +1208,15 @@ export component MainWindow inherits Window {
 
         Menu {
             title: root.menu-name(3);
+            MenuItem {
+                title: @tr("Refresh (read again from the disk)");
+                shortcut: root.menu-keys ? @keys(F5) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.refresh();
+                }
+            }
+            MenuSeparator { }
             MenuItem {
                 title: @tr("Rotate left");
                 shortcut: root.text-keys ? @keys(L) : @keys();
@@ -1445,6 +1506,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Settings…");
+                shortcut: root.menu-keys ? @keys(Control + Comma) : @keys();
                 activated => {
                     root.open-settings();
                 }
@@ -1512,7 +1574,9 @@ export component MainWindow inherits Window {
     keys := FocusScope {
         // (Another window or field took the keyboard: the release would not arrive.)
         changed has-focus => {
-            if (!self.has-focus) {
+            if (self.has-focus) {
+                NumberEditing.active = false;
+            } else {
                 root.magnifier-held(false);
                 if (root.menu-marks == 1) {
                     root.menu-marks = 0;
@@ -1647,6 +1711,11 @@ export component MainWindow inherits Window {
                     return accept;
                 }
             }
+            // 1 to 9: 100 % to 900 %, 0: the whole image.
+            if (root.has-image && root.digit-slot(event.text) >= 0 && !event.modifiers.control && !event.modifiers.alt) {
+                root.zoom-digit(root.digit-slot(event.text) == 9 ? 0 : root.digit-slot(event.text) + 1);
+                return accept;
+            }
             // With the menu bar hidden its shortcuts do not work: the important ones are handled here.
             // (With the menu bar shown they are left to it, so nothing runs twice.)
             // F10: the menu bar back (it may have been hidden together with everything else).
@@ -1676,6 +1745,10 @@ export component MainWindow inherits Window {
                 }
                 if (event.modifiers.control && (event.text == "q" || event.text == "Q")) {
                     root.quit();
+                    return accept;
+                }
+                if (event.modifiers.control && event.text == ",") {
+                    root.open-settings();
                     return accept;
                 }
                 if (event.text == Key.F1) {
@@ -2031,6 +2104,13 @@ export component MainWindow inherits Window {
                 }
                 ToolSeparator { }
                 ToolButton {
+                    icon: @image-url("icons/color/settings.svg");
+                    hint: @tr("Settings (Ctrl+,)");
+                    clicked => {
+                        root.open-settings();
+                    }
+                }
+                ToolButton {
                     icon: @image-url("icons/color/show-menubar.svg");
                     hint: @tr("Menu bar");
                     checked: root.show-menubar;
@@ -2057,7 +2137,7 @@ export component MainWindow inherits Window {
             horizontal-stretch: 1;
             canvas := Rectangle {
                 vertical-stretch: 1;
-                background: Palette.alternate-background;
+                background: root.canvas-background;
                 clip: true;
                 changed width => {
                     root.canvas-resized();
@@ -2099,6 +2179,29 @@ export component MainWindow inherits Window {
                     }
                 }
 
+                if root.canvas-note != "": Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height - self.height - 24px;
+                    width: min(parent.width - 16px, note-box.preferred-width);
+                    height: note-box.preferred-height;
+                    background: #000000b0;
+                    border-radius: 8px;
+                    note-box := HorizontalLayout {
+                        padding: 10px;
+                        Text {
+                            text: root.canvas-note;
+                            color: white;
+                            overflow: elide;
+                        }
+                    }
+                    Timer {
+                        interval: 1.6s;
+                        triggered => {
+                            root.canvas-note = "";
+                        }
+                    }
+                }
+
                 // On-image text, bottom right.
                 if root.show-hud-position && root.hud-position != "": GlowText {
                     x: parent.width - self.width - 10px;
@@ -2124,7 +2227,8 @@ export component MainWindow inherits Window {
 
                 if root.canvas-message != "" && !root.loading: Text {
                     text: root.canvas-message;
-                    color: Palette.foreground;
+                    color: !root.canvas-colored ? Palette.foreground
+                        : root.canvas-color.to-hsv().value < 0.6 ? white : black;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     wrap: word-wrap;
@@ -2152,6 +2256,170 @@ export component MainWindow inherits Window {
                                     root.open-file();
                                 }
                             }
+                            MenuItem {
+                                title: @tr("Save");
+                                enabled: root.is-dirty;
+                                activated => {
+                                    root.save();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Save as…");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.save-as();
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Undo");
+                                enabled: root.can-undo;
+                                activated => {
+                                    root.undo();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Redo");
+                                enabled: root.can-redo;
+                                activated => {
+                                    root.redo();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Crop to selection");
+                                enabled: root.has-selection;
+                                activated => {
+                                    root.edit-op("crop");
+                                }
+                            }
+                            Menu {
+                                title: @tr("Rotate and flip");
+                                enabled: root.is-picture;
+                                MenuItem {
+                                    title: @tr("Rotate left");
+                                    activated => {
+                                        root.edit-op("rotate-left");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Rotate right");
+                                    activated => {
+                                        root.edit-op("rotate-right");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Flip horizontally");
+                                    activated => {
+                                        root.edit-op("flip-h");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Flip vertically");
+                                    activated => {
+                                        root.edit-op("flip-v");
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Fine rotation…");
+                                    activated => {
+                                        root.open-rotate();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Straighten document…");
+                                    activated => {
+                                        root.open-straighten();
+                                    }
+                                }
+                            }
+                            Menu {
+                                title: @tr("Edit the image");
+                                enabled: root.is-picture;
+                                MenuItem {
+                                    title: @tr("Improve image…");
+                                    activated => {
+                                        root.open-enhance();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Colour correction…");
+                                    activated => {
+                                        root.open-adjust();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Red-eye removal…");
+                                    activated => {
+                                        root.open-redeye();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Draw…");
+                                    activated => {
+                                        root.open-draw();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Text…");
+                                    activated => {
+                                        root.open-overlay(0);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Watermark…");
+                                    activated => {
+                                        root.open-overlay(1);
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Blur…");
+                                    activated => {
+                                        root.open-effect(0);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Pixelate…");
+                                    activated => {
+                                        root.open-effect(1);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Sharpen…");
+                                    activated => {
+                                        root.open-effect(2);
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Grayscale");
+                                    activated => {
+                                        root.edit-op("filter-grayscale");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Sepia");
+                                    activated => {
+                                        root.edit-op("filter-sepia");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Negative");
+                                    activated => {
+                                        root.edit-op("filter-invert");
+                                    }
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Resize…");
+                                enabled: root.is-picture;
+                                activated => {
+                                    root.open-resize();
+                                }
+                            }
+                            MenuSeparator { }
                             // The bars can be brought back here even when all of them are hidden.
                             Menu {
                                 title: @tr("View");
@@ -2224,6 +2492,43 @@ export component MainWindow inherits Window {
                                 enabled: root.has-image;
                                 activated => {
                                     root.copy-image();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Paste");
+                                activated => {
+                                    root.paste-image();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Rename…");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.open-rename();
+                                }
+                            }
+                            Menu {
+                                title: @tr("Open with");
+                                enabled: root.has-image;
+                                for name[index] in root.editors: MenuItem {
+                                    title: name;
+                                    activated => {
+                                        root.open-with(index);
+                                    }
+                                }
+                                if root.editors.length > 0: MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Another program…");
+                                    activated => {
+                                        root.open-with(-1);
+                                    }
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Refresh (read again from the disk)");
+                                enabled: root.has-image;
+                                activated => {
+                                    root.refresh();
                                 }
                             }
                             MenuItem {
@@ -2361,6 +2666,7 @@ export component MainWindow inherits Window {
                     source-h: root.rotate-preview-h;
                     angle: root.rotate-angle;
                     transparent: root.rotate-transparent;
+                    crop: root.rotate-crop;
                     fill: root.rotate-fill;
                     bottom-space: rotate-panel.height + 16px;
                 }
@@ -2371,6 +2677,7 @@ export component MainWindow inherits Window {
                     width: parent.width - 16px;
                     angle <=> root.rotate-angle;
                     transparent <=> root.rotate-transparent;
+                    crop <=> root.rotate-crop;
                     fill: root.rotate-fill;
                     fill-text <=> root.rotate-fill-text;
                     angle-typed(text) => {
@@ -2628,6 +2935,7 @@ export component MainWindow inherits Window {
                     contrast <=> root.adj-contrast;
                     gamma-log <=> root.adj-gamma-log;
                     saturation <=> root.adj-saturation;
+                    hue <=> root.adj-hue;
                     red <=> root.adj-red;
                     green <=> root.adj-green;
                     blue <=> root.adj-blue;
@@ -2906,7 +3214,7 @@ export component MainWindow inherits Window {
                 padding-right: 8px;
                 padding-top: 3px;
                 padding-bottom: 3px;
-                spacing: 16px;
+                spacing: 8px;
 
                 Text {
                     text: ToolbarHint.text != "" ? ToolbarHint.text
@@ -2964,6 +3272,65 @@ export component MainWindow inherits Window {
                     }
                     step(by) => {
                         root.animation-step(by);
+                    }
+                }
+                if root.has-selection && root.is-picture: HorizontalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 0;
+                    alignment: end;
+                    Text {
+                        text: "X";
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    NumberBox {
+                        label: @tr("Selection: left edge");
+                        minimum: 0;
+                        maximum: root.sel-max-w - 1;
+                        value: root.sel-numbers.x;
+                        typed(v) => {
+                            root.selection-typed({ x: v, y: root.sel-numbers.y, w: root.sel-numbers.w, h: root.sel-numbers.h });
+                        }
+                    }
+                    Text {
+                        text: "Y";
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    NumberBox {
+                        label: @tr("Selection: top edge");
+                        minimum: 0;
+                        maximum: root.sel-max-h - 1;
+                        value: root.sel-numbers.y;
+                        typed(v) => {
+                            root.selection-typed({ x: root.sel-numbers.x, y: v, w: root.sel-numbers.w, h: root.sel-numbers.h });
+                        }
+                    }
+                    Rectangle {
+                        width: 4px;
+                    }
+                    NumberBox {
+                        label: @tr("Selection: width");
+                        minimum: 1;
+                        maximum: root.sel-max-w;
+                        value: root.sel-numbers.w;
+                        typed(v) => {
+                            root.selection-typed({ x: root.sel-numbers.x, y: root.sel-numbers.y, w: v, h: root.sel-numbers.h });
+                        }
+                    }
+                    Text {
+                        text: "×";
+                        color: Palette.foreground;
+                        vertical-alignment: center;
+                    }
+                    NumberBox {
+                        label: @tr("Selection: height");
+                        minimum: 1;
+                        maximum: root.sel-max-h;
+                        value: root.sel-numbers.h;
+                        typed(v) => {
+                            root.selection-typed({ x: root.sel-numbers.x, y: root.sel-numbers.y, w: root.sel-numbers.w, h: v });
+                        }
                     }
                 }
                 Text {
