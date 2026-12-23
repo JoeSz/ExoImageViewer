@@ -35,11 +35,16 @@ pub struct Reserved {
     filled: bool,
 }
 
+/// The folder of the series for `now`.
+pub fn folder(all: &Settings, now: DateTime<Local>) -> PathBuf {
+    PathBuf::from(format_pattern(&all.series.folder.to_string_lossy(), now))
+}
+
 impl Series {
     /// The folder for `now` (created if needed). An existing series is continued after its highest number.
     pub fn open(all: &Settings, now: DateTime<Local>) -> std::io::Result<Series> {
         let settings = &all.series;
-        let folder = PathBuf::from(format_pattern(&settings.folder.to_string_lossy(), now));
+        let folder = folder(all, now);
         std::fs::create_dir_all(&folder)?;
         let name = format_pattern(&settings.name_pattern, now).replace(['/', '\\'], "_");
         let (before, digits, after) = split_number(&name);

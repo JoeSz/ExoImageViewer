@@ -22,6 +22,7 @@ mod spectacle;
 mod windows;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use image::RgbaImage;
@@ -60,7 +61,19 @@ pub fn set_area_texts(start: String, end: String) {
 /// Who takes the screenshots (Linux), and the command for "another program".
 static METHOD: Mutex<(ShotMethod, String)> = Mutex::new((ShotMethod::Auto, String::new()));
 
+/// The mouse pointer on the picture: by the settings, by the command line.
+static POINTER: [AtomicBool; 2] = [const { AtomicBool::new(false) }; 2];
+
+pub fn always_with_pointer() {
+    POINTER[1].store(true, Ordering::Relaxed);
+}
+
+fn with_pointer() -> bool {
+    POINTER.iter().any(|on| on.load(Ordering::Relaxed))
+}
+
 pub fn use_settings(settings: &ScreenshotSettings) {
+    POINTER[0].store(settings.pointer, Ordering::Relaxed);
     *METHOD.lock().unwrap_or_else(PoisonError::into_inner) = (settings.method, settings.command.clone());
 }
 
@@ -112,8 +125,24 @@ pub fn is_spectacle_missing(err: &str) -> bool {
 }
 
 /// Takes the screenshot (blocking; call it on a worker thread). `kde`: the session is KDE Plasma.
-#[cfg(target_os = "linux")]
 pub fn capture(mode: ShotMode, kde: bool) -> Result<Shot, String> {
+    let ShotMode::Fixed(rect) = mode else { return take(mode, kde) };
+    let shot = take(ShotMode::AllScreens, kde)?;
+    Ok(Shot { image: cut(&shot.image, rect)?, ..shot })
+}
+
+/// The part of the rectangle that is on the picture.
+fn cut(image: &RgbaImage, [x, y, w, h]: [u32; 4]) -> Result<RgbaImage, String> {
+    let w = w.min(image.width().saturating_sub(x));
+    let h = h.min(image.height().saturating_sub(y));
+    if w == 0 || h == 0 {
+        return Err("the fixed rectangle is empty or outside of the monitors".into());
+    }
+    Ok(image::imageops::crop_imm(image, x, y, w, h).to_image())
+}
+
+#[cfg(target_os = "linux")]
+fn take(mode: ShotMode, kde: bool) -> Result<Shot, String> {
     let plain = |image| Shot { image, note: None };
     // The portal takes everything by itself; a monitor, window or area is chosen in the desktop's own dialog.
     let by_portal = || crate::portal::screenshot(mode != ShotMode::AllScreens);
@@ -153,7 +182,7 @@ pub fn capture(mode: ShotMode, kde: bool) -> Result<Shot, String> {
 #[cfg(target_os = "linux")]
 fn by_kwin(mode: ShotMode) -> Result<RgbaImage, String> {
     match mode {
-        ShotMode::AllScreens => kscreen::read_outputs().and_then(|outputs| {
+        ShotMode::AllScreens | ShotMode::Fixed(_) => kscreen::read_outputs().and_then(|outputs| {
             let parts = outputs
                 .into_iter()
                 .map(|o| kwin::capture_screen(&o.name).map(|img| (o, img)))
@@ -161,18 +190,22 @@ fn by_kwin(mode: ShotMode) -> Result<RgbaImage, String> {
             Ok(kscreen::compose(&parts))
         }),
         ShotMode::CurrentScreen => kwin::capture_active_screen(),
-        ShotMode::ActiveWindow => kwin::capture_active_window(),
+        ShotMode::ActiveWindow => kwin::capture_active_window(true),
+        ShotMode::WindowContent => kwin::capture_active_window(false),
         ShotMode::Region => Err("an area is chosen in Spectacle".into()),
     }
 }
 
 /// Windows: GDI, native pixels.
 #[cfg(windows)]
-pub fn capture(mode: ShotMode, _kde: bool) -> Result<Shot, String> {
+fn take(mode: ShotMode, _kde: bool) -> Result<Shot, String> {
     match mode {
-        ShotMode::AllScreens => windows::all_monitors().map(|image| Shot { image, note: None }),
+        ShotMode::AllScreens | ShotMode::Fixed(_) => {
+            windows::all_monitors().map(|image| Shot { image, note: None })
+        }
         ShotMode::CurrentScreen => windows::current_monitor().map(|image| Shot { image, note: None }),
-        ShotMode::ActiveWindow => windows::active_window().map(|image| Shot { image, note: None }),
+        ShotMode::ActiveWindow => windows::active_window(true).map(|image| Shot { image, note: None }),
+        ShotMode::WindowContent => windows::active_window(false).map(|image| Shot { image, note: None }),
         ShotMode::Region => {
             let texts = AREA_TEXTS.lock().unwrap_or_else(PoisonError::into_inner).clone();
             windows::area(texts.unwrap_or_else(|| {
@@ -184,12 +217,12 @@ pub fn capture(mode: ShotMode, _kde: bool) -> Result<Shot, String> {
 
 /// macOS: Apple's screencapture tool.
 #[cfg(target_os = "macos")]
-pub fn capture(mode: ShotMode, _kde: bool) -> Result<Shot, String> {
+fn take(mode: ShotMode, _kde: bool) -> Result<Shot, String> {
     macos::capture(mode).map(|image| Shot { image, note: None })
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-pub fn capture(_mode: ShotMode, _kde: bool) -> Result<Shot, String> {
+fn take(_mode: ShotMode, _kde: bool) -> Result<Shot, String> {
     Err("not available on this system yet".into())
 }
 
@@ -242,6 +275,18 @@ pub fn save(image: &RgbaImage, path: &Path, options: &SaveOptions) -> Result<(),
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_rectangle_is_cut() {
+        let image = RgbaImage::from_fn(10, 8, |x, y| image::Rgba([x as u8, y as u8, 0, 255]));
+        let part = cut(&image, [2, 3, 4, 5]).unwrap();
+        assert_eq!((part.dimensions(), part.get_pixel(0, 0).0), ((4, 5), [2, 3, 0, 255]));
+        // Over the edge: what is there.
+        assert_eq!(cut(&image, [8, 6, 100, 100]).unwrap().dimensions(), (2, 2));
+        for wrong in [[0, 0, 0, 0], [10, 0, 5, 5], [0, 99, 5, 5]] {
+            assert!(cut(&image, wrong).is_err());
+        }
+    }
 
     #[test]
     fn file_name_from_pattern() {

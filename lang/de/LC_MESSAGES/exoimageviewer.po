@@ -539,9 +539,6 @@ msgstr "Aktives Fenster"
 msgid "Area…"
 msgstr "Bereich…"
 
-msgid "Wait 3 seconds first"
-msgstr "Vorher 3 Sekunden warten"
-
 msgid "After a screenshot:"
 msgstr "Nach einem Bildschirmfoto:"
 
@@ -1127,9 +1124,6 @@ msgstr "Anzahl (0 = bis zum Anhalten):"
 
 msgid "Minimise this window while it runs"
 msgstr "Dieses Fenster währenddessen minimieren"
-
-msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot."
-msgstr "Wird gespeichert in {}. Anhalten in der Statusleiste oder im Menü Werkzeuge → Bildschirmfoto."
 
 msgid "Stop the series"
 msgstr "Serie anhalten"
@@ -1984,21 +1978,6 @@ msgstr "Drucker und Anzahl der Exemplare wählen Sie im Druckdialog des Systems.
 msgid "Show the window (ends the stand-by)"
 msgstr "Fenster anzeigen (beendet die Bereitschaft)"
 
-msgid "Standing by next to the clock (every press of the keys saves a picture):"
-msgstr "Bereitschaft neben der Uhr (jeder Tastendruck speichert ein Bild):"
-
-msgid "Keys, for example Ctrl+Print or Ctrl+Alt+F9"
-msgstr "Tasten, zum Beispiel Strg+Druck oder Strg+Alt+F9"
-
-msgid "It takes"
-msgstr "Aufgenommen wird"
-
-msgid "Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot."
-msgstr "Für die Bereitschaft neben der Uhr werden „In eine Datei speichern“, ein Ordner, ein Dateiname und die Tasten benötigt: Einstellungen → Bildschirmfoto."
-
-msgid "Save a screenshot"
-msgstr "Bildschirmfoto speichern"
-
 msgid "{} takes a picture. Saved: {}"
 msgstr "{} macht ein Bild. Gespeichert: {}"
 
@@ -2007,9 +1986,6 @@ msgstr "Bereitschaft beendet: {} Bildschirmfotos in {}"
 
 msgid "The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series"
 msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Das Programm muss dafür in das System integriert sein (Einstellungen → System). Oder legen Sie in der Desktop-Umgebung eine Tastenkombination mit diesem Befehl an: exoimageviewer --screenshot all --series"
-
-msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot."
-msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Vielleicht gehört sie einem anderen Programm: Wählen Sie andere Tasten unter Einstellungen → Bildschirmfoto."
 
 msgid "\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9."
 msgstr "„{}“ ist keine Tastenkombination: Die alte bleibt. Beispiele: Strg+Druck, Strg+Alt+F9."
@@ -2210,9 +2186,6 @@ msgstr "Tasten jetzt drücken…"
 msgid "Press them"
 msgstr "Durch Drücken"
 
-msgid "The Print key does not reach the window: type it, or choose another one."
-msgstr "Die Druck-Taste kommt im Fenster nicht an: Bitte eintippen oder eine andere wählen."
-
 msgid "This is the only image in the folder."
 msgstr "Dies ist das einzige Bild im Ordner."
 
@@ -2260,3 +2233,93 @@ msgstr "Beschreibung gespeichert: {}"
 
 msgid "The description of {} could not be saved: {}"
 msgstr "Die Beschreibung von {} konnte nicht gespeichert werden: {}"
+
+msgid "Active window without its frame"
+msgstr "Aktives Fenster ohne Rahmen"
+
+msgid "Fixed rectangle"
+msgstr "Festes Rechteck"
+
+msgid "Wait {} seconds first"
+msgstr "Vorher {} Sekunden warten"
+
+msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot. A key that starts and stops it: Settings → Stand-by."
+msgstr "Gespeichert in {}. Anhalten in der Statusleiste oder im Menü Werkzeuge → Bildschirmfoto. Eine Taste zum Starten und Anhalten: Einstellungen → Bereitschaft."
+
+msgid "Area"
+msgstr "Bereich"
+
+msgid "Start and stop the timed series"
+msgstr "Zeitgesteuerte Serie starten und anhalten"
+
+msgid "With the mouse pointer"
+msgstr "Mit dem Mauszeiger"
+
+msgid "Seconds to wait (when switched on in the menu)"
+msgstr "Wartezeit in Sekunden (wenn im Menü eingeschaltet)"
+
+msgid "W"
+msgstr "B"
+
+msgid "H"
+msgstr "H"
+
+msgid "There is no selection in the picture."
+msgstr "Im Bild ist nichts ausgewählt."
+
+msgid "In pixels, on the picture of all monitors: take one, select the part, and press the button."
+msgstr "In Pixeln, auf dem Bild aller Monitore: Nehmen Sie eines auf, wählen Sie den Teil aus und drücken Sie die Schaltfläche."
+
+msgid "From the selection"
+msgstr "Aus der Auswahl"
+
+msgid "Stand-by"
+msgstr "Bereitschaft"
+
+msgid "Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it."
+msgstr "Werkzeuge → Bildschirmfoto → Bereitschaft: Das Fenster verschwindet, und jeder Druck auf diese Tasten speichert ein Bild. Leeres Feld: keine Tasten dafür."
+
+msgid "Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one."
+msgstr "Beispiele: Ctrl+Print, Ctrl+Alt+F9. Die Druck-Taste kommt nicht beim Fenster an: Tippen Sie sie als „Print“ ein, oder wählen Sie eine andere."
+
+msgid "Number the pictures in the folder of the series"
+msgstr "Bilder nummeriert im Ordner der Serie speichern"
+
+msgid "The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…"
+msgstr "Die zeitgesteuerte Serie läuft so, wie sie zuletzt unter Werkzeuge → Bildschirmfoto → Zeitgesteuerte Serie… eingestellt war."
+
+msgid "Standing by next to the clock needs \"Save it to a file\", a folder and a file name: Settings → Screenshot."
+msgstr "Für die Bereitschaft neben der Uhr werden „In eine Datei speichern“, ein Ordner und ein Dateiname benötigt: Einstellungen → Bildschirmfoto."
+
+msgid "Standing by next to the clock needs keys for at least one kind of screenshot: Settings → Stand-by."
+msgstr "Für die Bereitschaft neben der Uhr werden Tasten für mindestens eine Art von Bildschirmfoto benötigt: Einstellungen → Bereitschaft."
+
+msgid "Screenshot: all monitors"
+msgstr "Bildschirmfoto: alle Monitore"
+
+msgid "Screenshot: this monitor"
+msgstr "Bildschirmfoto: dieser Monitor"
+
+msgid "Screenshot: active window"
+msgstr "Bildschirmfoto: aktives Fenster"
+
+msgid "Screenshot: active window without its frame"
+msgstr "Bildschirmfoto: aktives Fenster ohne Rahmen"
+
+msgid "Screenshot: area"
+msgstr "Bildschirmfoto: Bereich"
+
+msgid "Screenshot: fixed rectangle"
+msgstr "Bildschirmfoto: festes Rechteck"
+
+msgid "These keys do not work, another program or the desktop keeps them: {}"
+msgstr "Diese Tasten funktionieren nicht, ein anderes Programm oder der Desktop behält sie: {}"
+
+msgid "The fixed rectangle has no size yet: set it in Settings → Screenshot."
+msgstr "Das feste Rechteck hat noch keine Größe: Legen Sie sie unter Einstellungen → Bildschirmfoto fest."
+
+msgid "{} was given to two kinds of screenshots: only the first one keeps it."
+msgstr "{} war für zwei Arten von Bildschirmfotos eingetragen: Nur die erste behält es."
+
+msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Stand-by."
+msgstr "Die Tastenkombination kann nicht verwendet werden: {}. Vielleicht gehört sie einem anderen Programm: Wählen Sie andere Tasten unter Einstellungen → Bereitschaft."

@@ -91,11 +91,13 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ## Screenshots
 
-**Tools → Screenshot** takes all monitors, one monitor, the active window or an area. In **Settings → Screenshot** you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. On Linux "Taken by" sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.
+**Tools → Screenshot** takes all monitors, one monitor, the active window (with or without its frame), an area or a fixed rectangle. In **Settings → Screenshot** you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. The mouse pointer can be on the picture, and the program can wait some seconds first (switch it on in the menu). On Linux "Taken by" sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.
 
-**Standing by next to the clock:** the window goes away and an icon stays next to the clock. Every press of the keys (**Ctrl+Print** unless changed) saves a picture. This needs "Save it to a file", a folder and a file name. A click on the icon brings the window back and ends the stand-by.
+**Standing by next to the clock:** the window goes away and an icon stays next to the clock. Every press of the keys (**Ctrl+Print** unless changed) saves a picture. In **Settings → Stand-by** every kind of screenshot can have its own keys. This needs "Save it to a file", a folder and a file name. A click on the icon brings the window back and ends the stand-by.
 
-**Timed series…** takes a picture every few seconds.
+**Fixed rectangle:** always the same part of the screen. Take all monitors, select the part with the right mouse button, then press **Settings → Screenshot → From the selection**.
+
+**Timed series…** takes a picture every few seconds. With keys in **Settings → Stand-by**, one press starts the series and the next one stops it.
 
 ## Command line
 
@@ -103,6 +105,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 |---|---|
 | `exoimageviewer --screenshot all` | screenshot of all monitors, shown in the window |
 | `exoimageviewer --screenshot window --no-gui -o shot.png` | saves the active window without opening a window |
+| `exoimageviewer --screenshot rect --rect 0,0,800,600 --pointer` | a fixed rectangle, with the mouse pointer |
 | `exoimageviewer --screenshot all --series` | one more numbered picture in the folder of the day |
 | `exoimageviewer --standby` | starts next to the clock |
 | `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir small` | makes pictures smaller |

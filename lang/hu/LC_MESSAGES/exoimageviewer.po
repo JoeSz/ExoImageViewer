@@ -539,9 +539,6 @@ msgstr "Aktív ablak"
 msgid "Area…"
 msgstr "Terület…"
 
-msgid "Wait 3 seconds first"
-msgstr "Előtte 3 másodperc várakozás"
-
 msgid "After a screenshot:"
 msgstr "Képernyőkép után:"
 
@@ -1127,9 +1124,6 @@ msgstr "Hány kép (0 = leállításig):"
 
 msgid "Minimise this window while it runs"
 msgstr "Közben ez az ablak kerüljön a tálcára"
-
-msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot."
-msgstr "Ide menti: {}. Leállítani az állapotsorban vagy az Eszközök → Képernyőkép menüben lehet."
 
 msgid "Stop the series"
 msgstr "A sorozat leállítása"
@@ -1984,21 +1978,6 @@ msgstr "A nyomtatót és a példányszámot a rendszer nyomtatási ablakában v�
 msgid "Show the window (ends the stand-by)"
 msgstr "Ablak megnyitása (a készenlét véget ér)"
 
-msgid "Standing by next to the clock (every press of the keys saves a picture):"
-msgstr "Készenlét az óra mellett (a billentyűk minden lenyomása ment egy képet):"
-
-msgid "Keys, for example Ctrl+Print or Ctrl+Alt+F9"
-msgstr "Billentyűk, például Ctrl+Print vagy Ctrl+Alt+F9"
-
-msgid "It takes"
-msgstr "Mi legyen a képen"
-
-msgid "Standing by next to the clock needs \"Save it to a file\", a folder, a file name and the keys: Settings → Screenshot."
-msgstr "Az óra melletti készenléthez kell a „Mentés fájlba”, egy mappa, egy fájlnév és a billentyűk: Beállítások → Képernyőkép."
-
-msgid "Save a screenshot"
-msgstr "Képernyőkép mentése"
-
 msgid "{} takes a picture. Saved: {}"
 msgstr "{}: képet készít. Mentve: {}"
 
@@ -2007,9 +1986,6 @@ msgstr "A készenlét véget ért: {} képernyőkép itt: {}"
 
 msgid "The keyboard shortcut cannot be used: {}. The program has to be integrated for it (Settings → System). Or set a shortcut in the desktop with the command: exoimageviewer --screenshot all --series"
 msgstr "A billentyűparancs nem használható: {}. A programot ehhez be kell illeszteni a rendszerbe (Beállítások → Rendszer). Vagy adj meg egy billentyűparancsot az asztali környezetben ezzel: exoimageviewer --screenshot all --series"
-
-msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Screenshot."
-msgstr "A billentyűparancs nem használható: {}. Lehet, hogy egy másik programé: válassz más billentyűket itt: Beállítások → Képernyőkép."
 
 msgid "\"{}\" is not a key combination: the old one stays. Examples: Ctrl+Print, Ctrl+Alt+F9."
 msgstr "A „{}” nem billentyűkombináció: a régi marad. Például: Ctrl+Print, Ctrl+Alt+F9."
@@ -2210,9 +2186,6 @@ msgstr "Nyomd le a billentyűket…"
 msgid "Press them"
 msgstr "Lenyomással"
 
-msgid "The Print key does not reach the window: type it, or choose another one."
-msgstr "A Print billentyű nem jut el az ablakig: azt írd be, vagy válassz másikat."
-
 msgid "This is the only image in the folder."
 msgstr "Ez az egyetlen kép a mappában."
 
@@ -2260,3 +2233,93 @@ msgstr "Leírás elmentve: {}"
 
 msgid "The description of {} could not be saved: {}"
 msgstr "A(z) {} leírását nem sikerült menteni: {}"
+
+msgid "Active window without its frame"
+msgstr "Aktív ablak keret nélkül"
+
+msgid "Fixed rectangle"
+msgstr "Rögzített téglalap"
+
+msgid "Wait {} seconds first"
+msgstr "Előtte {} másodperc várakozás"
+
+msgid "Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot. A key that starts and stops it: Settings → Stand-by."
+msgstr "Ide menti: {}. Leállítás az állapotsorban vagy az Eszközök → Képernyőkép menüben. Billentyű, amely indítja és leállítja: Beállítások → Készenlét."
+
+msgid "Area"
+msgstr "Terület"
+
+msgid "Start and stop the timed series"
+msgstr "Az időzített sorozat indítása és leállítása"
+
+msgid "With the mouse pointer"
+msgstr "Az egérmutató is legyen a képen"
+
+msgid "Seconds to wait (when switched on in the menu)"
+msgstr "Várakozás másodpercben (ha a menüben be van kapcsolva)"
+
+msgid "W"
+msgstr "Sz"
+
+msgid "H"
+msgstr "M"
+
+msgid "There is no selection in the picture."
+msgstr "A képen nincs kijelölés."
+
+msgid "In pixels, on the picture of all monitors: take one, select the part, and press the button."
+msgstr "Képpontban, az összes monitor képén: készíts egyet, jelöld ki rajta a részt, és nyomd meg a gombot."
+
+msgid "From the selection"
+msgstr "A kijelölésből"
+
+msgid "Stand-by"
+msgstr "Készenlét"
+
+msgid "Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it."
+msgstr "Eszközök → Képernyőkép → Készenlét: az ablak eltűnik, és ezeknek a billentyűknek minden lenyomása ment egy képet. Üres mező: ahhoz nincs billentyű."
+
+msgid "Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one."
+msgstr "Például: Ctrl+Print, Ctrl+Alt+F9. A Print billentyű nem jut el az ablakhoz: írd be, vagy válassz másikat."
+
+msgid "Number the pictures in the folder of the series"
+msgstr "A képek sorszámozva, a sorozat mappájába kerüljenek"
+
+msgid "The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…"
+msgstr "Az időzített sorozat úgy készül, ahogy legutóbb itt be volt állítva: Eszközök → Képernyőkép → Időzített sorozat…"
+
+msgid "Standing by next to the clock needs \"Save it to a file\", a folder and a file name: Settings → Screenshot."
+msgstr "Az óra melletti készenléthez kell a „Mentés fájlba”, egy mappa és egy fájlnév: Beállítások → Képernyőkép."
+
+msgid "Standing by next to the clock needs keys for at least one kind of screenshot: Settings → Stand-by."
+msgstr "Az óra melletti készenléthez legalább egyfajta képernyőképhez kell billentyű: Beállítások → Készenlét."
+
+msgid "Screenshot: all monitors"
+msgstr "Képernyőkép: összes monitor"
+
+msgid "Screenshot: this monitor"
+msgstr "Képernyőkép: ez a monitor"
+
+msgid "Screenshot: active window"
+msgstr "Képernyőkép: aktív ablak"
+
+msgid "Screenshot: active window without its frame"
+msgstr "Képernyőkép: aktív ablak keret nélkül"
+
+msgid "Screenshot: area"
+msgstr "Képernyőkép: terület"
+
+msgid "Screenshot: fixed rectangle"
+msgstr "Képernyőkép: rögzített téglalap"
+
+msgid "These keys do not work, another program or the desktop keeps them: {}"
+msgstr "Ezek a billentyűk nem működnek, egy másik program vagy az asztal foglalja őket: {}"
+
+msgid "The fixed rectangle has no size yet: set it in Settings → Screenshot."
+msgstr "A rögzített téglalapnak még nincs mérete: itt állíthatod be: Beállítások → Képernyőkép."
+
+msgid "{} was given to two kinds of screenshots: only the first one keeps it."
+msgstr "A(z) {} kétféle képernyőképhez is be volt írva: csak az első tartja meg."
+
+msgid "The keyboard shortcut cannot be used: {}. Another program may have it: choose other keys in Settings → Stand-by."
+msgstr "A billentyűparancs nem használható: {}. Lehet, hogy egy másik programé: válassz más billentyűket itt: Beállítások → Készenlét."

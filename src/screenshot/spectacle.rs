@@ -28,13 +28,16 @@ pub fn capture(mode: ShotMode) -> Result<RgbaImage, String> {
         std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let file = dir.join(format!("exoimageviewer-shot-{}.png", std::process::id()));
     let flag = match mode {
-        ShotMode::AllScreens => "--fullscreen",
+        ShotMode::AllScreens | ShotMode::Fixed(_) => "--fullscreen",
         ShotMode::CurrentScreen => "--current",
-        ShotMode::ActiveWindow => "--activewindow",
+        ShotMode::ActiveWindow | ShotMode::WindowContent => "--activewindow",
         ShotMode::Region => "--region",
     };
     let status = std::process::Command::new("spectacle")
-        .args(["--background", "--nonotify", flag, "--output"])
+        .args(["--background", "--nonotify", flag])
+        .args(super::with_pointer().then_some("--pointer"))
+        .args((mode == ShotMode::WindowContent).then_some("--no-decoration"))
+        .arg("--output")
         .arg(&file)
         .status()
         .map_err(|e| {
@@ -46,8 +49,10 @@ pub fn capture(mode: ShotMode) -> Result<RgbaImage, String> {
         })?;
     let result = if status.success() && file.exists() {
         image::open(&file).map(|img| img.to_rgba8()).map_err(|e| e.to_string())
+    } else if mode == ShotMode::Region {
+        // Esc.
+        Err(super::CANCELLED.to_string())
     } else {
-        // An area selection cancelled with Esc also ends here.
         Err("no screenshot taken".to_string())
     };
     let _ = std::fs::remove_file(&file);
