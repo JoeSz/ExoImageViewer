@@ -316,7 +316,7 @@ fn take_over(ui: &MainWindow, st: &mut AppState, path: &Path, result: Result<Arc
 
 /// Physical pixels of one picture.
 fn pane_size(ui: &MainWindow) -> (f64, f64) {
-    let scale = f64::from(ui.window().scale_factor());
+    let scale = place::scale(ui.window());
     let px = |length: f32| (f64::from(length) * scale).floor().max(1.0);
     (px(ui.get_compare_pane_width()), px(ui.get_compare_pane_height()))
 }

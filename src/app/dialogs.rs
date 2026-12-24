@@ -9,15 +9,12 @@ pub fn show_centred<W: ComponentHandle + 'static>(ui: &MainWindow, window: &W, g
         let _ = window.show();
         return;
     }
-    let scale = ui.window().scale_factor();
-    let known = window.window().size();
-    let size = if known.width > 0 && known.height > 0 {
-        (f64::from(known.width), f64::from(known.height))
-    } else {
-        (f64::from(guess.0 * scale), f64::from(guess.1 * scale))
-    };
+    // On the screen of the main window it has the scale of that one.
+    let scale = place::scale(ui.window());
+    let known = place::size(window.window());
+    let size = if known.0 > 0.0 && known.1 > 0.0 { known } else { (f64::from(guess.0), f64::from(guess.1)) };
     if !wayland_session() {
-        window.window().set_position(over_main(ui, size));
+        place::move_to(window.window(), over_main(ui, size), scale);
     }
     if let Err(err) = window.show() {
         eprintln!("exoimageviewer: cannot show a window: {err}");
@@ -30,31 +27,27 @@ pub fn show_centred<W: ComponentHandle + 'static>(ui: &MainWindow, window: &W, g
     let (main, weak) = (ui.as_weak(), window.as_weak());
     slint::Timer::single_shot(Duration::from_millis(1), move || {
         if let (Some(ui), Some(window)) = (main.upgrade(), weak.upgrade()) {
-            let size = window.window().size();
-            if size.width > 0 && size.height > 0 {
-                let size = (f64::from(size.width), f64::from(size.height));
-                window.window().set_position(over_main(&ui, size));
+            let size = place::size(window.window());
+            if size.0 > 0.0 && size.1 > 0.0 {
+                let scale = place::scale(ui.window());
+                place::move_to(window.window(), over_main(&ui, size), scale);
             }
         }
     });
 }
 
-/// Where a window of this size (physical pixels, without its frame) is over the middle of the main window.
-fn over_main(ui: &MainWindow, size: (f64, f64)) -> slint::PhysicalPosition {
-    let (at, inner) = (ui.window().position(), ui.window().size());
-    let frame = crate::screen::real_frame().unwrap_or_default();
-    let main = (
-        f64::from(at.x),
-        f64::from(at.y),
-        f64::from(inner.width) + frame.0,
-        f64::from(inner.height) + frame.1,
-    );
+/// Where a window of this size (logical pixels, without its frame) is over the middle of the main window.
+fn over_main(ui: &MainWindow, size: (f64, f64)) -> (f64, f64) {
+    let (at, inner) = (place::corner(ui.window()), place::size(ui.window()));
+    let scale = place::scale(ui.window());
+    let frame = crate::screen::real_frame().map_or((0.0, 0.0), |(w, h)| (w / scale, h / scale));
+    let main = (at.0, at.1, inner.0 + frame.0, inner.1 + frame.1);
     // Only Windows answers this at once; elsewhere the window manager keeps windows on the screen.
     let screen = if cfg!(windows) { crate::screen::query() } else { None };
-    let area = screen.map(|s| (s.x * s.scale, s.y * s.scale, s.w * s.scale, s.h * s.scale));
+    let area = screen.map(|s| (s.x, s.y, s.w, s.h));
     // Its title bar and borders are like those of the main window, without the menu bar.
     let (x, y) = centred_over(main, (size.0 + frame.0, size.1 + frame.1.min(40.0)), area);
-    slint::PhysicalPosition::new(x, y)
+    (f64::from(x), f64::from(y))
 }
 
 /// Top left corner; `area`: the free part of the screen, which the window does not leave.

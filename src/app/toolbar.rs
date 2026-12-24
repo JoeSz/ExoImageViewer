@@ -31,9 +31,9 @@ fn use_buttons(ui: &MainWindow, saved: &[String]) {
 
 /// After another width of the window, or other programs for "edit". (No `with_state` here: some callers are in it.)
 pub fn update(ui: &MainWindow) {
-    let size = ui.window().size().to_logical(ui.window().scale_factor());
+    let size = place::size(ui.window());
     // Before the window is there: everything.
-    let room = if size.width > 1.0 { size.width } else { f32::MAX };
+    let room = if size.0 > 1.0 { size.0 as f32 } else { f32::MAX };
     let programs = ui.get_editors().row_count() > 1;
     let (shown, more) = CHOSEN.with(|cell| toolbar::split(&cell.borrow(), room, programs));
     let now = Some((shown.len(), programs));

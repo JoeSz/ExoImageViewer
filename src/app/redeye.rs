@@ -5,7 +5,10 @@ use super::*;
 use crate::edit::{find_pupil, EyeAt};
 
 pub fn connect(ui: &MainWindow) {
-    ui.on_open_redeye(when_free(ui, |ui| {
+    ui.on_open_redeye(action(ui, |ui| {
+        if panels::again(ui, Panel::RedEye) || ui.get_modal() {
+            return;
+        }
         tone::settle(ui);
         if with_state(|st| st.waiting.is_some() || st.current_image().is_none()) {
             return;

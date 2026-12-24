@@ -70,6 +70,8 @@ Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch i
 - **Beschreibung, Stichwörter, Bewertung:** **Bearbeiten** auf der Karte „Beschreibung“ der Eigenschaften (**Alt+Enter**). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
 
+Der Menüpunkt, das Symbol oder die Taste, mit der Sie ein Bearbeitungsfeld geöffnet haben, schließt es auch wieder, solange Sie nichts geändert haben.
+
 ![Licht und Farben in der Seitenleiste](pictures/adjust-de.webp)
 
 ![Beschreibung, Stichwörter und Bewertung bearbeiten](pictures/notes-de.webp)

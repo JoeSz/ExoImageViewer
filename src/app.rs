@@ -19,7 +19,9 @@ mod hex_window;
 mod lens;
 mod menu;
 mod notes;
+mod panels;
 mod pdf;
+mod place;
 mod player;
 mod print_window;
 mod redeye;
@@ -38,6 +40,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use self::panels::Panel;
 use crate::clipboard::Clipboard;
 use crate::edit::is_jpeg_lossless_op;
 use crate::edit::{
@@ -84,6 +87,8 @@ struct WorkArea {
     frame_h: f64,
     /// From the system (KWin, Windows); false: remembered from a maximised window.
     exact: bool,
+    /// Scale of the screen it was measured with.
+    scale: f64,
 }
 
 /// The usual values in the zoom field's list (percent); the current zoom is added in its place.
@@ -454,7 +459,7 @@ pub fn run(
         }
     });
     if fit_window_to_images {
-        let (area, scale) = find_work_area(window_cache.as_ref());
+        let (area, scale) = find_work_area(&ui, window_cache.as_ref());
         if timing() {
             log_timing(&format!(
                 "work area: {:?} scale {scale}",
@@ -989,6 +994,10 @@ fn connect_callbacks(ui: &MainWindow) {
     let weak = ui.as_weak();
     ui.on_pointer_moved(move |x, y| {
         if let Some(ui) = weak.upgrade() {
+            // Wayland: on a monitor with another scale the window keeps its size, nothing else tells of it.
+            if place::tell_scale(&ui) {
+                with_state(|st| redraw(&ui, st));
+            }
             pointer_moved(&ui, x, y);
             with_state(|st| lens::refresh(&ui, st));
         }
@@ -2082,7 +2091,7 @@ fn connect_enhance(ui: &MainWindow) {
             return;
         }
         tone::settle(ui);
-        let scale = f64::from(ui.window().scale_factor());
+        let scale = place::scale(ui.window());
         let found = with_state(|st| {
             Some((small_copy(st, 460.0 * scale, 340.0 * scale, [0; 4])?, st.settings.enhance))
         });
@@ -2120,6 +2129,8 @@ struct OverlayEdit {
     img_h: u32,
     /// Top-left corner of the text box when placed by hand, in image pixels.
     manual: (i32, i32),
+    /// The fields and that corner when the panel was opened.
+    start: (OverlayForm, (i32, i32)),
 }
 
 const PLACEMENTS: [Placement; 5] = [
@@ -2265,11 +2276,11 @@ fn connect_overlay_panel(ui: &MainWindow) {
     let weak = ui.as_weak();
     ui.on_open_overlay(move |mode| {
         let Some(ui) = weak.upgrade() else { return };
-        if is_saving() || ui.get_modal() {
+        if panels::again(&ui, Panel::Overlay(mode == 0)) || is_saving() || ui.get_modal() {
             return;
         }
         tone::settle(&ui);
-        let scale = f64::from(ui.window().scale_factor());
+        let scale = place::scale(ui.window());
         let (cw, ch) = canvas_physical_size(&ui);
         let bg = ui.get_canvas_background().color();
         let fonts = crate::fonts::system_fonts();
@@ -2287,8 +2298,9 @@ fn connect_overlay_panel(ui: &MainWindow) {
                 img_w,
                 img_h,
                 manual,
+                start: Default::default(),
             });
-            let form = if mode == 0 {
+            let mut form = if mode == 0 {
                 st.last_text_form.clone().unwrap_or_else(|| OverlayForm {
                     mode: 0,
                     text: SharedString::new(),
@@ -2299,6 +2311,14 @@ fn connect_overlay_panel(ui: &MainWindow) {
             } else {
                 watermark_form(st.settings.watermark.as_ref(), &font)
             };
+            // The font may be gone since the last time.
+            if !fonts.contains(&form.font.to_string()) {
+                form.font = font.as_str().into();
+            }
+            ui.set_font_index(fonts.iter().position(|name| *name == form.font.as_str()).unwrap_or(0) as i32);
+            if let Some(overlay) = st.overlay.as_mut() {
+                overlay.start = (form.clone(), manual);
+            }
             ui.set_overlay_form(form);
             Some(())
         });
@@ -2394,11 +2414,11 @@ fn connect_overlay_panel(ui: &MainWindow) {
 fn connect_edit_dialogs(ui: &MainWindow) {
     connect_overlay_panel(ui);
     ui.on_open_rotate(action(ui, |ui| {
-        if is_saving() || ui.get_modal() {
+        if panels::again(ui, Panel::Rotate) || is_saving() || ui.get_modal() {
             return;
         }
         tone::settle(ui);
-        let scale = f64::from(ui.window().scale_factor());
+        let scale = place::scale(ui.window());
         let (cw, ch) = canvas_physical_size(ui);
         let bg = ui.get_canvas_background().color();
         let ready = with_state(|st| {
@@ -2666,6 +2686,7 @@ impl WorkArea {
             frame_w: screen.frame_w,
             frame_h: screen.frame_h,
             exact: true,
+            scale: screen.scale,
         }
     }
 
@@ -2680,6 +2701,7 @@ impl WorkArea {
             frame_w: FRAME_MARGIN,
             frame_h: FRAME_MARGIN,
             exact: false,
+            scale,
         })
     }
 
@@ -2688,20 +2710,23 @@ impl WorkArea {
         ((self.w - self.frame_w).max(1.0), (self.h - self.frame_h).max(1.0))
     }
 
+    /// Whether the middle of a window (corner, size) is in the area.
+    fn holds(&self, corner: (f64, f64), size: (f64, f64)) -> bool {
+        let (x, y) = (corner.0 + size.0 / 2.0, corner.1 + size.1 / 2.0);
+        (self.x..self.x + self.w).contains(&x) && (self.y..self.y + self.h).contains(&y)
+    }
+
     /// Top-left corner of the frame for a window of this client size, centred in the area.
-    fn centred(&self, client: (f64, f64)) -> slint::LogicalPosition {
+    fn centred(&self, client: (f64, f64)) -> (f64, f64) {
         let outer = (client.0 + self.frame_w, client.1 + self.frame_h);
-        slint::LogicalPosition::new(
-            (self.x + (self.w - outer.0) / 2.0).max(self.x) as f32,
-            (self.y + (self.h - outer.1) / 2.0).max(self.y) as f32,
-        )
+        ((self.x + (self.w - outer.0) / 2.0).max(self.x), (self.y + (self.h - outer.1) / 2.0).max(self.y))
     }
 }
 
 /// The work area from the system (KWin, Windows), else the remembered one. Also the screen scale, if known.
-fn find_work_area(cache: Option<&WindowCache>) -> (Option<WorkArea>, f64) {
+fn find_work_area(ui: &MainWindow, cache: Option<&WindowCache>) -> (Option<WorkArea>, f64) {
     let cached_scale = cache.map(|c| f64::from(c.scale)).filter(|s| *s > 0.0);
-    match crate::screen::query() {
+    match screen_now(ui) {
         Some(screen) => {
             let scale = if screen.scale > 0.0 { Some(screen.scale) } else { cached_scale };
             (Some(WorkArea::from_screen(&screen)), scale.unwrap_or(1.0))
@@ -2710,20 +2735,29 @@ fn find_work_area(cache: Option<&WindowCache>) -> (Option<WorkArea>, f64) {
     }
 }
 
+/// The screen the window is on, in the pixels the window counts in.
+fn screen_now(ui: &MainWindow) -> Option<Screen> {
+    let screen = crate::screen::query()?;
+    if cfg!(target_os = "linux") && !wayland_session() {
+        return Some(screen.in_logical(place::scale(ui.window()).max(0.1)));
+    }
+    Some(screen)
+}
+
 /// The user maximised the window: where nothing exact is known, its size is the work area. Remembered.
 fn remember_work_area(ui: &MainWindow) {
     if with_state(|st| st.work_area.is_some_and(|area| area.exact)) {
         return;
     }
-    let size = ui.window().size();
+    let size = place::size(ui.window());
     let position = ui.window().position();
-    let scale = ui.window().scale_factor();
+    let scale = place::scale(ui.window()) as f32;
     with_state(|st| {
         let cache = st.settings.window_cache.get_or_insert_with(WindowCache::default);
         cache.work_x = position.x;
         cache.work_y = position.y;
-        cache.work_w = size.width;
-        cache.work_h = size.height;
+        cache.work_w = (size.0 * f64::from(scale)).round() as u32;
+        cache.work_h = (size.1 * f64::from(scale)).round() as u32;
         cache.scale = scale;
         st.work_area = WorkArea::from_cache(cache);
     });
@@ -2757,7 +2791,7 @@ fn presize_window(
     let client = fit_window_size((img.0 / scale, img.1 / scale), chrome, area.client_max(), least);
     ui.window().set_size(slint::LogicalSize::new(client.0 as f32, client.1 as f32));
     if !wayland_session() {
-        ui.window().set_position(area.centred(client));
+        place::move_to(ui.window(), area.centred(client), scale);
     }
 }
 
@@ -2797,19 +2831,30 @@ fn place_window_for_image(ui: &MainWindow, st: &mut AppState, force: bool) -> bo
     {
         return false;
     }
-    // The monitor the window is on now, not the one it was opened on. (On KDE KWin looks itself.)
-    if cfg!(windows) {
-        if let Some(screen) = crate::screen::query() {
+    // The monitor the window is on now, not the one it was opened on. (On Wayland KWin looks itself.)
+    let window = place::size(ui.window());
+    let corner = place::corner(ui.window());
+    let scale = place::scale(ui.window());
+    let known = |st: &AppState| {
+        st.work_area.is_some_and(|area| area.holds(corner, window) && (area.scale - scale).abs() < 0.01)
+    };
+    if cfg!(windows) || (!wayland_session() && !known(st)) {
+        if let Some(screen) = screen_now(ui) {
             st.work_area = Some(WorkArea::from_screen(&screen));
         }
     }
+    // Only a remembered area of another monitor is there (X11 without KWin): then the window stays where it is.
+    let movable = known(st) || st.work_area.is_some_and(|area| area.exact);
     let img = compare::size(st)
         .or_else(|| st.current_image().map(|image| (image.width() as f64, image.height() as f64)));
     let (Some(area), Some(img)) = (st.work_area, img) else { return false };
-    let window = ui.window().size();
+    let window =
+        slint::PhysicalSize::new((window.0 * scale).round() as u32, (window.1 * scale).round() as u32);
     let (canvas_w, canvas_h) = canvas_physical_size(ui);
     let chrome = ((window.width as f64 - canvas_w).max(0.0), (window.height as f64 - canvas_h).max(0.0));
-    let scale = ui.window().scale_factor() as f64;
+    if timing() {
+        log_timing(&format!("window: {window:?} at {corner:?}, canvas {canvas_w}x{canvas_h}, scale {scale}"));
+    }
     // (An open panel under the canvas is not there at the next start.)
     if !ui.get_dialog_open() {
         let cache = st.settings.window_cache.get_or_insert_with(WindowCache::default);
@@ -2859,7 +2904,9 @@ fn place_window_for_image(ui: &MainWindow, st: &mut AppState, force: bool) -> bo
         }
     } else {
         ui.window().set_size(size);
-        ui.window().set_position(area.centred(client));
+        if movable {
+            place::move_to(ui.window(), area.centred(client), scale);
+        }
     }
     physical != window
 }
@@ -3622,7 +3669,7 @@ fn apply_settings_window(ui: &MainWindow) {
     if mode_now_fit {
         if with_state(|st| st.work_area.is_none()) {
             let cache = with_state(|st| st.settings.window_cache);
-            let (area, _) = find_work_area(cache.as_ref());
+            let (area, _) = find_work_area(ui, cache.as_ref());
             with_state(|st| st.work_area = area);
         }
         with_state(|st| place_window_for_image(ui, st, true));
@@ -3851,7 +3898,7 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             (Some(_), MIDDLE) => Gesture::Pan { last: point },
             (Some(_), LEFT) if picker => Gesture::Pick,
             (Some(view), LEFT) => {
-                let handle_px = 6.0 * ui.window().scale_factor() as f64;
+                let handle_px = 6.0 * place::scale(ui.window());
                 let hit = |sel: Selection| sel.hit_test(view, point.0, point.1, handle_px).map(|h| (sel, h));
                 match st.selection.and_then(hit) {
                     Some((original, handle)) => Gesture::Handle {
@@ -4141,7 +4188,7 @@ fn update_hover_cursor(ui: &MainWindow, st: &AppState, point: (f64, f64)) {
     } else if ui.get_picker_mode() || ui.get_redeye_open() {
         CURSOR_CROSS
     } else {
-        let handle_px = 6.0 * ui.window().scale_factor() as f64;
+        let handle_px = 6.0 * place::scale(ui.window());
         match (st.selection, st.view.as_ref()) {
             (Some(sel), Some(view)) => match sel.hit_test(view, point.0, point.1, handle_px) {
                 Some(Handle::Inside) => CURSOR_MOVE,
@@ -4174,12 +4221,12 @@ fn wayland_session() -> bool {
 // Drawing and status bar
 
 fn to_physical(ui: &MainWindow, x: f32, y: f32) -> (f64, f64) {
-    let scale = ui.window().scale_factor() as f64;
+    let scale = place::scale(ui.window());
     (x as f64 * scale, y as f64 * scale)
 }
 
 fn canvas_physical_size(ui: &MainWindow) -> (f64, f64) {
-    let scale = ui.window().scale_factor() as f64;
+    let scale = place::scale(ui.window());
     let w = (ui.get_canvas_width() as f64 * scale).round().max(1.0);
     let h = (ui.get_canvas_height() as f64 * scale).round().max(1.0);
     (w, h)
@@ -4223,6 +4270,7 @@ fn render_prepared(
 
 /// Renders the visible part into a new buffer of exactly the canvas size and shows it.
 fn redraw(ui: &MainWindow, st: &mut AppState) {
+    place::tell_scale(ui);
     st.draw_after_resize = false;
     st.pan_buffer = None;
     set_canvas_shift(ui, 0.0, 0.0);
@@ -4426,7 +4474,7 @@ fn draw_pan_picture(ui: &MainWindow, st: &AppState, view: &ViewState) -> bool {
 
 /// Where the canvas picture sits (physical pixels; 0 = normal, negative while a padded pan picture is shown).
 fn set_canvas_shift(ui: &MainWindow, x: f64, y: f64) {
-    let scale = ui.window().scale_factor() as f64;
+    let scale = place::scale(ui.window());
     ui.set_canvas_image_x((x / scale) as f32);
     ui.set_canvas_image_y((y / scale) as f32);
 }
@@ -4490,7 +4538,7 @@ fn update_zoom_field(ui: &MainWindow, st: &mut AppState) {
 fn update_overlay(ui: &MainWindow, st: &AppState) {
     // The image's place on the canvas, for the frame around it.
     if let (true, Some(view)) = (st.settings.show_image_border, st.view.as_ref()) {
-        let scale = ui.window().scale_factor() as f64;
+        let scale = place::scale(ui.window());
         let (x0, y0) = view.image_to_screen(0.0, 0.0);
         let (x1, y1) = view.image_to_screen(f64::from(view.img_w), f64::from(view.img_h));
         ui.set_image_x((x0 / scale) as f32);
@@ -4500,7 +4548,7 @@ fn update_overlay(ui: &MainWindow, st: &AppState) {
     }
     match (st.selection, st.view.as_ref()) {
         (Some(sel), Some(view)) => {
-            let scale = ui.window().scale_factor() as f64;
+            let scale = place::scale(ui.window());
             let (l, t, r, b) = sel.screen_rect(view);
             ui.set_sel_x((l / scale) as f32);
             ui.set_sel_y((t / scale) as f32);

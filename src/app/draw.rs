@@ -169,7 +169,7 @@ fn with_board(f: impl FnOnce(&mut Board)) {
 }
 
 fn open(ui: &MainWindow) {
-    if ui.get_modal() {
+    if panels::again(ui, Panel::Draw) || ui.get_modal() {
         return;
     }
     // Not while another image is on its way: the drawing would then be on that one.
@@ -187,7 +187,7 @@ fn open(ui: &MainWindow) {
         st.draw = Some(DrawEdit {
             board: Board::new(Some(st.settings.drawing.tool)),
             unit: (side as f32 / 2000.0).max(1.0),
-            scale: f64::from(ui.window().scale_factor()),
+            scale: place::scale(ui.window()),
             base: None,
             settled: None,
             behind: None,
@@ -603,7 +603,7 @@ pub fn discard(ui: &MainWindow) {
 }
 
 /// Cancel: asks if there is something to lose.
-fn cancel(ui: &MainWindow) {
+pub fn cancel(ui: &MainWindow) {
     let empty = with_state(|st| st.draw.as_ref().is_none_or(|draw| draw.board.is_empty()));
     if empty {
         discard(ui);

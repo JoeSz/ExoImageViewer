@@ -18,9 +18,29 @@ pub struct Screen {
     pub frame_h: f64,
     /// Physical pixels per logical pixel on that screen; 0 = not known.
     pub scale: f64,
+    /// Top left corner of the whole screen, with panels.
+    pub corner: (f64, f64),
 }
 
-/// The screen a new window opens on (KDE: the active screen; Windows: the one the main window is on, before there is
+impl Screen {
+    /// X11: KWin counts in pixels of the screen there, the toolkit in its own, larger ones. The corner of a screen is
+    /// the same for both.
+    pub fn in_logical(self, scale: f64) -> Screen {
+        let (left, top) = self.corner;
+        Screen {
+            x: left + (self.x - left) / scale,
+            y: top + (self.y - top) / scale,
+            w: self.w / scale,
+            h: self.h / scale,
+            frame_w: self.frame_w / scale,
+            frame_h: self.frame_h / scale,
+            scale,
+            corner: self.corner,
+        }
+    }
+}
+
+/// The screen the main window is on; before there is one, the screen a new window opens on (KDE: the active screen; Windows: the one the main window is on, before there is
 /// one that under the mouse).
 pub fn query() -> Option<Screen> {
     imp::query()
@@ -84,6 +104,7 @@ fn parse_report(text: &str) -> Option<Screen> {
         frame_w: number("fw").unwrap_or(0.0).max(0.0),
         frame_h: number("fh").unwrap_or(0.0).max(0.0),
         scale: number("scale").unwrap_or(0.0).max(0.0),
+        corner: (number("left").unwrap_or(0.0), number("top").unwrap_or(0.0)),
     };
     (screen.w > 0.0 && screen.h > 0.0).then_some(screen)
 }
@@ -222,8 +243,14 @@ mod imp {
         while replies.try_recv().is_ok() {}
         let script = format!(
             r#"(function () {{ try {{
-    const out = workspace.activeScreen;
-    const area = workspace.clientArea(KWin.PlacementArea, out, workspace.currentDesktop);
+    let own = null;
+    for (const w of {WINDOWS}) {{
+        if (w.pid === {pid} && w.normalWindow && w.caption.indexOf("ExoImageViewer") >= 0) own = w;
+    }}
+    const out = own && own.output ? own.output : workspace.activeScreen;
+    const area = own ? workspace.clientArea(KWin.PlacementArea, own)
+        : workspace.clientArea(KWin.PlacementArea, out, workspace.currentDesktop);
+    const whole = (out && out.geometry) || {{ x: 0, y: 0 }};
     let fw = 0, fh = 0;
     for (const w of {WINDOWS}) {{
         if (!w.normalWindow || w.noBorder || w.fullScreen || !w.clientGeometry) continue;
@@ -233,11 +260,13 @@ mod imp {
     }}
     const scale = (out && (out.devicePixelRatio || out.scale)) || 0;
     callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report",
-        JSON.stringify({{ x: area.x, y: area.y, w: area.width, h: area.height, fw: fw, fh: fh, scale: scale }}));
+        JSON.stringify({{ x: area.x, y: area.y, w: area.width, h: area.height, fw: fw, fh: fh, scale: scale,
+            left: whole.x, top: whole.y }}));
 }} catch (e) {{
     callDBus("{unique}", "{REPLY_PATH}", "{REPLY_INTERFACE}", "Report", JSON.stringify({{ error: String(e) }}));
 }} }})();
 "#,
+            pid = std::process::id(),
             unique = link.unique,
         );
         // The script answers asynchronously: start it on another thread (which also unloads it later), wait
@@ -454,6 +483,7 @@ mod imp {
                 frame_w: f64::from(frame.right - frame.left - 100) / scale,
                 frame_h: f64::from(frame.bottom - frame.top - 100) / scale,
                 scale,
+                corner: (f64::from(info.rcMonitor.left) / scale, f64::from(info.rcMonitor.top) / scale),
             })
         }
     }
@@ -543,5 +573,16 @@ mod tests {
         assert_eq!((s.x, s.frame_w, s.scale), (10.0, 0.0, 0.0));
         assert!(parse_report(r#"{"x":0,"y":0,"w":0,"h":600}"#).is_none());
         assert!(parse_report("garbage").is_none());
+    }
+
+    #[test]
+    fn x11_screen_in_logical_pixels() {
+        // The right one of two monitors, 1280x900 at 1600, with a panel of 30 pixels at the top.
+        let s = parse_report(
+            r#"{"x":1600,"y":30,"w":1280,"h":870,"fw":3,"fh":30,"scale":1,"left":1600,"top":0}"#,
+        )
+        .unwrap()
+        .in_logical(1.5);
+        assert_eq!((s.x, s.y, s.h, s.frame_h, s.scale), (1600.0, 20.0, 580.0, 20.0, 1.5));
     }
 }

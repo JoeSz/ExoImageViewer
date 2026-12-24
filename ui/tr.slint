@@ -11,6 +11,11 @@ export global Theme {
 // Translatable texts that the Rust side shows (status bar, messages).
 // Rust calls them as ui.global::<Tr>().invoke_<name>(...), so they go through the same .po files as the UI.
 
+// Size of one pixel of a picture drawn by Rust, in Slint's "phx" (src/app/place.rs).
+export global Pixels {
+    in-out property <float> part: 1;
+}
+
 export global Tr {
     public pure function no-image() -> string {
         @tr("No image loaded")
