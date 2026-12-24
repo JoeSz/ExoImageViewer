@@ -106,8 +106,6 @@ msgid "About ExoImageViewer"
 msgstr "Über ExoImageViewer"
 
 # Window
-msgid "Open an image with Ctrl+O or drop one here."
-msgstr "Öffnen Sie ein Bild mit Strg+O oder ziehen Sie es hierher."
 
 msgid "No image loaded"
 msgstr "Kein Bild geladen"
@@ -2395,3 +2393,15 @@ msgstr "Trennlinie entfernen"
 
 msgid "Original toolbar"
 msgstr "Ursprüngliche Leiste"
+
+msgid "Choose an image or drop it here"
+msgstr "Bild auswählen oder hierher ziehen"
+
+msgid "Browse…"
+msgstr "Durchsuchen…"
+
+msgid "Drag the rows to put them in order."
+msgstr "Zum Umordnen die Zeilen ziehen."
+
+msgid "Ctrl+O"
+msgstr "Strg+O"

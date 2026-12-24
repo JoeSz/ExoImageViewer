@@ -8,7 +8,7 @@ ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt
 
 ## Erste Schritte
 
-So öffnen Sie ein Bild: Doppelklick im Dateimanager, in das Fenster ziehen, **Strg+O** drücken oder `exoimageviewer bild.jpg` starten. Auch ein Ordner ist möglich: Dann erscheint sein erstes Bild. Zu den anderen Bildern des Ordners kommen Sie mit einem Tastendruck.
+So öffnen Sie ein Bild: Doppelklick im Dateimanager, in das Fenster ziehen, im leeren Fenster auf das gestrichelte Feld klicken oder **Strg+O** drücken (dann wählen Sie eine Datei) oder `exoimageviewer bild.jpg` starten. Auch ein Ordner ist möglich: Dann erscheint sein erstes Bild. Zu den anderen Bildern des Ordners kommen Sie mit einem Tastendruck.
 
 Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: **Werkzeuge → Einstellungen… → System → In das System integrieren**. Unter KDE ist das auch für das Bildschirmfoto aller Monitore nötig. Es wird nichts installiert, und dieselbe Schaltfläche macht es wieder rückgängig.
 
@@ -52,7 +52,7 @@ Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (
 
 Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll es dann mit dem ersten weitergehen: **Einstellungen → Allgemein**. Auf der Registerkarte **Einstellungen → Dateitypen** schalten Sie die Typen aus, die beim Blättern nicht erscheinen sollen.
 
-Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und bringen Sie die gewählte Zeile mit **Nach oben** und **Nach unten** an ihren Platz. In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
+Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und ziehen Sie die Zeilen in die gewünschte Reihenfolge (oder verschieben Sie die gewählte mit **Nach oben** und **Nach unten**). In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
 
 ## Bearbeiten
 

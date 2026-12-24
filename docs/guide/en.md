@@ -8,7 +8,7 @@ ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, 
 
 ## First steps
 
-Open a picture in one of these ways: double click it in the file manager, drag it into the window, press **Ctrl+O**, or start `exoimageviewer picture.jpg`. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.
+Open a picture in one of these ways: double click it in the file manager, drag it into the window, click the dashed field of the empty window or press **Ctrl+O** to choose a file, or start `exoimageviewer picture.jpg`. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.
 
 To see the program in the menu of the system and in "Open with", go to **Tools → Settings… → System → Integrate into the system**. On KDE this is also needed for the screenshot of all monitors. Nothing is installed; the same button removes it again.
 
@@ -52,7 +52,7 @@ The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the setti
 
 At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** tab switches off the types you do not want to see when paging.
 
-The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and put the chosen line in its place with **Up** and **Down**. In a narrow window the buttons that do not fit are in the list behind **»**.
+The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with **Up** and **Down**). In a narrow window the buttons that do not fit are in the list behind **»**.
 
 ## Editing
 

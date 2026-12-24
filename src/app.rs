@@ -466,7 +466,7 @@ pub fn run(
         with_state(|st| log_timing(&format!("platform: {}", st.platform.name())));
     }
 
-    ui.set_canvas_message(tr(&ui).invoke_drop_hint());
+    ui.set_start_page(true);
     ui.set_status_left(tr(&ui).invoke_no_image());
     connect_callbacks(&ui);
     with_state(|st| {
@@ -2476,7 +2476,9 @@ fn show_without_image(ui: &MainWindow, message: SharedString) {
     with_state(|st| {
         leave_image(ui, st);
         pdf::close(ui, st);
-        ui.set_has_image(st.folder.as_ref().is_some_and(|f| !f.is_empty()));
+        let more = st.folder.as_ref().is_some_and(|f| !f.is_empty());
+        ui.set_has_image(more);
+        ui.set_start_page(!more);
         redraw(ui, st);
     });
     ui.set_canvas_message(message);
@@ -2539,6 +2541,7 @@ fn show_path(ui: &MainWindow, path: PathBuf) {
         Some(prepared) => display(ui, prepared),
         None => {
             let loading = tr(ui).invoke_loading(file_name(&path).into());
+            ui.set_start_page(false);
             if !had_image {
                 ui.set_canvas_message(loading.clone());
             }
