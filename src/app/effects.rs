@@ -32,12 +32,11 @@ pub fn connect(ui: &MainWindow) {
     ui.on_open_effect(move |index| {
         let Some(ui) = weak.upgrade() else { return };
         let Some(&kind) = KINDS.get(index.max(0) as usize) else { return };
-        // From one to the other without closing: the value set last is remembered.
-        let switched = ui.get_effect_open() && ui.get_info_text().is_empty();
-        if is_saving() || (ui.get_modal() && !switched) || ui.get_pdf_open() {
+        if is_saving() || ui.get_locked() || ui.get_pdf_open() || ui.get_video_open() {
             return;
         }
-        if switched {
+        // From one to the other without closing: the value set last is remembered.
+        if ui.get_effect_open() {
             with_state(|st| {
                 if let Some((kind, strength)) = st.effect {
                     *last_value(&mut st.settings.effect, kind) = strength;
@@ -78,22 +77,26 @@ pub fn connect(ui: &MainWindow) {
             }
         });
     }));
-    ui.on_effect_accepted(action(ui, |ui| {
-        let effect = with_state(|st| {
-            let (kind, strength) = st.effect.take()?;
-            *last_value(&mut st.settings.effect, kind) = strength;
-            Some(Effect { kind, strength, area: st.selection })
-        });
-        close(ui);
-        ui.invoke_focus_canvas();
-        if let Some(effect) = effect {
-            edit(ui, |history| history.push(EditOp::Effect(effect)));
-        }
-    }));
+    ui.on_effect_accepted(action(ui, accept));
     ui.on_effect_cancelled(action(ui, |ui| {
         close(ui);
         ui.invoke_focus_canvas();
     }));
+}
+
+/// "Apply": one step of the undo history.
+pub fn accept(ui: &MainWindow) {
+    let effect = with_state(|st| {
+        let (kind, strength) = st.effect.take()?;
+        *last_value(&mut st.settings.effect, kind) = strength;
+        Some(Effect { kind, strength, area: st.selection })
+    });
+    close(ui);
+    ui.invoke_focus_canvas();
+    if let Some(effect) = effect {
+        edit(ui, |history| history.push(EditOp::Effect(effect)));
+        draw::image_changed(ui);
+    }
 }
 
 /// Ends the setting; the canvas shows the image without the effect again. A sidebar that was opened for it goes too.

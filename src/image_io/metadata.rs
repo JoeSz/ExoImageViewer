@@ -29,6 +29,7 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
             return reader.read_raw(super::heic::exif(path)?).ok();
         }
         Ok(Some(FileFormat::Raw)) => return reader.read_raw(crate::raw::exif(path)?).ok(),
+        Ok(Some(FileFormat::Psd)) => return reader.read_raw(super::psd::notes(path)?.exif?).ok(),
         _ => {}
     }
     reader.read_from_container(&mut std::io::BufReader::new(std::fs::File::open(path).ok()?)).ok()
@@ -48,6 +49,10 @@ fn exif_and_icc(path: &Path) -> Metadata {
             return Metadata { exif: super::heic::exif(path), ..Default::default() };
         }
         Ok(Some(FileFormat::Raw)) => return Metadata { exif: crate::raw::exif(path), ..Default::default() },
+        Ok(Some(FileFormat::Psd)) => {
+            let notes = super::psd::notes(path).unwrap_or_default();
+            return Metadata { exif: notes.exif, icc: notes.icc, ..Default::default() };
+        }
         _ => {}
     }
     let Ok(data) = std::fs::read(path) else { return Metadata::default() };

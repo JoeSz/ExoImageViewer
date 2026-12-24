@@ -136,6 +136,24 @@ export struct ProgramRow {
     types: string,
 }
 
+// A plugin that is there. `library`: it runs inside this program. `problem`: why it cannot be used.
+export struct PluginRow {
+    id: string,
+    name: string,
+    version: string,
+    library: bool,
+    problem: string,
+    on: bool,
+}
+
+// A line of the "Status" tab: 0 it is there, 1 it is missing, 2 it is only said.
+export struct StatusRow {
+    name: string,
+    state: int,
+    text: string,
+    help: string,
+}
+
 // File types of one kind ("JPEG", "jpg jpeg"), paged through or left out.
 export struct TypeRow {
     name: string,
@@ -146,8 +164,8 @@ export struct TypeRow {
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    // (Ten tabs beside each other, in German.)
-    preferred-width: 960px;
+    // (Twelve tabs beside each other, in German.)
+    preferred-width: 1040px;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -191,6 +209,18 @@ export component SettingsWindow inherits Window {
     in-out property <string> canvas-text;
     in-out property <int> magnifier-size: 260;
     in-out property <[TypeRow]> types;
+    in-out property <bool> video-tour;
+    in-out property <[PluginRow]> plugins;
+    in property <string> plugin-folder;
+    callback open-plugin-folder();
+    callback look-for-plugins();
+    in property <[StatusRow]> status-rows;
+    // Windows: the library is put there by hand.
+    in property <string> mpv-folder;
+    callback status-check();
+    callback status-copy();
+    callback open-mpv-folder();
+    callback open-mpv-page();
     // The name of the pressed keys ("Ctrl+Alt+F9"), "" while they are no complete shortcut.
     pure callback keys-caught(string, bool, bool, bool, bool) -> string;
     in-out property <bool> single-instance;
@@ -204,6 +234,15 @@ export component SettingsWindow inherits Window {
     callback browse-program(int);
     public function show-programs() {
         tabs.current-index = 4;
+    }
+    public function show-types() {
+        tabs.current-index = 3;
+    }
+    public function show-plugins() {
+        tabs.current-index = 10;
+    }
+    public function show-status() {
+        tabs.current-index = 11;
     }
     public function show-screenshots() {
         tabs.current-index = 6;
@@ -515,6 +554,10 @@ export component SettingsWindow inherits Window {
                                     }
                                 }
                             }
+                        }
+                        CheckBox {
+                            text: @tr("Videos: show the whole video without sound in 30 seconds when you stay on one");
+                            checked <=> root.video-tour;
                         }
                     }
                 }
@@ -925,6 +968,154 @@ export component SettingsWindow inherits Window {
                                 text: @tr("Open folder");
                                 clicked => {
                                     root.open-settings-folder();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Tab {
+                    title: @tr("Plugins");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+                        Text {
+                            text: @tr("Plugins add functions to Tools → Plugins. Each one is a folder with a plugin.toml inside this folder:");
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit {
+                                read-only: true;
+                                horizontal-stretch: 1;
+                                text: root.plugin-folder;
+                            }
+                            Button {
+                                text: @tr("Open folder");
+                                clicked => {
+                                    root.open-plugin-folder();
+                                }
+                            }
+                            Button {
+                                text: @tr("Check again");
+                                clicked => {
+                                    root.look-for-plugins();
+                                }
+                            }
+                        }
+                        Text {
+                            text: @tr("A plugin can do everything that any other program can: switch on only what you trust.");
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        ScrollView {
+                            vertical-stretch: 1;
+                            min-height: 180px;
+                            VerticalLayout {
+                                alignment: start;
+                                spacing: 6px;
+                                if root.plugins.length == 0: Text {
+                                    text: @tr("There is no plugin yet.");
+                                    color: Palette.foreground;
+                                    opacity: 0.7;
+                                }
+                                for plugin in root.plugins: HorizontalLayout {
+                                    spacing: 8px;
+                                    CheckBox {
+                                        width: 260px;
+                                        text: plugin.version == "" ? plugin.name : plugin.name + " " + plugin.version;
+                                        enabled: plugin.problem == "" || plugin.on;
+                                        checked <=> plugin.on;
+                                    }
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
+                                            : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
+                                            : @tr("A program of its own");
+                                        color: plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Tab {
+                    title: @tr("Status");
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+                        alignment: start;
+                        Text {
+                            text: @tr("What the program uses from the system, and whether it is there:");
+                            color: Palette.foreground;
+                            wrap: word-wrap;
+                        }
+                        for row in root.status-rows: HorizontalLayout {
+                            spacing: 10px;
+                            Text {
+                                width: 16px;
+                                text: row.state == 0 ? "✓" : row.state == 1 ? "✗" : "";
+                                color: row.state == 0 ? #2e9e44 : #d43c3c;
+                                font-weight: 700;
+                            }
+                            Text {
+                                width: 190px;
+                                text: row.name;
+                                color: Palette.foreground;
+                                font-weight: 700;
+                                wrap: word-wrap;
+                            }
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: row.text;
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                if row.help != "": Text {
+                                    text: row.help;
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        if root.mpv-folder != "": HorizontalLayout {
+                            spacing: 6px;
+                            LineEdit {
+                                read-only: true;
+                                horizontal-stretch: 1;
+                                text: root.mpv-folder;
+                            }
+                            Button {
+                                text: @tr("Open folder");
+                                clicked => {
+                                    root.open-mpv-folder();
+                                }
+                            }
+                            Button {
+                                text: @tr("Page of mpv");
+                                clicked => {
+                                    root.open-mpv-page();
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 6px;
+                            Button {
+                                text: @tr("Check again");
+                                clicked => {
+                                    root.status-check();
+                                }
+                            }
+                            Button {
+                                text: @tr("Copy");
+                                clicked => {
+                                    root.status-copy();
                                 }
                             }
                         }

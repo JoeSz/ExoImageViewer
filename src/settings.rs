@@ -396,6 +396,11 @@ pub struct Settings {
     /// The small pictures of the folder at the bottom, and how large they are (logical pixels).
     pub show_strip: bool,
     pub strip_side: u32,
+    /// A video while paging: the silent tour through it after a second.
+    pub video_tour: bool,
+    /// 0..=100
+    pub video_volume: u8,
+    pub video_muted: bool,
     /// The bars that "Only the picture" has hidden and brings back (`crate::app`, bars.rs); empty: none.
     pub hidden_bars: Vec<String>,
     /// On-image text like the old JSImageViewer: file type and position ("Jpg 12/345").
@@ -441,6 +446,8 @@ pub struct Settings {
     pub magnifier: MagnifierSettings,
     /// For "Edit": the first one that opens the type of the file is started.
     pub programs: Vec<Program>,
+    /// The plugins that are switched on, by the name of their folder.
+    pub plugins: Vec<String>,
     /// The last values of "Improve image".
     pub enhance: crate::edit::Enhance,
     /// The last strengths of blur, pixelate and sharpen.
@@ -501,6 +508,9 @@ impl Default for Settings {
             show_sidebar: false,
             show_strip: false,
             strip_side: 84,
+            video_tour: true,
+            video_volume: 100,
+            video_muted: false,
             hidden_bars: Vec::new(),
             hud_position: true,
             hud_date: true,
@@ -522,6 +532,7 @@ impl Default for Settings {
             standby: StandbySettings::default(),
             magnifier: MagnifierSettings::default(),
             programs: Vec::new(),
+            plugins: Vec::new(),
             enhance: crate::edit::Enhance::default(),
             effect: crate::edit::EffectSettings::default(),
             straighten: Default::default(),
@@ -838,6 +849,7 @@ mod tests {
             png_compression: PngLevel::Best,
             webp_quality: 80.5,
             programs: vec![Program { name: "GIMP".into(), command: "gimp".into(), types: "jpg png".into() }],
+            plugins: vec!["example-program".into()],
             prefetch_mb: 256,
             escape_quits: false,
             show_menubar: false,
@@ -849,6 +861,9 @@ mod tests {
             show_sidebar: true,
             show_strip: true,
             strip_side: 140,
+            video_tour: false,
+            video_volume: 35,
+            video_muted: true,
             hidden_bars: vec!["toolbar".into()],
             window_mode: WindowMode::Fixed,
             transparency: Transparency::Black,

@@ -36,9 +36,10 @@ pub fn connect(ui: &MainWindow) {
 
 /// The programs for the file on the screen, for the menu and the button.
 pub fn offer(ui: &MainWindow, st: &AppState) {
-    let file = match &st.pdf {
-        Some(pdf) => Some(pdf.path().to_path_buf()),
-        None => st.shown.as_ref().map(|s| s.loaded.path.clone()),
+    let file = match (&st.pdf, &st.video) {
+        (Some(pdf), _) => Some(pdf.path().to_path_buf()),
+        (_, Some(video)) => Some(video.path().to_path_buf()),
+        _ => st.shown.as_ref().map(|s| s.loaded.path.clone()),
     };
     let fitting: Vec<usize> = match &file {
         Some(file) => {
@@ -286,6 +287,10 @@ fn changed_outside(path: PathBuf, modified: SystemTime, size: u64) {
 
 /// The file as it is now; zoom and place stay if the image kept its size.
 pub fn load_again(ui: &MainWindow, path: &Path) {
+    if ui.get_video_open() {
+        // (It is being written, for example: the next look at it shows the new one.)
+        return;
+    }
     if ui.get_pdf_open() {
         pdf::load_again(ui, path.to_path_buf());
         ui.set_info_note(tr(ui).invoke_changed_outside(file_name(path).into()));

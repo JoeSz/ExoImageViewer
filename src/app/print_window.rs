@@ -22,7 +22,7 @@ thread_local! {
 
 pub fn connect(ui: &MainWindow) {
     ui.on_open_print(action(ui, |ui| {
-        if ui.get_modal() {
+        if ui.get_modal() || ui.get_video_open() {
             return;
         }
         if ui.get_pdf_open() {

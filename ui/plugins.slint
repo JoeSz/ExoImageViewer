@@ -1,0 +1,96 @@
+// Plugins (src/app/plugins.rs): the note over the image while one runs, and the window for a text that one gives.
+
+import { Button, HorizontalBox, Palette, TextEdit, VerticalBox } from "std-widgets.slint";
+
+// An entry of the "Plugins" menu; `file`: it only needs a file, not a picture.
+export struct PluginAction {
+    title: string,
+    file: bool,
+}
+
+export component PluginNote inherits Rectangle {
+    in property <string> text;
+    callback cancel();
+    height: 30px;
+    border-radius: 15px;
+    background: #000000c0;
+    // Clicks do not reach the image.
+    TouchArea { }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 4px;
+        spacing: 6px;
+        Text {
+            text: root.text;
+            color: white;
+            vertical-alignment: center;
+        }
+        stop := TouchArea {
+            width: 24px;
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: @tr("Cancel");
+            accessible-action-default => {
+                root.cancel();
+            }
+            clicked => {
+                root.cancel();
+            }
+            Path {
+                width: 9px;
+                height: 9px;
+                viewbox-width: 9;
+                viewbox-height: 9;
+                commands: "M 0 0 L 9 9 M 9 0 L 0 9";
+                stroke: stop.has-hover ? white : #ffffffb0;
+                stroke-width: 1.6px;
+            }
+        }
+    }
+}
+
+export component TextWindow inherits Window {
+    in property <string> heading;
+    in-out property <string> text;
+    callback copy();
+    callback closed();
+    title: root.heading;
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 560px;
+    preferred-height: 360px;
+    background: Palette.background;
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.closed();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalBox {
+        TextEdit {
+            read-only: true;
+            wrap: word-wrap;
+            text: root.text;
+        }
+        HorizontalBox {
+            padding: 0px;
+            alignment: end;
+            Button {
+                text: @tr("Copy");
+                clicked => {
+                    root.copy();
+                }
+            }
+            Button {
+                text: @tr("Close");
+                clicked => {
+                    root.closed();
+                }
+            }
+        }
+    }
+}

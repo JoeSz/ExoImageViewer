@@ -178,6 +178,9 @@ fn blocks(path: &Path) -> Option<Blocks> {
         [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P'] => webp_blocks(&mut file, &mut blocks),
         // Also most of the raw files.
         [b'I', b'I', b'*', 0, ..] | [b'M', b'M', 0, b'*', ..] => tiff_blocks(&mut file, &mut blocks),
+        _ if super::psd::is_psd(&head) => super::psd::notes(path).map(|notes| {
+            (blocks.xmp, blocks.iptc) = (notes.xmp, notes.iptc);
+        }),
         _ if super::heic::kind(&head).is_some() => {
             (blocks.xmp, blocks.iptc) = super::heic::notes(path);
             Some(())

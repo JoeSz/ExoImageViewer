@@ -155,8 +155,10 @@ jobs:
           path: out/
           if-no-files-found: error
 
+  # GitHub sometimes has no free Mac and gives the job up ("cancelled"): the other systems do not wait for that. Run the
+  # job again later, and its file is added to the release. A Mac build that fails still stops the release.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.linux-windows.result == 'success' && needs.macos.result != 'failure' }}
     needs: [linux-windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -174,4 +176,8 @@ jobs:
           cd files
           sha256sum exoimageviewer-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageViewer $GITHUB_REF_NAME" --generate-notes ./*
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageViewer $GITHUB_REF_NAME" --generate-notes ./*
+          fi

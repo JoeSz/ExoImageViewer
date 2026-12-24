@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -85,6 +85,8 @@ fast_image_resize = { version = "6", features = ["rayon"] }
 rawler = "0.8"
 # The system's own file dialog (KDE: through the XDG desktop portal).
 rfd = "0.18"
+# Loads the mpv library of the system, for videos (already used by the build).
+libloading = "0.8"
 # Command line: exoimageviewer [FILE] [--screenshot MODE] [--delay SECONDS]
 clap = { version = "4", features = ["derive"] }
 
@@ -108,13 +110,16 @@ cpp = "0.5"
 qttypes = { version = "0.2", default-features = false }
 # The message window of the starter, for when Qt is missing (pure Rust; already used by Slint).
 x11rb = { version = "0.13", features = ["resource_manager"] }
+
+# Memory that two programs see at the same time.
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 # On Windows libjpeg-turbo is built from source (cmake + nasm, cross-compiled with MinGW) and linked statically.
 [target.'cfg(target_os = "windows")'.dependencies]
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 # The work area of the monitor (screen without the taskbar), from the Windows API.
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_Xps", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Power", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # The window a file dialog belongs to (already used by rfd).
 raw-window-handle = "0.6"
 # The Start menu shortcut of the system integration (COM IShellLink; already used by other crates of the build).

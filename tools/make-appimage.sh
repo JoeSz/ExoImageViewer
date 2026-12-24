@@ -113,7 +113,7 @@ main() {
 		Exec=exoimageviewer %F
 		Icon=exoimageviewer
 		Categories=Graphics;Viewer;
-		MimeType=image/jpeg;image/png;image/webp;image/gif;image/bmp;image/tiff;image/svg+xml;image/jxl;image/heic;image/heif;image/avif;application/pdf;
+		MimeType=image/jpeg;image/png;image/webp;image/gif;image/bmp;image/tiff;image/svg+xml;image/jxl;image/heic;image/heif;image/avif;image/vnd.adobe.photoshop;application/pdf;
 		X-AppImage-Version=$version
 	DESKTOP
 

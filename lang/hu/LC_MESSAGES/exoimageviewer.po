@@ -2504,3 +2504,171 @@ msgstr "A képsáv megjelenítése"
 
 msgid "Frame of the animation"
 msgstr "Az animáció képkockája"
+
+msgid "Finish the current change first (OK or Cancel), then this can be used."
+msgstr "Előbb fejezd be a mostani módosítást (OK vagy Mégse), utána ez is használható."
+
+msgid "The whole image is changed. Drag with Shift + the right mouse button to select a part."
+msgstr "Az egész kép változik. Egy rész kijelöléséhez húzz a Shift + jobb egérgombbal."
+
+msgid "Select an area (Shift + right mouse button)"
+msgstr "Terület kijelölése (Shift + jobb egérgomb)"
+
+msgid "Drag on the image to select an area: an effect of the sidebar then changes only this part."
+msgstr "Húzással jelölj ki egy területet a képen: az oldalsáv effektje akkor csak ezt a részt módosítja."
+
+msgid "Video"
+msgstr "Videó"
+
+msgid "Pause (Space)"
+msgstr "Szünet (szóköz)"
+
+msgid "Play (Space)"
+msgstr "Lejátszás (szóköz)"
+
+msgid "Stop: back to the start"
+msgstr "Leállítás: vissza az elejére"
+
+msgid "Back 5 seconds (↓)"
+msgstr "5 másodperc vissza (↓)"
+
+msgid "On 5 seconds (↑)"
+msgstr "5 másodperc előre (↑)"
+
+msgid "Sound on (M)"
+msgstr "Hang be (M)"
+
+msgid "Sound off (M)"
+msgstr "Hang ki (M)"
+
+msgid "Open this frame as a picture"
+msgstr "Ennek a képkockának a megnyitása képként"
+
+msgid "Open this frame in a new window"
+msgstr "Ennek a képkockának a megnyitása új ablakban"
+
+msgid "Videos: show the whole video without sound in 30 seconds when you stay on one"
+msgstr "Videók: ha megállsz egynél, 30 másodperc alatt hang nélkül végigfut"
+
+msgid "Status"
+msgstr "Állapot"
+
+msgid "What the program uses from the system, and whether it is there:"
+msgstr "Mit használ a program a rendszerből, és megvan-e:"
+
+msgid "Page of mpv"
+msgstr "Az mpv oldala"
+
+msgid "Check again"
+msgstr "Újraellenőrzés"
+
+msgid "Width × height in pixels"
+msgstr "Szélesség × magasság képpontban"
+
+msgid "Length"
+msgstr "Hossz"
+
+msgid "{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program."
+msgstr "{}: ez videó. A lejátszásához mpv kell, ami nincs telepítve. A Beállítások → Állapot fülön ott van, hogyan szerezheted be; a \"Megnyitás ezzel\" más programban nyitja meg."
+
+msgid "There is no picture in it."
+msgstr "Nincs benne kép."
+
+msgid "The frame opens in a new window…"
+msgstr "A képkocka új ablakban nyílik meg…"
+
+msgid "Videos (mpv)"
+msgstr "Videók (mpv)"
+
+msgid "Screenshots (Spectacle)"
+msgstr "Képernyőképek (Spectacle)"
+
+msgid "Program"
+msgstr "Program"
+
+msgid "looking…"
+msgstr "ellenőrzés…"
+
+msgid "not found"
+msgstr "nincs meg"
+
+msgid "found, but it does not start: {}"
+msgstr "megvan, de nem indul el: {}"
+
+msgid "Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\"."
+msgstr "A lapozás kihagyja a videókat. Telepítsd az \"mpv\" csomagot (Debian, Ubuntu, Mint: \"libmpv2\"), aztán \"Újraellenőrzés\"."
+
+msgid "Videos are left out when paging. Put libmpv-2.dll into the folder below, then \"Check again\". On the page of mpv it is in the file \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\"."
+msgstr "A lapozás kihagyja a videókat. Tedd a libmpv-2.dll fájlt az alábbi mappába, aztán \"Újraellenőrzés\". Az mpv oldalán a \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\" fájlban van."
+
+msgid "Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\"."
+msgstr "A lapozás kihagyja a videókat. Telepítsd az mpv-t Homebrew-val (brew install mpv), aztán \"Újraellenőrzés\"."
+
+msgid "On KDE the monitors and windows are photographed with Spectacle: install the package \"spectacle\"."
+msgstr "KDE alatt a képernyőket és ablakokat a Spectacle fényképezi: telepítsd a \"spectacle\" csomagot."
+
+msgid "Frame rate"
+msgstr "Képkockasebesség"
+
+msgid "Video format"
+msgstr "Videóformátum"
+
+msgid "Sound format"
+msgstr "Hangformátum"
+
+msgid "Place in the video"
+msgstr "Hely a videóban"
+
+msgid "Volume"
+msgstr "Hangerő"
+
+msgid "Plugins"
+msgstr "Bővítmények"
+
+msgid "Stop the running one (Esc)"
+msgstr "A futó leállítása (Esc)"
+
+msgid "Manage plugins…"
+msgstr "Bővítmények kezelése…"
+
+msgid "{0}: {1} %"
+msgstr "{0}: {1}%"
+
+msgid "{}: working…"
+msgstr "{}: dolgozik…"
+
+msgid "Stopped: {}"
+msgstr "Leállítva: {}"
+
+msgid "{}: another image is open by now, so the result opens in a new window."
+msgstr "{}: közben másik kép lett megnyitva, ezért az eredmény új ablakban nyílik meg."
+
+msgid "A plugin is still running. Esc stops it."
+msgstr "Még fut egy bővítmény. Az Esc leállítja."
+
+msgid "There is not enough free memory for a result of {0} × {1} pixels."
+msgstr "Egy {0} × {1} képpontos eredményhez nincs elég szabad memória."
+
+msgid "{}: the plugin ended without a result."
+msgstr "{}: a bővítmény eredmény nélkül leállt."
+
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+msgid "Plugins add functions to Tools → Plugins. Each one is a folder with a plugin.toml inside this folder:"
+msgstr "A bővítmények új funkciókat adnak az Eszközök → Bővítmények menühöz. Mindegyik egy mappa, benne egy plugin.toml, ezen a helyen:"
+
+msgid "A plugin can do everything that any other program can: switch on only what you trust."
+msgstr "Egy bővítmény mindent megtehet, amit bármely más program: csak olyat kapcsolj be, amiben megbízol."
+
+msgid "There is no plugin yet."
+msgstr "Még nincs bővítmény."
+
+msgid "Cannot be used: {}"
+msgstr "Nem használható: {}"
+
+msgid "Library: runs inside the viewer. If it crashes, the viewer closes, too."
+msgstr "Könyvtár: a nézőn belül fut. Ha összeomlik, a néző is bezárul."
+
+msgid "A program of its own"
+msgstr "Külön program"

@@ -1,0 +1,752 @@
+// Plugins (round 4, task 44): a folder with a `plugin.toml` in one of the `plugins` folders. Two kinds: a program of its
+// own, which gets the picture in memory that both see, and a library that is loaded into this program and gets the
+// address of the pixels. For those who write one: docs/plugins.md. The window's part is app/plugins.rs.
+
+use std::collections::BTreeMap;
+use std::ffi::{c_char, c_void, CStr, CString};
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Component, Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use image::DynamicImage;
+use serde::Deserialize;
+
+use crate::shared_memory::SharedMemory;
+use crate::view::Selection;
+
+/// Of plugin.toml, the messages and the library functions.
+pub const API: u32 = 1;
+/// A program with `keep_running` that has had nothing to do for so long is ended.
+const REST: Duration = Duration::from_secs(300);
+/// After "cancel" a program has this time to stop by itself.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+/// No picture is larger on a side.
+const LARGEST_SIDE: u32 = 65_535;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Program,
+    Library,
+}
+
+/// What an action works with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Input {
+    #[default]
+    Image,
+    /// Only the selected part; without a selection the whole image.
+    Selection,
+    /// Only the name of the file.
+    Path,
+}
+
+/// For the text of the menu only: what really comes back decides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Output {
+    #[default]
+    Image,
+    Text,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Action {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub input: Input,
+    #[serde(default)]
+    pub output: Output,
+}
+
+/// `plugin.toml`
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Plugin {
+    pub api: u32,
+    #[serde(rename = "type")]
+    pub kind: Kind,
+    pub name: String,
+    #[serde(default)]
+    pub version: String,
+    /// Without the ending of the system.
+    pub file: String,
+    #[serde(default)]
+    pub keep_running: bool,
+    #[serde(default, rename = "action")]
+    pub actions: Vec<Action>,
+    /// The name of the folder; the settings hold it for those that are switched on.
+    #[serde(skip)]
+    pub id: String,
+    #[serde(skip)]
+    pub folder: PathBuf,
+}
+
+/// A folder that is there, and what is wrong with it if it cannot be used.
+pub struct Found {
+    pub id: String,
+    pub plugin: Result<Plugin, String>,
+}
+
+/// The one where the user puts plugins: beside the settings.
+pub fn own_folder() -> Option<PathBuf> {
+    Some(crate::settings::Settings::path().parent()?.join("plugins"))
+}
+
+/// The user's own one first, then the one beside the program (for the AppImage: beside the file and inside it).
+fn folders() -> Vec<PathBuf> {
+    let beside = |file: PathBuf| Some(file.parent()?.join("plugins"));
+    let all =
+        [own_folder(), beside(crate::integrate::program_file()), beside(crate::integrate::running_file())];
+    let mut folders: Vec<PathBuf> = Vec::new();
+    for folder in all.into_iter().flatten() {
+        if !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    folders
+}
+
+/// Everything that is there, by name.
+pub fn all() -> Vec<Found> {
+    all_in(&folders())
+}
+
+fn all_in(folders: &[PathBuf]) -> Vec<Found> {
+    let mut found = BTreeMap::new();
+    for entry in folders.iter().filter_map(|folder| std::fs::read_dir(folder).ok()).flatten().flatten() {
+        let folder = entry.path();
+        let id = entry.file_name().to_string_lossy().into_owned();
+        if folder.join("plugin.toml").is_file() && !found.contains_key(&id) {
+            found.insert(id, read(&folder));
+        }
+    }
+    found.into_iter().map(|(id, plugin)| Found { id, plugin }).collect()
+}
+
+/// Only the files of those that are switched on are read.
+pub fn switched_on(ids: &[String]) -> Vec<Plugin> {
+    let folders = folders();
+    let find = |id: &String| {
+        // (The settings are a text file: only a plain name.)
+        let plain = matches!(Path::new(id).components().collect::<Vec<_>>()[..], [Component::Normal(_)]);
+        let folder = folders.iter().map(|f| f.join(id)).find(|f| f.join("plugin.toml").is_file())?;
+        plain.then(|| read(&folder).ok()).flatten()
+    };
+    ids.iter().filter_map(find).collect()
+}
+
+fn read(folder: &Path) -> Result<Plugin, String> {
+    let text = std::fs::read_to_string(folder.join("plugin.toml")).map_err(|err| err.to_string())?;
+    let mut plugin: Plugin = toml::from_str(&text).map_err(|err| err.message().to_string())?;
+    plugin.id = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    plugin.folder = folder.to_path_buf();
+    if plugin.api != API {
+        return Err(format!("api = {} (this program: {API})", plugin.api));
+    }
+    if plugin.actions.is_empty() {
+        return Err("no [[action]]".into());
+    }
+    plugin.path().map(|_| plugin)
+}
+
+impl Plugin {
+    /// The program or library; it has to be inside the folder.
+    fn path(&self) -> Result<PathBuf, String> {
+        let file = Path::new(&self.file);
+        if self.file.is_empty() || !file.components().all(|part| matches!(part, Component::Normal(_))) {
+            return Err(format!("file = \"{}\"", self.file));
+        }
+        let ending = match self.kind {
+            Kind::Program => std::env::consts::EXE_SUFFIX,
+            Kind::Library => std::env::consts::DLL_SUFFIX,
+        };
+        let plain = self.folder.join(file);
+        let mut full = plain.clone().into_os_string();
+        full.push(ending);
+        let full = PathBuf::from(full);
+        // (With the name as it stands: a script on Linux, for example.)
+        [full.clone(), plain]
+            .into_iter()
+            .find(|path| path.is_file())
+            .ok_or_else(|| format!("{}: not found", full.display()))
+    }
+}
+
+/// What an action gets.
+pub struct Job {
+    pub action: String,
+    /// None: only the name of the file.
+    pub image: Option<Arc<DynamicImage>>,
+    /// Only this part of the image.
+    pub part: Option<Selection>,
+    /// "" for a picture that is not saved yet.
+    pub path: PathBuf,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Answer {
+    Image(DynamicImage),
+    Text(String),
+    Nothing,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Problem {
+    Cancelled,
+    /// A picture of this size does not fit into the memory.
+    TooLarge(u32, u32),
+    /// The plugin ended without an answer.
+    Ended,
+    /// What the plugin or the system said.
+    Said(String),
+}
+
+/// How far it is (0 to 1), and whether the user wants it to stop.
+pub struct Progress {
+    pub report: Box<dyn Fn(f32) + Send + Sync>,
+    pub cancelled: Arc<AtomicBool>,
+}
+
+/// Runs an action and waits for its end: not on the thread of the window.
+pub fn run(plugin: &Plugin, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
+    let path = plugin.path().map_err(Problem::Said)?;
+    match plugin.kind {
+        Kind::Program => run_program(plugin, &path, job, progress),
+        Kind::Library => run_library(&path, job, progress),
+    }
+}
+
+/// The pixels of the image (or of its part) as they lie in the memory: 3 or 4 bytes each, rows of `stride` bytes.
+struct Pixels<'a> {
+    bytes: &'a [u8],
+    width: u32,
+    height: u32,
+    stride: usize,
+    channels: u32,
+}
+
+/// Other kinds of pictures (grey, 16 bits) are turned into one of these two; that is the only copy.
+fn plain(image: &DynamicImage) -> Option<DynamicImage> {
+    match image {
+        DynamicImage::ImageRgb8(_) | DynamicImage::ImageRgba8(_) => None,
+        other if other.color().has_alpha() => Some(DynamicImage::ImageRgba8(other.to_rgba8())),
+        other => Some(DynamicImage::ImageRgb8(other.to_rgb8())),
+    }
+}
+
+fn pixels<'a>(image: &'a DynamicImage, part: Option<Selection>) -> Option<Pixels<'a>> {
+    let channels = u32::from(image.color().channel_count());
+    let stride = image.width() as usize * channels as usize;
+    let all = image.as_bytes();
+    let whole = Selection { x: 0, y: 0, w: image.width(), h: image.height() };
+    let part = part.unwrap_or(whole);
+    let inside = |from: u32, length: u32, side: u32| {
+        length > 0 && from.checked_add(length).is_some_and(|end| end <= side)
+    };
+    if !inside(part.x, part.w, image.width()) || !inside(part.y, part.h, image.height()) {
+        return None;
+    }
+    let start = part.y as usize * stride + part.x as usize * channels as usize;
+    let length = (part.h as usize - 1) * stride + part.w as usize * channels as usize;
+    Some(Pixels { bytes: all.get(start..start + length)?, width: part.w, height: part.h, stride, channels })
+}
+
+/// The bytes of a result, if the size makes sense and there is room for it `copies` times.
+fn room_for(width: u32, height: u32, channels: u32, copies: u64) -> Result<usize, Problem> {
+    if !(1..=LARGEST_SIDE).contains(&width)
+        || !(1..=LARGEST_SIDE).contains(&height)
+        || !(3..=4).contains(&channels)
+    {
+        return Err(Problem::Said(format!("{width} x {height} x {channels}")));
+    }
+    let bytes = u64::from(width) * u64::from(height) * u64::from(channels);
+    let enough = crate::memory::free().is_none_or(|free| bytes * copies + crate::memory::RESERVE / 2 <= free);
+    match usize::try_from(bytes) {
+        Ok(bytes) if enough => Ok(bytes),
+        _ => Err(Problem::TooLarge(width, height)),
+    }
+}
+
+fn picture(width: u32, height: u32, channels: u32, bytes: Vec<u8>) -> Option<DynamicImage> {
+    if channels == 3 {
+        image::RgbImage::from_raw(width, height, bytes).map(DynamicImage::ImageRgb8)
+    } else {
+        image::RgbaImage::from_raw(width, height, bytes).map(DynamicImage::ImageRgba8)
+    }
+}
+
+/// The image with this part of it changed.
+pub fn put_back(image: &DynamicImage, part: Selection, new: &DynamicImage) -> DynamicImage {
+    let mut whole = if image.color().has_alpha() || new.color().has_alpha() {
+        DynamicImage::ImageRgba8(image.to_rgba8())
+    } else {
+        DynamicImage::ImageRgb8(image.to_rgb8())
+    };
+    image::imageops::replace(&mut whole, new, i64::from(part.x), i64::from(part.y));
+    whole
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A program
+
+struct Running {
+    child: Child,
+    input: ChildStdin,
+    lines: Receiver<String>,
+    idle_since: Instant,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Programs with `keep_running` between two actions.
+static KEPT: Mutex<BTreeMap<String, Running>> = Mutex::new(BTreeMap::new());
+
+fn kept() -> MutexGuard<'static, BTreeMap<String, Running>> {
+    KEPT.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Switched off, or the end of this program.
+pub fn end_kept(stay: impl Fn(&str) -> bool) {
+    kept().retain(|id, _| stay(id));
+}
+
+fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
+    let mut command = Command::new(path);
+    command.current_dir(folder).stdin(Stdio::piped()).stdout(Stdio::piped());
+    #[cfg(windows)]
+    {
+        // No black window for a console program.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
+    }
+    let said = |err: std::io::Error| Problem::Said(format!("{}: {err}", path.display()));
+    let mut child = command.spawn().map_err(said)?;
+    let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
+        return Err(Problem::Ended);
+    };
+    let (sender, lines) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(output).lines() {
+            if line.map(|line| sender.send(line)).is_ok_and(|sent| sent.is_ok()) {
+                continue;
+            }
+            return;
+        }
+    });
+    Ok(Running { child, input, lines, idle_since: Instant::now() })
+}
+
+/// One line: fields with tabs between them; a tab, a new line and a backslash inside a field as \t, \n and \\.
+fn message(fields: &[&[u8]]) -> Vec<u8> {
+    let mut line = fields.iter().map(|field| crate::video::escaped(field)).collect::<Vec<_>>().join(&b'\t');
+    line.push(b'\n');
+    line
+}
+
+fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
+    let earlier = kept().remove(&plugin.id).and_then(|mut running| {
+        let alive = matches!(running.child.try_wait(), Ok(None));
+        alive.then_some(running)
+    });
+    let mut running = match earlier {
+        Some(running) => running,
+        None => start(path, &plugin.folder)?,
+    };
+    let answer = talk(&mut running, job, progress);
+    if plugin.keep_running && answer.is_ok() {
+        running.idle_since = Instant::now();
+        kept().insert(plugin.id.clone(), running);
+        std::thread::spawn(|| {
+            std::thread::sleep(REST + Duration::from_secs(1));
+            kept().retain(|_, running| running.idle_since.elapsed() < REST);
+        });
+    }
+    answer
+}
+
+fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
+    let said = |err: std::io::Error| Problem::Said(err.to_string());
+    // The picture, copied once into memory that the program sees; it goes with the end of this function.
+    let mut size = [0, 0, 0];
+    let mut given = None;
+    if let Some(image) = &job.image {
+        let other = plain(image);
+        let source = pixels(other.as_ref().unwrap_or(image), job.part).ok_or(Problem::Ended)?;
+        let length = room_for(source.width, source.height, source.channels, 1)?;
+        let memory = SharedMemory::create(length).map_err(said)?;
+        let row = source.width as usize * source.channels as usize;
+        // SAFETY: the program does not know of the memory yet.
+        let target = unsafe { memory.bytes_mut(0, length) };
+        for (to, from) in target.chunks_exact_mut(row).zip(source.bytes.chunks(source.stride)) {
+            to.copy_from_slice(&from[..row]);
+        }
+        size = [source.width, source.height, source.channels];
+        given = Some(memory);
+    }
+    let [width, height, channels] = size.map(|number| number.to_string());
+    let name = given.as_ref().map_or("", SharedMemory::name);
+    let path = crate::video::bytes_of(&job.path);
+    let run: [&[u8]; 7] = [
+        b"run",
+        job.action.as_bytes(),
+        name.as_bytes(),
+        width.as_bytes(),
+        height.as_bytes(),
+        channels.as_bytes(),
+        &path,
+    ];
+    running.input.write_all(&message(&run)).map_err(said)?;
+
+    let mut result: Option<(SharedMemory, u32, u32, u32)> = None;
+    let mut text = None;
+    let mut stop_at: Option<Instant> = None;
+    loop {
+        if stop_at.is_none() && progress.cancelled.load(Ordering::Relaxed) {
+            let _ = running.input.write_all(&message(&[b"cancel"]));
+            stop_at = Some(Instant::now() + LAST_WORDS);
+        }
+        if stop_at.is_some_and(|time| Instant::now() > time) {
+            // (Dropping it ends it.)
+            return Err(Problem::Cancelled);
+        }
+        let line = match running.lines.recv_timeout(Duration::from_millis(50)) {
+            Ok(line) => line,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(if stop_at.is_some() { Problem::Cancelled } else { Problem::Ended });
+            }
+        };
+        let fields = crate::video::split(line.trim_end_matches('\r'));
+        match fields.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+            ["progress", part] => (progress.report)(part.parse::<f32>().unwrap_or(0.0).clamp(0.0, 1.0)),
+            ["image", width, height, channels] => {
+                let number = |text: &str| text.parse::<u32>().unwrap_or(0);
+                let (width, height, channels) = (number(width), number(height), number(channels));
+                // Twice: at the end it is copied into the memory of the image.
+                let length = room_for(width, height, channels, 2)?;
+                let memory = SharedMemory::create(length).map_err(said)?;
+                running.input.write_all(&message(&[b"memory", memory.name().as_bytes()])).map_err(said)?;
+                result = Some((memory, width, height, channels));
+            }
+            ["text", value] => text = Some(value.to_string()),
+            ["failed", why] => return Err(Problem::Said(why.to_string())),
+            ["cancelled"] => return Err(Problem::Cancelled),
+            ["done"] => break,
+            // What a later version may say.
+            _ => {}
+        }
+    }
+    drop(given);
+    if let Some((memory, width, height, channels)) = result {
+        let length = width as usize * height as usize * channels as usize;
+        // SAFETY: with "done" the program has said that it does not write any more.
+        let bytes = unsafe { memory.bytes(0, length) }.to_vec();
+        return picture(width, height, channels, bytes).map(Answer::Image).ok_or(Problem::Ended);
+    }
+    Ok(text.map_or(Answer::Nothing, Answer::Text))
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A library. The same structures stand in docs/exoimageviewer_plugin.h: never change them, only add at the end.
+
+#[repr(C)]
+struct ExoImage {
+    size: u32,
+    width: u32,
+    height: u32,
+    channels: u32,
+    stride: u64,
+    pixels: *const u8,
+    path: *const c_char,
+}
+
+#[repr(C)]
+struct ExoHost {
+    size: u32,
+    context: *mut c_void,
+    new_image: extern "C" fn(*mut c_void, u32, u32, u32) -> *mut u8,
+    set_text: extern "C" fn(*mut c_void, *const c_char),
+    progress: extern "C" fn(*mut c_void, f32) -> i32,
+    fail: extern "C" fn(*mut c_void, *const c_char),
+}
+
+/// Behind `context`. The library may call from several threads.
+struct Context<'a> {
+    progress: &'a Progress,
+    result: Mutex<Given>,
+}
+
+#[derive(Default)]
+struct Given {
+    image: Option<(u32, u32, u32, Vec<u8>)>,
+    text: Option<String>,
+    problem: Option<Problem>,
+}
+
+impl Context<'_> {
+    fn result(&self) -> MutexGuard<'_, Given> {
+        self.result.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// # Safety
+/// `context` is the one of this run.
+unsafe fn context<'a>(context: *mut c_void) -> &'a Context<'a> {
+    // SAFETY: the library gives back what it got, during the run.
+    unsafe { &*context.cast::<Context<'a>>() }
+}
+
+/// # Safety
+/// `text` is null or a text of C.
+unsafe fn text_of(text: *const c_char) -> String {
+    if text.is_null() {
+        return String::new();
+    }
+    // SAFETY: not null, and by the agreement with a 0 at its end.
+    unsafe { CStr::from_ptr(text) }.to_string_lossy().into_owned()
+}
+
+/// Room for the result, or null.
+extern "C" fn new_image(place: *mut c_void, width: u32, height: u32, channels: u32) -> *mut u8 {
+    // SAFETY: see `context`.
+    let context = unsafe { context(place) };
+    let mut result = context.result();
+    match room_for(width, height, channels, 1) {
+        Ok(length) => {
+            let mut bytes = vec![0; length];
+            let address = bytes.as_mut_ptr();
+            result.image = Some((width, height, channels, bytes));
+            address
+        }
+        Err(problem) => {
+            result.problem = Some(problem);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+extern "C" fn set_text(place: *mut c_void, text: *const c_char) {
+    // SAFETY: see the two functions.
+    let (context, text) = unsafe { (context(place), text_of(text)) };
+    context.result().text = Some(text);
+}
+
+/// 1: the user wants it to stop.
+extern "C" fn progress(place: *mut c_void, part: f32) -> i32 {
+    // SAFETY: see `context`.
+    let context = unsafe { context(place) };
+    (context.progress.report)(if part.is_finite() { part.clamp(0.0, 1.0) } else { 0.0 });
+    i32::from(context.progress.cancelled.load(Ordering::Relaxed))
+}
+
+extern "C" fn fail(place: *mut c_void, why: *const c_char) {
+    // SAFETY: see the two functions.
+    let (context, why) = unsafe { (context(place), text_of(why)) };
+    context.result().problem = Some(Problem::Said(why));
+}
+
+/// Loaded libraries stay: unloading one that has started threads of its own would end this program.
+static LOADED: Mutex<BTreeMap<PathBuf, &'static libloading::Library>> = Mutex::new(BTreeMap::new());
+
+fn load(path: &Path) -> Result<&'static libloading::Library, Problem> {
+    let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(library) = loaded.get(path) {
+        return Ok(library);
+    }
+    // SAFETY: foreign code runs here; the user has switched it on, with that warning beside the switch.
+    let library = unsafe { libloading::Library::new(path) }.map_err(|err| Problem::Said(err.to_string()))?;
+    let library: &'static libloading::Library = Box::leak(Box::new(library));
+    loaded.insert(path.to_path_buf(), library);
+    Ok(library)
+}
+
+fn run_library(path: &Path, job: &Job, progress_of_run: &Progress) -> Result<Answer, Problem> {
+    type Api = unsafe extern "C" fn() -> u32;
+    type Run = unsafe extern "C" fn(*const c_char, *const ExoImage, *const ExoHost) -> i32;
+    let library = load(path)?;
+    let said = |err: libloading::Error| Problem::Said(err.to_string());
+    // SAFETY: the two functions as they stand in the header file.
+    let (api, run) = unsafe {
+        let api: libloading::Symbol<Api> = library.get(b"exoimageviewer_plugin_api\0").map_err(said)?;
+        let run: libloading::Symbol<Run> = library.get(b"exoimageviewer_plugin_run\0").map_err(said)?;
+        (*api, *run)
+    };
+    // SAFETY: takes nothing and only gives a number back.
+    let version = unsafe { api() };
+    if version != API {
+        return Err(Problem::Said(format!("api = {version} (this program: {API})")));
+    }
+    let other = job.image.as_deref().and_then(plain);
+    let source = match &job.image {
+        Some(image) => Some(pixels(other.as_ref().unwrap_or(image), job.part).ok_or(Problem::Ended)?),
+        None => None,
+    };
+    let text = |bytes: Vec<u8>| CString::new(bytes).map_err(|err| Problem::Said(err.to_string()));
+    let (action, file) = (text(job.action.clone().into_bytes())?, text(crate::video::bytes_of(&job.path))?);
+    let image = ExoImage {
+        size: std::mem::size_of::<ExoImage>() as u32,
+        width: source.as_ref().map_or(0, |s| s.width),
+        height: source.as_ref().map_or(0, |s| s.height),
+        channels: source.as_ref().map_or(0, |s| s.channels),
+        stride: source.as_ref().map_or(0, |s| s.stride as u64),
+        pixels: source.as_ref().map_or(std::ptr::null(), |s| s.bytes.as_ptr()),
+        path: file.as_ptr(),
+    };
+    let context = Context { progress: progress_of_run, result: Mutex::default() };
+    let host = ExoHost {
+        size: std::mem::size_of::<ExoHost>() as u32,
+        context: std::ptr::from_ref(&context).cast_mut().cast(),
+        new_image,
+        set_text,
+        progress,
+        fail,
+    };
+    // SAFETY: everything it gets lives until it returns.
+    let code = unsafe { run(action.as_ptr(), &image, &host) };
+    let result = std::mem::take(&mut *context.result());
+    if progress_of_run.cancelled.load(Ordering::Relaxed) {
+        return Err(Problem::Cancelled);
+    }
+    if let Some(problem) = result.problem {
+        return Err(problem);
+    }
+    if code != 0 {
+        return Err(Problem::Said(format!("code {code}")));
+    }
+    if let Some((width, height, channels, bytes)) = result.image {
+        return picture(width, height, channels, bytes).map(Answer::Image).ok_or(Problem::Ended);
+    }
+    Ok(result.text.map_or(Answer::Nothing, Answer::Text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_fixtures::temp_dir;
+
+    const PROGRAM: &str = r#"
+api = 1
+type = "program"
+name = "Example"
+file = "example"
+[[action]]
+id = "mirror"
+label = "Mirror"
+"#;
+
+    fn plugin_in(folder: &Path, toml: &str) -> PathBuf {
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(folder.join("plugin.toml"), toml).unwrap();
+        folder.to_path_buf()
+    }
+
+    #[test]
+    fn a_folder_with_its_description_is_a_plugin() {
+        let dir = temp_dir("plugins-found");
+        let good = plugin_in(&dir.join("good"), PROGRAM);
+        std::fs::write(good.join(format!("example{}", std::env::consts::EXE_SUFFIX)), "x").unwrap();
+        plugin_in(&dir.join("without-file"), PROGRAM);
+        plugin_in(&dir.join("later"), &PROGRAM.replace("api = 1", "api = 2"));
+        plugin_in(&dir.join("outside"), &PROGRAM.replace("\"example\"", "\"../good/example\""));
+        std::fs::create_dir_all(dir.join("something-else")).unwrap();
+        let found = all_in(&[dir.clone(), dir.join("missing")]);
+        let names: Vec<_> = found.iter().map(|f| (f.id.as_str(), f.plugin.is_ok())).collect();
+        assert_eq!(names, [("good", true), ("later", false), ("outside", false), ("without-file", false)]);
+        let plugin = found[0].plugin.as_ref().unwrap();
+        assert_eq!((plugin.kind, plugin.keep_running, plugin.id.as_str()), (Kind::Program, false, "good"));
+        assert_eq!((plugin.actions[0].input, plugin.actions[0].output), (Input::Image, Output::Image));
+    }
+
+    #[test]
+    fn a_part_keeps_the_rows_of_the_image() {
+        let image =
+            DynamicImage::ImageRgb8(image::RgbImage::from_fn(5, 4, |x, y| image::Rgb([x as u8, y as u8, 9])));
+        let part = pixels(&image, Some(Selection { x: 2, y: 1, w: 3, h: 2 })).unwrap();
+        assert_eq!((part.width, part.height, part.stride, part.channels), (3, 2, 15, 3));
+        assert_eq!((&part.bytes[..3], part.bytes.len()), (&[2, 1, 9][..], 15 + 9));
+        assert!(pixels(&image, Some(Selection { x: 3, y: 0, w: 3, h: 1 })).is_none());
+        assert!(plain(&image).is_none(), "no copy");
+        assert_eq!(room_for(10, 10, 4, 1), Ok(400));
+        assert!(room_for(0, 10, 4, 1).is_err() && room_for(10, 10, 2, 1).is_err());
+    }
+
+    /// The two examples of the folder `plugins`, built and run as a user would.
+    #[test]
+    fn the_examples_work() {
+        let dir = temp_dir("plugins-run");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins");
+        let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        for (name, kind, ending) in [
+            ("example-program", "bin", std::env::consts::EXE_SUFFIX),
+            ("example-library", "cdylib", std::env::consts::DLL_SUFFIX),
+        ] {
+            let folder = dir.join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::copy(source.join(name).join("plugin.toml"), folder.join("plugin.toml")).unwrap();
+            let built = Command::new(&rustc)
+                .args(["--edition", "2021", "-O", "--crate-type", kind, "-o"])
+                .arg(folder.join(format!("{name}{ending}")))
+                .arg(source.join(name).join("main.rs"))
+                .status()
+                .unwrap();
+            assert!(built.success());
+        }
+        let found = all_in(&[dir]);
+        assert_eq!(found.len(), 2);
+        let image = Arc::new(DynamicImage::ImageRgb8(image::RgbImage::from_fn(40, 30, |x, y| {
+            image::Rgb([x as u8, y as u8, 200])
+        })));
+        for plugin in found.iter().map(|f| f.plugin.as_ref().unwrap()) {
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let last = Arc::new(Mutex::new(0.0));
+            let seen = Arc::clone(&last);
+            let report = Box::new(move |part| *seen.lock().unwrap() = part);
+            let progress = Progress { report, cancelled: Arc::clone(&cancelled) };
+            let job = |action: &str, part| Job {
+                action: action.into(),
+                image: Some(Arc::clone(&image)),
+                part,
+                path: "/a\tb/photo.jpg".into(),
+            };
+            // Twice: the second time the program is still there.
+            for _ in 0..2 {
+                let part = Selection { x: 10, y: 5, w: 20, h: 10 };
+                let Ok(Answer::Image(result)) = run(plugin, &job("negative", Some(part)), &progress) else {
+                    panic!("no picture from {}", plugin.id);
+                };
+                let result = result.to_rgb8();
+                assert_eq!(result.dimensions(), (20, 10), "{}", plugin.id);
+                assert_eq!(result.get_pixel(3, 2).0, [255 - 13, 255 - 7, 55], "{}", plugin.id);
+                assert_eq!(*last.lock().unwrap(), 1.0);
+            }
+            assert_eq!(kept().contains_key(&plugin.id), plugin.kind == Kind::Program);
+            let text = run(plugin, &job("describe", None), &progress);
+            assert_eq!(text, Ok(Answer::Text("40 x 30\n/a\tb/photo.jpg".into())), "{}", plugin.id);
+            let unknown = run(plugin, &job("something", None), &progress);
+            assert_eq!(unknown, Err(Problem::Said("unknown action".into())), "{}", plugin.id);
+            // The slow one would take ten seconds.
+            let started = Instant::now();
+            let stop = Arc::clone(&cancelled);
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(300));
+                stop.store(true, Ordering::Relaxed);
+            });
+            assert_eq!(run(plugin, &job("slow", None), &progress), Err(Problem::Cancelled), "{}", plugin.id);
+            assert!(started.elapsed() < Duration::from_secs(4), "{}", plugin.id);
+        }
+        end_kept(|_| false);
+        assert!(kept().is_empty());
+    }
+}

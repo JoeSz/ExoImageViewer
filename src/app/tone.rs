@@ -104,6 +104,20 @@ impl ToneEdit {
     }
 }
 
+/// Something else is being changed. (The drawing is no hindrance: the tab works on the image below it.)
+fn is_blocked(ui: &MainWindow) -> bool {
+    ui.get_locked() || ui.get_effect_open()
+}
+
+/// `action` for the controls of the tab.
+fn when_usable(ui: &MainWindow, f: impl Fn(&MainWindow) + 'static) -> impl Fn() + 'static {
+    action(ui, move |ui| {
+        if !is_blocked(ui) {
+            f(ui);
+        }
+    })
+}
+
 /// True while the tab is on the screen.
 fn visible(ui: &MainWindow) -> bool {
     ui.get_show_sidebar() && ui.get_sidebar_tab() == 1
@@ -147,7 +161,7 @@ fn step(ui: &MainWindow, back: bool) -> bool {
 
 /// The "Darker" and "Lighter" buttons and menu items: opens the tab and moves the brightness, one step each.
 pub fn brighter(ui: &MainWindow, by: i16) {
-    if ui.get_modal() {
+    if is_blocked(ui) {
         return;
     }
     if !visible(ui) {
@@ -181,6 +195,25 @@ pub fn redo(ui: &MainWindow) {
     });
 }
 
+/// Undo or redo of the image below a drawing. False: only something not yet applied in the tab went back.
+pub fn image_step(ui: &MainWindow, back: bool) -> bool {
+    if back && step(ui, true) {
+        return false;
+    }
+    // (A pending change of the tab cuts the way forward.)
+    if !back && with_state(|st| st.tone.is_pending()) {
+        return false;
+    }
+    in_history(ui, if back { 1 } else { -1 }, |history| {
+        if back {
+            history.undo();
+        } else {
+            history.redo();
+        }
+    });
+    true
+}
+
 /// A step of the image's history that leaves the ones of the tab alone.
 fn in_history(ui: &MainWindow, way: isize, f: impl FnOnce(&mut History)) {
     let mut steps = with_state(|st| std::mem::take(&mut st.tone.steps));
@@ -204,7 +237,7 @@ fn take_samples(st: &mut AppState) {
 
 pub fn connect(ui: &MainWindow) {
     ui.on_open_adjust(action(ui, |ui| {
-        if ui.get_modal() {
+        if is_blocked(ui) {
             return;
         }
         ui.set_sidebar_tab(1);
@@ -233,7 +266,7 @@ pub fn connect(ui: &MainWindow) {
             redraw(ui, st);
         });
     }));
-    ui.on_tone_changed(when_free(ui, |ui| {
+    ui.on_tone_changed(when_usable(ui, |ui| {
         let gamma = |log: f32| ((10f32.powf(log) * 100.0).round() / 100.0).clamp(0.1, 5.0);
         let (mut black, mut white) =
             (ui.get_tone_black().round().clamp(0.0, 254.0), ui.get_tone_white().round().clamp(1.0, 255.0));
@@ -269,10 +302,10 @@ pub fn connect(ui: &MainWindow) {
     }));
     // The mouse let go of a slider: the next pull is another step.
     ui.on_tone_released(action(ui, |_| with_state(|st| st.tone.steps.running = None)));
-    ui.on_tone_undo(when_free(ui, |ui| {
+    ui.on_tone_undo(when_usable(ui, |ui| {
         step(ui, true);
     }));
-    ui.on_tone_redo(when_free(ui, |ui| {
+    ui.on_tone_redo(when_usable(ui, |ui| {
         step(ui, false);
     }));
     let weak = ui.as_weak();
@@ -288,7 +321,7 @@ pub fn connect(ui: &MainWindow) {
     let weak = ui.as_weak();
     ui.on_tone_auto(move |per_channel| {
         let Some(ui) = weak.upgrade() else { return };
-        if is_saving() || ui.get_modal() {
+        if is_saving() || is_blocked(&ui) {
             return;
         }
         let mut same = false;
@@ -310,8 +343,8 @@ pub fn connect(ui: &MainWindow) {
             brighter(&ui, by.clamp(-100, 100) as i16);
         }
     });
-    ui.on_tone_apply(when_free(ui, settle));
-    ui.on_tone_discard(when_free(ui, |ui| {
+    ui.on_tone_apply(when_usable(ui, settle));
+    ui.on_tone_discard(when_usable(ui, |ui| {
         with_state(|st| {
             reset(ui, st);
             redraw(ui, st);
@@ -336,7 +369,7 @@ pub fn connect(ui: &MainWindow) {
         let weak = ui.as_weak();
         let f: Box<dyn Fn(f32, f32)> = Box::new(move |x, y| {
             let Some(ui) = weak.upgrade() else { return };
-            if is_saving() || ui.get_modal() {
+            if is_saving() || is_blocked(&ui) {
                 return;
             }
             let near = reach(&ui);
@@ -365,7 +398,7 @@ pub fn connect(ui: &MainWindow) {
             });
         }
     });
-    ui.on_curve_reset(when_free(ui, |ui| {
+    ui.on_curve_reset(when_usable(ui, |ui| {
         change(ui, |edit| {
             edit.tone.curves[edit.channel] = Curve::default();
             edit.steps.running = None;
@@ -428,6 +461,7 @@ pub fn settle(ui: &MainWindow) {
         st.selection = selection;
         update_overlay(ui, st);
     });
+    draw::image_changed(ui);
 }
 
 /// The image as it is shown, with the undecided settings.

@@ -77,6 +77,7 @@ pub fn connect(ui: &MainWindow) {
             fill_again(st);
             let Some(draw) = st.draw.as_mut() else { return };
             draw.board.choose_tool(tool);
+            ui.set_draw_area(false);
             if let Some(tool) = tool {
                 st.settings.drawing.tool = tool;
             }
@@ -138,12 +139,16 @@ pub fn connect(ui: &MainWindow) {
         ui.invoke_focus_canvas();
     }));
     for (on, step) in [
-        (MainWindow::on_draw_undo as fn(&MainWindow, _), Board::undo as fn(&mut Board)),
-        (MainWindow::on_draw_redo, Board::redo),
-        (MainWindow::on_draw_delete, Board::delete_selected),
+        (MainWindow::on_draw_undo as fn(&MainWindow, _), (|ui| step(ui, true)) as fn(&MainWindow)),
+        (MainWindow::on_draw_redo, |ui| step(ui, false)),
+        (MainWindow::on_draw_delete, |_| with_board(Board::delete_selected)),
+        (MainWindow::on_draw_area_toggled, |ui| {
+            ui.set_draw_area(!ui.get_draw_area());
+            with_board(Board::deselect);
+        }),
     ] {
         let f: Box<dyn Fn()> = Box::new(action(ui, move |ui| {
-            with_board(step);
+            step(ui);
             refresh(ui);
             ui.invoke_focus_canvas();
         }));
@@ -159,6 +164,28 @@ fn shown_angle(item: &Item) -> i32 {
     item.direction().round() as i32
 }
 
+/// Undo and redo: the drawing, and what was applied to the image meanwhile, in the order it was done.
+fn step(ui: &MainWindow, back: bool) {
+    let of_image = with_state(|st| {
+        fill_again(st);
+        st.draw.as_ref().is_some_and(|draw| draw.board.is_image_next(back))
+    });
+    if of_image && !tone::image_step(ui, back) {
+        return;
+    }
+    with_board(if back { Board::undo } else { Board::redo });
+}
+
+/// An effect (or the "Adjust" tab) was applied to the image below the drawing.
+pub fn image_changed(ui: &MainWindow) {
+    with_state(|st| {
+        if let Some(draw) = st.draw.as_mut() {
+            draw.board.image_step();
+            show_values(ui, st);
+        }
+    });
+}
+
 fn with_board(f: impl FnOnce(&mut Board)) {
     with_state(|st| {
         fill_again(st);
@@ -169,7 +196,8 @@ fn with_board(f: impl FnOnce(&mut Board)) {
 }
 
 fn open(ui: &MainWindow) {
-    if panels::again(ui, Panel::Draw) || ui.get_modal() {
+    // (An effect may be open: it goes on below the drawing.)
+    if panels::again(ui, Panel::Draw) || ui.get_locked() {
         return;
     }
     // Not while another image is on its way: the drawing would then be on that one.
@@ -183,7 +211,6 @@ fn open(ui: &MainWindow) {
     }
     with_state(|st| {
         let Some(side) = st.current_image().map(|img| img.width().max(img.height())) else { return };
-        st.selection = None;
         st.draw = Some(DrawEdit {
             board: Board::new(Some(st.settings.drawing.tool)),
             unit: (side as f32 / 2000.0).max(1.0),
@@ -193,6 +220,7 @@ fn open(ui: &MainWindow) {
             behind: None,
             refill: None,
         });
+        ui.set_draw_area(false);
         ui.set_draw_open(true);
         redraw(ui, st);
         show_values(ui, st);
@@ -577,6 +605,10 @@ pub fn cursor(st: &AppState, point: (f64, f64)) -> Option<i32> {
 
 /// OK: the drawing becomes one step of the undo history.
 pub fn accept(ui: &MainWindow) {
+    // What is seen is what comes out: also the effect that is still being set.
+    if ui.get_draw_open() && ui.get_effect_open() {
+        effects::accept(ui);
+    }
     let finished = with_state(|st| {
         fill_again(st);
         st.draw.take()
@@ -613,7 +645,7 @@ pub fn cancel(ui: &MainWindow) {
     }
 }
 
-/// Esc: first only the selection, then like Cancel.
+/// Esc: first only the selected element, then the selected area, then like Cancel.
 pub fn escape(ui: &MainWindow) {
     let had_selection = with_state(|st| {
         fill_again(st);
@@ -624,6 +656,12 @@ pub fn escape(ui: &MainWindow) {
     });
     if had_selection {
         refresh(ui);
+    } else if ui.get_draw_area() || with_state(|st| st.selection.is_some()) {
+        ui.set_draw_area(false);
+        with_state(|st| {
+            st.selection = None;
+            selection_changed(ui, st);
+        });
     } else {
         cancel(ui);
     }

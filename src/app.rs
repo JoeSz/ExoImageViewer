@@ -23,15 +23,18 @@ mod panels;
 mod pdf;
 mod place;
 mod player;
+mod plugins;
 mod print_window;
 mod redeye;
 mod series;
 mod standby;
+mod status;
 mod straighten;
 mod strip;
 mod tone;
 mod toolbar;
 mod vector;
+mod video;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -75,7 +78,8 @@ struct EditState {
     mips: MipChain,
 }
 use crate::{
-    ColorWindow, InfoRow, MainWindow, OverlayForm, SelNumbers, SettingsWindow, StatusPart, Theme, Tr, TypeRow,
+    ColorWindow, InfoRow, MainWindow, OverlayForm, PluginAction, PluginRow, SelNumbers, SettingsWindow,
+    StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -228,6 +232,9 @@ struct AppState {
     /// The PDF on the screen; then there is no image.
     pdf: Option<pdf::PdfView>,
     next_pdf: u64,
+    /// The video on the screen; then there is no image. And the program that plays it.
+    video: Option<video::VideoView>,
+    running: video::Running,
     /// What was typed for protected PDFs, only in the memory and until the program ends.
     pdf_passwords: std::collections::HashMap<PathBuf, String>,
     /// The last text panel values, so the next text starts from them (this session only).
@@ -341,6 +348,8 @@ pub enum StartTask {
     Screenshot(Option<(ShotMode, u32)>),
     /// Next to the clock, waiting for the shortcut.
     StandBy,
+    /// A new, unsaved picture from another window of the program.
+    Picture(image::RgbaImage),
 }
 
 /// Opens the main window (and `initial`, a file or folder, if given) and runs until it is closed.
@@ -433,6 +442,8 @@ pub fn run(
             compare: None,
             pdf: None,
             next_pdf: 0,
+            video: None,
+            running: video::Running::default(),
             develop: None,
             next_develop: 0,
             developed: None,
@@ -515,6 +526,9 @@ pub fn run(
         open_path(&ui, &path);
     }
     // --screenshot: taken before the window appears (so it is not on the picture).
+    if let StartTask::Picture(picture) = &task {
+        show_untitled(&ui, picture.clone());
+    }
     if let StartTask::Screenshot(Some((mode, delay))) = task {
         std::thread::sleep(Duration::from_secs(u64::from(delay)));
         let kde = with_state(|st| st.platform.name() == "linux-kde");
@@ -561,6 +575,8 @@ pub fn run(
     // Normally none is running any more (closing is refused then); never cut off a file in work.
     batch_window::stop_and_wait();
     animation_window::stop_and_wait();
+    video::end();
+    plugins::end();
     series::stop_and_wait();
     standby::stop_and_wait();
     if let Some(job) = WALLPAPER_JOB.with(|job| job.borrow_mut().take()) {
@@ -688,6 +704,8 @@ fn connect_callbacks(ui: &MainWindow) {
     lens::connect(ui);
     compare::connect(ui);
     pdf::connect(ui);
+    video::connect(ui);
+    plugins::connect(ui);
     develop::connect(ui);
     redeye::connect(ui);
     player::connect(ui);
@@ -717,14 +735,18 @@ fn connect_callbacks(ui: &MainWindow) {
     });
     ui.on_save(when_free(ui, save));
     ui.on_save_as(when_free(ui, |ui| {
-        if ui.get_pdf_open() {
+        if ui.get_video_open() {
+            video::save_frame(ui);
+        } else if ui.get_pdf_open() {
             pdf::open_save(ui);
         } else {
             save_as(ui);
         }
     }));
     ui.on_copy_image(action(ui, |ui| {
-        if ui.get_pdf_open() {
+        if ui.get_video_open() {
+            video::copy_frame(ui);
+        } else if ui.get_pdf_open() {
             pdf::copy_page(ui);
         } else {
             copy_image(ui);
@@ -869,7 +891,7 @@ fn connect_callbacks(ui: &MainWindow) {
     // Esc, one thing per press: what is open on top, then colour picker off, then selection off, then quit (setting
     // `escape_quits`). Leaving full screen is handled in main.slint before this is called.
     ui.on_escape(action(ui, |ui| {
-        if close_top(ui) {
+        if close_top(ui) || plugins::cancel() {
             return;
         }
         if ui.get_picker_mode() {
@@ -1058,6 +1080,12 @@ fn connect_callbacks(ui: &MainWindow) {
 // ---------------------------------------------------------------------------------------------------------------
 // Opening, loading, paging
 
+/// The endings for the open dialog.
+fn openable() -> Vec<&'static str> {
+    let videos = if crate::video::is_available() { crate::video::EXTENSIONS } else { &[] };
+    [IMAGE_EXTENSIONS, &["pdf"], videos].concat()
+}
+
 fn open_dialog(ui: &MainWindow) {
     let start_dir = with_state(|st| {
         st.folder.as_ref().and_then(|f| f.current()).and_then(Path::parent).map(Path::to_path_buf)
@@ -1065,7 +1093,7 @@ fn open_dialog(ui: &MainWindow) {
     let t = tr(ui);
     let mut dialog = dialogs::file_dialog()
         .set_title(t.invoke_open_title().as_str())
-        .add_filter(t.invoke_images_filter().as_str(), &[IMAGE_EXTENSIONS, &["pdf"]].concat())
+        .add_filter(t.invoke_images_filter().as_str(), &openable())
         .add_filter(t.invoke_all_files_filter().as_str(), &["*"]);
     if let Some(dir) = start_dir {
         dialog = dialog.set_directory(dir);
@@ -1092,6 +1120,8 @@ fn close_top(ui: &MainWindow) -> bool {
     } else if ui.get_save_options_open() {
         ui.set_save_options_open(false);
         save_options_answer(ui, false);
+    } else if ui.get_effect_open() {
+        effects::close(ui);
     } else if ui.get_draw_open() {
         draw::escape(ui);
     } else {
@@ -1254,7 +1284,7 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
 // ---------------------------------------------------------------------------------------------------------------
 // Saving (task 8)
 
-/// False for formats that cannot be written (GIF, JPEG XL, HEIC, AVIF, SVG), and for animations and files with several pages: only the
+/// False for formats that cannot be written (GIF, JPEG XL, HEIC, AVIF, SVG, PSD), and for animations and files with several pages: only the
 /// picture on the screen would be left of them.
 fn can_save_over(path: &Path) -> bool {
     // Never over a drawing or a file that is only read (JPEG XL, HEIC ...), also if it has a wrong name.
@@ -1289,9 +1319,9 @@ fn save_as(ui: &MainWindow) {
     let source = with_state(|st| st.shown.as_ref().map(|s| s.loaded.path.clone()));
     let Some(source) = source else { return };
     let t = tr(ui);
-    // A drawing is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
+    // A drawing or a Photoshop file is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
     let source = match special_format(&source) {
-        Ok(Some(FileFormat::Svg)) => source.with_extension("png"),
+        Ok(Some(FileFormat::Svg | FileFormat::Psd)) => source.with_extension("png"),
         Ok(Some(_)) => source.with_extension("jpg"),
         _ => source,
     };
@@ -1721,9 +1751,10 @@ fn refresh(ui: &MainWindow) {
 
 /// The file on the screen (None for a pasted, never saved image).
 fn current_file(st: &AppState) -> Option<PathBuf> {
-    let path = match &st.pdf {
-        Some(pdf) => pdf.path(),
-        None => &st.shown.as_ref()?.loaded.path,
+    let path = match (&st.pdf, &st.video) {
+        (Some(pdf), _) => pdf.path(),
+        (_, Some(video)) => video.path(),
+        _ => &st.shown.as_ref()?.loaded.path,
     };
     path.is_file().then(|| path.to_path_buf())
 }
@@ -1745,6 +1776,7 @@ fn show_after_removal(ui: &MainWindow, removed: &Path) {
 /// Delete: to the trash (never deleted for good), then the next image. Edits of it are dropped with it.
 fn trash_current(ui: &MainWindow) {
     let Some(path) = with_state(|st| current_file(st)) else { return };
+    video::let_go(ui);
     let result = with_state(|st| st.platform.trash(&path));
     let t = tr(ui);
     match result {
@@ -1766,6 +1798,9 @@ fn favorite(ui: &MainWindow, slot: usize, mode: CopyMode) {
         ui.set_info_text(t.invoke_favorite_not_set((slot as i32 + 1) % 10));
         return;
     };
+    if mode == CopyMode::Move {
+        video::let_go(ui);
+    }
     match copy_or_move_to(&path, &folder, mode) {
         Ok(target) => transfer_done(ui, &path, &target, mode),
         Err(FileOpError::Exists(target)) => {
@@ -1805,6 +1840,7 @@ fn open_rename(ui: &MainWindow) {
 
 fn rename_accepted(ui: &MainWindow, new_name: &str) {
     let Some(path) = with_state(|st| current_file(st)) else { return };
+    video::let_go(ui);
     match crate::fileops::rename(&path, new_name) {
         Ok(target) if target == path => {}
         // Read the folder again (the order may change) and show the file under its new name.
@@ -2532,6 +2568,7 @@ fn show_without_image(ui: &MainWindow, message: SharedString) {
     with_state(|st| {
         leave_image(ui, st);
         pdf::close(ui, st);
+        video::close(ui, st);
         let more = st.folder.as_ref().is_some_and(|f| !f.is_empty());
         ui.set_has_image(more);
         ui.set_start_page(!more);
@@ -2578,6 +2615,10 @@ fn show_path(ui: &MainWindow, path: PathBuf) {
     with_state(|st| strip::follow(ui, st));
     if crate::pdf::is_pdf(&path) {
         pdf::show(ui, path, pdf::Start::Top);
+        return;
+    }
+    if crate::video::is_video(&path) {
+        video::show(ui, path);
         return;
     }
     let (cached, had_image) = with_state(|st| {
@@ -2637,6 +2678,7 @@ fn display(ui: &MainWindow, prepared: Arc<Prepared>) {
             }
         }
         pdf::close(ui, st);
+        video::close(ui, st);
         ui.set_is_raw(prepared.loaded.format == FileFormat::Raw);
         editors::watch(&prepared.loaded);
         if let Some(before) = st.shown.replace(prepared) {
@@ -2944,16 +2986,18 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
     if !ui.get_show_sidebar() {
         return;
     }
-    let path = match &st.pdf {
-        Some(pdf) => Some(pdf.path().to_path_buf()),
-        None => st.shown.as_ref().map(|shown| shown.loaded.path.clone()),
+    let path = match (&st.pdf, &st.video) {
+        (Some(pdf), _) => Some(pdf.path().to_path_buf()),
+        (_, Some(video)) => Some(video.path().to_path_buf()),
+        _ => st.shown.as_ref().map(|shown| shown.loaded.path.clone()),
     };
     if path.is_some() && path == st.info_path {
         return;
     }
-    let lines = match &st.pdf {
-        Some(pdf) => pdf::info_lines(pdf),
-        None => match &st.shown {
+    let lines = match (&st.pdf, &st.video) {
+        (Some(pdf), _) => pdf::info_lines(pdf),
+        (_, Some(video)) => video::info_lines(video),
+        _ => match &st.shown {
             Some(shown) => {
                 let notes = read_notes(&shown.loaded.path);
                 notes::show(ui, Some((&shown.loaded.path, &notes)));
@@ -2977,7 +3021,7 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
     fill_info_cards(ui, &lines);
     let histogram = st.current_image().map(|img| histogram(img, 64)).unwrap_or_default();
     ui.set_histogram(ModelRc::new(VecModel::from(histogram)));
-    st.gps = path.as_deref().filter(|_| st.pdf.is_none()).and_then(gps_position);
+    st.gps = path.as_deref().filter(|_| st.pdf.is_none() && st.video.is_none()).and_then(gps_position);
     ui.set_map_image(slint::Image::default());
     ui.set_map_loading(false);
     ui.set_map_failed(false);
@@ -3296,6 +3340,8 @@ fn open_settings(ui: &MainWindow) {
         });
         theme_new_window(&window.global::<Theme>());
         editors::connect_settings(&window);
+        status::connect_settings(&window);
+        plugins::connect_settings(&window);
         toolbar::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
     }
@@ -3401,10 +3447,13 @@ fn open_settings(ui: &MainWindow) {
             })
             .collect();
         window.set_types(ModelRc::new(VecModel::from(types)));
+        window.set_video_tour(settings.video_tour);
+        plugins::fill_settings(window, &settings.plugins);
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
         dialogs::show_centred(ui, window, (680.0, 640.0));
     });
     show_integration_state(ui);
+    status::look(ui);
 }
 
 /// The status line and button of the "System" tab.
@@ -3488,9 +3537,11 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     crate::theme::see_through_menus(window.get_see_through_menus());
     show_canvas_color(ui, color);
     crate::folder::set_types_off(&off);
+    plugins::take_settings(ui, window);
     with_state(|st| {
         let s = &mut st.settings;
         s.show_strip = window.get_show_strip();
+        s.video_tour = window.get_video_tour();
         s.see_through_menus = window.get_see_through_menus();
         s.show_toolbar = window.get_show_toolbar();
         s.toolbar = toolbar::from_settings_window(ui);
@@ -3901,7 +3952,10 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
     let point = to_physical(ui, x, y);
     let picker = ui.get_picker_mode();
     let drawing = with_state(|st| {
-        let drawing = st.draw.is_some() && button == LEFT;
+        // Selecting while drawing: Shift + right button, or the panel's button for it and the left one.
+        let area = st.draw.is_some()
+            && (button == RIGHT && ui.get_shift_held() || button == LEFT && ui.get_draw_area());
+        let drawing = st.draw.is_some() && button == LEFT && !area;
         if drawing {
             draw::pressed(st, point);
         }
@@ -3912,7 +3966,9 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             (Some(_), LEFT) if corner => Gesture::Corner,
             (Some(_), LEFT) if drawing => Gesture::Draw,
             // Drawing and the corners need the left button: the right one moves the image, like the middle one.
-            (Some(_), RIGHT) if st.draw.is_some() || st.straighten.is_some() => Gesture::Pan { last: point },
+            (Some(_), RIGHT) if !area && (st.draw.is_some() || st.straighten.is_some()) => {
+                Gesture::Pan { last: point }
+            }
             (Some(_), RIGHT) => Gesture::Select { start: point },
             (Some(_), MIDDLE) => Gesture::Pan { last: point },
             (Some(_), LEFT) if picker => Gesture::Pick,
@@ -3925,6 +3981,7 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
                         start_img: view.screen_to_image(point.0, point.1),
                         original,
                     },
+                    None if area => Gesture::Select { start: point },
                     None => Gesture::Pan { last: point },
                 }
             }
@@ -4034,6 +4091,10 @@ fn pointer_up(ui: &MainWindow, button: i32, x: f32, y: f32) {
                 } else {
                     context_menu = true;
                 }
+            }
+            Gesture::Select { .. } if !press.moved => {
+                st.selection = None;
+                redraw(ui, st);
             }
             // Left click inside the selection: zoom to it (like the old program).
             Gesture::Handle { handle: Handle::Inside, original, .. } if !press.moved => {
@@ -4200,7 +4261,9 @@ fn color_under(st: &AppState, point: (f64, f64)) -> Option<[u8; 4]> {
 
 /// The mouse cursor while no button is pressed: crosshair for the picker, arrows over the selection handles.
 fn update_hover_cursor(ui: &MainWindow, st: &AppState, point: (f64, f64)) {
-    let cursor = if let Some(cursor) = draw::cursor(st, point).or_else(|| straighten::cursor(st, point)) {
+    let area = st.draw.is_some() && ui.get_draw_area();
+    let drawing = draw::cursor(st, point).filter(|_| !area);
+    let cursor = if let Some(cursor) = drawing.or_else(|| straighten::cursor(st, point)) {
         cursor
     } else if st.view.is_none() {
         CURSOR_DEFAULT
@@ -4215,8 +4278,10 @@ fn update_hover_cursor(ui: &MainWindow, st: &AppState, point: (f64, f64)) {
                 Some(Handle::E | Handle::W) => 6,
                 Some(Handle::NW | Handle::SE) => CURSOR_RESIZE,
                 Some(Handle::NE | Handle::SW) => 8,
+                None if area => CURSOR_CROSS,
                 None => CURSOR_DEFAULT,
             },
+            _ if area => CURSOR_CROSS,
             _ => CURSOR_DEFAULT,
         }
     };
@@ -4295,6 +4360,15 @@ fn redraw(ui: &MainWindow, st: &mut AppState) {
     set_canvas_shift(ui, 0.0, 0.0);
     if st.pdf.is_some() {
         pdf::draw(ui, st);
+        refresh_gps(ui, st);
+        update_overlay(ui, st);
+        update_zoom_field(ui, st);
+        update_info_panel(ui, st);
+        update_status(ui, st);
+        return;
+    }
+    if st.video.is_some() {
+        video::draw(ui, st);
         refresh_gps(ui, st);
         update_overlay(ui, st);
         update_zoom_field(ui, st);
@@ -4616,6 +4690,9 @@ fn update_status(ui: &MainWindow, st: &AppState) {
     strip::follow(ui, st);
     if let Some(pdf) = &st.pdf {
         return pdf::show_status(ui, st, pdf);
+    }
+    if let Some(video) = &st.video {
+        return video::show_status(ui, st, video);
     }
     let (Some(shown), Some(view)) = (&st.shown, &st.view) else {
         ui.set_status_right(SharedString::new());

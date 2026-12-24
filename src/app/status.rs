@@ -1,0 +1,119 @@
+// The "Status" tab of the settings: what the program takes from the system, whether it is there, and how to get it.
+
+use super::*;
+
+const MPV_PAGE: &str = "https://github.com/mpv-player/mpv/releases";
+
+pub fn connect_settings(window: &SettingsWindow) {
+    window.on_status_check(|| {
+        let Some(ui) = editors::window() else { return };
+        let before = crate::video::is_available();
+        let now = crate::video::look_again().is_some();
+        ui.set_video_available(now);
+        look(&ui);
+        if before != now {
+            // The videos of the folder come or go.
+            strip::forget_all();
+            with_state(|st| {
+                if let Some(folder) = st.folder.as_mut() {
+                    let _ = folder.refresh();
+                }
+                strip::follow(&ui, st);
+            });
+        }
+    });
+    window.on_status_copy(|| {
+        let text = with_window(|window| {
+            let rows = window.get_status_rows();
+            let line = |row: StatusRow| {
+                let mark = ["+ ", "- ", ""][row.state.clamp(0, 2) as usize];
+                format!("{mark}{}: {}\n", row.name, row.text)
+            };
+            rows.iter().map(line).collect::<String>()
+        });
+        if let Some(text) = text {
+            with_state(|st| {
+                let _ = st.clipboard.copy_text(&text);
+            });
+        }
+    });
+    window.on_open_mpv_folder(|| {
+        if let Some(folder) = crate::video::own_folder() {
+            if std::fs::create_dir_all(&folder).is_ok() {
+                let _ = with_state(|st| st.platform.open_url(&folder.display().to_string()));
+            }
+        }
+    });
+    window.on_open_mpv_page(|| {
+        let _ = with_state(|st| st.platform.open_url(MPV_PAGE));
+    });
+}
+
+fn with_window<R>(work: impl FnOnce(&SettingsWindow) -> R) -> Option<R> {
+    SETTINGS_WINDOW.with(|cell| cell.borrow().as_ref().map(work))
+}
+
+/// Fills the tab; asking mpv for its version takes a moment, so that comes later.
+pub fn look(ui: &MainWindow) {
+    fill(ui, None);
+    if crate::video::is_available() {
+        in_thread(ui, crate::video::version, |ui, version| fill(ui, Some(version)));
+    }
+}
+
+fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
+    let t = tr(ui);
+    let text = |key: &str, detail: &str| t.invoke_status_text(key.into(), detail.into());
+    let row = |name: &str, state: i32, value: SharedString, help: SharedString| StatusRow {
+        name: text(name, ""),
+        state,
+        text: value,
+        help,
+    };
+    let none = SharedString::new;
+    let mut rows = Vec::new();
+    let place = crate::video::library().map(|path| path.display().to_string());
+    let mpv_help = if cfg!(windows) {
+        "mpv-windows"
+    } else if cfg!(target_os = "macos") {
+        "mpv-macos"
+    } else {
+        "mpv-linux"
+    };
+    rows.push(match (&place, version) {
+        (None, _) => row("videos", 1, text("missing", ""), text(mpv_help, "")),
+        (Some(place), None) => row("videos", 2, text("looking", ""), place.into()),
+        (Some(place), Some(Ok(version))) => row("videos", 0, version.into(), place.into()),
+        (Some(place), Some(Err(err))) => row("videos", 1, text("unusable", &err), place.into()),
+    });
+    if with_state(|st| st.platform.name() == "linux-kde") {
+        let there = std::env::var_os("PATH").is_some_and(|path| {
+            std::env::split_paths(&path).any(|folder| folder.join("spectacle").is_file())
+        });
+        rows.push(if there {
+            row("screenshots", 0, "Spectacle".into(), none())
+        } else {
+            row("screenshots", 1, text("missing", ""), text("spectacle-help", ""))
+        });
+    }
+    rows.push(row("system", 2, system().into(), none()));
+    let program = format!("{} ({})", env!("CARGO_PKG_VERSION"), crate::integrate::program_file().display());
+    rows.push(row("program", 2, program.into(), none()));
+    let folder = crate::video::own_folder().filter(|_| cfg!(windows) && place.is_none());
+    with_window(|window| {
+        window.set_status_rows(ModelRc::new(VecModel::from(rows)));
+        window.set_mpv_folder(folder.map(|folder| folder.display().to_string()).unwrap_or_default().into());
+    });
+}
+
+/// "linux x86_64, KDE, wayland"
+fn system() -> String {
+    let mut parts = vec![format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)];
+    if cfg!(target_os = "linux") {
+        parts.extend(
+            ["XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"].iter().filter_map(|name| std::env::var(name).ok()),
+        );
+    }
+    parts.retain(|part| !part.is_empty());
+    parts.join(", ")
+}

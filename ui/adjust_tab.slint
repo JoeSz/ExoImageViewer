@@ -25,6 +25,7 @@ component Heading inherits Text {
 
 export component AdjustTab inherits Rectangle {
     in property <bool> enabled;
+    in property <bool> can-enhance: true;
     in property <bool> pending;
     in property <bool> can-undo;
     in property <bool> can-redo;
@@ -180,8 +181,11 @@ export component AdjustTab inherits Rectangle {
                     }
                     Chip {
                         text: @tr("Improve image…");
+                        opacity: root.can-enhance ? 1 : 0.5;
                         clicked => {
-                            root.enhance();
+                            if (root.can-enhance) {
+                                root.enhance();
+                            }
                         }
                     }
                     HorizontalLayout {

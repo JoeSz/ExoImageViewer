@@ -28,6 +28,10 @@ impl Clipboard {
     }
 
     /// Files copied in a file manager.
+    pub fn copy_text(&mut self, text: &str) -> Result<(), String> {
+        self.inner.as_mut().ok_or("no clipboard")?.set_text(text).map_err(|e| e.to_string())
+    }
+
     pub fn paste_files(&mut self) -> Vec<PathBuf> {
         self.inner.as_mut().and_then(|inner| inner.get().file_list().ok()).unwrap_or_default()
     }

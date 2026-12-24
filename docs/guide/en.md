@@ -72,6 +72,7 @@ To see nothing but the picture: the button **Only the picture** (also in the **V
 - **Straighten document…** makes a photographed page rectangular.
 - **Description, tags, rating:** **Edit** on the description card of the properties panel (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
+- **While you draw**, light, colours and effects of the side panel can be used, too. To select a part for an effect, drag with **Shift** and the right button, or press the button **Select an area** of the drawing panel.
 
 The menu entry, icon or key that opened an editing panel closes it again as long as you have not changed anything.
 
@@ -88,6 +89,15 @@ GIF, WebP and APNG animations play by themselves. **Space** stops them, **,** an
 PDF files are shown page by page; **Ctrl+G** goes to a page. A page can be saved as a picture or printed.
 
 RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu **Image**.
+
+## Videos
+
+Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. For them the viewer uses **mpv** of your system. Without it videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether mpv was found, and how to get it.
+
+- When you page to a video, a still picture of it is seen at once. If you stay for a second, the video shows itself without sound: 15 places in 30 seconds, or the whole video if it is shorter. To switch that off: **Settings → File types**.
+- **Space** or the round button plays it from the start, with sound. **Space** again pauses it. The line at the lower edge of the picture goes to any place; the square goes back to the start.
+- **↑** and **↓** go 5 seconds on or back (with **Shift** a minute), **,** and **.** single frames, **M** switches the sound off and on. **←**, **→** and the wheel go to the next file as always.
+- The **camera** opens the frame you see as a picture, with everything you can do with one. The button beside it opens it **in a new window**: the video stays where it is, so you can take the next frame. **Ctrl+C** copies the frame, **Save as** saves it.
 
 ## Printing
 
@@ -136,7 +146,11 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+
+### What are plugins?
+
+Additional functions made by others, in **Tools → Plugins**. A plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ### What is really in a file?
 

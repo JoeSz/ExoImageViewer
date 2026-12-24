@@ -11,6 +11,7 @@ mod load;
 pub mod meta_edit;
 mod metadata;
 mod notes;
+mod psd;
 mod resolution;
 mod save;
 mod svg;

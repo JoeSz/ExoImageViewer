@@ -20,6 +20,8 @@ export component StatusParts inherits Rectangle {
             : part.kind == "place" ? @tr("Which picture of the folder it is / how many there are")
             : part.kind == "size" ? @tr("File size")
             : part.kind == "pixels" ? @tr("Width × height in pixels × colour depth (bits per pixel)")
+            : part.kind == "video-size" ? @tr("Width × height in pixels")
+            : part.kind == "length" ? @tr("Length")
             : part.kind == "ratio" ? @tr("Aspect ratio (width : height)")
             : part.kind == "paper" ? @tr("Paper size of the page")
             : part.kind == "date" ? @tr("When the file was last changed")
