@@ -42,7 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
-- Videos (needs mpv): a silent preview of the whole video in 30 seconds while paging, playback, and any frame as a picture
+- Videos (needs mpv): a silent preview of the whole video in 10 seconds while paging, playback, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour

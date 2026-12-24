@@ -2547,8 +2547,8 @@ msgstr "Dieses Bild als Foto öffnen"
 msgid "Open this frame in a new window"
 msgstr "Dieses Bild in einem neuen Fenster öffnen"
 
-msgid "Videos: show the whole video without sound in 30 seconds when you stay on one"
-msgstr "Videos: beim Verweilen das ganze Video ohne Ton in 30 Sekunden zeigen"
+msgid "Videos: show the whole video without sound in 10 seconds when you stay on one"
+msgstr "Videos: beim Verweilen das ganze Video ohne Ton in 10 Sekunden zeigen"
 
 msgid "Status"
 msgstr "Status"

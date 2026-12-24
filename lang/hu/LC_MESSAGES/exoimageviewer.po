@@ -2547,8 +2547,8 @@ msgstr "Ennek a képkockának a megnyitása képként"
 msgid "Open this frame in a new window"
 msgstr "Ennek a képkockának a megnyitása új ablakban"
 
-msgid "Videos: show the whole video without sound in 30 seconds when you stay on one"
-msgstr "Videók: ha megállsz egynél, 30 másodperc alatt hang nélkül végigfut"
+msgid "Videos: show the whole video without sound in 10 seconds when you stay on one"
+msgstr "Videók: ha megállsz egynél, 10 másodperc alatt hang nélkül végigfut"
 
 msgid "Status"
 msgstr "Állapot"

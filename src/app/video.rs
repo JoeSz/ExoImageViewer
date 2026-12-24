@@ -1,5 +1,5 @@
 // A video in the window (round 4, task 49). While paging it is a still picture at first; who stays a second gets a silent
-// tour through the whole video in half a minute. Space or the button plays it with sound. The pictures come from the
+// tour through the whole video in ten seconds. Space or the button plays it with sound. The pictures come from the
 // player (src/video.rs); here they are put on the canvas, and the controls are answered.
 
 use super::*;
@@ -13,6 +13,8 @@ const TOUR_AFTER: Duration = Duration::from_millis(1000);
 const NO_PICTURE_AFTER: Duration = Duration::from_millis(1500);
 /// The player stays ready for the next video that long.
 const REST: Duration = Duration::from_secs(20);
+/// Up to this length (seconds) the tour goes to the exact places; in a long video that could take too long.
+const EXACT_TOUR: f64 = 180.0;
 /// The keys up and down.
 const SKIP: f64 = 5.0;
 
@@ -53,6 +55,8 @@ pub struct VideoView {
     audio_codec: String,
     paused: bool,
     ended: bool,
+    /// The user has let it run and not stopped it since (mpv pauses by itself at the end).
+    plays: bool,
     mode: Mode,
     timer: slint::Timer,
     purpose: Option<Purpose>,
@@ -128,7 +132,7 @@ pub fn connect(ui: &MainWindow) {
     ui.on_video_step(move |step| {
         if let Some(ui) = weak.upgrade().filter(|ui| !ui.get_modal()) {
             in_hand(&ui, |view, player| {
-                (view.paused, view.ended) = (true, false);
+                (view.paused, view.ended, view.plays) = (true, false, false);
                 player.run(&[if step < 0 { "frame-back-step" } else { "frame-step" }]);
             });
         }
@@ -166,6 +170,7 @@ pub fn show(ui: &MainWindow, path: PathBuf) {
             audio_codec: String::new(),
             paused: true,
             ended: false,
+            plays: false,
             mode: Mode::Still,
             timer: slint::Timer::default(),
             purpose: None,
@@ -377,6 +382,13 @@ fn heard(ui: &MainWindow, view: &mut VideoView, name: &str, value: &str) {
                 // A short one has played through.
                 let weak = ui.as_weak();
                 let _ = weak.upgrade_in_event_loop(|ui| end_of_tour(&ui));
+            } else if view.ended && view.plays {
+                // Played to the end: it stands at the start again.
+                let _ = ui.as_weak().upgrade_in_event_loop(|ui| {
+                    if with_state(|st| st.video.as_ref().is_some_and(|view| view.ended && view.plays)) {
+                        stop(&ui);
+                    }
+                });
             }
         }
         _ => {}
@@ -422,7 +434,7 @@ fn tell(ui: &MainWindow, st: &mut AppState) {
         view.awake = None;
     }
     ui.set_video_state(match view.mode {
-        _ if view.refused || !view.opened => 0,
+        _ if view.refused || !view.opened || !view.seen => 0,
         Mode::Still => 1,
         Mode::Tour(_) => 2,
         Mode::Own if runs => 3,
@@ -488,7 +500,7 @@ fn in_hand(ui: &MainWindow, work: impl FnOnce(&mut VideoView, &mut Player)) {
     });
 }
 
-fn toggle(ui: &MainWindow) {
+pub fn toggle(ui: &MainWindow) {
     let fresh = with_state(|st| st.video.as_ref().is_some_and(|view| view.mode != Mode::Own));
     in_hand(ui, |view, player| {
         if fresh || view.ended {
@@ -496,13 +508,14 @@ fn toggle(ui: &MainWindow) {
             (view.paused, view.ended) = (true, false);
         }
         view.paused = !view.paused;
+        view.plays = !view.paused;
         player.set("pause", if view.paused { "yes" } else { "no" });
     });
 }
 
 fn stop(ui: &MainWindow) {
     in_hand(ui, |view, player| {
-        (view.paused, view.ended) = (true, false);
+        (view.paused, view.ended, view.plays) = (true, false, false);
         player.set("pause", "yes");
         player.run(&["seek", "0", "absolute+exact"]);
     });
@@ -556,12 +569,17 @@ fn tour(picture: u32) {
         }
         view.mode = Mode::Tour(picture);
         if let Some(place) = tour_place(view.duration, picture) {
-            player.run(&["seek", &format!("{place:.3}"), "absolute+keyframes"]);
+            // The full pictures of a short video may be further apart than the places of the tour.
+            let how = if view.duration <= EXACT_TOUR { "absolute+exact" } else { "absolute+keyframes" };
+            player.run(&["seek", &format!("{place:.3}"), how]);
             let next = Duration::from_secs_f64(TOUR_SECONDS / f64::from(TOUR_PICTURES));
             view.timer.start(slint::TimerMode::SingleShot, next, move || tour(picture + 1));
         } else {
             player.run(&["seek", "0", "absolute+exact"]);
             player.set("pause", "no");
+            // A file without an index does not know how long it is.
+            let most = Duration::from_secs_f64(TOUR_SECONDS + 1.0);
+            view.timer.start(slint::TimerMode::SingleShot, most, move || tour(TOUR_PICTURES));
         }
         tell(&ui, st);
         false
@@ -599,7 +617,7 @@ pub fn save_frame(ui: &MainWindow) {
         return;
     };
     in_hand(ui, |view, player| {
-        view.paused = true;
+        (view.paused, view.plays) = (true, false);
         player.set("pause", "yes");
     });
     let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
@@ -636,7 +654,7 @@ fn ask_for_frame(ui: &MainWindow, purpose: Purpose) {
     let mut asked = false;
     in_hand(ui, |view, player| {
         // The picture stays as it was seen when the button was pressed.
-        view.paused = true;
+        (view.paused, view.plays) = (true, false);
         player.set("pause", "yes");
         if player.grab(view.whole_size()) {
             view.purpose = Some(purpose);

@@ -539,7 +539,8 @@ struct Playing {
 fn play(library: &OsString) -> Result<(), String> {
     let (sender, messages) = channel();
     // Without sound and at a tenth of it, until the user plays it: the start is often black.
-    let own = [("pause", "yes"), ("aid", "no"), ("start", "10%")];
+    // The nearest full picture is enough for that: an exact place can mean unpacking everything before it.
+    let own = [("pause", "yes"), ("aid", "no"), ("start", "10%"), ("hr-seek", "no")];
     let mpv = Mpv::start(Library::load(library)?, &sender, &own)?;
     std::thread::spawn(move || {
         let mut input = std::io::stdin().lock();

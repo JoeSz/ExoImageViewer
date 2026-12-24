@@ -95,8 +95,8 @@ A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előh
 
 A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A program a rendszered **mpv** lejátszóját használja hozzájuk. Ha nincs mpv, a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** fül mutatja, hogy megvan-e az mpv, és hogyan szerezheted be.
 
-- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül bemutatja magát: 15 helyen 30 másodperc alatt, a rövidebb videó pedig egyszer végigfut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
-- A **szóköz** vagy a kerek gomb az elejétől játssza le, hanggal. Újabb **szóköz**: szünet. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.
+- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül bemutatja magát: 10 helyen 10 másodperc alatt, a rövidebb videó pedig egyszer végigfut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
+- A **szóköz** vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb **szóköz** vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.
 - A **↑** és a **↓** 5 másodpercet lép előre vagy vissza (**Shift**-tel egy percet), a **,** és a **.** egy-egy képkockát, az **M** a hangot kapcsolja ki és be. A **←**, a **→** és a görgő itt is a következő fájlra lép.
 - A **fényképezőgép** képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb **új ablakban** nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A **Ctrl+C** a képkockát másolja, a **Mentés másként** elmenti.
 

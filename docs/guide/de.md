@@ -94,8 +94,8 @@ RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen 
 
 Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Das Programm benutzt dafür **mpv** aus Ihrem System. Ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob mpv gefunden wurde und wie Sie es bekommen.
 
-- Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, zeigt sich das Video ohne Ton: 15 Stellen in 30 Sekunden, ein kürzeres Video läuft einmal ganz durch. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
-- Die **Leertaste** oder der runde Knopf spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste**: Pause. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.
+- Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, zeigt sich das Video ohne Ton: 10 Stellen in 10 Sekunden, ein kürzeres Video läuft einmal ganz durch. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
+- Die **Leertaste** oder ein Klick auf das Video spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste** oder Klick: Pause. Am Ende springt es an den Anfang zurück. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.
 - **↑** und **↓** springen 5 Sekunden vor oder zurück (mit **Umschalt** eine Minute), **,** und **.** einzelne Bilder, **M** schaltet den Ton aus und ein. **←**, **→** und das Mausrad gehen wie immer zur nächsten Datei.
 - Die **Kamera** öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es **in einem neuen Fenster**: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. **Strg+C** kopiert das Einzelbild, **Speichern unter** speichert es.
 

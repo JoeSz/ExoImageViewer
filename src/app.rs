@@ -4074,6 +4074,7 @@ fn pointer_up(ui: &MainWindow, button: i32, x: f32, y: f32) {
     let mut context_menu = false;
     let mut copy: Option<String> = None;
     let mut eye = None;
+    let mut on_video = false;
     with_state(|st| {
         let Some(press) = st.press.take() else { return };
         if press.button != button {
@@ -4083,6 +4084,8 @@ fn pointer_up(ui: &MainWindow, button: i32, x: f32, y: f32) {
         if ui.get_redeye_open() {
             eye = redeye::target(st, &press, point);
         }
+        let way = (point.0 - press.start.0).hypot(point.1 - press.start.1);
+        on_video = st.video.is_some() && button == LEFT && way < 6.0 * place::scale(ui.window());
         match press.gesture {
             // Right click without moving: remove the selection, or (without one) open the context menu.
             Gesture::Select { .. } | Gesture::Idle if !press.moved && button == RIGHT => {
@@ -4130,6 +4133,9 @@ fn pointer_up(ui: &MainWindow, button: i32, x: f32, y: f32) {
     });
     if let Some(eye) = eye {
         redeye::fix(ui, eye);
+    }
+    if on_video && !is_saving() && !ui.get_modal() {
+        video::toggle(ui);
     }
     if context_menu && !ui.get_modal() {
         ui.invoke_show_context_menu(x, y);
