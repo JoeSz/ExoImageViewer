@@ -24,7 +24,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **1 … 9**, **0** | 100 % … 900 %, a teljes kép |
 | **Z** nyomva tartva | nagyítólencse az egérnél |
 | **F5** | a mappa és a kép újraolvasása |
-| **F11** | teljes képernyő |
+| **F11** | teljes képernyő, a sávok nélkül (a menüsor ott is előhívható: **F10**) |
 | **Ctrl+C**, **Ctrl+V** | a kép (vagy a kijelölt rész) másolása, a vágólapon lévő kép megjelenítése |
 | **Ctrl+S**, **Ctrl+Shift+S** | mentés, mentés másként |
 | **Ctrl+Z**, **Ctrl+Y** | visszavonás, újra |

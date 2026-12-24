@@ -2,7 +2,8 @@
 // (dragging on it cuts all frames), times, size and format; then the progress. Filled and read by Rust
 // (src/app/animation_window.rs).
 
-import { Button, CheckBox, ComboBox, ListView, Palette, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+import { Button, CheckBox, ListView, Palette, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+import { ChoiceBox, SignButton } from "fields.slint";
 
 export struct AnimationRow {
     picture: image,
@@ -269,7 +270,7 @@ export component AnimationWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: 4px;
-                        Button {
+                        SignButton {
                             text: "▲";
                             accessible-label: @tr("Move to the front");
                             enabled: root.has-selection;
@@ -277,7 +278,7 @@ export component AnimationWindow inherits Window {
                                 root.move-selected(false);
                             }
                         }
-                        Button {
+                        SignButton {
                             text: "▼";
                             accessible-label: @tr("Move to the back");
                             enabled: root.has-selection;
@@ -416,9 +417,8 @@ export component AnimationWindow inherits Window {
                             text: !root.has-frames ? "" : @tr("frame {} / {}", root.shown + 1, root.rows.length) + "   " + root.length-text
                                 + (root.loading > 0 ? "   " + @tr("(reading: {} to go)", root.loading) : "");
                         }
-                        Button {
+                        if root.crop-w > 0: Button {
                             text: @tr("Remove the crop");
-                            visible: root.crop-w > 0;
                             clicked => {
                                 root.crop-w = 0;
                                 root.changed();
@@ -433,7 +433,7 @@ export component AnimationWindow inherits Window {
 
                 // Settings
                 ScrollView {
-                    width: 292px;
+                    width: 308px;
                     VerticalLayout {
                         padding-right: 14px;
                         spacing: 7px;
@@ -449,7 +449,7 @@ export component AnimationWindow inherits Window {
                                 maximum: root.time-unit == 0 ? 60000 : 50;
                                 value <=> root.time;
                             }
-                            ComboBox {
+                            ChoiceBox {
                                 horizontal-stretch: 1;
                                 min-width: 120px;
                                 model: [@tr("ms"), @tr("frames / s")];
@@ -525,8 +525,8 @@ export component AnimationWindow inherits Window {
                                 horizontal-stretch: 1;
                                 text: @tr("Rotate / flip:");
                             }
-                            ComboBox {
-                                width: 160px;
+                            ChoiceBox {
+                                horizontal-stretch: 0;
                                 model: [@tr("No"), @tr("Rotate right"), @tr("Rotate by 180°"), @tr("Rotate left"), @tr("Flip horizontally"), @tr("Flip vertically")];
                                 current-index <=> root.form.turn;
                                 selected => {
@@ -571,7 +571,7 @@ export component AnimationWindow inherits Window {
                         Label {
                             text: @tr("Pictures of another shape than the first one:");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             model: [@tr("fit in, transparent edge"), @tr("fit in, black edge"), @tr("fit in, white edge"), @tr("fit in, edge in the fill colour"), @tr("fill, cut off the rest")];
                             current-index <=> root.form.fit;
                             selected => {
@@ -582,7 +582,7 @@ export component AnimationWindow inherits Window {
                         Heading {
                             text: @tr("Format");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             model: [@tr("GIF: opens everywhere"), @tr("APNG: all colours, larger"), @tr("WebP: smallest file")];
                             current-index <=> root.form.format;
                             selected => {

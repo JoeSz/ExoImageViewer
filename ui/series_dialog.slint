@@ -1,6 +1,7 @@
 // Timed series of screenshots (round 2, task 22): what, how often, how many.
 
-import { Button, CheckBox, ComboBox, Palette, SpinBox } from "std-widgets.slint";
+import { Button, CheckBox, Palette, SpinBox } from "std-widgets.slint";
+import { ChoiceBox } from "fields.slint";
 
 component Label inherits Text {
     color: Palette.foreground;
@@ -44,7 +45,7 @@ export component SeriesDialog inherits Rectangle {
                     Label {
                         text: @tr("What:");
                     }
-                    ComboBox {
+                    ChoiceBox {
                         enabled: !root.only-all;
                         model: [@tr("All monitors"), @tr("This monitor"), @tr("Active window"), @tr("Active window without its frame"), @tr("Fixed rectangle")];
                         current-index <=> root.what;

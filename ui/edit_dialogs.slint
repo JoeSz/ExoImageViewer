@@ -1,6 +1,7 @@
 // Image editing dialogs of round 2: fine rotation (task 14) and colour correction (task 15).
 
-import { Button, CheckBox, ComboBox, LineEdit, Palette, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, Palette, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+import { ChoiceBox, Chip } from "fields.slint";
 import { NumberBox } from "number_box.slint";
 
 // The turned picture over the canvas while the fine rotation panel is open. Slint turns a small copy of the
@@ -387,8 +388,8 @@ export component OverlayPanel inherits Rectangle {
                 font-weight: 700;
                 vertical-alignment: center;
             }
-            if root.form.mode == 1: ComboBox {
-                width: 120px;
+            if root.form.mode == 1: ChoiceBox {
+                horizontal-stretch: 0;
                 model: [@tr("Picture"), @tr("Text")];
                 current-index <=> root.form.source;
                 selected => {
@@ -425,7 +426,7 @@ export component OverlayPanel inherits Rectangle {
         // How the text looks.
         if root.is-text: HorizontalLayout {
             spacing: 8px;
-            ComboBox {
+            ChoiceBox {
                 model: root.fonts;
                 current-value <=> root.form.font;
                 selected => {
@@ -472,26 +473,8 @@ export component OverlayPanel inherits Rectangle {
                     root.changed();
                 }
             }
-            Text {
-                text: @tr("Background:");
-                color: Palette.foreground;
-                vertical-alignment: center;
-            }
-            ComboBox {
-                width: 150px;
-                model: [@tr("None"), @tr("Half transparent"), @tr("Solid")];
-                current-index <=> root.form.background;
-                selected => {
-                    root.changed();
-                }
-            }
-            LineEdit {
-                width: 90px;
-                enabled: root.form.background != 0;
-                text <=> root.form.background-color;
-                edited => {
-                    root.changed();
-                }
+            Rectangle {
+                horizontal-stretch: 1;
             }
         }
         // Where, and for the watermark how big and how strong.
@@ -502,8 +485,8 @@ export component OverlayPanel inherits Rectangle {
                 color: Palette.foreground;
                 vertical-alignment: center;
             }
-            ComboBox {
-                width: 160px;
+            ChoiceBox {
+                horizontal-stretch: 0;
                 model: root.form.mode == 0
                     ? [@tr("Top left"), @tr("Top right"), @tr("Bottom left"), @tr("Bottom right"), @tr("Centre"),
                        @tr("By hand (drag)")]
@@ -561,6 +544,27 @@ export component OverlayPanel inherits Rectangle {
         }
         HorizontalLayout {
             spacing: 8px;
+            if root.is-text: Text {
+                text: @tr("Background:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.is-text: ChoiceBox {
+                horizontal-stretch: 0;
+                model: [@tr("None"), @tr("Half transparent"), @tr("Solid")];
+                current-index <=> root.form.background;
+                selected => {
+                    root.changed();
+                }
+            }
+            if root.is-text: LineEdit {
+                width: 90px;
+                enabled: root.form.background != 0;
+                text <=> root.form.background-color;
+                edited => {
+                    root.changed();
+                }
+            }
             Text {
                 text: root.error;
                 color: #d03030;
@@ -642,10 +646,10 @@ export component EnhanceDialog inherits Rectangle {
             }
             HorizontalLayout {
                 spacing: 8px;
-                for name[index] in [@tr("Natural"), @tr("Wow"), @tr("Dark photo")]: Button {
+                for name[index] in [@tr("Natural"), @tr("Wow"), @tr("Dark photo")]: Chip {
+                    height: 28px;
                     text: name;
-                    // The chosen one is marked.
-                    primary: index == root.look;
+                    checked: index == root.look;
                     clicked => {
                         root.look = index;
                         root.denoise = index == 2;
@@ -735,9 +739,10 @@ export component StraightenPanel inherits Rectangle {
                     color: Palette.foreground;
                     vertical-alignment: center;
                 }
-                for name[index] in [@tr("Automatic"), @tr("A4 portrait"), @tr("A4 landscape"), @tr("Free")]: Button {
+                for name[index] in [@tr("Automatic"), @tr("A4 portrait"), @tr("A4 landscape"), @tr("Free")]: Chip {
+                    height: 28px;
                     text: name;
-                    primary: index == root.ratio;
+                    checked: index == root.ratio;
                     clicked => {
                         root.ratio = index;
                         root.changed();
@@ -786,9 +791,10 @@ export component StraightenPanel inherits Rectangle {
                     color: Palette.foreground;
                     vertical-alignment: center;
                 }
-                for name[index] in [@tr("Photo"), @tr("Document"), @tr("Black and white")]: Button {
+                for name[index] in [@tr("Photo"), @tr("Document"), @tr("Black and white")]: Chip {
+                    height: 28px;
                     text: name;
-                    primary: index == root.look;
+                    checked: index == root.look;
                     clicked => {
                         root.look = index;
                         root.changed();

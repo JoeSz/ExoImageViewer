@@ -1,7 +1,8 @@
 // The parts of the window for a PDF (round 3, task 35): the page field in the status bar, the scroll bar, the question
 // for the password, and the choice before saving a page as a picture. The pages themselves are drawn by Rust.
 
-import { Button, ComboBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { Button, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { ChoiceBox } from "fields.slint";
 import { SmallButton } from "animation_bar.slint";
 
 export component PdfBar inherits HorizontalLayout {
@@ -206,7 +207,7 @@ export component PdfSaveDialog inherits Box {
                 color: Palette.foreground;
                 vertical-alignment: center;
             }
-            ComboBox {
+            ChoiceBox {
                 model: ["PNG", "JPEG"];
                 current-index <=> root.format;
             }
