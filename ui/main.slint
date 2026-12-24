@@ -362,6 +362,13 @@ export component MainWindow inherits Window {
             : key == "only-picture" ? root.only-picture-name : ToolInfo.name(key)
     }
     pure function tool-enabled(key: string) -> bool {
+        // While a panel or a question is open these do nothing: they must not look as if they did.
+        if (root.modal && (key == "open" || key == "save-as" || key == "print" || key == "edit" || key == "undo" || key == "redo"
+            || key == "previous" || key == "next" || key == "refresh" || key == "resize" || key == "compare" || key == "screenshot"
+            || key == "rotate-left" || key == "rotate-right" || key == "flip-h" || key == "flip-v"
+            || (key == "rotate-fine" && !root.rotate-open))) {
+            return false;
+        }
         if (key == "open" || key == "screenshot" || key == "batch" || key == "settings" || key == "menu-bar"
             || key == "only-picture" || key == "properties" || key == "full-screen" || key == "thumbnails") {
             return true;

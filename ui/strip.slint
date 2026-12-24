@@ -99,7 +99,7 @@ export component FilmStrip inherits Rectangle {
             }
         }
         scroll-event(event) => {
-            root.go-to(root.goal - (event.delta-y + event.delta-x) * 1.5, false);
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * 3, false);
             accept
         }
     }
@@ -175,7 +175,7 @@ export component FilmStrip inherits Rectangle {
             self.slide();
         }
         scroll-event(event) => {
-            root.go-to(root.goal - (event.delta-y + event.delta-x) * 1.5, false);
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * 3, false);
             accept
         }
     }
