@@ -92,11 +92,12 @@ RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. For them the viewer uses **mpv** of your system. Without it videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether mpv was found, and how to get it.
+Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin **Video player** plays them; it comes with the program and uses **mpv** of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether both were found and how to get mpv, **Settings → Plugins** switches the plugin off.
 
-- When you page to a video, a still picture of it is seen at once. If you stay for a second, the video shows itself without sound: 10 places in 10 seconds, or the whole video if it is shorter. To switch that off: **Settings → File types**.
+- When you page to a video, a still picture of it is seen at once. If you stay for a second, the video runs through quickly without sound: 30 places, four in a second. A video of up to 10 seconds simply plays. To switch that off: **Settings → File types**.
 - **Space** or a click on the video plays it from the start, with sound. **Space** or a click again pauses it. At the end it goes back to the start. The line at the lower edge of the picture goes to any place; the square goes back to the start.
-- **↑** and **↓** go 5 seconds on or back (with **Shift** a minute), **,** and **.** single frames, **M** switches the sound off and on. **←**, **→** and the wheel go to the next file as always.
+- **↑** and **↓** go 5 seconds on or back (with **Shift** a minute). **Shift** with **←**, **→** or the wheel jumps 10 seconds, **Ctrl** with them a minute. **,** and **.** go to single frames, **M** switches the sound off and on. **←**, **→** and the wheel alone go to the next file as always.
+- The **right mouse button** opens the menu of the video: play, stop, sound track, subtitles, this frame in a new window, open with another program.
 - The **camera** opens the frame you see as a picture, with everything you can do with one. The button beside it opens it **in a new window**: the video stays where it is, so you can take the next frame. **Ctrl+C** copies the frame, **Save as** saves it.
 
 ## Printing
@@ -150,7 +151,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG X
 
 ### What are plugins?
 
-Additional functions made by others, in **Tools → Plugins**. A plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
+Additional functions, in **Tools → Plugins**, or further kinds of files. The video player comes with the program and is switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ### What is really in a file?
 

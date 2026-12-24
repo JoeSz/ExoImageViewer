@@ -1,5 +1,5 @@
 // A piece of memory that two programs see at the same time: a picture goes from one to the other without a file and
-// without being sent through a pipe. Used for videos (video_helper.rs) and plugins (plugins.rs).
+// without being sent through a pipe. Used by the plugins, those for videos (video.rs) and others (plugins.rs).
 //
 // Linux: memfd (it has no name in the file system, and is gone with the last program that uses it), Windows: a file
 // mapping without a file, macOS: shm_open. The one who makes it tells the other its `name`.

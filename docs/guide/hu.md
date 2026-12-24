@@ -93,11 +93,12 @@ A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előh
 
 ## Videók
 
-A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A program a rendszered **mpv** lejátszóját használja hozzájuk. Ha nincs mpv, a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** fül mutatja, hogy megvan-e az mpv, és hogyan szerezheted be.
+A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Video player** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** fül mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a **Beállítások → Bővítmények** fülön kapcsolhatod ki.
 
-- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül bemutatja magát: 10 helyen 10 másodperc alatt, a rövidebb videó pedig egyszer végigfut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
+- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
 - A **szóköz** vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb **szóköz** vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.
-- A **↑** és a **↓** 5 másodpercet lép előre vagy vissza (**Shift**-tel egy percet), a **,** és a **.** egy-egy képkockát, az **M** a hangot kapcsolja ki és be. A **←**, a **→** és a görgő itt is a következő fájlra lép.
+- A **↑** és a **↓** 5 másodpercet lép előre vagy vissza (**Shift**-tel egy percet). **Shift** és **←**, **→** vagy görgő: 10 másodperces ugrás, **Ctrl**-lal egy perc. A **,** és a **.** egy-egy képkockát lép, az **M** a hangot kapcsolja ki és be. A **←**, a **→** és a görgő magában itt is a következő fájlra lép.
+- A **jobb egérgomb** a videó saját menüjét nyitja meg: lejátszás, leállítás, hangsáv, felirat, a képkocka új ablakban, megnyitás más programmal.
 - A **fényképezőgép** képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb **új ablakban** nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A **Ctrl+C** a képkockát másolja, a **Mentés másként** elmenti.
 
 ## Nyomtatás
@@ -151,7 +152,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL,
 
 ### Mik azok a bővítmények?
 
-Mások által készített további funkciók az **Eszközök → Bővítmények** menüben. Egy bővítmény egy mappa: a **Beállítások → Bővítmények** fülön látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** fülön látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ### Mi van valójában egy fájlban?
 

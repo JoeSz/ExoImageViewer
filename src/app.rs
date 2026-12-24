@@ -79,7 +79,7 @@ struct EditState {
 }
 use crate::{
     ColorWindow, InfoRow, MainWindow, OverlayForm, PluginAction, PluginRow, SelNumbers, SettingsWindow,
-    StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow,
+    StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -1081,9 +1081,9 @@ fn connect_callbacks(ui: &MainWindow) {
 // Opening, loading, paging
 
 /// The endings for the open dialog.
-fn openable() -> Vec<&'static str> {
-    let videos = if crate::video::is_available() { crate::video::EXTENSIONS } else { &[] };
-    [IMAGE_EXTENSIONS, &["pdf"], videos].concat()
+fn openable() -> Vec<String> {
+    let own = IMAGE_EXTENSIONS.iter().chain(&["pdf"]).map(|ending| ending.to_string());
+    own.chain(crate::video::playable()).collect()
 }
 
 fn open_dialog(ui: &MainWindow) {
@@ -1218,7 +1218,11 @@ fn ask(ui: &MainWindow, st: &mut AppState, asking: Asking) {
         ),
         Asking::DropDrawing => (
             t.invoke_drop_drawing_question(),
-            vec![t.invoke_button_keep_drawing(), t.invoke_button_drop_drawing()],
+            vec![
+                t.invoke_button_keep_drawing(),
+                t.invoke_button_drop_drawing(),
+                t.invoke_button_apply_drawing(),
+            ],
         ),
         Asking::Changed(path) => (
             t.invoke_changed_question(file_name(path).into()),
@@ -1274,6 +1278,7 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
         (Some(Asking::Exists { src, target, mode }), 2) => finish_transfer(ui, &src, &target, mode),
         (Some(Asking::Overwrite(target)), 1) => start_save(ui, target, SaveMode::Ask),
         (Some(Asking::DropDrawing), 1) => draw::discard(ui),
+        (Some(Asking::DropDrawing), 2) => draw::accept(ui),
         (Some(Asking::Changed(path)), 1) => editors::load_again(ui, &path),
         (Some(Asking::Align { target, .. }), 1) => start_save(ui, target, SaveMode::Reencode),
         (Some(Asking::Align { target, .. }), 2) => start_save(ui, target, SaveMode::Align),
@@ -3448,7 +3453,7 @@ fn open_settings(ui: &MainWindow) {
             .collect();
         window.set_types(ModelRc::new(VecModel::from(types)));
         window.set_video_tour(settings.video_tour);
-        plugins::fill_settings(window, &settings.plugins);
+        plugins::fill_settings(window, &plugins::switched(&settings));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
         dialogs::show_centred(ui, window, (680.0, 640.0));
     });
@@ -3537,7 +3542,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     crate::theme::see_through_menus(window.get_see_through_menus());
     show_canvas_color(ui, color);
     crate::folder::set_types_off(&off);
-    plugins::take_settings(ui, window);
+    let videos_changed = plugins::take_settings(ui, window);
     with_state(|st| {
         let s = &mut st.settings;
         s.show_strip = window.get_show_strip();
@@ -3551,7 +3556,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
         s.canvas_color = color;
         let types_changed = std::mem::replace(&mut s.types_off, off) != s.types_off;
         strip::follow(ui, st);
-        types_changed
+        types_changed || videos_changed
     })
 }
 
@@ -3896,6 +3901,18 @@ fn wheel(ui: &MainWindow, delta: f32, ctrl: bool, shift: bool, x: f32, y: f32) {
         return;
     }
     let steps = with_state(|st| wheel_steps(&mut st.wheel_sum, &mut st.wheel_time, delta, Instant::now()));
+    // A video: Shift jumps ten seconds, Ctrl a minute; down is on, as with the files. There is nothing to zoom, so the
+    // wheel alone always goes to the next file.
+    if ui.get_video_open() {
+        if steps != 0 && !ui.get_modal() {
+            if (ctrl || shift) && ui.get_video_state() > 0 {
+                video::skip(ui, -steps * if ctrl { 12 } else { 2 });
+            } else {
+                guarded(ui, if steps > 0 { AfterAsk::Prev } else { AfterAsk::Next });
+            }
+        }
+        return;
+    }
     // While the magnifier is there, the wheel alone sets its enlargement.
     if steps == 0 || (!ctrl && lens::wheel(ui, steps)) || (ui.get_modal() && !zooms) {
         return;

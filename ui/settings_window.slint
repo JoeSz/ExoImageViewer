@@ -144,6 +144,8 @@ export struct PluginRow {
     library: bool,
     problem: string,
     on: bool,
+    // It came with the program.
+    own: bool,
 }
 
 // A line of the "Status" tab: 0 it is there, 1 it is missing, 2 it is only said.
@@ -556,7 +558,7 @@ export component SettingsWindow inherits Window {
                             }
                         }
                         CheckBox {
-                            text: @tr("Videos: show the whole video without sound in 10 seconds when you stay on one");
+                            text: @tr("Videos: when you stay on one, run through it quickly without sound");
                             checked <=> root.video-tour;
                         }
                     }
@@ -980,7 +982,7 @@ export component SettingsWindow inherits Window {
                         padding: 12px;
                         spacing: 10px;
                         Text {
-                            text: @tr("Plugins add functions to Tools → Plugins. Each one is a folder with a plugin.toml inside this folder:");
+                            text: @tr("Plugins add functions to Tools → Plugins or open further files. Each one is a folder with a plugin.toml inside this folder:");
                             color: Palette.foreground;
                             wrap: word-wrap;
                         }
@@ -1032,6 +1034,7 @@ export component SettingsWindow inherits Window {
                                         horizontal-stretch: 1;
                                         text: plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
                                             : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
+                                            : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system, see the tab \"Status\".")
                                             : @tr("A program of its own");
                                         color: plugin.problem != "" ? #d43c3c : Palette.foreground;
                                         vertical-alignment: center;

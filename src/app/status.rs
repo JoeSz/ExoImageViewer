@@ -7,13 +7,10 @@ const MPV_PAGE: &str = "https://github.com/mpv-player/mpv/releases";
 pub fn connect_settings(window: &SettingsWindow) {
     window.on_status_check(|| {
         let Some(ui) = editors::window() else { return };
-        let before = crate::video::is_available();
-        let now = crate::video::look_again().is_some();
-        ui.set_video_available(now);
+        let other = plugins::offer(&ui);
         look(&ui);
-        if before != now {
+        if other {
             // The videos of the folder come or go.
-            strip::forget_all();
             with_state(|st| {
                 if let Some(folder) = st.folder.as_mut() {
                     let _ = folder.refresh();
@@ -38,7 +35,7 @@ pub fn connect_settings(window: &SettingsWindow) {
         }
     });
     window.on_open_mpv_folder(|| {
-        if let Some(folder) = crate::video::own_folder() {
+        if let Some(folder) = crate::video::own_folder("mpv") {
             if std::fs::create_dir_all(&folder).is_ok() {
                 let _ = with_state(|st| st.platform.open_url(&folder.display().to_string()));
             }
@@ -72,6 +69,7 @@ fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
     };
     let none = SharedString::new;
     let mut rows = Vec::new();
+    let missing = crate::video::missing();
     let place = crate::video::library().map(|path| path.display().to_string());
     let mpv_help = if cfg!(windows) {
         "mpv-windows"
@@ -81,6 +79,11 @@ fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
         "mpv-linux"
     };
     rows.push(match (&place, version) {
+        _ if missing == Some(crate::video::Missing::Plugin) => {
+            // Is it there, but switched off?
+            let there = crate::plugins::all().iter().any(|found| found.id == crate::plugins::VIDEOS);
+            row("videos", 1, text(if there { "video-off" } else { "video-absent" }, ""), none())
+        }
         (None, _) => row("videos", 1, text("missing", ""), text(mpv_help, "")),
         (Some(place), None) => row("videos", 2, text("looking", ""), place.into()),
         (Some(place), Some(Ok(version))) => row("videos", 0, version.into(), place.into()),
@@ -99,7 +102,8 @@ fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
     rows.push(row("system", 2, system().into(), none()));
     let program = format!("{} ({})", env!("CARGO_PKG_VERSION"), crate::integrate::program_file().display());
     rows.push(row("program", 2, program.into(), none()));
-    let folder = crate::video::own_folder().filter(|_| cfg!(windows) && place.is_none());
+    let folder = crate::video::own_folder("mpv")
+        .filter(|_| cfg!(windows) && missing == Some(crate::video::Missing::Library));
     with_window(|window| {
         window.set_status_rows(ModelRc::new(VecModel::from(rows)));
         window.set_mpv_folder(folder.map(|folder| folder.display().to_string()).unwrap_or_default().into());

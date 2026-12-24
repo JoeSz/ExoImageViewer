@@ -1,83 +1,135 @@
-// Videos (round 4, task 49): which files they are, where the mpv library of the system is, and the talk with the program
-// that plays them (src/video_helper.rs, the same file as the viewer in a process of its own).
+// Videos (round 4, task 49): which files they are, the plugin that plays them (plugins/video-player, a program of its own),
+// where the library is that it needs, and the talk with it.
 //
-// mpv is not part of the program, also not of the AppImage. Without it videos are left out when paging.
+// Neither the plugin nor mpv has to be there. Without them videos are left out when paging.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::{PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
+use std::time::Duration;
 
+use crate::plugins::{Needed, Plugin};
 use crate::shared_memory::SharedMemory;
 
+/// What counts as a video, also when nothing is there to play it; the plugin has its own list.
 /// (Not "ts": in most folders that is a program text.)
 pub const EXTENSIONS: &[&str] = &[
     "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "asf", "flv", "f4v", "mpg", "mpeg", "m2v", "m2ts",
     "mts", "vob", "3gp", "3g2", "ogv", "ogm", "divx", "mxf",
 ];
 
+fn ending(path: &Path) -> Option<String> {
+    Some(path.extension()?.to_str()?.to_ascii_lowercase())
+}
+
 /// By the name only.
 pub fn is_video(path: &Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+    ending(path).is_some_and(|ending| {
+        EXTENSIONS.contains(&ending.as_str()) || source().is_some_and(|source| source.types.contains(&ending))
+    })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// mpv
+// The plugin, and the library it needs
 
-#[cfg(target_os = "linux")]
-const LIBRARY: &str = "libmpv.so.2";
-#[cfg(windows)]
-const LIBRARY: &str = "libmpv-2.dll";
-#[cfg(not(any(target_os = "linux", windows)))]
-const LIBRARY: &str = "libmpv.2.dylib";
+#[derive(Debug, PartialEq)]
+struct Source {
+    program: PathBuf,
+    folder: PathBuf,
+    types: Vec<String>,
+    /// None: it needs no library. Otherwise its place, if it is there.
+    library: Option<Option<PathBuf>>,
+}
 
-/// None: not looked for yet.
-static FOUND: RwLock<Option<Option<PathBuf>>> = RwLock::new(None);
+static SOURCE: RwLock<Option<Arc<Source>>> = RwLock::new(None);
 
-/// The mpv library, if the system has it.
-pub fn library() -> Option<PathBuf> {
-    if let Some(found) = FOUND.read().unwrap_or_else(PoisonError::into_inner).as_ref() {
-        return found.clone();
+fn source() -> Option<Arc<Source>> {
+    SOURCE.read().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// The plugin that is switched on for videos, if there is one; the library is looked for anew. True: something is other than
+/// before.
+pub fn use_plugin(plugin: Option<&Plugin>) -> bool {
+    let new = plugin.and_then(|plugin| {
+        let player = plugin.player.as_ref()?;
+        Some(Source {
+            program: plugin.path().ok()?,
+            folder: plugin.folder.clone(),
+            types: player.types.iter().map(|ending| ending.to_lowercase()).collect(),
+            library: player.library.as_ref().map(find),
+        })
+    });
+    let mut source = SOURCE.write().unwrap_or_else(PoisonError::into_inner);
+    let other = source.as_deref() != new.as_ref();
+    *source = new.map(Arc::new);
+    other
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missing {
+    /// It is not there or switched off.
+    Plugin,
+    Library,
+}
+
+/// Why no video can be played.
+pub fn missing() -> Option<Missing> {
+    match source() {
+        None => Some(Missing::Plugin),
+        Some(source) if source.library == Some(None) => Some(Missing::Library),
+        Some(_) => None,
     }
-    look_again()
+}
+
+/// The place of the library that is used.
+pub fn library() -> Option<PathBuf> {
+    source()?.library.clone().flatten()
 }
 
 pub fn is_available() -> bool {
-    library().is_some()
+    missing().is_none()
 }
 
-/// Looks for it anew (it may have been installed meanwhile).
-pub fn look_again() -> Option<PathBuf> {
-    let found = find();
-    *FOUND.write().unwrap_or_else(PoisonError::into_inner) = Some(found.clone());
-    found
+/// The endings of the files that can be played now.
+pub fn playable() -> Vec<String> {
+    if is_available() {
+        source().map(|source| source.types.clone()).unwrap_or_default()
+    } else {
+        Vec::new()
+    }
 }
 
-fn find() -> Option<PathBuf> {
+fn find(library: &Needed) -> Option<PathBuf> {
     // For a copy somewhere else (and for trials); an empty value: as if there was none.
-    if let Some(own) = std::env::var_os("EXOIMAGEVIEWER_MPV") {
+    if let Some(own) = std::env::var_os("EXOIMAGEVIEWER_MPV").filter(|_| library.name == "mpv") {
         return Some(PathBuf::from(own)).filter(|path| path.is_file());
     }
-    folders()
+    let file = Path::new(library.file());
+    // (Only a plain name.)
+    if file.file_name() != Some(file.as_os_str()) {
+        return None;
+    }
+    folders(&library.name)
         .into_iter()
-        .map(|folder| folder.join(LIBRARY))
+        .map(|folder| folder.join(file))
         .find(|path| path.is_file())
-        .or_else(known_to_loader)
+        .or_else(|| known_to_loader(library.file()))
 }
 
 /// Where the user can put the library by hand (Windows, macOS): beside the program and beside the settings.
-fn folders() -> Vec<PathBuf> {
+fn folders(name: &str) -> Vec<PathBuf> {
     let mut folders = Vec::new();
     if !cfg!(target_os = "linux") {
         folders.extend(std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.to_path_buf())));
-        folders.extend(own_folder());
+        folders.extend(own_folder(name));
     }
     if cfg!(windows) {
         let programs = ["ProgramFiles", "LOCALAPPDATA"].into_iter().filter_map(std::env::var_os);
         for programs in programs.map(PathBuf::from) {
-            folders.extend(["mpv", "MPV Player", "Programs\\mpv"].map(|name| programs.join(name)));
+            folders.push(programs.join(name));
+            folders.push(programs.join(format!("{name} Player")));
+            folders.push(programs.join("Programs").join(name));
         }
         folders.extend(std::env::var_os("PATH").iter().flat_map(std::env::split_paths));
     } else if cfg!(target_os = "macos") {
@@ -93,25 +145,25 @@ fn folders() -> Vec<PathBuf> {
 }
 
 /// The folder beside the settings file where a library put there by hand is found.
-pub fn own_folder() -> Option<PathBuf> {
-    Some(crate::settings::Settings::path().parent()?.join("mpv"))
+pub fn own_folder(name: &str) -> Option<PathBuf> {
+    Some(crate::settings::Settings::path().parent()?.join(name))
 }
 
 /// Linux: the system's list of all libraries, for one in an unusual folder.
 #[cfg(target_os = "linux")]
-fn known_to_loader() -> Option<PathBuf> {
-    in_loader_list(&std::fs::read("/etc/ld.so.cache").ok()?).filter(|path| path.is_file())
+fn known_to_loader(library: &str) -> Option<PathBuf> {
+    in_loader_list(&std::fs::read("/etc/ld.so.cache").ok()?, library).filter(|path| path.is_file())
 }
 
 #[cfg(not(target_os = "linux"))]
-fn known_to_loader() -> Option<PathBuf> {
+fn known_to_loader(_library: &str) -> Option<PathBuf> {
     None
 }
 
 /// The list holds the full names, each with a 0 at its end.
 #[cfg(target_os = "linux")]
-fn in_loader_list(list: &[u8]) -> Option<PathBuf> {
-    let ending = format!("/{LIBRARY}");
+fn in_loader_list(list: &[u8], library: &str) -> Option<PathBuf> {
+    let ending = format!("/{library}");
     list.split(|byte| *byte == 0)
         .filter(|name| name.starts_with(b"/") && name.ends_with(ending.as_bytes()))
         .find_map(|name| std::str::from_utf8(name).ok())
@@ -120,31 +172,34 @@ fn in_loader_list(list: &[u8]) -> Option<PathBuf> {
 
 /// "mpv v0.42.0", or why it cannot be used. Takes a moment: not on the thread of the window.
 pub fn version() -> Result<String, String> {
-    let library = library().ok_or("mpv")?;
     let mut child =
-        command(&library, "version").stdin(Stdio::null()).spawn().map_err(|err| err.to_string())?;
+        command("version").ok_or(NAME)?.stdin(Stdio::null()).spawn().map_err(|err| err.to_string())?;
     let mut line = String::new();
     let read = child.stdout.take().map(|out| BufReader::new(out).read_line(&mut line));
     let _ = child.wait();
     match (read, split(line.trim_end_matches('\n')).as_slice()) {
         (Some(Ok(_)), [kind, version]) if kind == "version" => Ok(version.clone()),
         (_, [kind, err]) if kind == "error" => Err(err.clone()),
-        _ => Err("mpv".into()),
+        _ => Err(NAME.into()),
     }
 }
 
-fn command(library: &Path, task: &str) -> Command {
-    let mut command = Command::new(crate::integrate::running_file());
-    command.arg("--video-helper").arg(library).arg(task).stdout(Stdio::piped()).stderr(Stdio::null());
-    command
+/// In messages: nothing more is known.
+const NAME: &str = "video player";
+
+/// None: something is missing.
+fn command(task: &str) -> Option<Command> {
+    let source = source().filter(|_| is_available())?;
+    let library = source.library.clone().flatten().unwrap_or_default();
+    let mut command = crate::plugins::command(&source.program, &source.folder);
+    command.arg(task).arg(library).stdout(Stdio::piped()).stderr(Stdio::null());
+    Some(command)
 }
 
 /// The longer side of the picture is `side` pixels; from a tenth of the video, because the start is often black.
 pub fn small_picture(path: &Path, side: u32) -> Option<image::RgbaImage> {
-    let library = library()?;
     let path = std::path::absolute(path).ok()?;
-    let mut child =
-        command(&library, "still").arg(side.to_string()).arg(path).stdin(Stdio::null()).spawn().ok()?;
+    let mut child = command("still")?.arg(side.to_string()).arg(path).stdin(Stdio::null()).spawn().ok()?;
     let picture = child.stdout.take().and_then(|out| {
         let mut out = BufReader::new(out);
         let mut line = String::new();
@@ -189,7 +244,7 @@ pub enum Event {
     Gone,
 }
 
-/// The fields of a line, see src/video_helper.rs.
+/// The fields of a line, see docs/plugins.md.
 pub fn split(line: &str) -> Vec<String> {
     let mut fields = vec![String::new()];
     let mut chars = line.chars();
@@ -279,10 +334,9 @@ pub struct Player {
 impl Player {
     /// `report` is called on a thread of its own.
     pub fn start(report: impl Fn(Event) + Send + 'static) -> Result<Player, String> {
-        let library = library().ok_or("mpv")?;
         let mut child =
-            command(&library, "play").stdin(Stdio::piped()).spawn().map_err(|err| err.to_string())?;
-        let (input, output) = (child.stdin.take(), child.stdout.take().ok_or("mpv")?);
+            command("play").ok_or(NAME)?.stdin(Stdio::piped()).spawn().map_err(|err| err.to_string())?;
+        let (input, output) = (child.stdin.take(), child.stdout.take().ok_or(NAME)?);
         std::thread::Builder::new()
             .name("video".into())
             .spawn(move || {
@@ -420,6 +474,89 @@ fn copy_opaque(from: &[u8], to: &mut [u8]) {
     }
 }
 
+/// A sound or subtitles in a video that can be chosen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Track {
+    pub sound: bool,
+    /// The number of mpv, counted for each kind from 1.
+    pub id: i32,
+    /// For the menu: "Magyar, Commentary (ac3, 5.1)"
+    pub name: String,
+    pub selected: bool,
+}
+
+/// The property "track-list" of mpv, a JSON text.
+pub fn tracks(list: &str) -> Vec<Track> {
+    let list: Vec<serde_json::Value> = serde_json::from_str(list).unwrap_or_default();
+    let track = |track: &serde_json::Value| {
+        let text = |key: &str| track.get(key).and_then(|v| v.as_str()).unwrap_or_default().trim();
+        let sound = match text("type") {
+            "audio" => true,
+            "sub" => false,
+            _ => return None,
+        };
+        let id = i32::try_from(track.get("id")?.as_i64()?).ok()?;
+        let mut name = [language(text("lang")), text("title")].map(str::to_string).to_vec();
+        name.retain(|part| !part.is_empty());
+        let channels = match track.get("demux-channel-count").and_then(serde_json::Value::as_i64) {
+            Some(6) => "5.1",
+            Some(8) => "7.1",
+            _ => "",
+        };
+        // (Of subtitles the kind says nothing to anybody.)
+        let mut kind = if sound { vec![text("codec"), channels] } else { Vec::new() };
+        kind.retain(|part| !part.is_empty());
+        let mut name = name.join(", ");
+        if !kind.is_empty() {
+            name = format!("{name} ({})", kind.join(", "));
+        }
+        let selected = track.get("selected").and_then(serde_json::Value::as_bool) == Some(true);
+        Some(Track { sound, id, name: format!("{id}. {}", name.trim()).trim().to_string(), selected })
+    };
+    list.iter().filter_map(track).collect()
+}
+
+/// A language by its own name; one that is not known here stays as it is in the file.
+fn language(code: &str) -> &str {
+    const NAMES: &[(&str, &str)] = &[
+        ("ar ara", "العربية"),
+        ("bg bul", "Български"),
+        ("cs cze ces", "Čeština"),
+        ("da dan", "Dansk"),
+        ("de ger deu", "Deutsch"),
+        ("el gre ell", "Ελληνικά"),
+        ("en eng", "English"),
+        ("es spa", "Español"),
+        ("fi fin", "Suomi"),
+        ("fr fre fra", "Français"),
+        ("he heb", "עברית"),
+        ("hr hrv", "Hrvatski"),
+        ("hu hun", "Magyar"),
+        ("it ita", "Italiano"),
+        ("ja jpn", "日本語"),
+        ("ko kor", "한국어"),
+        ("nl dut nld", "Nederlands"),
+        ("no nor nb nob", "Norsk"),
+        ("pl pol", "Polski"),
+        ("pt por", "Português"),
+        ("ro rum ron", "Română"),
+        ("ru rus", "Русский"),
+        ("sk slo slk", "Slovenčina"),
+        ("sl slv", "Slovenščina"),
+        ("sr srp", "Srpski"),
+        ("sv swe", "Svenska"),
+        ("tr tur", "Türkçe"),
+        ("uk ukr", "Українська"),
+        ("zh chi zho", "中文"),
+    ];
+    if code == "und" {
+        return "";
+    }
+    // "en-US" is English, too.
+    let plain = code.split(['-', '_']).next().unwrap_or_default().to_lowercase();
+    NAMES.iter().find(|(codes, _)| codes.split(' ').any(|c| c == plain)).map_or(code, |(_, name)| name)
+}
+
 /// Seconds as "1:23" or "1:02:03".
 pub fn clock(seconds: f64) -> String {
     let all = seconds.max(0.0) as u64;
@@ -431,13 +568,21 @@ pub fn clock(seconds: f64) -> String {
     }
 }
 
-/// The silent tour of a video: so many pictures in this time. A shorter one simply plays.
-pub const TOUR_PICTURES: u32 = 10;
-pub const TOUR_SECONDS: f64 = 10.0;
+/// The silent tour of a video: so many pictures, four in a second. It is only there to see what the video is about.
+pub const TOUR_PICTURES: u32 = 30;
+pub const TOUR_STEP: Duration = Duration::from_millis(250);
+/// A video that is not longer (seconds) simply plays.
+pub const SHORT: f64 = 10.0;
 
 /// The place of a picture of the tour, spread evenly; None: this video plays as it is.
 pub fn tour_place(duration: f64, picture: u32) -> Option<f64> {
-    (duration > TOUR_SECONDS).then(|| duration * (f64::from(picture) + 0.5) / f64::from(TOUR_PICTURES))
+    (duration > SHORT).then(|| duration * (f64::from(picture) + 0.5) / f64::from(TOUR_PICTURES))
+}
+
+/// The picture that comes next, `since` the first one: if the player needed longer than one step, some are left out.
+pub fn next_of_tour(picture: u32, since: Duration) -> u32 {
+    let due = since.as_millis() / TOUR_STEP.as_millis();
+    u32::try_from(due).unwrap_or(TOUR_PICTURES).clamp(picture + 1, TOUR_PICTURES.max(picture + 1))
 }
 
 #[cfg(test)]
@@ -464,19 +609,47 @@ mod tests {
     #[test]
     fn the_list_of_the_loader() {
         let list = b"glibc-ld.so.cache1.1\0libmpv.so.2\0/opt/x/libmpv.so.2\0/usr/lib/libz.so\0";
-        assert_eq!(in_loader_list(list), Some(PathBuf::from("/opt/x/libmpv.so.2")));
-        assert_eq!(in_loader_list(b"libmpv.so.2\0/usr/lib/libmpv.so.1\0"), None);
+        assert_eq!(in_loader_list(list, "libmpv.so.2"), Some(PathBuf::from("/opt/x/libmpv.so.2")));
+        assert_eq!(in_loader_list(b"libmpv.so.2\0/usr/lib/libmpv.so.1\0", "libmpv.so.2"), None);
     }
 
     #[test]
-    fn the_tour_takes_ten_seconds() {
+    fn the_tour_is_fast() {
+        assert!(TOUR_STEP * 3 <= Duration::from_secs(1), "at least three pictures in a second");
+        assert!(TOUR_STEP * TOUR_PICTURES <= Duration::from_secs(10));
         assert_eq!(tour_place(9.0, 0), None);
         assert!(tour_place(28.0, 0).is_some());
-        assert_eq!((tour_place(300.0, 0), tour_place(300.0, 9)), (Some(15.0), Some(285.0)));
+        assert_eq!((tour_place(300.0, 0), tour_place(300.0, 29)), (Some(5.0), Some(295.0)));
+        let next = |picture, ms| next_of_tour(picture, Duration::from_millis(ms));
+        assert_eq!((next(0, 100), next(0, 260), next(3, 1900), next(29, 0)), (1, 1, 7, 30));
+        assert_eq!(next(5, 60_000), TOUR_PICTURES);
         assert_eq!(
             (clock(83.9), clock(3723.0), clock(-1.0)),
             ("1:23".into(), "1:02:03".into(), "0:00".into())
         );
+    }
+
+    #[test]
+    fn tracks_have_names() {
+        let list = r#"[{"id":1,"type":"video","selected":true},
+            {"id":1,"type":"audio","lang":"hun","codec":"ac3","demux-channel-count":6,"selected":true},
+            {"id":2,"type":"audio","lang":"en-US","title":"Commentary","codec":"aac","demux-channel-count":2},
+            {"id":1,"type":"sub","lang":"ger"},{"id":2,"type":"sub","title":"Signs","lang":"und"},
+            {"id":3,"type":"sub"},{"id":4,"type":"sub","lang":"tlh"}]"#;
+        let all = tracks(list);
+        let names: Vec<_> = all.iter().map(|t| (t.sound, t.id, t.name.as_str(), t.selected)).collect();
+        assert_eq!(
+            names,
+            [
+                (true, 1, "1. Magyar (ac3, 5.1)", true),
+                (true, 2, "2. English, Commentary (aac)", false),
+                (false, 1, "1. Deutsch", false),
+                (false, 2, "2. Signs", false),
+                (false, 3, "3.", false),
+                (false, 4, "4. tlh", false),
+            ]
+        );
+        assert!(tracks("").is_empty() && tracks("{}").is_empty());
     }
 
     #[test]

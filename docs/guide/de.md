@@ -92,11 +92,12 @@ RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen 
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Das Programm benutzt dafür **mpv** aus Ihrem System. Ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob mpv gefunden wurde und wie Sie es bekommen.
+Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung **Video player** spielt sie ab. Sie gehört zum Programm und benutzt **mpv** aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob beides da ist und wie Sie mpv bekommen. Unter **Einstellungen → Erweiterungen** schalten Sie die Erweiterung aus.
 
-- Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, zeigt sich das Video ohne Ton: 10 Stellen in 10 Sekunden, ein kürzeres Video läuft einmal ganz durch. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
+- Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, läuft das Video schnell und ohne Ton durch: 30 Stellen, vier pro Sekunde. Ein Video bis 10 Sekunden wird einfach abgespielt. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
 - Die **Leertaste** oder ein Klick auf das Video spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste** oder Klick: Pause. Am Ende springt es an den Anfang zurück. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.
-- **↑** und **↓** springen 5 Sekunden vor oder zurück (mit **Umschalt** eine Minute), **,** und **.** einzelne Bilder, **M** schaltet den Ton aus und ein. **←**, **→** und das Mausrad gehen wie immer zur nächsten Datei.
+- **↑** und **↓** springen 5 Sekunden vor oder zurück (mit **Umschalt** eine Minute). **Umschalt** mit **←**, **→** oder dem Mausrad springt 10 Sekunden, **Strg** damit eine Minute. **,** und **.** gehen einzelne Bilder weiter, **M** schaltet den Ton aus und ein. **←**, **→** und das Mausrad allein gehen wie immer zur nächsten Datei.
+- Die **rechte Maustaste** öffnet das Menü des Videos: Wiedergabe, Stopp, Tonspur, Untertitel, dieses Einzelbild in einem neuen Fenster, Öffnen mit einem anderen Programm.
 - Die **Kamera** öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es **in einem neuen Fenster**: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. **Strg+C** kopiert das Einzelbild, **Speichern unter** speichert es.
 
 ## Drucken
@@ -150,7 +151,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG X
 
 ### Was sind Erweiterungen?
 
-Zusätzliche Funktionen, die andere geschrieben haben, unter **Werkzeuge → Erweiterungen**. Eine Erweiterung ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
+Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Dateiarten. Der Videoplayer gehört zum Programm und ist eingeschaltet. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
 
 ### Was steht wirklich in einer Datei?
 

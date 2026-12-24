@@ -2,7 +2,7 @@
 // running, with its progress and a way to stop it. Finding and running them: src/plugins.rs.
 
 use super::*;
-use crate::plugins::{Answer, Input, Job, Kind, Plugin, Problem, Progress};
+use crate::plugins::{Answer, Input, Job, Kind, Plugin, Problem, Progress, Switched};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 thread_local! {
@@ -31,9 +31,20 @@ pub fn connect(ui: &MainWindow) {
     }));
 }
 
-/// Fills the menu.
-fn offer(ui: &MainWindow) {
-    let on = with_state(|st| crate::plugins::switched_on(&st.settings.plugins));
+pub fn switched(settings: &Settings) -> Switched {
+    Switched { on: settings.plugins.clone(), off: settings.plugins_off.clone() }
+}
+
+/// Reads the plugins that are switched on: fills the menu and tells who plays videos. True: that is another one now, or its
+/// library has come or gone.
+pub fn offer(ui: &MainWindow) -> bool {
+    let on = crate::plugins::switched_on(&with_state(|st| switched(&st.settings)));
+    let other = crate::video::use_plugin(on.iter().find(|plugin| plugin.player.is_some()));
+    if other {
+        with_state(video::forget_player);
+        strip::forget_all();
+    }
+    ui.set_video_available(crate::video::is_available());
     let mut actions = Vec::new();
     let mut rows = Vec::new();
     for plugin in on.into_iter().map(Arc::new) {
@@ -47,6 +58,7 @@ fn offer(ui: &MainWindow) {
     }
     ACTIONS.with(|all| *all.borrow_mut() = actions);
     ui.set_plugin_actions(ModelRc::new(VecModel::from(rows)));
+    other
 }
 
 /// Tells the running one to stop; false: there is none.
@@ -220,15 +232,15 @@ pub fn connect_settings(window: &SettingsWindow) {
     window.on_look_for_plugins(move || {
         if let Some(window) = weak.upgrade() {
             // What was switched just now stays.
-            let on = chosen(&window);
-            fill_settings(&window, &on);
+            let switched = chosen(&window);
+            fill_settings(&window, &switched);
         }
     });
 }
 
-pub fn fill_settings(window: &SettingsWindow, on: &[String]) {
+pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     let row = |found: crate::plugins::Found| {
-        let switched_on = on.contains(&found.id);
+        let (switched_on, own) = (found.is_on(switched), found.own);
         let id = SharedString::from(found.id.as_str());
         match found.plugin {
             Ok(plugin) => PluginRow {
@@ -238,6 +250,7 @@ pub fn fill_settings(window: &SettingsWindow, on: &[String]) {
                 library: plugin.kind == Kind::Library,
                 problem: SharedString::new(),
                 on: switched_on,
+                own,
             },
             Err(problem) => PluginRow {
                 name: id.clone(),
@@ -246,6 +259,7 @@ pub fn fill_settings(window: &SettingsWindow, on: &[String]) {
                 library: false,
                 problem: problem.into(),
                 on: switched_on,
+                own,
             },
         }
     };
@@ -255,14 +269,18 @@ pub fn fill_settings(window: &SettingsWindow, on: &[String]) {
     window.set_plugin_folder(folder.unwrap_or_default().into());
 }
 
-fn chosen(window: &SettingsWindow) -> Vec<String> {
-    window.get_plugins().iter().filter(|row| row.on).map(|row| row.id.to_string()).collect()
+fn chosen(window: &SettingsWindow) -> Switched {
+    let rows: Vec<PluginRow> = window.get_plugins().iter().collect();
+    let ids = |own: bool, on: bool| {
+        rows.iter().filter(|row| row.own == own && row.on == on).map(|row| row.id.to_string()).collect()
+    };
+    Switched { on: ids(false, true), off: ids(true, false) }
 }
 
-/// "OK" in the settings.
-pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) {
-    let on = chosen(window);
+/// "OK" in the settings. True: videos can be played now and could not before, or the other way round.
+pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
+    let Switched { on, off } = chosen(window);
     crate::plugins::end_kept(|id| on.iter().any(|on| on == id));
-    with_state(|st| st.settings.plugins = on);
-    offer(ui);
+    with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
+    offer(ui)
 }
