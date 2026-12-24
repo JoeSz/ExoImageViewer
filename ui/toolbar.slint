@@ -107,6 +107,9 @@ export global ToolInfo {
         if (key == "menu-bar") {
             return @image-url("icons/color/show-menubar.svg");
         }
+        if (key == "thumbnails") {
+            return @image-url("icons/color/thumbnail-strip.svg");
+        }
         if (key == "properties") {
             return @image-url("icons/color/document-properties.svg");
         }
@@ -208,6 +211,9 @@ export global ToolInfo {
         }
         if (key == "menu-bar") {
             return @tr("Menu bar");
+        }
+        if (key == "thumbnails") {
+            return @tr("Thumbnail strip (G)");
         }
         if (key == "properties") {
             return @tr("Properties panel");

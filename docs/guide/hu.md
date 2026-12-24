@@ -34,6 +34,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **D** | rajzolás |
 | **C** | két kép összehasonlítása |
 | **B** | kötegelt feldolgozás |
+| **G** | képsáv |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | vágás a kijelölésre, átméretezés |
 | **Ctrl+U**, **Ctrl+Shift+U** | finom forgatás, dokumentum kiegyenesítése |
 | **A** | mi látszik az átlátszó részek mögött |
@@ -55,7 +56,9 @@ A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre 
 
 Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a **Fel** és a **Le** gombbal). Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
 
-Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort és a tulajdonságpanelt. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
+Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort, a tulajdonságpanelt és a képsávot. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
+
+**Képsáv (G):** alul egy sorban a mappa képei, az ablak teljes szélességében (gomb az eszköztáron, vagy **Nézet → Képsáv**). Kattints egy képre, és az jelenik meg; a görgő vagy a képek alatti csík mozgatja a sort. A sáv felső szélét húzva a képek nagyobbak vagy kisebbek lesznek; dupla kattintásra visszaáll a szokásos méret.
 
 ## Szerkesztés
 
@@ -81,7 +84,7 @@ A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül men
 
 ## Animáció, PDF és RAW
 
-A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállítja őket, a **,** és a **.** kockánként léptet. Az **Eszközök → Animáció készítése…** képekből készít újat, vagy meglévőt módosít.
+A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállítja őket, a **,** és a **.** kockánként léptet. Ha az egér a kép fölött mozog, a kép alsó szélén megjelenik egy csík: a kerek gombot húzva bármelyik képkockához odamehetsz, előre és vissza. Az **Eszközök → Animáció készítése…** képekből készít újat, vagy meglévőt módosít.
 
 A PDF oldalanként látszik; a **Ctrl+G** egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.
 

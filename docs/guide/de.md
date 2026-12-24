@@ -34,6 +34,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **D** | zeichnen |
 | **C** | zwei Bilder vergleichen |
 | **B** | Stapelverarbeitung |
+| **G** | Bilderleiste |
 | **Strg+Umschalt+X**, **Strg+Umschalt+R** | auf die Auswahl zuschneiden, Größe ändern |
 | **Strg+U**, **Strg+Umschalt+U** | Feindrehung, Dokument geraderichten |
 | **A** | was hinter durchsichtigen Stellen zu sehen ist |
@@ -55,7 +56,9 @@ Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll e
 
 Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und ziehen Sie die Zeilen in die gewünschte Reihenfolge (oder verschieben Sie die gewählte mit **Nach oben** und **Nach unten**). In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
 
-Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste und Eigenschaftenleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
+Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste, Eigenschaftenleiste und Bilderleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
+
+**Bilderleiste (G):** unten in einer Reihe die Bilder des Ordners, so breit wie das Fenster (Schaltfläche in der Werkzeugleiste oder **Ansicht → Bilderleiste**). Ein Klick auf ein Bild zeigt es an; das Mausrad oder der Balken unter den Bildern bewegt die Reihe. Ziehen Sie den oberen Rand der Leiste, um die Bilder größer oder kleiner zu machen; ein Doppelklick darauf stellt die übliche Größe wieder her.
 
 ## Bearbeiten
 
@@ -80,7 +83,7 @@ JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne
 
 ## Animationen, PDF und RAW
 
-Animationen (GIF, WebP, APNG) laufen von selbst. Die **Leertaste** hält sie an, **,** und **.** gehen Bild für Bild weiter. **Werkzeuge → Animation erstellen…** macht eine neue aus Bildern oder ändert eine vorhandene.
+Animationen (GIF, WebP, APNG) laufen von selbst. Die **Leertaste** hält sie an, **,** und **.** gehen Bild für Bild weiter. Bewegt sich die Maus über dem Bild, erscheint an dessen unterem Rand eine Linie: Mit dem runden Knopf kommen Sie zu jedem Einzelbild, vor und zurück. **Werkzeuge → Animation erstellen…** macht eine neue aus Bildern oder ändert eine vorhandene.
 
 PDF-Dateien werden Seite für Seite gezeigt; **Strg+G** springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.
 

@@ -28,17 +28,19 @@ mod redeye;
 mod series;
 mod standby;
 mod straighten;
+mod strip;
 mod tone;
 mod toolbar;
 mod vector;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use self::panels::Panel;
 use crate::clipboard::Clipboard;
@@ -362,6 +364,7 @@ pub fn run(
     ui.set_show_statusbar(settings.show_statusbar);
     ui.set_show_image_border(settings.show_image_border);
     ui.set_show_sidebar(settings.show_sidebar);
+    strip::connect(&ui, &settings);
     ui.set_show_hud_position(settings.hud_position);
     // Qt's wheel step in a scroll area is small compared with a web page.
     ui.set_sidebar_wheel_factor(if cfg!(target_os = "linux") { 3.75 } else { 1.0 });
@@ -489,6 +492,8 @@ pub fn run(
     if theme != ThemeChoice::System {
         set_theme(&ui, theme);
     }
+    // Also with the theme of the system, where nothing has to be set.
+    crate::theme::see_through_menus(with_state(|st| st.settings.see_through_menus));
 
     if timing() {
         let mut first = true;
@@ -1650,6 +1655,10 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
         AfterAsk::First => jump(ui, FolderList::go_first),
         AfterAsk::Last => jump(ui, FolderList::go_last),
         AfterAsk::Open(path) => open_path(ui, &path),
+        AfterAsk::Pick(path) => {
+            with_state(|st| st.folder.as_mut().is_some_and(|folder| folder.select(&path)));
+            show_path(ui, path);
+        }
         AfterAsk::Close => {
             if batch_blocks_closing(ui) {
                 return;
@@ -1685,6 +1694,7 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
 
 /// The folder and the image again from the disk; zoom and place stay. If the image is gone, the one after it.
 fn refresh(ui: &MainWindow) {
+    strip::forget_all();
     let read = with_state(|st| {
         let read = st.folder.as_mut().map(FolderList::refresh);
         let current = st.folder.as_ref().and_then(|f| f.current()).map(Path::to_path_buf);
@@ -2565,6 +2575,7 @@ fn leave_image(ui: &MainWindow, st: &mut AppState) {
 /// Shows `path`: at once from the cache, or after loading (the old image stays until then). Also asks the
 /// prefetcher for the neighbours, so the next page is ready before the user gets there.
 fn show_path(ui: &MainWindow, path: PathBuf) {
+    with_state(|st| strip::follow(ui, st));
     if crate::pdf::is_pdf(&path) {
         pdf::show(ui, path, pdf::Start::Top);
         return;
@@ -3370,6 +3381,8 @@ fn open_settings(ui: &MainWindow) {
         window.set_show_menubar(ui.get_show_menubar());
         window.set_show_toolbar(ui.get_show_toolbar());
         window.set_show_statusbar(ui.get_show_statusbar());
+        window.set_show_strip(ui.get_show_strip());
+        window.set_see_through_menus(settings.see_through_menus);
         window.set_magnifier_size(settings.magnifier.size as i32);
         window.set_least_w(settings.least_canvas[0] as i32);
         window.set_least_h(settings.least_canvas[1] as i32);
@@ -3471,17 +3484,23 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     }
     ui.set_show_toolbar(window.get_show_toolbar());
     ui.set_show_statusbar(window.get_show_statusbar());
+    ui.set_show_strip(window.get_show_strip());
+    crate::theme::see_through_menus(window.get_see_through_menus());
     show_canvas_color(ui, color);
     crate::folder::set_types_off(&off);
     with_state(|st| {
         let s = &mut st.settings;
+        s.show_strip = window.get_show_strip();
+        s.see_through_menus = window.get_see_through_menus();
         s.show_toolbar = window.get_show_toolbar();
         s.toolbar = toolbar::from_settings_window(ui);
         s.show_statusbar = window.get_show_statusbar();
         s.magnifier.size = window.get_magnifier_size().max(0) as u32;
         s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
         s.canvas_color = color;
-        std::mem::replace(&mut s.types_off, off) != s.types_off
+        let types_changed = std::mem::replace(&mut s.types_off, off) != s.types_off;
+        strip::follow(ui, st);
+        types_changed
     })
 }
 
@@ -4312,6 +4331,12 @@ fn redraw(ui: &MainWindow, st: &mut AppState) {
                 straighten::preview(ui, st, view, &mut buffer);
             }
             ui.set_canvas_image(slint::Image::from_rgba8(buffer));
+            if timing() {
+                log_timing(&format!(
+                    "drawn {:.1} ms after the request",
+                    st.requested_at.elapsed().as_secs_f64() * 1000.0
+                ));
+            }
         }
         _ => ui.set_canvas_image(slint::Image::default()),
     }
@@ -4382,6 +4407,7 @@ fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
         return;
     }
     crate::theme::apply_qt(index);
+    crate::theme::see_through_menus(with_state(|st| st.settings.see_through_menus));
     if timing() {
         let dark = is_dark(ui.get_canvas_background().color());
         log_timing(&format!("theme {choice:?}: dark {dark}"));
@@ -4587,6 +4613,7 @@ fn set_status_message(ui: &MainWindow, message: SharedString) {
 }
 
 fn update_status(ui: &MainWindow, st: &AppState) {
+    strip::follow(ui, st);
     if let Some(pdf) = &st.pdf {
         return pdf::show_status(ui, st, pdf);
     }
@@ -4884,9 +4911,10 @@ mod tests {
         let ui = MainWindow::new().unwrap();
         ui.show().unwrap();
         type Open = fn(&MainWindow, bool);
-        let states: [(&str, Open); 5] = [
+        let states: [(&str, Open); 6] = [
             ("nothing", |_, _| ()),
             ("sidebar", |ui, on| ui.set_show_sidebar(on)),
+            ("strip", |ui, on| ui.set_show_strip(on)),
             ("drawing", |ui, on| ui.set_draw_open(on)),
             ("straightening", |ui, on| ui.set_straighten_open(on)),
             ("red eyes", |ui, on| ui.set_redeye_open(on)),

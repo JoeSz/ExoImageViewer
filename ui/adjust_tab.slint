@@ -70,7 +70,9 @@ export component AdjustTab inherits Rectangle {
         scroll := ScrollView {
             content-height: content.preferred-height;
             TouchArea {
-                width: 299px;
+                // Without its own place it would be centred and lose its left edge beside the wide scroll bar of Qt.
+                x: 0px;
+                width: scroll.visible-width;
                 height: content.preferred-height;
                 scroll-event(event) => {
                     scroll.content-y = min(0px, max(scroll.visible-height - scroll.content-height,

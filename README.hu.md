@@ -2,18 +2,75 @@
 
 [English](README.md)
 
-![A főablak](docs/guide/pictures/main-hu.webp)
+![A főablak, fele világos, fele sötét](docs/pictures/main-hu.webp)
 
-| Kép javítása | Rajzolás a képre | Sok kép egyszerre |
-|---|---|---|
-| ![Kép javítása](docs/guide/pictures/adjust-hu.webp) | ![Rajzolás a képre](docs/guide/pictures/draw-hu.webp) | ![Sok kép egyszerre](docs/guide/pictures/batch-hu.webp) |
+Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végiglapozod a mappát, vágsz, javítasz, rajzolsz rá,
+átalakítod: mindezt egy programban, telepítés nélkül. A 2016-os JSImageViewer utódja.
 
-Gyors képnézegető (Rust + Slint) Linuxra, Windowsra és macOS-re: zoom, kijelölés, vágás,
-mentés, fájlműveletek, többmonitoros képernyőkép; az iPhone-ok HEIC-fotóit is megnyitja. A 2016-os JSImageViewer utódja.
+- **Gyors.** Rustban készült, nincs benne böngésző. A következő képeket előre betölti, így lapozáskor nem kell várni. [Megmértük](#mennyire-gyors)
+- **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
+- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, PDF, RAW fotók és mások.
+- **Több rendszeren fut.** Ugyanaz a program Linuxon, Windowson és macOS-en, a rendszer kinézetével. Magyarul, németül és angolul.
+- **Szabad és nyílt forrású.** GPL-3.0, nincs reklám, nincs fiók, nincs adatgyűjtés. A hálózatot csak akkor használja, ha olyan gombot nyomsz meg, amihez kell.
 
 **Használati útmutató:** [English](docs/guide/en.md) · [Magyar](docs/guide/hu.md) · [Deutsch](docs/guide/de.md)
 
-Fejlesztés alatt, de használható.
+| Kép javítása | Rajzolás a képre | Sok kép egyszerre |
+|---|---|---|
+| ![Kép javítása](docs/pictures/adjust-hu.webp) | ![Rajzolás a képre](docs/pictures/draw-hu.webp) | ![Sok kép egyszerre](docs/pictures/batch-hu.webp) |
+
+## Mennyire gyors?
+
+![A mért idők](docs/pictures/speed-hu.svg)
+
+| 24 megapixeles fotók | Idő |
+|---|---|
+| a program indításától addig, amíg a fotó ott van | 195 ms (183-207, öt indítás) |
+| a következő, már betöltött fotó | 8 ms (6-17, tizenegy fotó) |
+
+A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a képernyő frissítése ehhez még hozzájön. A saját gépeden az
+`EXOIMAGEVIEWER_TIMING=1 exoimageviewer foto.jpg` írja ki az időket.
+
+## Mit tud?
+
+**Nézegetés**
+
+- Következő és előző kép a nyilakkal, a PageUp és PageDown billentyűvel, az egérgörgővel vagy a képsávra kattintva
+- Képsáv az ablak alján; a szélét húzva nagyobbak lesznek a képek
+- Ablakhoz igazítás, szélességhez igazítás, valódi méret, 100-900% az 1-9 billentyűkkel, nagyító az egérnél
+- Teljes képernyő, vagy csak a kép, sávok nélkül
+- A képeket előre betölti, az általad megadott memóriakereten belül
+- Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
+- PDF oldalanként
+- Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
+- Két kép összehasonlítása, az eltérések pirossal jelölve
+- A fájl bájtjai (HEX), a részei színezve
+
+**Szerkesztés**
+
+- Vágás, átméretezés, forgatás, tükrözés, kiegyenesítés; a JPEG forgatása és vágása minőségromlás nélkül
+- Fény, kontraszt, színek, szintek, görbék, vagy javítás egy kattintással
+- Nyilak, vonalak, keretek, szöveg, számok és más képek rárajzolása; végleges kitakarás tömör sávval
+- Szűrők, vízjel, vörösszem-javítás, lefotózott dokumentum kiegyenesítése, RAW előhívása
+- Animáció készítése képekből, vagy meglévő módosítása
+- Leírás, címkék és értékelés beírása a fájlba
+
+**Sok kép egyszerre**
+
+- Átméretezés, átalakítás, javítás, forgatás, vízjel, átnevezés és a hely eltávolítása egy menetben
+- A lépések receptként menthetők és újra futtathatók, parancssorból is
+
+**Képernyőkép**
+
+- Az összes monitor egyszerre, valódi képpontokban, egy monitor, egy ablak, egy terület vagy egy rögzített téglalap
+- Készenlét az óra mellett: minden billentyűnyomás ment egy képet, vagy magától készít egyet néhány másodpercenként
+
+**Fájlok és rendszer**
+
+- Másolás vagy áthelyezés tíz kedvenc mappába egy billentyűvel, átnevezés, kukába dobás
+- Megnyitás más programmal, nyomtatás előnézettel, beállítás háttérképnek
+- Bármelyik mappából fut. Kérésre beírja magát a start menübe és a „Megnyitás ezzel” listába
+- Kérésre frissíti magát
 
 ## Letöltés
 

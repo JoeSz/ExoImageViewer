@@ -10,11 +10,78 @@ mod qt {
         #include <QtGui/QPalette>
         #include <QtGui/QStyleHints>
         #include <QtGui/QWindow>
+        #include <QtGui/QScreen>
+        #include <QtGui/QCursor>
         #include <QtWidgets/QWidget>
         #include <QtWidgets/QApplication>
         #include <QtWidgets/QStyle>
         #include <QtWidgets/QStyleFactory>
+        #include <QtWidgets/QGraphicsOpacityEffect>
+        #include <QtCore/QEvent>
         #include <cstring>
+
+        // Slint puts a menu where the mouse is, even if only its first lines have room there. Wayland moves it by itself.
+        // A menu gets its real size only after it was shown, so the place that was asked for is remembered.
+        static void exo_keep_on_screen(QWidget *menu, QEvent::Type why) {
+            static bool moving = false;
+            if (moving || QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) return;
+            if (why == QEvent::Show || (why == QEvent::Move && menu->pos() != menu->property("exo_put").toPoint())) {
+                menu->setProperty("exo_wanted", menu->pos());
+                menu->setProperty("exo_mouse", QCursor::pos());
+            }
+            QPoint at = menu->property("exo_wanted").toPoint();
+            const QPoint mouse = menu->property("exo_mouse").toPoint();
+            const QScreen *screen = QGuiApplication::screenAt(mouse);
+            if (!screen) screen = menu->screen();
+            // Some X11 desktops report no free area at all.
+            QRect room = screen->availableGeometry();
+            if (room.isEmpty()) room = screen->geometry();
+            if (menu->width() > room.width() || menu->height() > room.height()) return;
+            if (at.y() + menu->height() > room.bottom() + 1) {
+                // Above the mouse where it fits, like the menus of other programs; otherwise as far down as possible.
+                const bool at_mouse = (at - mouse).manhattanLength() <= 6;
+                const int above = mouse.y() - menu->height();
+                at.setY(at_mouse && above >= room.top() ? above : room.bottom() + 1 - menu->height());
+            }
+            at.setX(qMax(room.left(), qMin(at.x(), room.right() + 1 - menu->width())));
+            at.setY(qMax(room.top(), at.y()));
+            menu->setProperty("exo_put", at);
+            if (at == menu->pos()) return;
+            moving = true;
+            menu->move(at);
+            moving = false;
+        }
+    }}
+
+    // A block of its own: the macro cannot take more at once.
+    cpp! {{
+        // Slint's menus are windows of their own. Those that open from now on let a little of what is behind them through,
+        // and none of them ends below the screen.
+        struct SeeThroughMenus : QObject {
+            bool on = false;
+            bool eventFilter(QObject *object, QEvent *event) override {
+                const QEvent::Type why = event->type();
+                if ((why == QEvent::Show || why == QEvent::Move || why == QEvent::Resize) && object->isWidgetType()) {
+                    auto *widget = static_cast<QWidget *>(object);
+                    if (widget->isWindow() && widget->isVisible() && widget->windowType() == Qt::Popup) exo_keep_on_screen(widget, why);
+                }
+                if (on && event->type() == QEvent::Show && object->isWidgetType()) {
+                    auto *widget = static_cast<QWidget *>(object);
+                    if (widget->isWindow() && widget->windowType() == Qt::Popup) {
+                        const qreal part = 0.92;
+                        // X11: the system does it, and where nothing can be seen through it stays as it was.
+                        if (QGuiApplication::platformName() == QLatin1String("xcb")) {
+                            widget->setWindowOpacity(part);
+                        } else if (!widget->graphicsEffect()) {
+                            auto *effect = new QGraphicsOpacityEffect(widget);
+                            effect->setOpacity(part);
+                            widget->setGraphicsEffect(effect);
+                        }
+                    }
+                }
+                return false;
+            }
+        };
     }}
 
     /// The colours of KDE's Breeze: number of the role in Qt (QPalette::ColorRole), light, dark.
@@ -120,6 +187,21 @@ mod qt {
         })
     }
 
+    /// Menus that let a little of what is behind them through.
+    pub fn see_through_menus(on: bool) {
+        // SAFETY: called on the UI thread; the filter lives as long as the program.
+        cpp!(unsafe [on as "bool"] {
+            if (!qApp) return;
+            static SeeThroughMenus *filter = nullptr;
+            if (!filter) {
+                filter = new SeeThroughMenus;
+                filter->setParent(qApp);
+                qApp->installEventFilter(filter);
+            }
+            filter->on = on;
+        })
+    }
+
     /// Pixels of the screen per logical pixel for the main window; None without Qt.
     pub fn pixel_ratio() -> Option<f64> {
         // SAFETY: called on the UI thread, only reads.
@@ -156,7 +238,7 @@ mod qt {
 }
 
 #[cfg(target_os = "linux")]
-pub use qt::{apply as apply_qt, keep_above, looks, name_window, pixel_ratio, set_look};
+pub use qt::{apply as apply_qt, keep_above, looks, name_window, pixel_ratio, see_through_menus, set_look};
 
 #[cfg(not(target_os = "linux"))]
 pub fn looks() -> Vec<String> {
@@ -165,6 +247,9 @@ pub fn looks() -> Vec<String> {
 
 #[cfg(not(target_os = "linux"))]
 pub fn set_look(_name: &str) {}
+
+#[cfg(not(target_os = "linux"))]
+pub fn see_through_menus(_on: bool) {}
 
 #[cfg(not(target_os = "linux"))]
 pub fn apply_qt(_choice: i32) {}

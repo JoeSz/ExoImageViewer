@@ -130,6 +130,12 @@ impl FolderList {
         self.entries.get(self.index).map(PathBuf::as_path)
     }
 
+    /// At most `count` files from the place `first` on (counted from 0).
+    pub fn part(&self, first: usize, count: usize) -> &[PathBuf] {
+        let first = first.min(self.entries.len());
+        &self.entries[first..first.saturating_add(count).min(self.entries.len())]
+    }
+
     /// Number of images in the list.
     pub fn len(&self) -> usize {
         self.entries.len()

@@ -2,19 +2,75 @@
 
 [Magyar](README.hu.md)
 
-![The main window](docs/guide/pictures/main-en.webp)
+![The main window, half light and half dark](docs/pictures/main-en.webp)
 
-| Improving a picture | Drawing on a picture | Many pictures at once |
-|---|---|---|
-| ![Improving a picture](docs/guide/pictures/adjust-en.webp) | ![Drawing on a picture](docs/guide/pictures/draw-en.webp) | ![Many pictures at once](docs/guide/pictures/batch-en.webp) |
+A fast image viewer for Linux, Windows and macOS. Open a photo, go through the folder, crop, improve, draw on it, convert it: all in
+one program, without installing anything.
 
-A fast image viewer for Linux, Windows and macOS, written in Rust with [Slint](https://slint.dev). It shows pictures (HEIC of iPhones, too),
-animations, SVG, PDF and RAW files, crops, improves and converts them, draws on them, processes many at once, and takes
-screenshots of all monitors at once in their real pixels.
+- **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
+- **Configurable.** Choose the buttons of the toolbar and their order, light or dark, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
+- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, PDF, RAW photos and more.
+- **Cross-platform.** The same program on Linux, Windows and macOS, with the look of the system. English, German and Hungarian.
+- **Free and open source.** GPL-3.0, no advertising, no account, no data collection. It uses the network only when you press a button that needs it.
 
 **User guide:** [English](docs/guide/en.md) · [Magyar](docs/guide/hu.md) · [Deutsch](docs/guide/de.md)
 
-The program speaks English, German and Hungarian. It is under development, but usable.
+| Improving a picture | Drawing on a picture | Many pictures at once |
+|---|---|---|
+| ![Improving a picture](docs/pictures/adjust-en.webp) | ![Drawing on a picture](docs/pictures/draw-en.webp) | ![Many pictures at once](docs/pictures/batch-en.webp) |
+
+## How fast is it?
+
+![The measured times](docs/pictures/speed-en.svg)
+
+| 24 megapixel photos | Time |
+|---|---|
+| from starting the program until the photo is there | 195 ms (183 to 207, five starts) |
+| next photo, already loaded | 8 ms (6 to 17, eleven photos) |
+
+Measured with version 0.13 on a laptop (Core 7 240H) in a virtual Linux; the refresh of the screen comes on top. `EXOIMAGEVIEWER_TIMING=1 exoimageviewer photo.jpg`
+shows the times on your own computer.
+
+## What it can do
+
+**Viewing**
+
+- Next and previous picture with the arrows, PageUp and PageDown, the mouse wheel or a click in the thumbnail strip
+- Thumbnail strip along the bottom of the window; drag its edge to make the pictures larger
+- Fit to the window, fit to the width, actual size, 100 to 900 % with the keys 1 to 9, magnifier at the mouse
+- Full screen, or only the picture without any bars
+- Pictures are loaded ahead, within a memory limit you set
+- Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
+- PDF page by page
+- Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
+- Compare two pictures, with the differences marked in red
+- The bytes of a file (HEX), with its parts in colour
+
+**Editing**
+
+- Crop, resize, rotate, flip, straighten; JPEG files are rotated and cropped without loss of quality
+- Light, contrast, colours, levels, curves, or improve with one click
+- Draw arrows, lines, frames, text, numbers and other pictures; hide something for good with a solid bar
+- Filters, watermark, red-eye removal, straightening a photographed document, developing RAW
+- Make an animation from pictures, or change one
+- Write description, tags and rating into the file
+
+**Many pictures at once**
+
+- Resize, convert, improve, rotate, watermark, rename and remove the position in one go
+- Save the steps as a recipe and run it again, also from the command line
+
+**Screenshots**
+
+- All monitors at once in their real pixels, one monitor, a window, an area or a fixed rectangle
+- Stand by next to the clock and save a picture with every press of the keys, or take one every few seconds
+
+**Files and system**
+
+- Copy or move to ten favourite folders with one key, rename, move to the trash
+- "Open with" other programs, print with a preview, set as wallpaper
+- Runs from any folder. On request it adds itself to the start menu and to "Open with"
+- Updates itself when you ask it to
 
 ## Download
 
