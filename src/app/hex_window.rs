@@ -75,7 +75,7 @@ fn with_window<R>(f: impl FnOnce(&HexWindow) -> R) -> Option<R> {
 /// Also a file that cannot be shown as an image.
 fn file_on_screen(st: &AppState) -> Option<PathBuf> {
     current_file(st).or_else(|| {
-        let nothing = st.shown.is_none() && st.pdf.is_none();
+        let nothing = st.shown.is_none() && st.pdf.is_none() && st.video.is_none();
         st.folder.as_ref().filter(|_| nothing)?.current().map(Path::to_path_buf)
     })
 }

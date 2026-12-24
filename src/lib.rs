@@ -6,6 +6,7 @@
 // The macro around the C++ in theme.rs works through it token by token.
 #![recursion_limit = "512"]
 
+use std::io::Read;
 use std::path::PathBuf;
 
 use clap::{Parser, ValueEnum};
@@ -38,11 +39,15 @@ mod integrate;
 mod map;
 mod memory;
 mod pdf;
+mod plugins;
 mod prefetch;
 mod print;
 mod raw;
 mod screen;
 mod settings;
+// (The one who opens it is the other program.)
+#[allow(dead_code)]
+mod shared_memory;
 mod single_instance;
 #[cfg(test)]
 mod test_fixtures;
@@ -50,6 +55,7 @@ mod theme;
 mod thumbs;
 mod toolbar;
 mod update;
+mod video;
 #[allow(unused)]
 mod view;
 mod wallpaper;
@@ -101,6 +107,10 @@ struct Cli {
     /// Write the user guide as web pages (docs/guide) into this folder, then end.
     #[arg(long, hide = true, value_name = "FOLDER")]
     write_guide: Option<PathBuf>,
+    /// A picture of this size as RGBA pixels on the standard input: opened as a new, unsaved one (from another window
+    /// of the program).
+    #[arg(long, hide = true, value_name = "WIDTHxHEIGHT", conflicts_with = "file")]
+    picture_from_stdin: Option<String>,
     /// Diagnostics: print what the system says about the free screen area (KWin / Windows), then end.
     #[arg(long, hide = true)]
     probe_screen: bool,
@@ -183,7 +193,8 @@ pub fn main() -> anyhow::Result<()> {
     }
     let settings = settings::Settings::load();
     // A screenshot is taken by this start itself: the running program would only get a file name.
-    let listener = if settings.single_instance && cli.screenshot.is_none() {
+    let picture = cli.picture_from_stdin.as_deref().map(picture_from_stdin).transpose()?;
+    let listener = if settings.single_instance && cli.screenshot.is_none() && picture.is_none() {
         match single_instance::claim(cli.file.as_deref()) {
             single_instance::Claim::Handed => return Ok(()),
             single_instance::Claim::Primary(listener) => Some(listener),
@@ -193,8 +204,25 @@ pub fn main() -> anyhow::Result<()> {
         None
     };
     let screenshot = cli.screenshot.map(|mode| (shot_mode(mode, &cli, &settings), cli.delay));
-    let task = if cli.standby { app::StartTask::StandBy } else { app::StartTask::Screenshot(screenshot) };
+    let task = match picture {
+        Some(picture) => app::StartTask::Picture(picture),
+        None if cli.standby => app::StartTask::StandBy,
+        None => app::StartTask::Screenshot(screenshot),
+    };
     app::run(settings, cli.file, listener, task, started)
+}
+
+fn picture_from_stdin(size: &str) -> anyhow::Result<image::RgbaImage> {
+    let size = size.split_once('x').and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)));
+    let bytes = |(w, h): (u32, u32)| (w as usize).checked_mul(h as usize)?.checked_mul(4);
+    let Some(((width, height), bytes)) = size.and_then(|size| Some((size, bytes(size)?))) else {
+        anyhow::bail!("a size like 800x600 is needed");
+    };
+    let mut pixels = Vec::new();
+    // (As much as comes: a wrong number does not take the memory.)
+    std::io::Read::take(std::io::stdin().lock(), bytes as u64).read_to_end(&mut pixels)?;
+    image::RgbaImage::from_raw(width, height, pixels)
+        .ok_or_else(|| anyhow::anyhow!("the picture is not complete"))
 }
 
 /// --no-gui: the command-line task without a window.

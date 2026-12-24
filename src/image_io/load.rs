@@ -10,7 +10,7 @@ use std::time::SystemTime;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 
 use super::anim::animated_webp;
-use super::{heic, jxl, svg};
+use super::{heic, jxl, psd, svg};
 use crate::raw;
 
 /// Images with more pixels than this are refused before decoding (400 MP = 1.6 GB as RGBA).
@@ -27,6 +27,8 @@ pub enum FileFormat {
     Avif,
     /// Camera RAW files: only read, never written.
     Raw,
+    /// Photoshop: only read.
+    Psd,
 }
 
 impl From<ImageFormat> for FileFormat {
@@ -50,16 +52,19 @@ impl std::fmt::Display for FileFormat {
             FileFormat::Heic => f.write_str("HEIC"),
             FileFormat::Avif => f.write_str("AVIF"),
             FileFormat::Raw => f.write_str("RAW"),
+            FileFormat::Psd => f.write_str("PSD"),
         }
     }
 }
 
-/// SVG, JPEG XL, HEIC, AVIF or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
+/// SVG, JPEG XL, HEIC, AVIF, PSD or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
 pub fn special_format(path: &Path) -> io::Result<Option<FileFormat>> {
     let mut head = Vec::new();
     io::Read::read_to_end(&mut io::Read::take(fs::File::open(path)?, 2048), &mut head)?;
     Ok(if jxl::is_jxl(&head) {
         Some(FileFormat::Jxl)
+    } else if psd::is_psd(&head) {
+        Some(FileFormat::Psd)
     } else if let Some(format) = heic::kind(&head) {
         Some(format)
     } else if svg::is_svg(&head, path) {
@@ -135,6 +140,7 @@ pub fn read_head(path: &Path) -> Result<ImageHead, LoadError> {
             FileFormat::Heic | FileFormat::Avif => {
                 heic::head(path).map(|(width, height, _)| (width, height))?
             }
+            FileFormat::Psd => psd::head(path)?,
             _ => svg::load(path)?.1.dimensions(),
         };
         return Ok(ImageHead { format, orientation: 1, width, height });
@@ -158,7 +164,7 @@ pub fn more_pictures(path: &Path, format: impl Into<FileFormat>) -> bool {
         FileFormat::Known(format) => format,
         FileFormat::Jxl => return jxl::head(path).is_ok_and(|(_, _, animated)| animated),
         FileFormat::Heic | FileFormat::Avif => return heic::head(path).is_ok_and(|(_, _, more)| more),
-        FileFormat::Svg | FileFormat::Raw => return false,
+        FileFormat::Svg | FileFormat::Raw | FileFormat::Psd => return false,
     };
     match format {
         ImageFormat::Gif => open()
@@ -193,6 +199,7 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
         let (image, svg, orientation) = match format {
             FileFormat::Jxl => (jxl::load(path)?, None, 1),
             FileFormat::Heic | FileFormat::Avif => (heic::load(path)?, None, 1),
+            FileFormat::Psd => (psd::load(path)?, None, 1),
             FileFormat::Raw => raw::load(path).map(|(image, orientation)| (image, None, orientation))?,
             _ => svg::load(path).map(|(svg, picture)| (DynamicImage::ImageRgba8(picture), Some(svg), 1))?,
         };

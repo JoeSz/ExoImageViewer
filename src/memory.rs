@@ -47,7 +47,7 @@ pub fn give_back_large_blocks() {
 pub fn give_back_large_blocks() {}
 
 /// Always left to the other programs.
-const RESERVE: u64 = 1024 * 1024 * 1024;
+pub const RESERVE: u64 = 1024 * 1024 * 1024;
 
 /// How many bytes the cache may hold: the size from the settings, or less when the memory runs short. `used`: what
 /// it holds now.

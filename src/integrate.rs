@@ -19,7 +19,7 @@ const ICON: &[u8] = include_bytes!("../ui/icons/own/exoimageviewer.svg");
 const MIME_TYPES: &str = "image/jpeg;image/png;image/webp;image/gif;image/bmp;image/tiff;image/x-icon;\
 image/vnd.microsoft.icon;image/x-portable-anymap;image/x-tga;image/qoi;image/jxl;image/heic;image/heif;\
 image/avif;image/svg+xml;\
-image/svg+xml-compressed;application/pdf;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;\
+image/svg+xml-compressed;image/vnd.adobe.photoshop;application/pdf;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;\
 image/x-sony-arw;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-adobe-dng;";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -228,10 +228,10 @@ fn refresh_menus(data_home: &Path) {
 
 /// File types offered in Windows' "Open with".
 #[cfg(windows)]
-const WINDOWS_EXTENSIONS: [&str; 31] = [
+const WINDOWS_EXTENSIONS: [&str; 33] = [
     "jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm",
-    "ppm", "jxl", "heic", "heif", "hif", "avif", "svg", "svgz", "pdf", "cr2", "cr3", "nef", "arw", "raf",
-    "orf", "rw2", "dng",
+    "ppm", "jxl", "heic", "heif", "hif", "avif", "svg", "svgz", "psd", "psb", "pdf", "cr2", "cr3", "nef",
+    "arw", "raf", "orf", "rw2", "dng",
 ];
 
 #[cfg(windows)]

@@ -30,7 +30,7 @@ impl History {
         if self.saved_at.is_some_and(|saved| saved > self.applied) {
             self.saved_at = None;
         }
-        self.current = Arc::new(apply(&self.current, &op));
+        self.current = step(&self.current, &op);
         self.ops.push(op);
         self.applied += 1;
     }
@@ -48,7 +48,7 @@ impl History {
         if self.applied == self.ops.len() {
             return false;
         }
-        self.current = Arc::new(apply(&self.current, &self.ops[self.applied]));
+        self.current = step(&self.current, &self.ops[self.applied]);
         self.applied += 1;
         true
     }
@@ -89,14 +89,15 @@ impl History {
     }
 
     fn replay(&self) -> Arc<DynamicImage> {
-        if self.applied == 0 {
-            return Arc::clone(&self.original);
-        }
-        let mut img = apply(&self.original, &self.ops[0]);
-        for op in &self.ops[1..self.applied] {
-            img = apply(&img, op);
-        }
-        Arc::new(img)
+        self.ops[..self.applied].iter().fold(Arc::clone(&self.original), |img, op| step(&img, op))
+    }
+}
+
+/// (A picture that takes the place of the other one is not copied: it may be very large.)
+fn step(img: &DynamicImage, op: &EditOp) -> Arc<DynamicImage> {
+    match op {
+        EditOp::Replace(picture) => Arc::clone(picture),
+        op => Arc::new(apply(img, op)),
     }
 }
 

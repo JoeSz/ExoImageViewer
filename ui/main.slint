@@ -6,7 +6,7 @@ import { ChoiceBox } from "fields.slint";
 import { SlidePanel } from "slide.slint";
 import { Pixels, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ProgramRow, RectField, SettingsWindow, TypeRow } from "settings_window.slint";
+import { ProgramRow, RectField, PluginRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -20,6 +20,8 @@ import { AboutDialog } from "about_dialog.slint";
 import { SeriesDialog } from "series_dialog.slint";
 import { ScreenshotTray } from "screenshot_tray.slint";
 import { DevelopPanel, RedEyePanel } from "photo_panels.slint";
+import { PluginAction, PluginNote, TextWindow } from "plugins.slint";
+import { PlaySign, VideoBar } from "video.slint";
 import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
@@ -32,7 +34,7 @@ import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { PluginAction, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -191,14 +193,12 @@ component ToolArrow inherits Rectangle {
     @children
 }
 
-// Not to be seen: a name of the menu bar, to know its width. (The bar draws it in this weight on Linux, with 11 px on
-// both sides.)
+// Not to be seen: a name of the menu bar, to know its width. (linux-menu/menu.slint draws it with 8 px on both sides.)
 component MenuWidth inherits Text {
-    out property <length> place: self.preferred-width + 22px;
+    out property <length> place: self.preferred-width + 16px;
     x: 0px;
     y: 0px;
     visible: false;
-    font-weight: 300;
 }
 
 export component MainWindow inherits Window {
@@ -271,7 +271,31 @@ export component MainWindow inherits Window {
     callback open-animation();
     // A PDF is on the screen (then has-image is true too, for what works with the file).
     in property <bool> pdf-open;
-    property <bool> is-picture: root.has-image && !root.pdf-open;
+    out property <bool> is-picture: root.has-image && !root.pdf-open && !root.video-open;
+    // A video (src/app/video.rs): its picture and place, and what it does (see VideoBar).
+    in property <bool> video-available;
+    in property <bool> video-open;
+    in property <image> video-image;
+    in property <float> video-x;
+    in property <float> video-y;
+    in property <float> video-w;
+    in property <float> video-h;
+    in property <int> video-state;
+    in property <float> video-part;
+    in property <string> video-clock;
+    in property <string> video-length;
+    in-out property <float> video-volume: 100;
+    in-out property <bool> video-muted;
+    callback video-toggle();
+    callback video-stop();
+    callback video-mute();
+    callback video-volume-changed();
+    callback video-go(float, bool);
+    // Steps of five seconds.
+    callback video-skip(int);
+    // Single frames.
+    callback video-step(int);
+    callback video-frame(bool);
     in property <int> pdf-page: 1;
     in property <int> pdf-pages;
     in property <float> pdf-scroll-at;
@@ -352,11 +376,13 @@ export component MainWindow inherits Window {
             return root.can-redo;
         }
         if (key == "crop") {
-            return root.has-selection;
+            return root.has-selection && !root.modal;
         }
         if (key == "save-as" || key == "print" || key == "edit" || key == "previous" || key == "next" || key == "refresh"
             || key == "zoom-in" || key == "zoom-out" || key == "fit-window" || key == "fit-width" || key == "actual-size") {
-            return root.has-image;
+            // A video always fills the window.
+            return root.has-image && !(root.video-open && (key == "zoom-in" || key == "zoom-out" || key == "fit-window"
+                || key == "fit-width" || key == "actual-size"));
         }
         root.is-picture
     }
@@ -635,12 +661,18 @@ export component MainWindow inherits Window {
     // True while the user types in the zoom field (Rust then does not overwrite the text).
     in-out property <bool> zoom-editing;
     // A question, a dialog or a panel is open: nothing may change or leave the image behind it.
-    out property <bool> dialog-open: root.ask-open || root.save-options-open || root.rename-open || root.resize-open
+    out property <bool> dialog-open: root.other-open || root.effect-open || root.draw-open;
+    out property <bool> modal: root.dialog-open || root.info-text != "";
+    // The same without the drawing and the effects: these two and the "Adjust" tab work together.
+    property <bool> other-open: root.ask-open || root.save-options-open || root.rename-open || root.resize-open
         || root.rotate-open || root.enhance-open || root.overlay-open || root.print-open
-        || root.series-open || root.effect-open || root.draw-open || root.straighten-open
+        || root.series-open || root.straighten-open
         || root.compare-open || root.pdf-password-open || root.pdf-save-open
         || root.develop-open || root.redeye-open || root.about-open;
-    out property <bool> modal: root.dialog-open || root.info-text != "";
+    out property <bool> locked: root.other-open || root.info-text != "";
+    // Drawing: the left button selects an area.
+    in-out property <bool> draw-area;
+    callback draw-area-toggled();
     // The menu shortcuts come before the text fields in Slint, so they are switched off where they would take
     // letters, Delete or Ctrl+V away from one.
     property <bool> menu-keys: !root.modal;
@@ -934,6 +966,12 @@ export component MainWindow inherits Window {
     callback open-rename();
     callback rename-accepted(string);
     callback open-external();
+    // The actions of the plugins that are switched on, and what the running one says ("": none runs).
+    in property <[PluginAction]> plugin-actions;
+    in property <string> plugin-note;
+    callback run-plugin(int);
+    callback cancel-plugin();
+    callback manage-plugins();
     // The programs for the type of the shown file (settings).
     in property <[string]> editors;
     callback open-with(int);
@@ -1277,6 +1315,71 @@ export component MainWindow inherits Window {
                     title: @tr("Edit this animation…");
                     activated => {
                         root.animation-edit();
+                    }
+                }
+            }
+            Menu {
+                title: @tr("Video");
+                enabled: root.video-open && root.video-state > 0;
+                MenuItem {
+                    title: root.video-state == 3 ? @tr("Pause (Space)") : @tr("Play (Space)");
+                    activated => {
+                        root.video-toggle();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Stop: back to the start");
+                    activated => {
+                        root.video-stop();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Back 5 seconds (↓)");
+                    activated => {
+                        root.video-skip(-1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("On 5 seconds (↑)");
+                    activated => {
+                        root.video-skip(1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Previous frame (,)");
+                    activated => {
+                        root.video-step(-1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Next frame (.)");
+                    activated => {
+                        root.video-step(1);
+                    }
+                }
+                MenuItem {
+                    title: root.video-muted ? @tr("Sound on (M)") : @tr("Sound off (M)");
+                    activated => {
+                        root.video-mute();
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Open this frame as a picture");
+                    activated => {
+                        root.video-frame(false);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Open this frame in a new window");
+                    activated => {
+                        root.video-frame(true);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Save this frame as…");
+                    activated => {
+                        root.save-as();
                     }
                 }
             }
@@ -1661,6 +1764,29 @@ export component MainWindow inherits Window {
                     root.open-hex();
                 }
             }
+            Menu {
+                title: @tr("Plugins");
+                for action[index] in root.plugin-actions: MenuItem {
+                    title: action.title;
+                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture);
+                    activated => {
+                        root.run-plugin(index);
+                    }
+                }
+                if root.plugin-actions.length > 0: MenuSeparator { }
+                if root.plugin-note != "": MenuItem {
+                    title: @tr("Stop the running one (Esc)");
+                    activated => {
+                        root.cancel-plugin();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Manage plugins…");
+                    activated => {
+                        root.manage-plugins();
+                    }
+                }
+            }
             MenuItem {
                 title: @tr("Color picker");
                 checkable: true;
@@ -1927,6 +2053,25 @@ export component MainWindow inherits Window {
                 }
                 if (event.text == "," || event.text == ".") {
                     root.animation-step(event.text == "." ? 1 : -1);
+                    return accept;
+                }
+            }
+            // A video; left and right still go to the next file.
+            if (root.video-open && root.video-state > 0 && !event.modifiers.control && !event.modifiers.alt) {
+                if (event.text == " ") {
+                    root.video-toggle();
+                    return accept;
+                }
+                if (event.text == "," || event.text == ".") {
+                    root.video-step(event.text == "." ? 1 : -1);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    root.video-skip((event.text == Key.UpArrow ? 1 : -1) * (event.modifiers.shift ? 12 : 1));
+                    return accept;
+                }
+                if (event.text == "m" || event.text == "M") {
+                    root.video-mute();
                     return accept;
                 }
             }
@@ -2287,6 +2432,14 @@ export component MainWindow inherits Window {
                     height: self.source.height * 1phx * Pixels.part;
                     image-rendering: pixelated;
                 }
+                if root.video-open: Image {
+                    x: root.video-x * 1px;
+                    y: root.video-y * 1px;
+                    width: root.video-w * 1px;
+                    height: root.video-h * 1px;
+                    image-fit: fill;
+                    source: root.video-image;
+                }
 
                 if root.loading: Rectangle {
                     x: (parent.width - self.width) / 2;
@@ -2337,14 +2490,14 @@ export component MainWindow inherits Window {
                 // On-image text, bottom right.
                 if root.show-hud-position && root.hud-position != "": GlowText {
                     x: parent.width - self.width - 10px;
-                    y: parent.height - self.height - (root.show-hud-date && root.hud-date != "" ? 34px : 8px) - frames-slider.room;
+                    y: parent.height - self.height - (root.show-hud-date && root.hud-date != "" ? 34px : 8px) - frames-slider.room - video-bar.room;
                     text: root.hud-position;
                     font-size: 30px;
                     glow: root.hud-wrapped ? #ff303080 : #0080c080;
                 }
                 if root.show-hud-date && root.hud-date != "": GlowText {
                     x: parent.width - self.width - 10px;
-                    y: parent.height - self.height - 6px - frames-slider.room;
+                    y: parent.height - self.height - 6px - frames-slider.room - video-bar.room;
                     text: root.hud-date;
                     font-size: 18px;
                     glow: #d7460080;
@@ -2763,10 +2916,12 @@ export component MainWindow inherits Window {
                             }
                             changed mouse-x => {
                                 frames-slider.wake();
+                                video-bar.wake();
                                 root.pointer-moved(self.mouse-x, self.mouse-y);
                             }
                             changed mouse-y => {
                                 frames-slider.wake();
+                                video-bar.wake();
                                 root.pointer-moved(self.mouse-x, self.mouse-y);
                             }
                             scroll-event(event) => {
@@ -2790,6 +2945,48 @@ export component MainWindow inherits Window {
                     }
                     go(frame) => {
                         root.animation-go(frame);
+                    }
+                }
+
+                if root.plugin-note != "": PluginNote {
+                    y: 12px;
+                    width: self.preferred-width;
+                    text: root.plugin-note;
+                    cancel => {
+                        root.cancel-plugin();
+                    }
+                }
+                if root.video-state == 1 && !root.modal: PlaySign {
+                    clicked => {
+                        root.video-toggle();
+                    }
+                }
+                video-bar := VideoBar {
+                    y: parent.height - self.height;
+                    state: root.video-open ? root.video-state : 0;
+                    part: root.video-part;
+                    clock: root.video-clock;
+                    length-text: root.video-length;
+                    volume <=> root.video-volume;
+                    muted: root.video-muted;
+                    blocked: root.modal;
+                    toggle => {
+                        root.video-toggle();
+                    }
+                    stop => {
+                        root.video-stop();
+                    }
+                    go(part, exactly) => {
+                        root.video-go(part, exactly);
+                    }
+                    volume-changed => {
+                        root.video-volume-changed();
+                    }
+                    mute => {
+                        root.video-mute();
+                    }
+                    frame(new-window) => {
+                        root.video-frame(new-window);
                     }
                 }
 
@@ -3012,6 +3209,10 @@ export component MainWindow inherits Window {
                 open: root.draw-open;
                 if draw-slide.shown: DrawPanel {
                     tool: root.draw-tool;
+                    area: root.draw-area;
+                    area-toggled => {
+                        root.draw-area-toggled();
+                    }
                     kind: root.draw-kind;
                     has-selected: root.draw-has-selected;
                     chosen-color: root.draw-color;
@@ -3132,12 +3333,30 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.sidebar-tab == 1: AdjustTab {
+                // Why the tab is grey.
+                locked-note := Rectangle {
+                    property <length> room: self.visible ? self.height : 0px;
+                    visible: root.other-open && (root.sidebar-tab == 1 ? root.has-image : root.sidebar-tab == 2 && root.is-picture);
                     x: 1px;
                     y: 30px;
                     width: 299px;
-                    height: parent.height - 30px;
-                    enabled: root.has-image && !root.dialog-open;
+                    height: locked-text.preferred-height + 16px;
+                    background: Palette.accent-background.transparentize(0.75);
+                    locked-text := Text {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        text: @tr("Finish the current change first (OK or Cancel), then this can be used.");
+                        color: Palette.foreground;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.sidebar-tab == 1: AdjustTab {
+                    x: 1px;
+                    y: 30px + locked-note.room;
+                    width: 299px;
+                    height: parent.height - self.y;
+                    enabled: root.has-image && !root.other-open && !root.effect-open;
+                    can-enhance: !root.modal;
                     pending: root.tone-pending;
                     can-undo: root.tone-can-undo;
                     can-redo: root.tone-can-redo;
@@ -3217,10 +3436,11 @@ export component MainWindow inherits Window {
 
                 if root.sidebar-tab == 2: EffectTab {
                     x: 1px;
-                    y: 30px;
+                    y: 30px + locked-note.room;
                     width: 299px;
-                    height: parent.height - 30px;
-                    enabled: root.is-picture;
+                    height: parent.height - self.y;
+                    enabled: root.is-picture && !root.other-open;
+                    drawing: root.draw-open;
                     active: root.effect-open;
                     kind: root.effect-kind;
                     strength <=> root.effect-strength;
@@ -3634,7 +3854,7 @@ export component MainWindow inherits Window {
                         minimum: -1;
                         maximum: 1;
                         step: 0.05;
-                        enabled: root.has-image;
+                        enabled: root.has-image && !root.video-open;
                         value <=> root.zoom-place;
                         accessible-label: @tr("Zoom");
                         changed(place) => {
@@ -3657,7 +3877,7 @@ export component MainWindow inherits Window {
                     border-radius: 3px;
                     border-color: zoom-input.has-focus ? Palette.accent-background : Palette.border;
                     background: Palette.control-background;
-                    opacity: root.has-image ? 1 : 0.5;
+                    opacity: root.has-image && !root.video-open ? 1 : 0.5;
 
                     zoom-input := TextInput {
                         x: 6px;
@@ -3666,7 +3886,7 @@ export component MainWindow inherits Window {
                         vertical-alignment: center;
                         text <=> root.zoom-text;
                         color: Palette.control-foreground;
-                        enabled: root.has-image;
+                        enabled: root.has-image && !root.video-open;
                         single-line: true;
                         changed has-focus => {
                             root.zoom-editing = self.has-focus;
@@ -3681,7 +3901,7 @@ export component MainWindow inherits Window {
                     zoom-arrow := TouchArea {
                         x: parent.width - 18px;
                         width: 18px;
-                        enabled: root.has-image;
+                        enabled: root.has-image && !root.video-open;
                         clicked => {
                             zoom-popup.show();
                         }

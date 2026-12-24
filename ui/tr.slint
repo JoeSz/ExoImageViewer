@@ -374,6 +374,57 @@ export global Tr {
         @tr("Page {} is on the clipboard as a picture.", page)
     }
 
+    // Videos (task 49).
+    public pure function video-needs-mpv(name: string) -> string {
+        @tr("{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program.", name)
+    }
+    public pure function video-without-picture() -> string {
+        @tr("There is no picture in it.")
+    }
+    public pure function opening-window() -> string {
+        @tr("The frame opens in a new window…")
+    }
+    // Plugins (task 44).
+    public pure function plugin-running(name: string, percent: int) -> string {
+        percent > 0 ? @tr("{0}: {1} %", name, percent) : @tr("{}: working…", name)
+    }
+    public pure function plugin-done(name: string) -> string {
+        @tr("Done: {}", name)
+    }
+    public pure function plugin-cancelled(name: string) -> string {
+        @tr("Stopped: {}", name)
+    }
+    public pure function plugin-new-window(name: string) -> string {
+        @tr("{}: another image is open by now, so the result opens in a new window.", name)
+    }
+    public pure function plugin-one-at-a-time() -> string {
+        @tr("A plugin is still running. Esc stops it.")
+    }
+    public pure function plugin-too-large(w: int, h: int) -> string {
+        @tr("There is not enough free memory for a result of {0} × {1} pixels.", w, h)
+    }
+    public pure function plugin-ended(name: string) -> string {
+        @tr("{}: the plugin ended without a result.", name)
+    }
+    public pure function plugin-failed(name: string, reason: string) -> string {
+        @tr("{0}: {1}", name, reason)
+    }
+    // The "Status" tab of the settings; Rust sends the key (src/app/status.rs).
+    public pure function status-text(key: string, detail: string) -> string {
+        key == "videos" ? @tr("Videos (mpv)")
+            : key == "screenshots" ? @tr("Screenshots (Spectacle)")
+            : key == "system" ? @tr("System")
+            : key == "program" ? @tr("Program")
+            : key == "looking" ? @tr("looking…")
+            : key == "missing" ? @tr("not found")
+            : key == "unusable" ? @tr("found, but it does not start: {}", detail)
+            : key == "mpv-linux" ? @tr("Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\".")
+            : key == "mpv-windows" ? @tr("Videos are left out when paging. Put libmpv-2.dll into the folder below, then \"Check again\". On the page of mpv it is in the file \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\".")
+            : key == "mpv-macos" ? @tr("Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\".")
+            : key == "spectacle-help" ? @tr("On KDE the monitors and windows are photographed with Spectacle: install the package \"spectacle\".")
+            : detail
+    }
+
     // Camera RAW files (task 36).
     public pure function develop-failed(name: string, detail: string) -> string {
         @tr("The raw data of {} cannot be developed: {}", name, detail)
@@ -388,6 +439,10 @@ export global Tr {
         if (key == "modified") { return @tr("Modified"); }
         if (key == "format") { return @tr("Format"); }
         if (key == "dimensions") { return @tr("Dimensions"); }
+        if (key == "length") { return @tr("Length"); }
+        if (key == "frame-rate") { return @tr("Frame rate"); }
+        if (key == "video-codec") { return @tr("Video format"); }
+        if (key == "audio-codec") { return @tr("Sound format"); }
         if (key == "pages") { return @tr("Pages"); }
         if (key == "page-size") { return @tr("Page size"); }
         if (key == "title") { return @tr("Title"); }

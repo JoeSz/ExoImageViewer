@@ -73,6 +73,7 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 - **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
 - **Leírás, címkék, értékelés:** a tulajdonságok (**Alt+Enter**) „Leírás” kártyáján a **Szerkesztés**. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
+- **Rajzolás közben** az oldalsáv fényei, színei és effektjei is használhatók. Ha csak egy részre kell egy effekt, húzz a **Shift** és a jobb egérgomb nyomva tartásával, vagy nyomd meg a rajzpanel **Terület kijelölése** gombját.
 
 A menüpont, az ikon vagy a billentyű, amivel egy szerkesztőpanelt megnyitottál, be is zárja, ha még nem változtattál semmit.
 
@@ -89,6 +90,15 @@ A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállít
 A PDF oldalanként látszik; a **Ctrl+G** egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.
 
 A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a **Kép** menüből lehet őket.
+
+## Videók
+
+A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A program a rendszered **mpv** lejátszóját használja hozzájuk. Ha nincs mpv, a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** fül mutatja, hogy megvan-e az mpv, és hogyan szerezheted be.
+
+- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül bemutatja magát: 15 helyen 30 másodperc alatt, a rövidebb videó pedig egyszer végigfut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
+- A **szóköz** vagy a kerek gomb az elejétől játssza le, hanggal. Újabb **szóköz**: szünet. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.
+- A **↑** és a **↓** 5 másodpercet lép előre vagy vissza (**Shift**-tel egy percet), a **,** és a **.** egy-egy képkockát, az **M** a hangot kapcsolja ki és be. A **←**, a **→** és a görgő itt is a következő fájlra lép.
+- A **fényképezőgép** képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb **új ablakban** nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A **Ctrl+C** a képkockát másolja, a **Mentés másként** elmenti.
 
 ## Nyomtatás
 
@@ -137,7 +147,11 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+
+### Mik azok a bővítmények?
+
+Mások által készített további funkciók az **Eszközök → Bővítmények** menüben. Egy bővítmény egy mappa: a **Beállítások → Bővítmények** fülön látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ### Mi van valójában egy fájlban?
 

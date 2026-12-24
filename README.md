@@ -9,7 +9,7 @@ one program, without installing anything.
 
 - **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
 - **Configurable.** Choose the buttons of the toolbar and their order, light or dark, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
-- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, PDF, RAW photos and more.
+- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW photos and more; videos with the mpv of your system.
 - **Cross-platform.** The same program on Linux, Windows and macOS, with the look of the system. English, German and Hungarian.
 - **Free and open source.** GPL-3.0, no advertising, no account, no data collection. It uses the network only when you press a button that needs it.
 
@@ -42,6 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
+- Videos (needs mpv): a silent preview of the whole video in 30 seconds while paging, playback, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour
@@ -110,6 +111,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
+- `plugins/`: two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

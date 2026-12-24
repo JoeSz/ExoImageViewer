@@ -129,6 +129,7 @@ pub fn show(ui: &MainWindow, path: PathBuf, start: Start) {
     let file_size = meta.map_or(0, |m| m.len());
     let started = with_state(|st| {
         leave_image(ui, st);
+        video::close(ui, st);
         st.requested_at = Instant::now();
         st.next_pdf += 1;
         let id = st.next_pdf;

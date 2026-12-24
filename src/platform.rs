@@ -65,6 +65,64 @@ pub trait Platform {
     }
 }
 
+/// The screen does not switch itself off as long as this lives (a video plays).
+pub struct KeepAwake {
+    #[cfg(target_os = "linux")]
+    _stop: std::sync::mpsc::Sender<()>,
+    #[cfg(target_os = "macos")]
+    child: Option<std::process::Child>,
+}
+
+impl KeepAwake {
+    #[cfg(target_os = "linux")]
+    pub fn start() -> KeepAwake {
+        // The desktop forgets it when the connection ends: the thread holds it.
+        let (stop, wait) = std::sync::mpsc::channel::<()>();
+        std::thread::spawn(move || {
+            let Ok(connection) = zbus::blocking::Connection::session() else { return };
+            let _ = connection.call_method(
+                Some("org.freedesktop.ScreenSaver"),
+                "/org/freedesktop/ScreenSaver",
+                Some("org.freedesktop.ScreenSaver"),
+                "Inhibit",
+                &("ExoImageViewer", "video"),
+            );
+            let _ = wait.recv();
+        });
+        KeepAwake { _stop: stop }
+    }
+
+    #[cfg(windows)]
+    pub fn start() -> KeepAwake {
+        use windows_sys::Win32::System::Power::{
+            SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED,
+        };
+        // SAFETY: only a wish to the system, for this thread.
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED) };
+        KeepAwake {}
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn start() -> KeepAwake {
+        KeepAwake { child: Command::new("caffeinate").arg("-d").spawn().ok() }
+    }
+}
+
+impl Drop for KeepAwake {
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        // SAFETY: as above; the usual state again.
+        unsafe {
+            use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS};
+            SetThreadExecutionState(ES_CONTINUOUS);
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill().and_then(|()| child.wait());
+        }
+    }
+}
+
 /// The program and its arguments: split at spaces, except inside "quotes". The path of an existing file counts as a whole
 /// (C:\Program Files\GIMP\gimp.exe picked in the file dialog).
 pub fn split_command(command: &str) -> Vec<String> {

@@ -9,7 +9,7 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 
 - **Gyors.** Rustban készült, nincs benne böngésző. A következő képeket előre betölti, így lapozáskor nem kell várni. [Megmértük](#mennyire-gyors)
 - **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
-- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, PDF, RAW fotók és mások.
+- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW fotók és mások; videók a rendszer mpv lejátszójával.
 - **Több rendszeren fut.** Ugyanaz a program Linuxon, Windowson és macOS-en, a rendszer kinézetével. Magyarul, németül és angolul.
 - **Szabad és nyílt forrású.** GPL-3.0, nincs reklám, nincs fiók, nincs adatgyűjtés. A hálózatot csak akkor használja, ha olyan gombot nyomsz meg, amihez kell.
 
@@ -42,6 +42,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF oldalanként
+- Videók (mpv kell hozzá): lapozás közben hangtalan előnézet az egész videóról 30 másodperc alatt, lejátszás, és bármelyik képkocka képként
 - Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
 - A fájl bájtjai (HEX), a részei színezve

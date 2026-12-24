@@ -72,6 +72,7 @@ Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch i
 - **Dokument geraderichten…** macht aus einer fotografierten Seite ein gerades Rechteck.
 - **Beschreibung, Stichwörter, Bewertung:** **Bearbeiten** auf der Karte „Beschreibung“ der Eigenschaften (**Alt+Enter**). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
+- **Beim Zeichnen** lassen sich auch Licht, Farben und Effekte der Seitenleiste benutzen. Um einen Teil für einen Effekt auszuwählen, ziehen Sie mit **Umschalt** und der rechten Maustaste oder drücken Sie im Zeichenfeld auf **Bereich auswählen**.
 
 Der Menüpunkt, das Symbol oder die Taste, mit der Sie ein Bearbeitungsfeld geöffnet haben, schließt es auch wieder, solange Sie nichts geändert haben.
 
@@ -88,6 +89,15 @@ Animationen (GIF, WebP, APNG) laufen von selbst. Die **Leertaste** hält sie an,
 PDF-Dateien werden Seite für Seite gezeigt; **Strg+G** springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.
 
 RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü **Bild** entwickeln.
+
+## Videos
+
+Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Das Programm benutzt dafür **mpv** aus Ihrem System. Ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob mpv gefunden wurde und wie Sie es bekommen.
+
+- Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, zeigt sich das Video ohne Ton: 15 Stellen in 30 Sekunden, ein kürzeres Video läuft einmal ganz durch. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
+- Die **Leertaste** oder der runde Knopf spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste**: Pause. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.
+- **↑** und **↓** springen 5 Sekunden vor oder zurück (mit **Umschalt** eine Minute), **,** und **.** einzelne Bilder, **M** schaltet den Ton aus und ein. **←**, **→** und das Mausrad gehen wie immer zur nächsten Datei.
+- Die **Kamera** öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es **in einem neuen Fenster**: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. **Strg+C** kopiert das Einzelbild, **Speichern unter** speichert es.
 
 ## Drucken
 
@@ -136,7 +146,11 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+
+### Was sind Erweiterungen?
+
+Zusätzliche Funktionen, die andere geschrieben haben, unter **Werkzeuge → Erweiterungen**. Eine Erweiterung ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
 
 ### Was steht wirklich in einer Datei?
 

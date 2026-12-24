@@ -16,7 +16,7 @@ use crate::settings::SortOrder;
 pub const IMAGE_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "jpe", "jfif", "jif", "pjpeg", "pjp", "png", "apng", "webp", "gif", "bmp", "dib", "tif",
     "tiff", "ico", "jxl", "heic", "heif", "hif", "avif", "tga", "qoi", "pnm", "pbm", "pgm", "ppm", "pam",
-    "dds", "exr", "hdr", "svg", "svgz", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
+    "dds", "exr", "hdr", "svg", "svgz", "psd", "psb", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
 ];
 
 /// True if the file name has one of the supported image extensions. Does not look into the file.
@@ -40,6 +40,7 @@ pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
     ("HEIC", &["heic", "heif", "hif"]),
     ("AVIF", &["avif"]),
     ("SVG", &["svg", "svgz"]),
+    ("Photoshop", &["psd", "psb"]),
     ("TGA", &["tga"]),
     ("QOI", &["qoi"]),
     ("PNM", &["pnm", "pbm", "pgm", "ppm", "pam"]),
@@ -47,6 +48,7 @@ pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
     ("OpenEXR", &["exr"]),
     ("Radiance HDR", &["hdr"]),
     ("PDF", &["pdf"]),
+    ("Video", crate::video::EXTENSIONS),
     ("Canon RAW", &["cr2", "cr3"]),
     ("Nikon RAW", &["nef"]),
     ("Sony RAW", &["arw"]),
@@ -66,6 +68,11 @@ pub fn set_types_off(types: &[String]) {
 
 fn is_switched_off(path: &Path, off: &[String]) -> bool {
     path.extension().is_some_and(|ext| off.contains(&ext.to_string_lossy().to_lowercase()))
+}
+
+/// Not one of the images that are loaded ahead and compared.
+fn is_no_image(path: &Path) -> bool {
+    is_pdf_name(path) || crate::video::is_video(path)
 }
 
 /// By the name only.
@@ -169,7 +176,7 @@ impl FolderList {
                 (false, false) => start.checked_sub(distance),
             })
             .map(|i| &self.entries[i])
-            .find(|entry| Some(entry.as_path()) != skip && !is_pdf_name(entry) && entry.exists())
+            .find(|entry| Some(entry.as_path()) != skip && !is_no_image(entry) && entry.exists())
             .cloned()
     }
 
@@ -197,7 +204,7 @@ impl FolderList {
     }
 
     /// The images around the current one for loading ahead: next 1, previous 1, next 2, previous 2, ...
-    /// (closer ones first, at most `count` in each direction, no wrap-around, no PDF).
+    /// (closer ones first, at most `count` in each direction, no wrap-around, no PDF, no video).
     pub fn neighbors(&self, count: usize) -> Vec<PathBuf> {
         let mut result = Vec::new();
         for distance in 1..=count {
@@ -208,7 +215,7 @@ impl FolderList {
                 result.push(prev.clone());
             }
         }
-        result.retain(|path| !is_pdf_name(path));
+        result.retain(|path| !is_no_image(path));
         result
     }
 
@@ -309,7 +316,9 @@ fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
-        if is_supported_image(&path) || is_pdf_name(&path) {
+        // Without mpv the videos are left out.
+        let video = crate::video::is_video(&path) && crate::video::is_available();
+        if is_supported_image(&path) || is_pdf_name(&path) || video {
             if !is_switched_off(&path, &off) && path.is_file() {
                 entries.push(path);
             }
@@ -419,7 +428,7 @@ mod tests {
     fn every_type_is_in_one_group() {
         let grouped: Vec<&str> = TYPE_GROUPS.iter().flat_map(|(_, types)| types.iter().copied()).collect();
         assert!(IMAGE_EXTENSIONS.iter().all(|ext| grouped.iter().filter(|g| *g == ext).count() == 1));
-        assert_eq!(grouped.len(), IMAGE_EXTENSIONS.len() + 1); // and the PDF
+        assert_eq!(grouped.len(), IMAGE_EXTENSIONS.len() + 1 + crate::video::EXTENSIONS.len()); // and the PDF
         let off = ["cr2".to_string()];
         assert!(is_switched_off(Path::new("a.CR2"), &off) && !is_switched_off(Path::new("a.jpg"), &off));
         assert!(!is_switched_off(Path::new("cr2"), &off));

@@ -1,0 +1,156 @@
+// The menus on Linux. Slint's own ones for the Qt style have rows of 40 px and wide gaps; the desktop's are about 28 px
+// high. build.rs puts this folder in front of Slint's, so its menu bar and context menu are made of these parts.
+// (NativePalette, the colours of the desktop, is one of the types that Slint keeps for itself: see build.rs.)
+
+export component MenuBarItem {
+    in property <MenuEntry> entry;
+    callback clicked;
+    callback hovered;
+    property <bool> lit: touch.has-hover || touch.pressed;
+
+    Rectangle {
+        border-radius: 3px;
+        background: root.lit ? NativePalette.selection-background : transparent;
+        touch := TouchArea {
+            HorizontalLayout {
+                // (MenuWidth in ../main.slint counts with these 8 px.)
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 5px;
+                padding-bottom: 5px;
+                Text {
+                    text: root.entry.title;
+                    color: root.lit ? NativePalette.selection-foreground : NativePalette.foreground;
+                    vertical-alignment: center;
+                }
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.clicked();
+                }
+            }
+            changed has-hover => {
+                if (self.has-hover) {
+                    root.hovered();
+                }
+            }
+        }
+    }
+}
+
+export component MenuBar inherits Rectangle {
+    min-height: row.min-height;
+    row := HorizontalLayout {
+        alignment: start;
+        @children
+    }
+}
+
+export component MenuFrame inherits Rectangle {
+    background: NativePalette.background;
+    border-color: NativePalette.border;
+    border-width: 1px;
+    border-radius: 6px;
+    clip: true;
+    min-width: max(180px, rows.min-width);
+    rows := VerticalLayout {
+        padding: 4px;
+        @children
+    }
+}
+
+export component MenuItem {
+    in property <bool> is-current;
+    in property <MenuEntry> entry;
+    callback set-current();
+    callback clear-current();
+    callback activate(MenuEntry, length);
+    // The mouse button that opened the menu is let go over an entry: that is no choice yet.
+    property <duration> opened;
+    property <bool> pressed-here;
+    property <brush> ink: root.is-current && root.entry.enabled ? NativePalette.selection-foreground : NativePalette.foreground;
+    init => {
+        root.opened = animation-tick();
+    }
+
+    min-height: root.entry.is-separator ? 7px : 26px;
+    max-height: root.entry.is-separator ? 7px : 1000px;
+
+    if root.entry.is-separator: Rectangle {
+        height: 1px;
+        background: NativePalette.border;
+    }
+    // (Not with "if": the width of such a part would not count for the width of the menu.)
+    Rectangle {
+        visible: !root.entry.is-separator;
+        border-radius: 4px;
+        background: root.is-current && root.entry.enabled ? NativePalette.selection-background : transparent;
+        touch := TouchArea {
+            enabled: root.entry.enabled;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                spacing: 8px;
+                Rectangle {
+                    width: 14px;
+                    if root.entry.checked: Text {
+                        text: "✓";
+                        color: root.ink;
+                    }
+                    Image {
+                        source: root.entry.icon;
+                        accessible-role: none;
+                        image-fit: contain;
+                        width: 100%;
+                        height: 14px;
+                    }
+                }
+                Text {
+                    text: root.entry.title;
+                    color: root.ink;
+                    opacity: root.entry.enabled ? 1 : 0.5;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                shortcut := Text {
+                    text: root.entry.shortcut.to-string();
+                    color: root.ink;
+                    opacity: root.entry.enabled ? 0.7 : 0.4;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    width: 8px;
+                    text: root.entry.has-sub-menu ? "›" : "";
+                    color: root.ink;
+                    font-size: 1.2rem;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                }
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.move && !root.is-current) {
+                    root.set-current();
+                } else if (event.kind == PointerEventKind.down) {
+                    if (root.entry.has-sub-menu) {
+                        root.activate(root.entry, self.absolute-position.y);
+                    } else {
+                        root.pressed-here = true;
+                    }
+                } else if (event.kind == PointerEventKind.up && !root.entry.has-sub-menu
+                    && (root.pressed-here || animation-tick() - root.opened > 300ms)
+                    && self.mouse-x > 0 && self.mouse-x < self.width
+                    && self.mouse-y > 0 && self.mouse-y < self.height) {
+                    root.activate(root.entry, self.absolute-position.y);
+                }
+            }
+            changed has-hover => {
+                if (!self.has-hover && root.is-current) {
+                    root.clear-current();
+                }
+            }
+        }
+    }
+}

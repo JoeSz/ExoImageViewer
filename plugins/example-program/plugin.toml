@@ -1,0 +1,21 @@
+api = 1
+type = "program"
+name = "Example (program)"
+version = "1.0.0"
+file = "example-program"
+keep_running = true
+
+[[action]]
+id = "negative"
+label = "Negative of the selection"
+input = "selection"
+
+[[action]]
+id = "describe"
+label = "Size and place of the file"
+output = "text"
+
+[[action]]
+id = "slow"
+label = "Ten seconds of nothing"
+output = "none"

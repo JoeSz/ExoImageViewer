@@ -192,6 +192,9 @@ pub fn small_picture(path: &Path, side: u32) -> Option<RgbaImage> {
     if crate::pdf::is_pdf(path) {
         return pdf_picture(path, side);
     }
+    if crate::video::is_video(path) {
+        return crate::video::small_picture(path, side);
+    }
     let picture = match small_jpeg(path, side) {
         Some(picture) => picture,
         None => crate::image_io::load_image(path).ok()?.into_image(),

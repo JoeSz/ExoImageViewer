@@ -12,6 +12,8 @@ export component EffectTab inherits Rectangle {
     in-out property <float> strength;
     in property <float> maximum;
     in property <bool> has-selection;
+    // The right button alone moves the image then.
+    in property <bool> drawing;
     callback chosen(int);
     callback changed();
     callback accepted();
@@ -64,6 +66,7 @@ export component EffectTab inherits Rectangle {
         }
         Text {
             text: root.has-selection ? @tr("Only the selected part is changed.")
+                : root.drawing ? @tr("The whole image is changed. Drag with Shift + the right mouse button to select a part.")
                 : @tr("The whole image is changed. Drag with the right mouse button to select a part.");
             color: Palette.foreground;
             wrap: word-wrap;

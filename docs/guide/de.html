@@ -17,6 +17,7 @@
 <li><a href="#tasten-und-maus">Tasten und Maus</a></li>
 <li><a href="#bearbeiten">Bearbeiten</a></li>
 <li><a href="#animationen-pdf-und-raw">Animationen, PDF und RAW</a></li>
+<li><a href="#videos">Videos</a></li>
 <li><a href="#drucken">Drucken</a></li>
 <li><a href="#stapelverarbeitung">Stapelverarbeitung</a></li>
 <li><a href="#bildschirmfotos">Bildschirmfotos</a></li>
@@ -86,6 +87,7 @@
 <li><strong>Dokument geraderichten…</strong> macht aus einer fotografierten Seite ein gerades Rechteck.</li>
 <li><strong>Beschreibung, Stichwörter, Bewertung:</strong> <strong>Bearbeiten</strong> auf der Karte „Beschreibung“ der Eigenschaften (<strong>Alt+Enter</strong>). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.</li>
 <li><strong>RAW entwickeln…</strong>, das Entfernen roter Augen, <strong>Text…</strong>, <strong>Wasserzeichen…</strong> und die Filter finden Sie im Menü <strong>Bild</strong>.</li>
+<li><strong>Beim Zeichnen</strong> lassen sich auch Licht, Farben und Effekte der Seitenleiste benutzen. Um einen Teil für einen Effekt auszuwählen, ziehen Sie mit <strong>Umschalt</strong> und der rechten Maustaste oder drücken Sie im Zeichenfeld auf <strong>Bereich auswählen</strong>.</li>
 </ul>
 <p>Der Menüpunkt, das Symbol oder die Taste, mit der Sie ein Bearbeitungsfeld geöffnet haben, schließt es auch wieder, solange Sie nichts geändert haben.</p>
 <p><img src="pictures/adjust-de.webp" alt="Licht und Farben in der Seitenleiste"></p>
@@ -95,6 +97,14 @@
 <p>Animationen (GIF, WebP, APNG) laufen von selbst. Die <strong>Leertaste</strong> hält sie an, <strong>,</strong> und <strong>.</strong> gehen Bild für Bild weiter. Bewegt sich die Maus über dem Bild, erscheint an dessen unterem Rand eine Linie: Mit dem runden Knopf kommen Sie zu jedem Einzelbild, vor und zurück. <strong>Werkzeuge → Animation erstellen…</strong> macht eine neue aus Bildern oder ändert eine vorhandene.</p>
 <p>PDF-Dateien werden Seite für Seite gezeigt; <strong>Strg+G</strong> springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.</p>
 <p>RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü <strong>Bild</strong> entwickeln.</p>
+<h2 id="videos">Videos</h2>
+<p>Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Das Programm benutzt dafür <strong>mpv</strong> aus Ihrem System. Ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter <strong>Einstellungen → Status</strong> sehen Sie, ob mpv gefunden wurde und wie Sie es bekommen.</p>
+<ul>
+<li>Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, zeigt sich das Video ohne Ton: 15 Stellen in 30 Sekunden, ein kürzeres Video läuft einmal ganz durch. Abschalten können Sie das unter <strong>Einstellungen → Dateitypen</strong>.</li>
+<li>Die <strong>Leertaste</strong> oder der runde Knopf spielt es von Anfang an mit Ton ab. Noch einmal <strong>Leertaste</strong>: Pause. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.</li>
+<li><strong>↑</strong> und <strong>↓</strong> springen 5 Sekunden vor oder zurück (mit <strong>Umschalt</strong> eine Minute), <strong>,</strong> und <strong>.</strong> einzelne Bilder, <strong>M</strong> schaltet den Ton aus und ein. <strong>←</strong>, <strong>→</strong> und das Mausrad gehen wie immer zur nächsten Datei.</li>
+<li>Die <strong>Kamera</strong> öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es <strong>in einem neuen Fenster</strong>: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. <strong>Strg+C</strong> kopiert das Einzelbild, <strong>Speichern unter</strong> speichert es.</li>
+</ul>
 <h2 id="drucken">Drucken</h2>
 <p><strong>Strg+P</strong> öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:</p>
 <ul>
@@ -128,7 +138,9 @@
 </tbody></table></div>
 <h2 id="fragen-und-antworten">Fragen und Antworten</h2>
 <h3 id="welche-dateien-öffnet-das-programm">Welche Dateien öffnet das Programm?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> und <code>.jfif</code>, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die <strong>Stapelverarbeitung (B)</strong> macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> und <code>.jfif</code>, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die <strong>Stapelverarbeitung (B)</strong> macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).</p>
+<h3 id="was-sind-erweiterungen">Was sind Erweiterungen?</h3>
+<p>Zusätzliche Funktionen, die andere geschrieben haben, unter <strong>Werkzeuge → Erweiterungen</strong>. Eine Erweiterung ist ein Ordner, den Sie in den unter <strong>Einstellungen → Erweiterungen</strong> gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (Englisch).</p>
 <h3 id="was-steht-wirklich-in-einer-datei">Was steht wirklich in einer Datei?</h3>
 <p><strong>Werkzeuge → Bytes der Datei (HEX)…</strong> (<strong>Strg+Umschalt+H</strong>) zeigt jedes Byte des geöffneten Bildes und folgt Ihnen beim Blättern zum nächsten. Die Teile sind farbig: EXIF, Titel und Stichwörter, Farbprofil, kleine Vorschau, Bilddaten und was hinter dem Ende des Bildes steht (zum Beispiel der Film eines bewegten Fotos). Ein Klick auf einen Teil in der Liste springt dorthin. Sie können nach Text oder nach Bytes (<code>FF D8</code>) suchen, zu einer Adresse gehen, mit der Maus auswählen und kopieren. Ändern lässt sich die Datei hier nicht.</p>
 <h3 id="sendet-es-etwas-ins-internet">Sendet es etwas ins Internet?</h3>

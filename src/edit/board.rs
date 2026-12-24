@@ -48,13 +48,20 @@ pub enum Under {
     Turning,
 }
 
+/// What undo and redo go back to.
+struct Step {
+    items: Vec<Item>,
+    /// Not a change of the drawing but of the image below it (an effect that was applied meanwhile).
+    of_image: bool,
+}
+
 pub struct Board {
     items: Vec<Item>,
     selected: Option<usize>,
     /// None: only selecting and moving.
     tool: Option<Tool>,
-    undo: Vec<Vec<Item>>,
-    redo: Vec<Vec<Item>>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
     /// The elements before the mouse button went down.
     before: Vec<Item>,
     action: Action,
@@ -122,9 +129,27 @@ impl Board {
 
     fn remember(&mut self, before: Vec<Item>) {
         if before != self.items {
-            self.undo.push(before);
+            self.undo.push(Step { items: before, of_image: false });
             self.redo.clear();
         }
+    }
+
+    /// The image below the drawing got a step: undo comes to it in its turn.
+    pub fn image_step(&mut self) {
+        self.undo.push(Step { items: self.items.clone(), of_image: true });
+        self.redo.clear();
+        self.last_change = None;
+    }
+
+    /// The next undo (or redo) is one of the image.
+    pub fn is_image_next(&self, back: bool) -> bool {
+        let now = seen(&self.items);
+        let steps = if back { &self.undo } else { &self.redo };
+        steps
+            .iter()
+            .rev()
+            .find(|step| step.of_image || seen(&step.items) != now)
+            .is_some_and(|step| step.of_image)
     }
 
     fn topmost(&self, p: Point, slack: f64) -> Option<usize> {
@@ -327,18 +352,23 @@ impl Board {
     }
 
     /// One visible step (an empty text that came and went is none).
-    fn step(items: &mut Vec<Item>, from: &mut Vec<Vec<Item>>, to: &mut Vec<Vec<Item>>) {
-        let seen = |items: &[Item]| items.iter().filter(|i| is_visible(i)).cloned().collect::<Vec<_>>();
+    fn step(items: &mut Vec<Item>, from: &mut Vec<Step>, to: &mut Vec<Step>) {
         let now = seen(items);
-        while let Some(other) = from.pop() {
+        while let Some(Step { items: other, of_image }) = from.pop() {
             let other = seen(&other);
-            if other != now {
-                *items = other;
-                to.push(now);
+            if of_image || other != now {
+                if !of_image {
+                    *items = other;
+                }
+                to.push(Step { items: now, of_image });
                 return;
             }
         }
     }
+}
+
+fn seen(items: &[Item]) -> Vec<Item> {
+    items.iter().filter(|item| is_visible(item)).cloned().collect()
 }
 
 fn is_visible(item: &Item) -> bool {
@@ -396,6 +426,27 @@ mod tests {
         assert!(b.is_empty());
         b.redo();
         assert_eq!(b.finish().len(), 1);
+    }
+
+    #[test]
+    fn steps_of_the_image_come_in_their_turn() {
+        let mut b = board(Some(Tool::Rect));
+        drag(&mut b, (10.0, 10.0), (50.0, 60.0));
+        b.image_step();
+        drag(&mut b, (70.0, 10.0), (90.0, 60.0));
+        assert!(!b.is_image_next(true));
+        b.undo();
+        assert!(b.is_image_next(true) && !b.is_image_next(false));
+        b.undo();
+        assert_eq!((b.items().len(), b.is_image_next(true), b.is_image_next(false)), (1, false, true));
+        b.redo();
+        b.redo();
+        assert_eq!(b.items().len(), 2);
+        // A new element cuts the way forward, also for the image's step.
+        b.undo();
+        b.undo();
+        drag(&mut b, (70.0, 10.0), (90.0, 60.0));
+        assert!(!b.has_redo() && !b.is_image_next(false));
     }
 
     #[test]

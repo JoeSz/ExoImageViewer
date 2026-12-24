@@ -1,0 +1,20 @@
+api = 1
+type = "library"
+name = "Example (library)"
+version = "1.0.0"
+file = "example-library"
+
+[[action]]
+id = "negative"
+label = "Negative of the selection"
+input = "selection"
+
+[[action]]
+id = "describe"
+label = "Size and place of the file"
+output = "text"
+
+[[action]]
+id = "slow"
+label = "Ten seconds of nothing"
+output = "none"

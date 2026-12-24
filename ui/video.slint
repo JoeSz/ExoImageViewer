@@ -1,0 +1,238 @@
+// The controls of a video over the lower edge of the image area: play, stop, the whole video as one line, the sound and
+// the button for the shown frame. They are there while the mouse moves over the image and while nothing runs.
+
+import { Palette } from "std-widgets.slint";
+
+component BarButton inherits TouchArea {
+    in property <string> name;
+    in property <string> commands;
+    in property <bool> lines;
+    width: 32px;
+    mouse-cursor: pointer;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Path {
+        width: 14px;
+        height: 14px;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        commands: root.commands;
+        fill: root.lines ? transparent : root.has-hover ? white : #ffffffd0;
+        stroke: root.lines ? (root.has-hover ? white : #ffffffd0) : transparent;
+        stroke-width: root.lines ? 1.4px : 0px;
+    }
+    Tooltip {
+        text: @markdown("\{root.name}");
+    }
+}
+
+// A line that is held and dragged; `part` 0 to 1.
+component BarLine inherits TouchArea {
+    in property <string> name;
+    in property <float> part;
+    in property <length> edge: 8px;
+    callback chosen(part: float, last: bool);
+    property <float> under: clamp((self.mouse-x - root.edge) / max(1px, self.width - 2 * root.edge), 0, 1);
+    property <float> shown: self.pressed ? self.under : self.part;
+    mouse-cursor: pointer;
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-value: round(root.part * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    pointer-event(event) => {
+        if (event.button == PointerEventButton.left) {
+            if (event.kind == PointerEventKind.down) {
+                root.chosen(root.under, false);
+            } else if (event.kind == PointerEventKind.up) {
+                root.chosen(root.under, true);
+            }
+        }
+    }
+    moved => {
+        root.chosen(root.under, false);
+    }
+    Rectangle {
+        x: root.edge;
+        width: parent.width - 2 * root.edge;
+        height: root.has-hover || root.pressed ? 6px : 4px;
+        border-radius: self.height / 2;
+        background: #ffffff50;
+        Rectangle {
+            x: 0px;
+            width: parent.width * root.shown;
+            border-radius: self.height / 2;
+            background: Palette.accent-background;
+        }
+    }
+    Rectangle {
+        x: root.edge + (parent.width - 2 * root.edge) * root.shown - self.width / 2;
+        width: root.has-hover || root.pressed ? 16px : 12px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: white;
+    }
+}
+
+export component VideoBar inherits Rectangle {
+    // 0 no video, 1 a still picture, 2 the silent tour, 3 playing, 4 paused.
+    in property <int> state;
+    in property <float> part;
+    in property <string> clock;
+    in property <string> length-text;
+    in-out property <float> volume;
+    in property <bool> muted;
+    // A dialog or a question is open.
+    in property <bool> blocked;
+    callback toggle();
+    callback stop();
+    callback go(part: float, exactly: bool);
+    callback volume-changed();
+    callback mute();
+    callback frame(new-window: bool);
+
+    property <bool> awake;
+    property <bool> under-mouse: here.has-hover || play.has-hover || stop-button.has-hover || line.has-hover || line.pressed
+        || sound.has-hover || loud.has-hover || loud.pressed || shot.has-hover || window-shot.has-hover;
+    property <bool> shown: root.state > 0 && !root.blocked && (root.state != 3 || root.awake || root.under-mouse);
+    property <bool> wide: root.width >= 420px;
+    // The place that the text on the image leaves free.
+    out property <length> room: root.shown ? root.height : 0px;
+
+    public function wake() {
+        root.awake = true;
+        rest.restart();
+    }
+
+    height: 34px;
+    visible: root.shown || root.opacity > 0;
+    opacity: root.shown ? 1 : 0;
+    animate opacity {
+        duration: 150ms;
+    }
+    background: #000000a0;
+
+    rest := Timer {
+        interval: 2s;
+        running: false;
+        triggered => {
+            self.stop();
+            root.awake = false;
+        }
+    }
+    changed state => {
+        root.wake();
+    }
+
+    // Clicks beside the buttons do not reach the image.
+    here := TouchArea { }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        play := BarButton {
+            name: root.state == 3 ? @tr("Pause (Space)") : @tr("Play (Space)");
+            commands: root.state == 3 ? "M 2 1 L 6 1 L 6 13 L 2 13 Z M 8 1 L 12 1 L 12 13 L 8 13 Z" : "M 2 0 L 14 7 L 2 14 Z";
+            clicked => {
+                root.toggle();
+            }
+        }
+        stop-button := BarButton {
+            name: @tr("Stop: back to the start");
+            commands: "M 1 1 L 13 1 L 13 13 L 1 13 Z";
+            clicked => {
+                root.stop();
+            }
+        }
+        line := BarLine {
+            horizontal-stretch: 1;
+            name: @tr("Place in the video");
+            part: root.part;
+            chosen(part, last) => {
+                root.go(part, last);
+            }
+        }
+        time := Text {
+            text: (root.state == 1 ? "" : root.clock + " / ") + root.length-text;
+            // As wide as it can become, so the line keeps its length.
+            width: widest.preferred-width + 8px;
+            color: white;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            widest := Text {
+                visible: false;
+                text: root.length-text + " / " + root.length-text;
+            }
+        }
+        sound := BarButton {
+            name: root.muted ? @tr("Sound on (M)") : @tr("Sound off (M)");
+            lines: true;
+            commands: root.muted ? "M 1 5 L 3 5 L 7 1.5 L 7 12.5 L 3 9 L 1 9 Z M 9 5 L 13 9 M 13 5 L 9 9"
+                : "M 1 5 L 3 5 L 7 1.5 L 7 12.5 L 3 9 L 1 9 Z M 9 4.5 Q 10.8 7 9 9.5 M 11 2.5 Q 14 7 11 11.5";
+            clicked => {
+                root.mute();
+            }
+        }
+        if root.wide: Rectangle {
+            width: 84px;
+        }
+        shot := BarButton {
+            name: @tr("Open this frame as a picture");
+            lines: true;
+            commands: "M 1 4 L 4 4 L 5 2 L 9 2 L 10 4 L 13 4 L 13 12 L 1 12 Z M 9.2 7.8 A 2.2 2.2 0 1 1 4.8 7.8 A 2.2 2.2 0 1 1 9.2 7.8";
+            clicked => {
+                root.frame(false);
+            }
+        }
+        window-shot := BarButton {
+            name: @tr("Open this frame in a new window");
+            lines: true;
+            commands: "M 1 4 L 9 4 L 9 13 L 1 13 Z M 5 4 L 5 1 L 13 1 L 13 9 L 9 9";
+            clicked => {
+                root.frame(true);
+            }
+        }
+    }
+    // (Not inside the layout: an element under "if" cannot be asked whether the mouse is on it.)
+    loud := BarLine {
+        x: sound.x + sound.width;
+        width: root.wide ? 84px : 0px;
+        visible: root.wide;
+        name: @tr("Volume");
+        part: root.muted ? 0 : root.volume / 100;
+        chosen(part, last) => {
+            root.volume = round(part * 100);
+            root.volume-changed();
+        }
+    }
+}
+
+// In the middle of the still picture: it is a video, and a click plays it.
+export component PlaySign inherits TouchArea {
+    width: 76px;
+    height: 76px;
+    mouse-cursor: pointer;
+    accessible-role: button;
+    accessible-label: @tr("Play (Space)");
+    accessible-action-default => {
+        root.clicked();
+    }
+    Rectangle {
+        border-radius: self.width / 2;
+        background: root.has-hover ? #000000b0 : #00000080;
+        border-width: 2px;
+        border-color: #ffffffc0;
+        Path {
+            x: 27px;
+            width: 28px;
+            height: 32px;
+            viewbox-width: 28;
+            viewbox-height: 32;
+            commands: "M 0 0 L 28 16 L 0 32 Z";
+            fill: white;
+        }
+    }
+}
