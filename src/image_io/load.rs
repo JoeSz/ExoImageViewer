@@ -10,18 +10,21 @@ use std::time::SystemTime;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 
 use super::anim::animated_webp;
-use super::{jxl, svg};
+use super::{heic, jxl, svg};
 use crate::raw;
 
 /// Images with more pixels than this are refused before decoding (400 MP = 1.6 GB as RGBA).
 pub const MAX_PIXELS: u64 = 400_000_000;
 
-/// The kinds of files the program reads: those of the image library, and three more.
+/// The kinds of files the program reads: those of the image library, and some more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileFormat {
     Known(ImageFormat),
     Svg,
     Jxl,
+    /// Photos of phones and cameras: only read.
+    Heic,
+    Avif,
     /// Camera RAW files: only read, never written.
     Raw,
 }
@@ -44,17 +47,21 @@ impl std::fmt::Display for FileFormat {
             FileFormat::Known(format) => f.write_str(&format!("{format:?}").to_uppercase()),
             FileFormat::Svg => f.write_str("SVG"),
             FileFormat::Jxl => f.write_str("JPEG XL"),
+            FileFormat::Heic => f.write_str("HEIC"),
+            FileFormat::Avif => f.write_str("AVIF"),
             FileFormat::Raw => f.write_str("RAW"),
         }
     }
 }
 
-/// SVG, JPEG XL or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
+/// SVG, JPEG XL, HEIC, AVIF or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
 pub fn special_format(path: &Path) -> io::Result<Option<FileFormat>> {
     let mut head = Vec::new();
     io::Read::read_to_end(&mut io::Read::take(fs::File::open(path)?, 2048), &mut head)?;
     Ok(if jxl::is_jxl(&head) {
         Some(FileFormat::Jxl)
+    } else if let Some(format) = heic::kind(&head) {
+        Some(format)
     } else if svg::is_svg(&head, path) {
         Some(FileFormat::Svg)
     } else if raw::is_raw(&head, path) {
@@ -99,6 +106,12 @@ pub enum LoadError {
     TooComplex,
 }
 
+/// Some decoders read files with "assert" here and there: a damaged file is then an error, not the end of the thread.
+pub(super) fn careful<T>(format: &str, work: impl FnOnce() -> Result<T, LoadError>) -> Result<T, LoadError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+        .unwrap_or_else(|_| Err(LoadError::Decode(format.into())))
+}
+
 /// What the header of an image file tells, without decoding the pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImageHead {
@@ -119,6 +132,9 @@ pub fn read_head(path: &Path) -> Result<ImageHead, LoadError> {
     if let Some(format) = special {
         let (width, height) = match format {
             FileFormat::Jxl => jxl::head(path).map(|(width, height, _)| (width, height))?,
+            FileFormat::Heic | FileFormat::Avif => {
+                heic::head(path).map(|(width, height, _)| (width, height))?
+            }
             _ => svg::load(path)?.1.dimensions(),
         };
         return Ok(ImageHead { format, orientation: 1, width, height });
@@ -141,6 +157,7 @@ pub fn more_pictures(path: &Path, format: impl Into<FileFormat>) -> bool {
     let format = match format.into() {
         FileFormat::Known(format) => format,
         FileFormat::Jxl => return jxl::head(path).is_ok_and(|(_, _, animated)| animated),
+        FileFormat::Heic | FileFormat::Avif => return heic::head(path).is_ok_and(|(_, _, more)| more),
         FileFormat::Svg | FileFormat::Raw => return false,
     };
     match format {
@@ -175,6 +192,7 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
     if let Some(format) = special_format(path)? {
         let (image, svg, orientation) = match format {
             FileFormat::Jxl => (jxl::load(path)?, None, 1),
+            FileFormat::Heic | FileFormat::Avif => (heic::load(path)?, None, 1),
             FileFormat::Raw => raw::load(path).map(|(image, orientation)| (image, None, orientation))?,
             _ => svg::load(path).map(|(svg, picture)| (DynamicImage::ImageRgba8(picture), Some(svg), 1))?,
         };

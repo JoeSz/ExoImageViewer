@@ -14,6 +14,7 @@ mod dialogs;
 mod draw;
 mod editors;
 mod effects;
+mod hex_window;
 mod lens;
 mod menu;
 mod notes;
@@ -30,7 +31,7 @@ mod vector;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -680,6 +681,7 @@ fn connect_callbacks(ui: &MainWindow) {
     standby::connect(ui);
     notes::connect(ui);
     about::connect(ui);
+    hex_window::connect(ui);
     editors::connect(ui);
     ui.on_open_batch(when_free(ui, |_| batch_window::open()));
     ui.on_open_animation(when_free(ui, |_| animation_window::open()));
@@ -1214,10 +1216,10 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
 // ---------------------------------------------------------------------------------------------------------------
 // Saving (task 8)
 
-/// False for formats that cannot be written (GIF, ICO, JPEG XL, SVG), and for animations and files with several pages: only the
+/// False for formats that cannot be written (GIF, JPEG XL, HEIC, AVIF, SVG), and for animations and files with several pages: only the
 /// picture on the screen would be left of them.
 fn can_save_over(path: &Path) -> bool {
-    // Never over a drawing or a JPEG XL file, also if it has a wrong name.
+    // Never over a drawing or a file that is only read (JPEG XL, HEIC ...), also if it has a wrong name.
     if !matches!(special_format(path), Ok(None)) {
         return false;
     }
@@ -1249,7 +1251,7 @@ fn save_as(ui: &MainWindow) {
     let source = with_state(|st| st.shown.as_ref().map(|s| s.loaded.path.clone()));
     let Some(source) = source else { return };
     let t = tr(ui);
-    // A drawing is saved as PNG (lossless, transparent), a JPEG XL image as JPEG, both under a new name.
+    // A drawing is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
     let source = match special_format(&source) {
         Ok(Some(FileFormat::Svg)) => source.with_extension("png"),
         Ok(Some(_)) => source.with_extension("jpg"),
@@ -2481,6 +2483,8 @@ fn show_without_image(ui: &MainWindow, message: SharedString) {
         ui.set_start_page(!more);
         redraw(ui, st);
     });
+    // The bytes of a damaged file are worth a look, too.
+    hex_window::follow();
     ui.set_canvas_message(message);
 }
 
@@ -2586,6 +2590,7 @@ fn display(ui: &MainWindow, prepared: Arc<Prepared>) {
         st.vector.forget();
         player::image_shown(ui, st);
         editors::offer(ui, st);
+        hex_window::follow();
         st.edit = None; // a new image starts without edits
         tone::reset(ui, st);
         st.tone.image_changed();
@@ -4300,6 +4305,7 @@ fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
         batch_window::set_theme(index);
         animation_window::set_theme(index);
         print_window::set_theme(index);
+        hex_window::set_theme(index);
         return;
     }
     crate::theme::apply_qt(index);

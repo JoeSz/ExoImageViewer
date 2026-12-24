@@ -25,9 +25,10 @@ import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 import { ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
+import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -807,6 +808,8 @@ export component MainWindow inherits Window {
     in-out property <bool> print-open;
     callback open-print();
     callback print-raise();
+    // The window with the bytes of the file.
+    callback open-hex();
     // Help menu.
     in-out property <bool> about-open;
     in property <string> about-version;
@@ -1558,6 +1561,14 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Bytes of the file (HEX)…");
+                shortcut: root.menu-keys ? @keys(Control + Shift + H) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.open-hex();
+                }
+            }
+            MenuItem {
                 title: @tr("Color picker");
                 checkable: true;
                 checked <=> root.picker-mode;
@@ -1939,6 +1950,10 @@ export component MainWindow inherits Window {
                 }
                 if (event.modifiers.control && event.modifiers.shift && (event.text == "r" || event.text == "R")) {
                     root.open-resize();
+                    return accept;
+                }
+                if (event.modifiers.control && event.modifiers.shift && (event.text == "h" || event.text == "H")) {
+                    root.open-hex();
                     return accept;
                 }
                 if (event.modifiers.control && (event.text == "h" || event.text == "H")) {

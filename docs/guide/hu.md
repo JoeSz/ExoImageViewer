@@ -42,6 +42,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **Ctrl+E** vagy **F4** | szerkesztés másik programban |
 | **Ctrl+P** | nyomtatás |
 | **Alt+Enter** | tulajdonságpanel |
+| **Ctrl+Shift+H** | a fájl bájtjai (HEX) |
 | **Ctrl+M** vagy **F10** | az elrejtett menüsor vissza |
 | **Alt** + aláhúzott betű | egy menü megnyitása, például **Alt+F** a Fájl menüé |
 | **Ctrl+,** | beállítások |
@@ -129,7 +130,11 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+
+### Mi van valójában egy fájlban?
+
+Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (`FF D8`), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.
 
 ### Küld valamit az internetre?
 

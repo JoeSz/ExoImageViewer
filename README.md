@@ -8,7 +8,7 @@
 |---|---|---|
 | ![Improving a picture](docs/guide/pictures/adjust-en.webp) | ![Drawing on a picture](docs/guide/pictures/draw-en.webp) | ![Many pictures at once](docs/guide/pictures/batch-en.webp) |
 
-A fast image viewer for Linux, Windows and macOS, written in Rust with [Slint](https://slint.dev). It shows pictures,
+A fast image viewer for Linux, Windows and macOS, written in Rust with [Slint](https://slint.dev). It shows pictures (HEIC of iPhones, too),
 animations, SVG, PDF and RAW files, crops, improves and converts them, draws on them, processes many at once, and takes
 screenshots of all monitors at once in their real pixels.
 

@@ -1,0 +1,432 @@
+// The bytes of the file on the screen (round 4, task 48): only for looking, searching and copying. Rust sends just the
+// lines that are to be seen; the scroll bar is made here because a big file has more lines than a list can hold.
+
+import { Button, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
+// A coloured piece of a line, in letters: in the column of the bytes and in the column of the text.
+export struct HexSpan {
+    from: int,
+    width: int,
+    text-from: int,
+    text-width: int,
+    // The kind of the part (HexColours), or -1: chosen bytes.
+    kind: int,
+}
+
+export struct HexRow {
+    address: string,
+    bytes: string,
+    text: string,
+    spans: [HexSpan],
+}
+
+export struct HexPart {
+    name: string,
+    kind: int,
+    place: string,
+}
+
+global HexColours {
+    // Header, EXIF, notes, colour profile, small picture, picture data, behind the end.
+    out property <[color]> parts: [#80808026, #3b82f670, #a855f770, #f59e0b78, #14b8a678, #22c55e4a, #ef444470];
+    public pure function name(kind: int) -> string {
+        kind == 0 ? @tr("Structure") : kind == 1 ? "EXIF"
+            : kind == 2 ? @tr("Title, tags, comments") : kind == 3 ? @tr("Color profile")
+            : kind == 4 ? @tr("Small preview") : kind == 5 ? @tr("Picture data")
+            : @tr("Behind the end of the picture")
+    }
+}
+
+export component HexWindow inherits Window {
+    title: root.file == "" ? @tr("Bytes of the file") : root.file + " · " + @tr("Bytes of the file");
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 960px;
+    preferred-height: 620px;
+    min-width: 700px;
+    min-height: 300px;
+    background: Palette.background;
+    forward-focus: keys;
+
+    // --- set by Rust ---
+    in property <string> file;
+    in property <string> letters: "monospace";
+    in property <[HexRow]> rows;
+    in property <[HexPart]> parts;
+    // The part of the first chosen byte (-1: none).
+    in property <int> current-part: -1;
+    // Where the first line is in the file (0..1), and how much of the file is to be seen (1 = all).
+    in property <float> scroll-place;
+    in property <float> scroll-share: 1;
+    // Address and value of what is chosen.
+    in property <string> chosen;
+    in property <bool> searching;
+    in property <bool> not-found;
+    in property <string> message;
+    // Letters in the column of the addresses.
+    in property <int> address-width: 8;
+
+    // --- handled in Rust ---
+    out property <int> lines: max(1, floor(view.height / root.line-height));
+    callback sized();
+    // Lines down (negative: up).
+    callback scrolled(int);
+    callback scroll-to(float);
+    // 0 start, 1 end of the file.
+    callback jump(int);
+    // Line, letter in the line, whether in the column of the text; go on with what is chosen (drag, Shift).
+    callback pressed(int, float, bool, bool);
+    // Moves what is chosen by so many bytes; go on choosing (Shift).
+    callback moved(int, bool);
+    callback part-chosen(int);
+    // Text, whether it is typed as bytes, whether from the byte after the last one found.
+    callback search(string, bool, bool);
+    callback go-to(string);
+    // true: as text.
+    callback copy(bool);
+    callback closed();
+
+    public function copy-text(text: string) {
+        clipboard-helper.text = text;
+        clipboard-helper.select-all();
+        clipboard-helper.copy();
+    }
+
+    property <length> letter: measure.preferred-width / 20;
+    property <length> line-height: 20px;
+    property <length> bytes-x: (root.address-width + 2) * root.letter;
+    property <length> text-x: root.bytes-x + 50 * root.letter;
+    property <length> table-width: root.text-x + 17 * root.letter + 26px;
+
+    changed lines => {
+        root.sized();
+    }
+
+    clipboard-helper := TextInput {
+        visible: false;
+        width: 0;
+        height: 0;
+    }
+    measure := Text {
+        visible: false;
+        text: "00000000000000000000";
+        font-family: root.letters;
+        font-size: 14px;
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.closed();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "c" || event.text == "C")) {
+                root.copy(event.modifiers.shift);
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                wanted.focus();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "g" || event.text == "G")) {
+                address.focus();
+                return accept;
+            }
+            if (event.text == Key.F3) {
+                root.search(wanted.text, kind.current-index == 1, true);
+                return accept;
+            }
+            if (event.text == Key.PageDown || event.text == Key.PageUp) {
+                root.scrolled(event.text == Key.PageDown ? root.lines - 1 : 1 - root.lines);
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.jump(event.text == Key.End ? 1 : 0);
+                return accept;
+            }
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.moved(event.text == Key.DownArrow ? 16 : -16, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.LeftArrow) {
+                root.moved(event.text == Key.RightArrow ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+            reject
+        }
+
+        // (With a place of its own it has no say in the size of the window, whose width decides about the list.)
+        VerticalLayout {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            padding: 8px;
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 6px;
+                kind := ComboBox {
+                    width: 110px;
+                    model: [@tr("Text"), @tr("Bytes")];
+                }
+                wanted := LineEdit {
+                    horizontal-stretch: 2;
+                    min-width: 90px;
+                    placeholder-text: kind.current-index == 1 ? "FF D8 FF" : @tr("Search…");
+                    accepted(text) => {
+                        root.search(text, kind.current-index == 1, true);
+                    }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            keys.focus();
+                            return accept;
+                        }
+                        if (event.text == Key.F3) {
+                            root.search(wanted.text, kind.current-index == 1, true);
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+                Button {
+                    text: @tr("Find next");
+                    enabled: wanted.text != "" && !root.searching;
+                    clicked => {
+                        root.search(wanted.text, kind.current-index == 1, true);
+                    }
+                }
+                address := LineEdit {
+                    horizontal-stretch: 1;
+                    min-width: 80px;
+                    placeholder-text: @tr("Address (hex)");
+                    accepted(text) => {
+                        root.go-to(text);
+                        keys.focus();
+                    }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape) {
+                            keys.focus();
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+                Button {
+                    text: @tr("Go");
+                    clicked => {
+                        root.go-to(address.text);
+                        keys.focus();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                vertical-stretch: 1;
+
+                // The bytes.
+                Rectangle {
+                    width: min(root.table-width, root.width - 16px - (list.visible ? 164px : 0px));
+                    border-width: 1px;
+                    border-color: Palette.border;
+                    background: Palette.alternate-background;
+
+                    view := Rectangle {
+                        x: 8px;
+                        y: 4px;
+                        width: parent.width - 24px;
+                        height: parent.height - 8px;
+                        clip: true;
+
+                        for row[index] in root.rows: Rectangle {
+                            y: index * root.line-height;
+                            width: 100%;
+                            height: root.line-height;
+                            for span in row.spans: Rectangle {
+                                x: 0;
+                                width: 100%;
+                                height: 100%;
+                                property <brush> paint: span.kind < 0 ? Palette.accent-background.with-alpha(0.75) : HexColours.parts[span.kind];
+                                Rectangle {
+                                    x: root.bytes-x + span.from * root.letter - 2px;
+                                    width: span.width * root.letter + 4px;
+                                    height: 100%;
+                                    background: paint;
+                                }
+                                Rectangle {
+                                    x: root.text-x + span.text-from * root.letter;
+                                    width: span.text-width * root.letter;
+                                    height: 100%;
+                                    background: paint;
+                                }
+                            }
+                            for column in [
+                                { x: 0px, text: row.address, faint: true }, { x: root.bytes-x, text: row.bytes, faint: false },
+                                { x: root.text-x, text: row.text, faint: false },
+                            ]: Text {
+                                x: column.x;
+                                height: 100%;
+                                vertical-alignment: center;
+                                text: column.text;
+                                font-family: root.letters;
+                                font-size: 14px;
+                                color: Palette.alternate-foreground;
+                                opacity: column.faint ? 0.6 : 1;
+                            }
+                        }
+
+                        TouchArea {
+                            function tell(more: bool) {
+                                root.pressed(floor(self.mouse-y / root.line-height),
+                                    (self.mouse-x - (self.mouse-x >= root.text-x - root.letter ? root.text-x : root.bytes-x)) / root.letter,
+                                    self.mouse-x >= root.text-x - root.letter, more);
+                            }
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                                    keys.focus();
+                                    self.tell(event.modifiers.shift);
+                                }
+                            }
+                            moved => {
+                                self.tell(true);
+                            }
+                            scroll-event(event) => {
+                                root.scrolled(event.delta-y > 0 ? -3 : event.delta-y < 0 ? 3 : 0);
+                                accept
+                            }
+                        }
+                    }
+
+                    // The scroll bar.
+                    if root.scroll-share < 1: bar := Rectangle {
+                        x: parent.width - 13px;
+                        y: 2px;
+                        width: 11px;
+                        height: parent.height - 4px;
+                        property <length> knob-height: max(24px, self.height * root.scroll-share);
+                        knob := Rectangle {
+                            x: 2px;
+                            y: (bar.height - self.height) * root.scroll-place;
+                            width: 7px;
+                            height: bar.knob-height;
+                            border-radius: 3.5px;
+                            background: Palette.foreground;
+                            opacity: bar-touch.pressed ? 0.6 : bar-touch.has-hover ? 0.45 : 0.3;
+                        }
+                        bar-touch := TouchArea {
+                            // Where the knob was taken.
+                            property <length> held;
+                            function follow() {
+                                root.scroll-to(clamp((self.mouse-y - self.held) / max(1px, bar.height - knob.height), 0, 1));
+                            }
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                                    keys.focus();
+                                    self.held = self.mouse-y >= knob.y && self.mouse-y <= knob.y + knob.height
+                                        ? self.mouse-y - knob.y : knob.height / 2;
+                                    self.follow();
+                                }
+                            }
+                            moved => {
+                                self.follow();
+                            }
+                            scroll-event(event) => {
+                                root.scrolled(event.delta-y > 0 ? -3 : event.delta-y < 0 ? 3 : 0);
+                                accept
+                            }
+                        }
+                    }
+                }
+
+                // The parts of the file.
+                list := Rectangle {
+                    // Never at the cost of the bytes.
+                    visible: root.width >= root.table-width + 180px;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    border-width: 1px;
+                    border-color: Palette.border;
+                    background: Palette.alternate-background;
+                    clip: true;
+                    if root.parts.length == 0: Text {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        text: @tr("The parts of this file type are not known.");
+                        color: Palette.alternate-foreground;
+                        opacity: 0.7;
+                        wrap: word-wrap;
+                        horizontal-alignment: center;
+                    }
+                    if root.parts.length > 0: ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for part[index] in root.parts: Rectangle {
+                            height: 42px;
+                            background: index == root.current-part ? Palette.accent-background.with-alpha(0.25)
+                                : part-touch.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+                            Rectangle {
+                                x: 6px;
+                                width: 6px;
+                                height: parent.height - 10px;
+                                border-radius: 3px;
+                                background: HexColours.parts[part.kind].with-alpha(1);
+                            }
+                            Text {
+                                x: 20px;
+                                y: 4px;
+                                width: parent.width - 30px;
+                                text: part.name + " · " + HexColours.name(part.kind);
+                                color: Palette.alternate-foreground;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 20px;
+                                y: 22px;
+                                width: parent.width - 30px;
+                                text: part.place;
+                                color: Palette.alternate-foreground;
+                                font-size: 12px;
+                                opacity: 0.7;
+                                overflow: elide;
+                            }
+                            part-touch := TouchArea {
+                                clicked => {
+                                    keys.focus();
+                                    root.part-chosen(index);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: root.message != "" ? root.message : root.searching ? @tr("Searching…")
+                        : root.not-found ? @tr("Not found") : root.chosen;
+                    color: Palette.foreground;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Button {
+                    text: @tr("Copy bytes");
+                    clicked => {
+                        root.copy(false);
+                    }
+                }
+                Button {
+                    text: @tr("Copy as text");
+                    clicked => {
+                        root.copy(true);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -25,14 +25,17 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
     let reader = exif::Reader::new();
     match special_format(path) {
         Ok(Some(FileFormat::Jxl)) => return reader.read_raw(super::jxl::exif(path)?).ok(),
+        Ok(Some(FileFormat::Heic | FileFormat::Avif)) => {
+            return reader.read_raw(super::heic::exif(path)?).ok();
+        }
         Ok(Some(FileFormat::Raw)) => return reader.read_raw(crate::raw::exif(path)?).ok(),
         _ => {}
     }
     reader.read_from_container(&mut std::io::BufReader::new(std::fs::File::open(path).ok()?)).ok()
 }
 
-/// EXIF, ICC, XMP and IPTC of a JPEG, PNG or WebP file, EXIF of a JPEG XL or RAW file (their pixels are read as sRGB);
-/// empty for other formats or unreadable files.
+/// EXIF, ICC, XMP and IPTC of a JPEG, PNG or WebP file; of a JPEG XL, HEIC, AVIF or RAW file without the ICC profile
+/// (their pixels are read as sRGB); empty for other formats or unreadable files.
 pub fn read_metadata(path: &Path) -> Metadata {
     let (xmp, iptc) = notes::carried(path);
     Metadata { xmp, iptc, ..exif_and_icc(path) }
@@ -41,6 +44,9 @@ pub fn read_metadata(path: &Path) -> Metadata {
 fn exif_and_icc(path: &Path) -> Metadata {
     match special_format(path) {
         Ok(Some(FileFormat::Jxl)) => return Metadata { exif: super::jxl::exif(path), ..Default::default() },
+        Ok(Some(FileFormat::Heic | FileFormat::Avif)) => {
+            return Metadata { exif: super::heic::exif(path), ..Default::default() };
+        }
         Ok(Some(FileFormat::Raw)) => return Metadata { exif: crate::raw::exif(path), ..Default::default() },
         _ => {}
     }

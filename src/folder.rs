@@ -14,8 +14,8 @@ use crate::settings::SortOrder;
 
 /// File extensions the viewer can open (compared in lower case).
 pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "jxl", "svg", "svgz", "cr2", "cr3",
-    "nef", "arw", "raf", "orf", "rw2", "dng",
+    "jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "jxl", "heic", "heif", "hif", "avif",
+    "svg", "svgz", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
 ];
 
 /// True if the file name has one of the supported image extensions. Does not look into the file.
@@ -36,6 +36,8 @@ pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
     ("TIFF", &["tif", "tiff"]),
     ("ICO", &["ico"]),
     ("JPEG XL", &["jxl"]),
+    ("HEIC", &["heic", "heif", "hif"]),
+    ("AVIF", &["avif"]),
     ("SVG", &["svg", "svgz"]),
     ("PDF", &["pdf"]),
     ("Canon RAW", &["cr2", "cr3"]),
