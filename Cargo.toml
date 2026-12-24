@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.12.1"
+version = "0.13.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).

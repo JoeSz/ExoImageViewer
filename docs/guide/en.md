@@ -34,6 +34,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **D** | draw |
 | **C** | compare two pictures |
 | **B** | batch processing |
+| **G** | thumbnail strip |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | crop to the selection, resize |
 | **Ctrl+U**, **Ctrl+Shift+U** | fine rotation, straighten a document |
 | **A** | what is seen behind transparent areas |
@@ -55,7 +56,9 @@ At the end of a folder the program says that this is the last picture. To go on 
 
 The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with **Up** and **Down**). In a narrow window the buttons that do not fit are in the list behind **»**.
 
-To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar and the properties panel with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
+To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar, the properties panel and the thumbnail strip with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
+
+**Thumbnail strip (G):** one row with the pictures of the folder at the bottom, as wide as the window (button in the toolbar, or **View → Thumbnail strip**). Click a picture to see it; the wheel or the bar below the pictures moves the row. Drag the upper edge of the strip to make the pictures larger or smaller; a double click on it brings back the usual size.
 
 ## Editing
 
@@ -80,7 +83,7 @@ JPEG files that are only rotated, flipped or cropped are saved without loss of q
 
 ## Animations, PDF and RAW
 
-GIF, WebP and APNG animations play by themselves. **Space** stops them, **,** and **.** go frame by frame. **Tools → Make an animation…** builds one from pictures or changes an existing one.
+GIF, WebP and APNG animations play by themselves. **Space** stops them, **,** and **.** go frame by frame. When the mouse moves over the picture, a line appears at its lower edge: drag the round knob to go to any frame, back and forth. **Tools → Make an animation…** builds one from pictures or changes an existing one.
 
 PDF files are shown page by page; **Ctrl+G** goes to a page. A page can be saved as a picture or printed.
 

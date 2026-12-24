@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- One row with the pictures of the folder under the image (ExoImageViewer, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="2" y="4" width="28" height="25" rx="2.5" opacity=".2"/>
+ <rect x="2" y="3" width="28" height="25" rx="2.5" fill="#455a64"/>
+ <rect x="4" y="5" width="24" height="12" rx="1" fill="#42a5f5"/>
+ <path d="M4 15l5-5 4 4 3-3 6 6H5a1 1 0 0 1-1-1z" fill="#43a047"/>
+ <rect x="4" y="19" width="7" height="7" rx="1" fill="#ffb74d"/>
+ <rect x="12.5" y="19" width="7" height="7" rx="1" fill="#eceff1"/>
+ <rect x="21" y="19" width="7" height="7" rx="1" fill="#ef5350"/>
+</svg>

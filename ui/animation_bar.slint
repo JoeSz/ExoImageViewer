@@ -77,3 +77,136 @@ export component AnimationBar inherits HorizontalLayout {
         }
     }
 }
+
+// Over the lower edge of the image, as in a video player: the whole animation as one line, any frame with one move. It
+// is there while the mouse moves over the image, and goes a moment later.
+export component AnimationSlider inherits Rectangle {
+    // There is an animation, and nothing else is going on.
+    in property <bool> active;
+    in property <bool> running;
+    // Counted from 1.
+    in property <int> frame;
+    in property <int> frames;
+    callback toggle();
+    callback go(frame: int);
+
+    property <bool> awake;
+    property <bool> shown: root.active && (root.awake || line.has-hover || line.pressed || play.has-hover);
+    // The place that the text on the image leaves free.
+    out property <length> room: root.shown ? root.height : 0px;
+    // While the mouse holds it: where it is, even if that frame is still being read.
+    property <int> held: 1 + clamp(round((line.mouse-x - 8px) / max(1px, line.width - 16px) * (root.frames - 1)), 0, root.frames - 1);
+    property <int> here: line.pressed ? root.held : root.frame;
+    property <float> part: (root.here - 1) / max(1, root.frames - 1);
+
+    public function wake() {
+        root.awake = true;
+        rest.restart();
+    }
+
+    height: 32px;
+    visible: root.shown || root.opacity > 0;
+    opacity: root.shown ? 1 : 0;
+    animate opacity {
+        duration: 150ms;
+    }
+    background: #000000a0;
+
+    rest := Timer {
+        interval: 2s;
+        running: false;
+        triggered => {
+            self.stop();
+            root.awake = false;
+        }
+    }
+    // It introduces itself when an animation opens.
+    changed active => {
+        if (self.active) {
+            root.wake();
+        }
+    }
+
+    play := TouchArea {
+        x: 0px;
+        width: 36px;
+        clicked => {
+            root.toggle();
+        }
+        accessible-role: button;
+        accessible-label: @tr("Play or stop");
+        accessible-action-default => {
+            root.toggle();
+        }
+        Path {
+            width: 13px;
+            height: 13px;
+            viewbox-width: 12;
+            viewbox-height: 12;
+            commands: root.running ? "M 1 1 L 5 1 L 5 11 L 1 11 Z M 7 1 L 11 1 L 11 11 L 7 11 Z" : "M 2 0 L 12 6 L 2 12 Z";
+            fill: play.has-hover ? white : #ffffffd0;
+        }
+    }
+    line := TouchArea {
+        x: 36px;
+        width: parent.width - self.x - place.width - 12px;
+        mouse-cursor: pointer;
+        accessible-role: slider;
+        accessible-label: @tr("Frame of the animation");
+        accessible-value: root.frame;
+        accessible-value-minimum: 1;
+        accessible-value-maximum: root.frames;
+        accessible-value-step: 1;
+        property <int> told;
+        function tell() {
+            if (self.told != root.held) {
+                self.told = root.held;
+                root.go(root.held);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.told = 0;
+                self.tell();
+            }
+            if (event.kind == PointerEventKind.up) {
+                root.wake();
+            }
+        }
+        moved => {
+            self.tell();
+        }
+        Rectangle {
+            x: 8px;
+            width: parent.width - 16px;
+            height: line.has-hover || line.pressed ? 6px : 4px;
+            border-radius: self.height / 2;
+            background: #ffffff50;
+            Rectangle {
+                x: 0px;
+                width: parent.width * root.part;
+                border-radius: self.height / 2;
+                background: Palette.accent-background;
+            }
+        }
+        Rectangle {
+            x: 8px + (parent.width - 16px) * root.part - self.width / 2;
+            width: line.has-hover || line.pressed ? 16px : 12px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: white;
+        }
+    }
+    place := Text {
+        x: parent.width - self.width - 10px;
+        width: widest.preferred-width;
+        text: root.here + " / " + root.frames;
+        color: white;
+        horizontal-alignment: right;
+    }
+    // So that the line keeps its length while it plays.
+    widest := Text {
+        visible: false;
+        text: root.frames + " / " + root.frames;
+    }
+}

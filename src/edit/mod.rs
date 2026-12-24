@@ -44,6 +44,8 @@ pub enum AfterAsk {
     First,
     Last,
     Open(PathBuf),
+    /// Another file of the same folder.
+    Pick(PathBuf),
     Close,
     /// Show the clipboard image (Ctrl+V).
     Paste,

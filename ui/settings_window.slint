@@ -164,6 +164,8 @@ export component SettingsWindow inherits Window {
     in property <bool> look-offered;
     in property <[string]> looks;
     in-out property <int> look-index;
+    in-out property <bool> see-through-menus;
+    in-out property <bool> show-strip;
     public pure function as-the-system() -> string {
         @tr("As the system")
     }
@@ -410,6 +412,10 @@ export component SettingsWindow inherits Window {
                                 current-index <=> root.look-index;
                             }
                         }
+                        if root.look-offered: CheckBox {
+                            text: @tr("Slightly see-through menus");
+                            checked <=> root.see-through-menus;
+                        }
                         SettingRow {
                             label: @tr("Width of the magnifier (pixels)");
                             SpinBox {
@@ -430,6 +436,10 @@ export component SettingsWindow inherits Window {
                         CheckBox {
                             text: @tr("Show the status bar");
                             checked <=> root.show-statusbar;
+                        }
+                        CheckBox {
+                            text: @tr("Show the thumbnail strip");
+                            checked <=> root.show-strip;
                         }
                         CheckBox {
                             text: @tr("Type and position on the image");

@@ -10,7 +10,8 @@ import { ProgramRow, RectField, SettingsWindow, TypeRow } from "settings_window.
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
-import { AnimationBar } from "animation_bar.slint";
+import { AnimationBar, AnimationSlider } from "animation_bar.slint";
+import { FilmStrip, StripPicture } from "strip.slint";
 import { EffectTab } from "effect_tab.slint";
 import { AnimationForm, AnimationRow, AnimationWindow } from "animation_window.slint";
 import { DrawPanel } from "draw_panel.slint";
@@ -263,6 +264,8 @@ export component MainWindow inherits Window {
     in property <bool> animation-running;
     callback animation-toggle();
     callback animation-step(int);
+    // To this frame, counted from 1.
+    callback animation-go(int);
     callback animation-save-frame();
     callback animation-edit();
     callback open-animation();
@@ -336,7 +339,7 @@ export component MainWindow inherits Window {
     }
     pure function tool-enabled(key: string) -> bool {
         if (key == "open" || key == "screenshot" || key == "batch" || key == "settings" || key == "menu-bar"
-            || key == "only-picture" || key == "properties" || key == "full-screen") {
+            || key == "only-picture" || key == "properties" || key == "full-screen" || key == "thumbnails") {
             return true;
         }
         if (key == "save") {
@@ -361,6 +364,7 @@ export component MainWindow inherits Window {
         (key == "magnifier" && root.magnifier-on) || (key == "draw" && root.draw-open) || (key == "picker" && root.picker-mode)
             || (key == "only-picture" && root.only-picture)
             || (key == "menu-bar" && root.show-menubar) || (key == "properties" && root.show-sidebar)
+            || (key == "thumbnails" && root.show-strip)
     }
     function run-tool(key: string) {
         if (key == "open") {
@@ -422,12 +426,27 @@ export component MainWindow inherits Window {
         } else if (key == "menu-bar") {
             root.show-menubar = !root.show-menubar;
             root.menubar-toggled();
+        } else if (key == "thumbnails") {
+            root.show-strip = !root.show-strip;
+            root.strip-toggled();
         } else if (key == "properties") {
             root.show-sidebar = !root.show-sidebar;
             root.sidebar-toggled();
         }
     }
     in-out property <bool> show-statusbar: true;
+    // The small pictures of the folder at the bottom (src/app/strip.rs).
+    in-out property <bool> show-strip;
+    in-out property <length> strip-side: 84px;
+    in property <[StripPicture]> strip-pictures;
+    in property <int> strip-pictures-from;
+    in property <int> strip-count;
+    in property <int> strip-current;
+    callback strip-toggled();
+    callback strip-seen(int, int);
+    callback strip-side-dragged();
+    callback strip-side-chosen();
+    callback strip-chosen(int);
     in-out property <bool> show-image-border;
     in property <length> image-x;
     in property <length> image-y;
@@ -540,6 +559,9 @@ export component MainWindow inherits Window {
     }
     // The button under the mouse goes with its bar: so does its text in the status bar.
     changed show-toolbar => {
+        ToolbarHint.text = "";
+    }
+    changed show-strip => {
         ToolbarHint.text = "";
     }
     changed show-sidebar => {
@@ -740,7 +762,8 @@ export component MainWindow inherits Window {
     in property <image> curve-picture;
     in property <bool> curve-straight: true;
     // Side of the box of the curve in logical pixels.
-    out property <float> curve-side: 277;
+    // As wide as the rest of the tab; the scroll bar of Qt takes room, the others lie over the content.
+    out property <float> curve-side: floor((sidebar-scroll.visible-width - 22px) / 1px);
     callback tone-changed();
     callback tone-channel-chosen(int);
     callback tone-auto(bool);
@@ -1347,6 +1370,15 @@ export component MainWindow inherits Window {
                 checked <=> root.show-statusbar;
                 activated => {
                     root.ui-toggled();
+                }
+            }
+            MenuItem {
+                title: @tr("Thumbnail strip");
+                shortcut: root.text-keys ? @keys(G) : @keys();
+                checkable: true;
+                checked <=> root.show-strip;
+                activated => {
+                    root.strip-toggled();
                 }
             }
             MenuItem {
@@ -2078,6 +2110,11 @@ export component MainWindow inherits Window {
                     root.open-compare();
                     return accept;
                 }
+                if (!event.modifiers.control && (event.text == "g" || event.text == "G")) {
+                    root.show-strip = !root.show-strip;
+                    root.strip-toggled();
+                    return accept;
+                }
                 if (!event.modifiers.control && (event.text == "b" || event.text == "B")) {
                     root.open-batch();
                     return accept;
@@ -2300,14 +2337,14 @@ export component MainWindow inherits Window {
                 // On-image text, bottom right.
                 if root.show-hud-position && root.hud-position != "": GlowText {
                     x: parent.width - self.width - 10px;
-                    y: parent.height - self.height - (root.show-hud-date && root.hud-date != "" ? 34px : 8px);
+                    y: parent.height - self.height - (root.show-hud-date && root.hud-date != "" ? 34px : 8px) - frames-slider.room;
                     text: root.hud-position;
                     font-size: 30px;
                     glow: root.hud-wrapped ? #ff303080 : #0080c080;
                 }
                 if root.show-hud-date && root.hud-date != "": GlowText {
                     x: parent.width - self.width - 10px;
-                    y: parent.height - self.height - 6px;
+                    y: parent.height - self.height - 6px - frames-slider.room;
                     text: root.hud-date;
                     font-size: 18px;
                     glow: #d7460080;
@@ -2378,33 +2415,197 @@ export component MainWindow inherits Window {
                                     root.save();
                                 }
                             }
-                            MenuItem {
-                                title: @tr("Save as…");
+                            Menu {
+                                title: @tr("File");
+                                MenuItem {
+                                    title: @tr("Save as…");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.save-as();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Rename…");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.open-rename();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Refresh (read again from the disk)");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.refresh();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Move to trash");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.trash-current();
+                                    }
+                                }
+                            }
+                            Menu {
+                                title: @tr("Open with");
                                 enabled: root.has-image;
-                                activated => {
-                                    root.save-as();
+                                for name[index] in root.editors: MenuItem {
+                                    title: name;
+                                    activated => {
+                                        root.open-with(index);
+                                    }
+                                }
+                                if root.editors.length > 0: MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Another program…");
+                                    activated => {
+                                        root.open-with(-1);
+                                    }
                                 }
                             }
                             MenuSeparator { }
                             MenuItem {
-                                title: @tr("Undo");
-                                enabled: root.can-undo;
+                                title: @tr("Copy");
+                                enabled: root.has-image;
                                 activated => {
-                                    root.undo();
+                                    root.copy-image();
                                 }
                             }
                             MenuItem {
-                                title: @tr("Redo");
-                                enabled: root.can-redo;
+                                title: @tr("Paste");
                                 activated => {
-                                    root.redo();
+                                    root.paste-image();
                                 }
                             }
+                            MenuSeparator { }
                             MenuItem {
                                 title: @tr("Crop to selection");
                                 enabled: root.has-selection;
                                 activated => {
                                     root.edit-op("crop");
+                                }
+                            }
+                            Menu {
+                                title: @tr("Edit the image");
+                                enabled: root.has-image;
+                                MenuItem {
+                                    title: @tr("Undo");
+                                    enabled: root.can-undo;
+                                    activated => {
+                                        root.undo();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Redo");
+                                    enabled: root.can-redo;
+                                    activated => {
+                                        root.redo();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Resize…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-resize();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Improve image…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-enhance();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Colour correction…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-adjust();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Red-eye removal…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-redeye();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Color picker");
+                                    enabled: root.is-picture;
+                                    checkable: true;
+                                    checked <=> root.picker-mode;
+                                    activated => {
+                                        root.picker-toggled();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Draw…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-draw();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Text…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-overlay(0);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Watermark…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-overlay(1);
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Blur…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-effect(0);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Pixelate…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-effect(1);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Sharpen…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-effect(2);
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Grayscale");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.edit-op("filter-grayscale");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Sepia");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.edit-op("filter-sepia");
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Negative");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.edit-op("filter-invert");
+                                    }
                                 }
                             }
                             Menu {
@@ -2448,96 +2649,31 @@ export component MainWindow inherits Window {
                                     }
                                 }
                             }
-                            Menu {
-                                title: @tr("Edit the image");
-                                enabled: root.is-picture;
-                                MenuItem {
-                                    title: @tr("Improve image…");
-                                    activated => {
-                                        root.open-enhance();
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Colour correction…");
-                                    activated => {
-                                        root.open-adjust();
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Red-eye removal…");
-                                    activated => {
-                                        root.open-redeye();
-                                    }
-                                }
-                                MenuSeparator { }
-                                MenuItem {
-                                    title: @tr("Draw…");
-                                    activated => {
-                                        root.open-draw();
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Text…");
-                                    activated => {
-                                        root.open-overlay(0);
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Watermark…");
-                                    activated => {
-                                        root.open-overlay(1);
-                                    }
-                                }
-                                MenuSeparator { }
-                                MenuItem {
-                                    title: @tr("Blur…");
-                                    activated => {
-                                        root.open-effect(0);
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Pixelate…");
-                                    activated => {
-                                        root.open-effect(1);
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Sharpen…");
-                                    activated => {
-                                        root.open-effect(2);
-                                    }
-                                }
-                                MenuSeparator { }
-                                MenuItem {
-                                    title: @tr("Grayscale");
-                                    activated => {
-                                        root.edit-op("filter-grayscale");
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Sepia");
-                                    activated => {
-                                        root.edit-op("filter-sepia");
-                                    }
-                                }
-                                MenuItem {
-                                    title: @tr("Negative");
-                                    activated => {
-                                        root.edit-op("filter-invert");
-                                    }
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Resize…");
-                                enabled: root.is-picture;
-                                activated => {
-                                    root.open-resize();
-                                }
-                            }
                             MenuSeparator { }
                             // The bars can be brought back here even when all of them are hidden.
                             Menu {
                                 title: @tr("View");
+                                MenuItem {
+                                    title: @tr("Fit to window");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.fit-window();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Actual size (100%)");
+                                    enabled: root.has-image;
+                                    activated => {
+                                        root.actual-size();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Full screen");
+                                    activated => {
+                                        root.toggle-fullscreen();
+                                    }
+                                }
+                                MenuSeparator { }
                                 MenuItem {
                                     title: @tr("Menu bar");
                                     checkable: true;
@@ -2563,94 +2699,20 @@ export component MainWindow inherits Window {
                                     }
                                 }
                                 MenuItem {
+                                    title: @tr("Thumbnail strip");
+                                    checkable: true;
+                                    checked <=> root.show-strip;
+                                    activated => {
+                                        root.strip-toggled();
+                                    }
+                                }
+                                MenuItem {
                                     title: @tr("Frame around the image");
                                     checkable: true;
                                     checked <=> root.show-image-border;
                                     activated => {
                                         root.ui-toggled();
                                     }
-                                }
-                            }
-                            MenuSeparator { }
-                            MenuItem {
-                                title: @tr("Fit to window");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.fit-window();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Actual size (100%)");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.actual-size();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Full screen");
-                                activated => {
-                                    root.toggle-fullscreen();
-                                }
-                            }
-                            MenuSeparator { }
-                            MenuItem {
-                                title: @tr("Color picker");
-                                enabled: root.is-picture;
-                                checkable: true;
-                                checked <=> root.picker-mode;
-                                activated => {
-                                    root.picker-toggled();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Copy");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.copy-image();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Paste");
-                                activated => {
-                                    root.paste-image();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Rename…");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.open-rename();
-                                }
-                            }
-                            Menu {
-                                title: @tr("Open with");
-                                enabled: root.has-image;
-                                for name[index] in root.editors: MenuItem {
-                                    title: name;
-                                    activated => {
-                                        root.open-with(index);
-                                    }
-                                }
-                                if root.editors.length > 0: MenuSeparator { }
-                                MenuItem {
-                                    title: @tr("Another program…");
-                                    activated => {
-                                        root.open-with(-1);
-                                    }
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Refresh (read again from the disk)");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.refresh();
-                                }
-                            }
-                            MenuItem {
-                                title: @tr("Move to trash");
-                                enabled: root.has-image;
-                                activated => {
-                                    root.trash-current();
                                 }
                             }
                             MenuItem {
@@ -2700,9 +2762,11 @@ export component MainWindow inherits Window {
                                 }
                             }
                             changed mouse-x => {
+                                frames-slider.wake();
                                 root.pointer-moved(self.mouse-x, self.mouse-y);
                             }
                             changed mouse-y => {
+                                frames-slider.wake();
                                 root.pointer-moved(self.mouse-x, self.mouse-y);
                             }
                             scroll-event(event) => {
@@ -2711,6 +2775,21 @@ export component MainWindow inherits Window {
                                 accept
                             }
                         }
+                    }
+                }
+
+                // All frames of an animation, as wide as the image area.
+                frames-slider := AnimationSlider {
+                    y: parent.height - self.height;
+                    active: root.animation-frames > 1 && !root.has-selection && !root.modal;
+                    running: root.animation-running;
+                    frame: root.animation-frame;
+                    frames: root.animation-frames;
+                    toggle => {
+                        root.animation-toggle();
+                    }
+                    go(frame) => {
+                        root.animation-go(frame);
                     }
                 }
 
@@ -3172,7 +3251,9 @@ export component MainWindow inherits Window {
                     content-height: sidebar-content.preferred-height;
                     // The wheel moves the panel by a web page's step (the toolkit's own step is small on Linux).
                     TouchArea {
-                        width: 299px;
+                        // Without its own place it would be centred, and the wide scroll bar of Qt pushes it out on the left.
+                        x: 0px;
+                        width: sidebar-scroll.visible-width;
                         height: sidebar-content.preferred-height;
                         scroll-event(event) => {
                             sidebar-scroll.content-y = min(0px, max(sidebar-scroll.visible-height - sidebar-scroll.content-height,
@@ -3372,6 +3453,31 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+            }
+
+            // The small pictures of the folder: as wide as the window, also under the panel at the side.
+            if !root.fullscreen && root.show-strip: FilmStrip {
+                pictures: root.strip-pictures;
+                pictures-from: root.strip-pictures-from;
+                count: root.strip-count;
+                current: root.strip-current;
+                side <=> root.strip-side;
+                most-side: max(48px, min(400px, self.height + canvas.height - 160px));
+                chosen(place) => {
+                    root.strip-chosen(place);
+                }
+                seen(first, count) => {
+                    root.strip-seen(first, count);
+                }
+                side-dragged => {
+                    root.strip-side-dragged();
+                }
+                side-chosen => {
+                    root.strip-side-chosen();
+                }
+                hovered(name) => {
+                    ToolbarHint.text = name;
+                }
             }
 
             // Status bar (hidden in full screen, and switchable).

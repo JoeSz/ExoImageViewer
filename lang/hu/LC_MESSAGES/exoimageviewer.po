@@ -2489,3 +2489,18 @@ msgstr "Csak a kép (a sávok elrejtése)"
 
 msgid "Show the bars again"
 msgstr "A sávok visszakapcsolása"
+
+msgid "Thumbnail strip"
+msgstr "Képsáv"
+
+msgid "Thumbnail strip (G)"
+msgstr "Képsáv (G)"
+
+msgid "Slightly see-through menus"
+msgstr "Kissé áttetsző menük"
+
+msgid "Show the thumbnail strip"
+msgstr "A képsáv megjelenítése"
+
+msgid "Frame of the animation"
+msgstr "Az animáció képkockája"

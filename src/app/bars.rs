@@ -1,5 +1,5 @@
-// "Only the picture": one click hides the menu bar, the toolbar, the status bar and the side panel, the next one brings
-// back those that were there. What was there is in the settings, so it also works after the next start.
+// "Only the picture": one click hides the menu bar, the toolbar, the status bar, the side panel and the strip, the next one
+// brings back those that were there. What was there is in the settings, so it also works after the next start.
 
 use slint::ComponentHandle;
 use std::time::Duration;
@@ -7,8 +7,8 @@ use std::time::Duration;
 use super::{action, effects, redraw, with_state, MainWindow};
 
 /// In the order of `Shown`; these names are in the settings file.
-const NAMES: [&str; 4] = ["menu-bar", "toolbar", "status-bar", "properties"];
-type Shown = [bool; 4];
+const NAMES: [&str; 5] = ["menu-bar", "toolbar", "status-bar", "properties", "thumbnails"];
+type Shown = [bool; 5];
 
 fn remembered(hidden: &[String]) -> Shown {
     NAMES.map(|name| hidden.iter().any(|key| key == name))
@@ -25,16 +25,22 @@ fn toggled(shown: Shown, hidden: &[String]) -> (Shown, Vec<String>) {
         let was = remembered(hidden);
         return (std::array::from_fn(|bar| shown[bar] || was[bar]), Vec::new());
     }
-    if shown == [false; 4] {
+    if shown == [false; 5] {
         // All of them were switched off one by one.
-        return ([true, true, true, false], Vec::new());
+        return ([true, true, true, false, false], Vec::new());
     }
     let hidden = NAMES.iter().zip(shown).filter(|(_, is)| *is).map(|(name, _)| name.to_string()).collect();
-    ([false; 4], hidden)
+    ([false; 5], hidden)
 }
 
 fn shown(ui: &MainWindow) -> Shown {
-    [ui.get_show_menubar(), ui.get_show_toolbar(), ui.get_show_statusbar(), ui.get_show_sidebar()]
+    [
+        ui.get_show_menubar(),
+        ui.get_show_toolbar(),
+        ui.get_show_statusbar(),
+        ui.get_show_sidebar(),
+        ui.get_show_strip(),
+    ]
 }
 
 /// The button and the menus say whether the bars go or come back.
@@ -61,15 +67,15 @@ pub fn connect(ui: &MainWindow) {
         effects::close(ui);
         let before = shown(ui);
         let (after, hidden) = with_state(|st| toggled(before, &st.settings.hidden_bars));
-        let [menubar, toolbar, statusbar, sidebar] = after;
+        let [menubar, toolbar, statusbar, sidebar, strip] = after;
         ui.set_show_menubar(menubar);
         ui.set_show_toolbar(toolbar);
         ui.set_show_statusbar(statusbar);
         ui.set_show_sidebar(sidebar);
+        ui.set_show_strip(strip);
         with_state(|st| {
             let s = &mut st.settings;
-            (s.show_menubar, s.show_toolbar, s.show_statusbar, s.show_sidebar) =
-                (menubar, toolbar, statusbar, sidebar);
+            [s.show_menubar, s.show_toolbar, s.show_statusbar, s.show_sidebar, s.show_strip] = after;
             s.hidden_bars = hidden;
             st.info_path = None; // fill the panel again
             redraw(ui, st);
@@ -85,21 +91,21 @@ mod tests {
 
     #[test]
     fn bars_come_back_as_they_were() {
-        let before = [true, false, true, true];
+        let before = [true, false, true, true, true];
         let (none, hidden) = toggled(before, &[]);
-        assert_eq!(none, [false; 4]);
-        assert_eq!(hidden, ["menu-bar", "status-bar", "properties"]);
+        assert_eq!(none, [false; 5]);
+        assert_eq!(hidden, ["menu-bar", "status-bar", "properties", "thumbnails"]);
         assert!(waiting(none, &hidden) && !waiting(before, &[]));
         assert_eq!(toggled(none, &hidden), (before, vec![]));
         // One was brought back by hand (F10), one more switched on: the others follow.
-        assert_eq!(toggled([true, true, false, false], &hidden), ([true; 4], vec![]));
+        assert_eq!(toggled([true, true, false, false, false], &hidden), ([true; 5], vec![]));
         // All of them brought back by hand: the next click hides again.
-        assert_eq!(toggled(before, &hidden), ([false; 4], hidden));
+        assert_eq!(toggled(before, &hidden), ([false; 5], hidden));
     }
 
     #[test]
     fn nothing_to_remember() {
-        assert_eq!(toggled([false; 4], &[]), ([true, true, true, false], vec![]));
-        assert_eq!(toggled([false; 4], &["nonsense".to_string()]).0, [true, true, true, false]);
+        assert_eq!(toggled([false; 5], &[]), ([true, true, true, false, false], vec![]));
+        assert_eq!(toggled([false; 5], &["nonsense".to_string()]).0, [true, true, true, false, false]);
     }
 }

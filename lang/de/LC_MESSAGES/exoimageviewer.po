@@ -2489,3 +2489,18 @@ msgstr "Nur das Bild (Leisten ausblenden)"
 
 msgid "Show the bars again"
 msgstr "Leisten wieder einblenden"
+
+msgid "Thumbnail strip"
+msgstr "Bilderleiste"
+
+msgid "Thumbnail strip (G)"
+msgstr "Bilderleiste (G)"
+
+msgid "Slightly see-through menus"
+msgstr "Leicht durchscheinende Menüs"
+
+msgid "Show the thumbnail strip"
+msgstr "Bilderleiste anzeigen"
+
+msgid "Frame of the animation"
+msgstr "Einzelbild der Animation"

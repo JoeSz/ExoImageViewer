@@ -1,0 +1,214 @@
+// The strip at the bottom of the window: one row with the pictures of the folder, as wide as the window. Rust gives only
+// those that are to be seen (src/app/strip.rs), so a folder with ten thousand files costs no more than a small one.
+
+import { Palette } from "std-widgets.slint";
+
+export struct StripPicture {
+    picture: image,
+    name: string,
+    // The picture is there / the file cannot be shown; neither: it is being made.
+    ready: bool,
+    broken: bool,
+}
+
+export component FilmStrip inherits Rectangle {
+    in property <[StripPicture]> pictures;
+    // The place of the first of `pictures` in the folder.
+    in property <int> pictures-from;
+    in property <int> count;
+    // Counted from 0.
+    in property <int> current;
+    // The side of a picture; dragging the upper edge changes it.
+    in-out property <length> side: 84px;
+    // The strip leaves at least so much for the image.
+    in property <length> most-side: 400px;
+    callback chosen(int);
+    callback seen(first: int, count: int);
+    callback side-dragged();
+    callback side-chosen();
+    callback hovered(name: string);
+
+    property <length> gap: 6px;
+    property <length> cell: root.side + root.gap;
+    property <length> all: root.count * root.cell + root.gap;
+    property <length> most: max(0px, root.all - root.width);
+    // A short row stands in the middle.
+    property <length> start: max(0px, (root.width - root.all) / 2);
+    property <length> goal;
+    property <bool> at-once: true;
+    property <length> offset: min(root.most, max(0px, root.goal));
+    animate offset {
+        duration: root.at-once ? 0ms : 160ms;
+        easing: ease-out;
+    }
+    property <int> first: max(0, floor((root.offset - root.gap) / root.cell));
+    property <int> fitting: ceil(root.width / root.cell) + 1;
+    property <int> under-mouse: row-touch.has-hover && !bar-touch.pressed && !edge-touch.pressed
+        ? floor((row-touch.mouse-x + root.offset - root.start - root.gap / 2) / root.cell) : -1;
+    property <bool> on-one: root.under-mouse >= 0 && root.under-mouse < root.count;
+    property <string> name-under-mouse: root.on-one ? root.pictures[root.under-mouse - root.pictures-from].name : "";
+
+    function go-to(place: length, far-at-once: bool) {
+        let next = min(root.most, max(0px, place));
+        root.at-once = far-at-once && abs(next - root.offset) > 2 * root.width;
+        root.goal = next;
+    }
+    // The current one in the middle.
+    function show-current() {
+        root.go-to(root.current * root.cell + root.cell / 2 - root.width / 2 + root.gap / 2, true);
+    }
+    function tell-seen() {
+        root.seen(root.first, root.fitting);
+    }
+
+    init => {
+        root.show-current();
+        root.tell-seen();
+    }
+    changed current => {
+        root.show-current();
+    }
+    changed count => {
+        root.show-current();
+        root.tell-seen();
+    }
+    changed width => {
+        root.at-once = true;
+        root.show-current();
+    }
+    changed first => {
+        root.tell-seen();
+    }
+    changed fitting => {
+        root.tell-seen();
+    }
+    changed name-under-mouse => {
+        root.hovered(root.name-under-mouse);
+    }
+
+    height: root.side + 22px;
+    vertical-stretch: 0;
+    background: Palette.background;
+    clip: true;
+
+    row-touch := TouchArea {
+        mouse-cursor: root.on-one ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.on-one) {
+                root.chosen(root.under-mouse);
+            }
+        }
+        scroll-event(event) => {
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * 1.5, false);
+            accept
+        }
+    }
+
+    for one[index] in root.pictures: Rectangle {
+        property <int> place: root.pictures-from + index;
+        property <bool> is-current: self.place == root.current;
+        x: root.start + root.gap + self.place * root.cell - root.offset;
+        y: 7px;
+        width: root.side;
+        height: root.side;
+        border-radius: 4px;
+        border-width: self.is-current ? 3px : 0px;
+        border-color: Palette.accent-background;
+        background: self.is-current ? Palette.accent-background.with-alpha(25%)
+            : self.place == root.under-mouse ? Palette.border.with-alpha(60%) : Palette.alternate-background;
+        accessible-role: list-item;
+        accessible-label: one.name;
+        accessible-item-index: self.place;
+        accessible-item-selected: self.is-current;
+        accessible-action-default => {
+            root.chosen(self.place);
+        }
+
+        if one.ready: Image {
+            width: parent.width - 8px;
+            height: parent.height - 8px;
+            source: one.picture;
+            image-fit: contain;
+            image-rendering: smooth;
+        }
+        if one.broken: Text {
+            width: parent.width - 8px;
+            text: one.name;
+            color: Palette.foreground;
+            opacity: 0.7;
+            font-size: 10px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Where in the folder this is; can be dragged.
+    if root.most > 0px: Rectangle {
+        property <length> knob-width: max(30px, self.width * (root.width / root.all));
+        x: 4px;
+        y: parent.height - 9px;
+        width: parent.width - 8px;
+        height: 7px;
+        Rectangle {
+            x: (parent.width - self.width) * (root.offset / root.most);
+            width: parent.knob-width;
+            border-radius: 3px;
+            background: Palette.foreground.with-alpha(bar-touch.pressed ? 60% : bar-touch.has-hover ? 45% : 25%);
+        }
+    }
+    bar-touch := TouchArea {
+        property <length> knob: max(30px, (root.width - 8px) * (root.width / root.all));
+        y: parent.height - 12px;
+        height: 12px;
+        enabled: root.most > 0px;
+        // The middle of the knob goes to the mouse.
+        function slide() {
+            root.at-once = true;
+            root.goal = min(root.most, max(0px, root.most * ((self.mouse-x - 4px - self.knob / 2) / max(1px, root.width - 8px - self.knob))));
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.slide();
+            }
+        }
+        moved => {
+            self.slide();
+        }
+        scroll-event(event) => {
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * 1.5, false);
+            accept
+        }
+    }
+
+    // The edge towards the image: up and down makes the pictures larger and smaller.
+    Rectangle {
+        y: 0px;
+        height: edge-touch.has-hover || edge-touch.pressed ? 3px : 1px;
+        background: edge-touch.has-hover || edge-touch.pressed ? Palette.accent-background : Palette.border;
+    }
+    edge-touch := TouchArea {
+        y: 0px;
+        height: 7px;
+        mouse-cursor: ns-resize;
+        moved => {
+            let next = min(root.most-side, max(48px, root.side - (self.mouse-y - self.pressed-y)));
+            if (self.pressed && next != root.side) {
+                root.at-once = true;
+                root.side = next;
+                root.show-current();
+                root.side-dragged();
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up) {
+                root.side-chosen();
+            }
+        }
+        double-clicked => {
+            root.at-once = true;
+            root.side = min(root.most-side, 84px);
+            root.show-current();
+            root.side-chosen();
+        }
+    }
+}

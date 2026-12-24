@@ -194,6 +194,17 @@ pub fn connect(ui: &MainWindow) {
             guarded(&ui, AfterAsk::Frame(step));
         }
     });
+    let weak = ui.as_weak();
+    ui.on_animation_go(move |frame| {
+        let Some(ui) = weak.upgrade().filter(|ui| !is_saving() && !ui.get_modal()) else { return };
+        let here = with_state(|st| st.player.as_ref().map_or(0, |player| player.index as i32 + 1));
+        if frame != here {
+            guarded(&ui, AfterAsk::Frame(frame - here));
+        } else {
+            // Stays on this one, also if another one was asked for.
+            stay(&ui);
+        }
+    });
     ui.on_animation_save_frame(when_free(ui, save_as));
     ui.on_animation_edit(when_free(ui, |ui| {
         if stop(ui) {
@@ -356,6 +367,16 @@ pub fn stop(ui: &MainWindow) -> bool {
         }
         true
     })
+}
+
+/// Stops here; a frame that is still being read is not shown any more.
+fn stay(ui: &MainWindow) {
+    with_state(|st| {
+        if let Some(player) = &mut st.player {
+            player.asked = None;
+        }
+    });
+    stop(ui);
 }
 
 /// 1, 2 ...: the frame on the screen, for the name of a file.

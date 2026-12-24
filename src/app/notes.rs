@@ -146,6 +146,7 @@ fn save(ui: &MainWindow) {
         editors::saved(&path);
         with_state(|st| {
             st.prefetch.forget(&path);
+            strip::changed(&path);
             st.info_path = None;
         });
     }

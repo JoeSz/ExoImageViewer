@@ -393,6 +393,9 @@ pub struct Settings {
     pub show_image_border: bool,
     /// The properties panel (file data, EXIF) on the right.
     pub show_sidebar: bool,
+    /// The small pictures of the folder at the bottom, and how large they are (logical pixels).
+    pub show_strip: bool,
+    pub strip_side: u32,
     /// The bars that "Only the picture" has hidden and brings back (`crate::app`, bars.rs); empty: none.
     pub hidden_bars: Vec<String>,
     /// On-image text like the old JSImageViewer: file type and position ("Jpg 12/345").
@@ -410,6 +413,8 @@ pub struct Settings {
     pub theme: ThemeChoice,
     /// Linux: the style of buttons and lists, as Qt names it ("Breeze", "Fusion" …); "" = as the system.
     pub look: String,
+    /// Linux: the menus let a little of what is behind them through.
+    pub see_through_menus: bool,
     /// The wheel alone zooms and Ctrl + wheel pages (normally the other way round).
     pub wheel_zooms: bool,
     /// A second start opens its image in the window that is already running.
@@ -494,6 +499,8 @@ impl Default for Settings {
             show_statusbar: true,
             show_image_border: false,
             show_sidebar: false,
+            show_strip: false,
+            strip_side: 84,
             hidden_bars: Vec::new(),
             hud_position: true,
             hud_date: true,
@@ -504,6 +511,7 @@ impl Default for Settings {
             transparency: Transparency::Checker,
             theme: ThemeChoice::System,
             look: String::new(),
+            see_through_menus: true,
             wheel_zooms: false,
             single_instance: false,
             ask_save_options: true,
@@ -839,10 +847,13 @@ mod tests {
             show_image_border: true,
             image_browser: Some("photo-browser".into()),
             show_sidebar: true,
+            show_strip: true,
+            strip_side: 140,
             hidden_bars: vec!["toolbar".into()],
             window_mode: WindowMode::Fixed,
             transparency: Transparency::Black,
             theme: ThemeChoice::Dark,
+            see_through_menus: false,
             wheel_zooms: true,
             single_instance: true,
             ask_save_options: false,
