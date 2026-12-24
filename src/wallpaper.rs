@@ -202,18 +202,24 @@ pub fn set(file: &Path, mode: WallpaperMode, desktop: Desktop) -> Result<(), Str
     }
 }
 
+/// Name, object and interface of the desktop on the session bus.
+#[cfg(target_os = "linux")]
+const PLASMA_SHELL: (&str, &str, &str) = ("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell");
+#[cfg(target_os = "linux")]
+const SONIC_SHELL: (&str, &str, &str) = ("org.sonicde.sonicshell", "/SonicShell", "org.sonicde.SonicShell");
+
 #[cfg(target_os = "linux")]
 fn set_kde(file: &Path, mode: WallpaperMode) -> Result<(), String> {
     let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
-    conn.call_method(
-        Some("org.kde.plasmashell"),
-        "/PlasmaShell",
-        Some("org.kde.PlasmaShell"),
-        "evaluateScript",
-        &(kde_script(file, mode),),
-    )
-    .map(|_| ())
-    .map_err(|e| e.to_string())
+    // SonicDE (the Plasma fork for X11) has the same desktop under names of its own.
+    let sonic = zbus::blocking::fdo::DBusProxy::new(&conn).is_ok_and(|bus| {
+        zbus::names::BusName::try_from(SONIC_SHELL.0)
+            .is_ok_and(|name| bus.name_has_owner(name).unwrap_or(false))
+    });
+    let (name, path, interface) = if sonic { SONIC_SHELL } else { PLASMA_SHELL };
+    conn.call_method(Some(name), path, Some(interface), "evaluateScript", &(kde_script(file, mode),))
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(not(target_os = "linux"))]
