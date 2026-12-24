@@ -214,7 +214,10 @@ export component ToolList inherits HorizontalLayout {
     in property <[ToolRow]> rows;
     property <int> current;
     property <length> line-height: 30px;
-    // Where the row is afterwards.
+    // The row that the mouse holds (-1: none) and where the mouse is, from the upper edge of the list.
+    property <int> dragged: -1;
+    property <length> drag-y;
+    // From one place to another; where the row is afterwards.
     callback move(int, int) -> int;
     callback add-line(int) -> int;
     callback remove-line(int);
@@ -227,6 +230,23 @@ export component ToolList inherits HorizontalLayout {
             list.content-y = -index * root.line-height;
         } else if ((index + 1) * root.line-height > -list.content-y + list.visible-height) {
             list.content-y = list.visible-height - (index + 1) * root.line-height;
+        }
+    }
+
+    // The held row goes where the mouse is.
+    function drag-to(place: int) {
+        if (root.dragged >= 0 && place != root.dragged && place >= 0 && place < root.rows.length) {
+            root.dragged = root.move(root.dragged, place);
+            root.choose(root.dragged);
+        }
+    }
+
+    // Above or below the list the rows roll on under the mouse.
+    Timer {
+        interval: 70ms;
+        running: root.dragged >= 0 && (root.drag-y < 0px || root.drag-y > list.visible-height);
+        triggered => {
+            root.drag-to(root.dragged + (root.drag-y < 0px ? -1 : 1));
         }
     }
 
@@ -245,8 +265,22 @@ export component ToolList inherits HorizontalLayout {
                 accessible-role: list-item;
                 accessible-label: ToolInfo.name(row.key);
                 area := TouchArea {
-                    clicked => {
-                        root.current = index;
+                    mouse-cursor: root.dragged >= 0 ? grabbing : grab;
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                            root.current = index;
+                            root.drag-y = index * root.line-height + self.mouse-y + list.content-y;
+                            root.dragged = index;
+                        }
+                        if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                            root.dragged = -1;
+                        }
+                    }
+                    moved => {
+                        root.drag-y = index * root.line-height + self.mouse-y + list.content-y;
+                        if (root.drag-y >= 0px && root.drag-y <= list.visible-height) {
+                            root.drag-to(clamp(floor((root.drag-y - list.content-y) / root.line-height), 0, root.rows.length - 1));
+                        }
                     }
                 }
 
@@ -295,14 +329,14 @@ export component ToolList inherits HorizontalLayout {
             text: @tr("Up");
             enabled: root.current > 0;
             clicked => {
-                root.choose(root.move(root.current, -1));
+                root.choose(root.move(root.current, root.current - 1));
             }
         }
         Button {
             text: @tr("Down");
             enabled: root.current + 1 < root.rows.length;
             clicked => {
-                root.choose(root.move(root.current, 1));
+                root.choose(root.move(root.current, root.current + 1));
             }
         }
         Rectangle {

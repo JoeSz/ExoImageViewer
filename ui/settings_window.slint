@@ -451,11 +451,15 @@ export component SettingsWindow inherits Window {
                             text: @tr("Show the toolbar");
                             checked <=> root.show-toolbar;
                         }
+                        Text {
+                            text: @tr("Drag the rows to put them in order.");
+                            color: Palette.foreground.transparentize(0.3);
+                        }
                         ToolList {
                             vertical-stretch: 1;
                             rows: root.tools;
-                            move(index, by) => {
-                                root.tool-move(index, by)
+                            move(from, to) => {
+                                root.tool-move(from, to)
                             }
                             add-line(index) => {
                                 root.tool-line(index)

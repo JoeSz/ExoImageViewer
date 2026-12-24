@@ -24,6 +24,7 @@ import { NumberBox, NumberEditing } from "number_box.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 import { ToolInfo, ToolRow } from "toolbar.slint";
+import { StartPage } from "start_page.slint";
 
 // Re-exported so the Rust side can reach them.
 export { NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
@@ -236,6 +237,14 @@ export component MainWindow inherits Window {
     in property <string> loading-text;
     // Wheel step factor of the properties panel.
     in property <float> sidebar-wheel-factor: 1;
+    // Nothing is open and nothing is being opened: the canvas shows the start page.
+    in property <bool> start-page;
+    property <bool> start-shown: root.start-page && !root.has-image && !root.loading;
+    property <length> start-width: min(canvas.width - 24px, 520px);
+    property <length> start-height: min(canvas.height - 24px, 290px);
+    property <bool> over-start: root.start-shown && canvas-touch.has-hover
+        && abs((canvas-touch.mouse-x - canvas.width / 2) / 1px) < root.start-width / 2px
+        && abs((canvas-touch.mouse-y - canvas.height / 2) / 1px) < root.start-height / 2px;
     // Text in the middle of the canvas (no image, loading, error); empty = none.
     in property <string> canvas-message;
     in property <string> status-left;
@@ -584,6 +593,8 @@ export component MainWindow inherits Window {
     // The colour around the image: that of the program, or an own one (settings).
     in property <bool> canvas-colored;
     in property <color> canvas-color;
+    property <color> canvas-ink: !root.canvas-colored ? Palette.foreground
+        : root.canvas-color.to-hsv().value < 0.6 ? white : black;
     out property <brush> canvas-background: root.canvas-colored ? root.canvas-color : Palette.alternate-background;
     // Another theme: the picture on the canvas holds the old colour around the image.
     changed canvas-background => {
@@ -2212,17 +2223,29 @@ export component MainWindow inherits Window {
                     glow: #ffffae90;
                 }
 
-                if root.canvas-message != "" && !root.loading: Text {
+                if root.start-shown: StartPage {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: root.start-width;
+                    height: root.start-height;
+                    message: root.canvas-message;
+                    ink: root.canvas-ink;
+                    lit: root.over-start || canvas-drop.has-drag;
+                    open => {
+                        root.open-file();
+                    }
+                }
+
+                if root.canvas-message != "" && !root.loading && !root.start-shown: Text {
                     text: root.canvas-message;
-                    color: !root.canvas-colored ? Palette.foreground
-                        : root.canvas-color.to-hsv().value < 0.6 ? white : black;
+                    color: root.canvas-ink;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     wrap: word-wrap;
                     width: parent.width - 40px;
                 }
 
-                DropArea {
+                canvas-drop := DropArea {
                     can-drop(event) => {
                         return event.proposed-action;
                     }
@@ -2536,8 +2559,9 @@ export component MainWindow inherits Window {
 
                         // Mouse like in the old JSImageViewer: left (or middle) button drags the image, right
                         // button drags a selection; everything is decided in Rust (pointer-down / -up / -moved).
-                        TouchArea {
-                            mouse-cursor: root.canvas-cursor == 2 ? MouseCursor.grabbing
+                        canvas-touch := TouchArea {
+                            mouse-cursor: root.over-start ? MouseCursor.pointer
+                                : root.canvas-cursor == 2 ? MouseCursor.grabbing
                                 : root.canvas-cursor == 3 ? MouseCursor.crosshair
                                 : root.canvas-cursor == 4 ? MouseCursor.move
                                 : root.canvas-cursor == 5 ? MouseCursor.ns-resize
@@ -2557,6 +2581,11 @@ export component MainWindow inherits Window {
                                     if (button >= 0 && event.kind == PointerEventKind.up) {
                                         root.pointer-up(button, self.mouse-x, self.mouse-y);
                                     }
+                                }
+                            }
+                            clicked => {
+                                if (root.over-start) {
+                                    root.open-file();
                                 }
                             }
                             changed has-hover => {

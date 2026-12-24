@@ -106,8 +106,6 @@ msgid "About ExoImageViewer"
 msgstr "Az ExoImageViewer névjegye"
 
 # Window
-msgid "Open an image with Ctrl+O or drop one here."
-msgstr "Nyiss meg egy képet (Ctrl+O), vagy húzd ide."
 
 msgid "No image loaded"
 msgstr "Nincs betöltött kép"
@@ -2395,3 +2393,15 @@ msgstr "Vonal törlése"
 
 msgid "Original toolbar"
 msgstr "Eredeti eszköztár"
+
+msgid "Choose an image or drop it here"
+msgstr "Válassz egy képet, vagy húzd ide"
+
+msgid "Browse…"
+msgstr "Tallózás…"
+
+msgid "Drag the rows to put them in order."
+msgstr "A sorokat húzással rendezheted."
+
+msgid "Ctrl+O"
+msgstr "Ctrl+O"

@@ -63,16 +63,7 @@ pub fn connect_settings(window: &SettingsWindow) {
     let model = ROWS.with(std::rc::Rc::clone);
     window.set_tools(ModelRc::from(model.clone()));
     let rows = model.clone();
-    window.on_tool_move(move |index, by| {
-        let to = index + by;
-        let count = rows.row_count() as i32;
-        if (0..count).contains(&index) && (0..count).contains(&to) {
-            rows.swap(index as usize, to as usize);
-            to
-        } else {
-            index
-        }
-    });
+    window.on_tool_move(move |from, to| move_row(&rows, from, to));
     let rows = model.clone();
     window.on_tool_line(move |index| {
         let place = (index.max(-1) + 1).min(rows.row_count() as i32);
@@ -90,6 +81,22 @@ pub fn connect_settings(window: &SettingsWindow) {
     window.on_tools_usual(|| fill_settings(&[]));
 }
 
+/// The row at `from` comes to `to`, those between move up or down by one. Returns where it is then. The rows stay, only
+/// their contents move: the mouse still holds its row.
+fn move_row(rows: &VecModel<ToolRow>, from: i32, to: i32) -> i32 {
+    let count = rows.row_count() as i32;
+    if !(0..count).contains(&from) || !(0..count).contains(&to) {
+        return from;
+    }
+    let step = if to < from { -1 } else { 1 };
+    let mut at = from;
+    while at != to {
+        rows.swap(at as usize, (at + step) as usize);
+        at += step;
+    }
+    to
+}
+
 /// OK in the settings: shows the chosen buttons; the result is for the settings file.
 pub fn from_settings_window(ui: &MainWindow) -> Vec<String> {
     let rows: Vec<Row> =
@@ -97,4 +104,21 @@ pub fn from_settings_window(ui: &MainWindow) -> Vec<String> {
     let saved = toolbar::saved(&rows);
     use_buttons(ui, &saved);
     saved
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_move_over_others() {
+        let rows = VecModel::from_iter(
+            ["a", "b", "c", "d"].map(|key| ToolRow { key: key.into(), shown: key != "b" }),
+        );
+        let keys = || rows.iter().map(|row| row.key.to_string()).collect::<String>();
+        assert_eq!((move_row(&rows, 0, 2), keys()), (2, "bcad".into()));
+        assert_eq!((move_row(&rows, 3, 0), keys()), (0, "dbca".into()));
+        assert!(!rows.row_data(1).is_some_and(|row| row.shown), "the tick goes along");
+        assert_eq!((move_row(&rows, 0, 4), move_row(&rows, 1, -1), keys()), (0, 1, "dbca".into()));
+    }
 }

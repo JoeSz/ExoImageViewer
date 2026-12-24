@@ -8,7 +8,7 @@ Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animáci
 
 ## Első lépések
 
-Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, a **Ctrl+O** billentyűkkel, vagy így indítva: `exoimageviewer kep.jpg`. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.
+Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, az üres ablak szaggatott mezőjére kattintva vagy a **Ctrl+O** billentyűkkel (ekkor fájlt választasz), vagy így indítva: `exoimageviewer kep.jpg`. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.
 
 Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Megnyitás ezzel” listában: **Eszközök → Beállítások… → Rendszer → Integrálás a rendszerbe**. KDE-n ez az összes monitor képernyőképéhez is kell. Semmit nem telepít, és ugyanez a gomb vissza is vonja.
 
@@ -52,7 +52,7 @@ Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a be�
 
 A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
 
-Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a kijelölt sort pedig a **Fel** és a **Le** gombbal teheted a helyére. Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
+Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a **Fel** és a **Le** gombbal). Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
 
 ## Szerkesztés
 
