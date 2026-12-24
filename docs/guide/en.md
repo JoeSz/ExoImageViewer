@@ -23,7 +23,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **Ctrl+H** | actual size, again: fit |
 | **1 … 9**, **0** | 100 % … 900 %, the whole picture |
 | **Z** held down | magnifier at the mouse |
-| **F11** | full screen |
+| **F11** | full screen, without the bars (**F10** shows the menu bar there too) |
 | **F5** | read the folder and the picture again |
 | **Ctrl+C**, **Ctrl+V** | copy the picture (or the selected part), show the picture of the clipboard |
 | **Ctrl+S**, **Ctrl+Shift+S** | save, save as |

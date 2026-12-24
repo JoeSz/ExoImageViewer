@@ -251,14 +251,21 @@ fn starts(program: &Path, version: &str) -> Result<(), String> {
             .map_err(|err| err.to_string())?;
     }
     let refused = |_| DOES_NOT_START.to_string();
-    let mut run = Command::new(program)
-        .arg("--version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(refused)?;
+    let mut command = Command::new(program);
+    command.arg("--version").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
     let began = Instant::now();
+    let mut run = loop {
+        match command.spawn() {
+            // A program that another thread starts in this moment still holds the file that was just written.
+            Err(err)
+                if err.kind() == std::io::ErrorKind::ExecutableFileBusy
+                    && began.elapsed() < Duration::from_secs(3) =>
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            other => break other.map_err(refused)?,
+        }
+    };
     let status = loop {
         match run.try_wait().map_err(refused)? {
             Some(status) => break status,

@@ -24,7 +24,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **1 … 9**, **0** | 100 % … 900 %, das ganze Bild |
 | **Z** gedrückt halten | Lupe an der Maus |
 | **F5** | Ordner und Bild neu lesen |
-| **F11** | Vollbild |
+| **F11** | Vollbild, ohne die Leisten (**F10** zeigt die Menüleiste auch dort) |
 | **Strg+C**, **Strg+V** | Bild (oder den ausgewählten Teil) kopieren, Bild der Zwischenablage zeigen |
 | **Strg+S**, **Strg+Umschalt+S** | speichern, speichern unter |
 | **Strg+Z**, **Strg+Y** | rückgängig, wiederholen |

@@ -2,10 +2,12 @@
 // It turns the .slint UI files into Rust code and bundles the .po translations into the binary.
 
 fn main() {
-    // "native" = the look of the desktop through Qt (Breeze on KDE). Qt is only used on Linux; elsewhere the
-    // Fluent style of Slint (Windows 11 look).
+    // Linux: "qt" = drawn by the Qt style of the desktop (Breeze on KDE), at run time. Not "native": Slint 1.19 looks
+    // for the answer of its Qt part in a folder that newer versions of cargo name differently, and then takes Fluent
+    // without a word. Elsewhere Slint draws the look of the system itself: Aqua, or Windows 11 (Fluent).
     let style = match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
-        Ok("linux") => "native",
+        Ok("linux") => "qt",
+        Ok("macos") => "cupertino",
         _ => "fluent",
     };
     let config = slint_build::CompilerConfiguration::new()

@@ -1,7 +1,8 @@
 // The "Operations" tab of the batch window (round 3, task 38): the steps as a list that can be switched and reordered,
 // next to it the values of the chosen one. The numbers of the steps are the order of crate::batch::StepKind::ALL.
 
-import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, Palette, ScrollView, SpinBox } from "std-widgets.slint";
+import { ChoiceBox, SignButton } from "fields.slint";
 import { AdjustRow } from "edit_dialogs.slint";
 
 // crate::batch::Shape
@@ -254,7 +255,7 @@ component ShapeFields inherits HorizontalLayout {
         spacing: 6px;
         alignment: start;
         Line {
-            ComboBox {
+            ChoiceBox {
                 model: [@tr("Proportions"), @tr("Pixels")];
                 current-index <=> root.shape.unit;
                 selected => {
@@ -532,14 +533,14 @@ export component StepsTab inherits VerticalLayout {
             HorizontalLayout {
                 height: 32px;
                 spacing: 4px;
-                Button {
+                SignButton {
                     text: "▲";
                     accessible-label: @tr("Earlier");
                     clicked => {
                         root.shift-step(root.step, -1);
                     }
                 }
-                Button {
+                SignButton {
                     text: "▼";
                     accessible-label: @tr("Later");
                     clicked => {
@@ -574,7 +575,7 @@ export component StepsTab inherits VerticalLayout {
                 font-weight: 700;
             }
             if root.step == 0: Line {
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("Rotate right"), @tr("Rotate by 180°"), @tr("Rotate left"), @tr("Flip horizontally"), @tr("Flip vertically")];
                     current-index <=> root.form.turn;
                     selected => {
@@ -605,7 +606,7 @@ export component StepsTab inherits VerticalLayout {
                 text: @tr("Cuts the image to this shape. In pixels: a smaller image stays as it is; 0 = any.");
             }
             if root.step == 3: Line {
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("pixels"), @tr("percent")];
                     current-index <=> root.form.resize-unit;
                     selected => {
@@ -669,7 +670,7 @@ export component StepsTab inherits VerticalLayout {
                 text: @tr("Smooths only as much as the image has noise; edges stay. An image without noise is left alone.");
             }
             if root.step == 5: Line {
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("Natural"), @tr("Wow"), @tr("Dark photo")];
                     current-index <=> root.form.look;
                     selected => {
@@ -685,7 +686,7 @@ export component StepsTab inherits VerticalLayout {
                 }
             }
             if root.step == 6: Line {
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("Auto contrast"), @tr("Auto levels")];
                     current-index <=> root.form.auto-kind;
                     selected => {
@@ -795,7 +796,7 @@ export component StepsTab inherits VerticalLayout {
                 }
             }
             if root.step == 8: Line {
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("Grayscale"), @tr("Sepia"), @tr("Negative")];
                     current-index <=> root.form.filter-kind;
                     selected => {
@@ -863,7 +864,7 @@ export component StepsTab inherits VerticalLayout {
                         root.edited();
                     }
                 }
-                ComboBox {
+                ChoiceBox {
                     model: [@tr("pixels"), @tr("percent")];
                     current-index <=> root.form.frame-unit;
                     selected => {

@@ -1,7 +1,8 @@
 // The bytes of the file on the screen (round 4, task 48): only for looking, searching and copying. Rust sends just the
 // lines that are to be seen; the scroll bar is made here because a big file has more lines than a list can hold.
 
-import { Button, ComboBox, LineEdit, ListView, Palette } from "std-widgets.slint";
+import { Button, LineEdit, ListView, Palette } from "std-widgets.slint";
+import { ChoiceBox } from "fields.slint";
 import { Theme } from "tr.slint";
 
 // A coloured piece of a line, in letters: in the column of the bytes and in the column of the text.
@@ -166,8 +167,8 @@ export component HexWindow inherits Window {
 
             HorizontalLayout {
                 spacing: 6px;
-                kind := ComboBox {
-                    width: 110px;
+                kind := ChoiceBox {
+                    horizontal-stretch: 0;
                     model: [@tr("Text"), @tr("Bytes")];
                 }
                 wanted := LineEdit {

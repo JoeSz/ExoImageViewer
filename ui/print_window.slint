@@ -1,8 +1,8 @@
 // Printing (round 2, task 18; round 4, task 42): how the image is laid on the paper, with a preview, then the system's
 // print dialog (or quick print on the default printer). The printer is chosen in the system's dialog.
 
-import { Button, CheckBox, ComboBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
-import { Chip } from "adjust_tab.slint";
+import { Button, CheckBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { ChoiceBox, Chip } from "fields.slint";
 
 // A place on the paper, as parts of the paper (0..1).
 export struct PaperRect {
@@ -172,7 +172,7 @@ export component PrintWindow inherits Window {
                 spacing: 9px;
                 Line {
                     label: @tr("Paper:");
-                    ComboBox {
+                    ChoiceBox {
                         horizontal-stretch: 1;
                         model: root.papers;
                         current-index <=> root.paper-index;
@@ -196,7 +196,7 @@ export component PrintWindow inherits Window {
                 }
                 Line {
                     label: @tr("Size:");
-                    ComboBox {
+                    ChoiceBox {
                         horizontal-stretch: 1;
                         model: [@tr("Original size"), @tr("Fit to page"), @tr("Fill the page (cut off)"), @tr("Own size")];
                         current-index <=> root.fit-index;

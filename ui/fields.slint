@@ -1,0 +1,108 @@
+// Fields that have to fit in with every look (Qt's style on Linux, Fluent on Windows, Aqua on the Mac).
+
+import { ComboBox, Palette } from "std-widgets.slint";
+
+// A list to choose from, wide enough for its longest text: Qt's own list does not ask for that and cuts it.
+export component ChoiceBox inherits VerticalLayout {
+    in property <[string]> model <=> list.model;
+    in-out property <int> current-index <=> list.current-index;
+    in-out property <string> current-value <=> list.current-value;
+    in property <bool> enabled <=> list.enabled;
+    callback selected <=> list.selected;
+    forward-focus: list;
+    list := ComboBox { }
+
+    // Takes no height. (A long list, such as the fonts, is not measured.)
+    Rectangle {
+        height: 0px;
+        min-width: texts.preferred-width + 44px;
+        visible: false;
+        texts := VerticalLayout {
+            width: self.preferred-width;
+            for entry in root.model.length > 40 ? [] : root.model: Text {
+                text: entry;
+            }
+        }
+    }
+}
+
+// A narrow button with one sign ("…", "↑", "×"): the push buttons of a Qt style have a least width of their own and
+// would stick out.
+export component SignButton inherits Rectangle {
+    in property <string> text;
+    in property <string> accessible-name: root.text;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 34px;
+    min-height: 26px;
+    border-width: 1px;
+    border-radius: 4px;
+    border-color: keys.has-focus ? Palette.accent-background : Palette.border;
+    background: root.enabled && touch.has-hover ? Palette.border : Palette.control-background;
+    accessible-role: button;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    Text {
+        text: root.text;
+        color: Palette.control-foreground;
+        opacity: root.enabled ? 1 : 0.4;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// A small button of the panel; `pressed` for one that works as long as it is held.
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    in property <color> tint: Palette.foreground;
+    out property <bool> pressed: touch.pressed;
+    callback clicked();
+    height: 24px;
+    min-width: label.preferred-width + 14px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.checked ? Palette.accent-background : Palette.border;
+    background: root.checked ? Palette.accent-background.transparentize(0.7)
+        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+        : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => {
+        root.clicked();
+    }
+    label := Text {
+        text: root.text;
+        color: root.tint;
+        font-size: 12px;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}

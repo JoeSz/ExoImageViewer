@@ -2,7 +2,8 @@
 // recipes (saved settings, round 3, task 38), the operations (batch_steps.slint), the name pattern and the output on tabs; then the question before the start, the progress and
 // the report as panels over the window. Filled and read by Rust (src/app/batch_window.rs).
 
-import { Button, CheckBox, ComboBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
+import { ChoiceBox } from "fields.slint";
 import { BatchForm, StepText, StepsTab } from "batch_steps.slint";
 
 export struct BatchRow {
@@ -186,7 +187,7 @@ export component BatchWindow inherits Window {
             PlainText {
                 text: @tr("Order:");
             }
-            ComboBox {
+            ChoiceBox {
                 model: [@tr("By name"), @tr("By date")];
                 current-index <=> root.sort-index;
                 selected => {
@@ -200,7 +201,7 @@ export component BatchWindow inherits Window {
             PlainText {
                 text: @tr("Recipe:");
             }
-            ComboBox {
+            ChoiceBox {
                 min-width: 220px;
                 enabled: root.recipes.length > 1;
                 model: root.recipes;
@@ -235,6 +236,8 @@ export component BatchWindow inherits Window {
             Text {
                 horizontal-stretch: 1;
                 min-width: 0px;
+                font-size: 12px;
+                wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: center;
                 color: Palette.foreground;
@@ -355,7 +358,7 @@ export component BatchWindow inherits Window {
                         FieldLabel {
                             text: @tr("Metadata:");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             horizontal-stretch: 1;
                             model: [@tr("Keep"), @tr("Remove the position (GPS)"), @tr("Remove everything (the colour profile stays)")];
                             current-index <=> root.form.exif-clean;
@@ -464,7 +467,7 @@ export component BatchWindow inherits Window {
                         FieldLabel {
                             text: @tr("Date from:");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             enabled: root.rename;
                             horizontal-stretch: 1;
                             model: [@tr("When the photo was taken (EXIF), else the file date"), @tr("The file date")];
@@ -510,7 +513,7 @@ export component BatchWindow inherits Window {
                         FieldLabel {
                             text: @tr("Convert to:");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             model: [@tr("Keep the format"), "JPEG", "PNG", "WebP", "BMP", "TIFF"];
                             current-index <=> root.form.format;
                             selected => {
@@ -542,7 +545,7 @@ export component BatchWindow inherits Window {
                         PlainText {
                             text: "PNG:";
                         }
-                        ComboBox {
+                        ChoiceBox {
                             model: [@tr("Fast"), @tr("Normal"), @tr("Smallest file")];
                             current-index <=> root.form.png-index;
                             selected => {
@@ -621,7 +624,7 @@ export component BatchWindow inherits Window {
                         FieldLabel {
                             text: @tr("If the new name is taken:");
                         }
-                        ComboBox {
+                        ChoiceBox {
                             horizontal-stretch: 1;
                             model: [@tr("Ask"), @tr("Add a number: name (2)"), @tr("Skip the file"), @tr("Overwrite")];
                             current-index <=> root.collision-index;

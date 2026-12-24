@@ -2,7 +2,8 @@
 // The values are filled in and read back by Rust (src/app.rs); OK saves them, Cancel / Esc / close drops them.
 // The system integration button acts at once (it is not a setting but two files).
 
-import { Button, CheckBox, ComboBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
+import { ChoiceBox, SignButton } from "fields.slint";
 import { ToolList, ToolRow } from "toolbar.slint";
 
 // A label and its control in one line.
@@ -28,10 +29,9 @@ component BrowseField inherits HorizontalLayout {
     spacing: 4px;
     field := LineEdit { }
 
-    Button {
-        width: 34px;
+    SignButton {
         text: "…";
-        accessible-label: @tr("Browse");
+        accessible-name: @tr("Browse");
         clicked => {
             root.browse();
         }
@@ -288,21 +288,21 @@ export component SettingsWindow inherits Window {
                         alignment: start;
                         SettingRow {
                             label: @tr("Language");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("System language"), "English", "Magyar", "Deutsch"];
                                 current-index <=> root.language-index;
                             }
                         }
                         SettingRow {
                             label: @tr("Order of the images");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("By name"), @tr("By modification time")];
                                 current-index <=> root.sort-index;
                             }
                         }
                         SettingRow {
                             label: @tr("Mouse wheel");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("Wheel: next image, Ctrl + wheel: zoom"), @tr("Wheel: zoom, Ctrl + wheel: next image")];
                                 current-index <=> root.wheel-index;
                             }
@@ -349,7 +349,7 @@ export component SettingsWindow inherits Window {
                         alignment: start;
                         SettingRow {
                             label: @tr("Window size");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("Fits the image (at most the free screen)"), @tr("Stays as I set it")];
                                 current-index <=> root.window-mode-index;
                             }
@@ -378,7 +378,7 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("Around the image");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("As the program"), @tr("White"), @tr("Black"), @tr("Grey"), @tr("Own colour")];
                                 current-index <=> root.canvas-index;
                             }
@@ -391,21 +391,21 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("Transparent areas");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
                                 current-index <=> root.transparency-index;
                             }
                         }
                         SettingRow {
                             label: @tr("Colours of the program");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
                                 current-index <=> root.theme-index;
                             }
                         }
                         if root.look-offered: SettingRow {
                             label: @tr("Look of buttons and lists");
-                            ComboBox {
+                            ChoiceBox {
                                 model: root.looks;
                                 current-index <=> root.look-index;
                             }
@@ -535,7 +535,7 @@ export component SettingsWindow inherits Window {
                             }
                             Text {
                                 text: @tr("File types (jpg png)");
-                                width: 224px;
+                                width: 246px;
                                 color: Palette.foreground;
                                 font-weight: 700;
                             }
@@ -572,25 +572,22 @@ export component SettingsWindow inherits Window {
                                             program.types = text;
                                         }
                                     }
-                                    Button {
-                                        width: 34px;
+                                    SignButton {
                                         text: "…";
                                         clicked => {
                                             root.browse-program(index);
                                         }
                                     }
-                                    Button {
-                                        width: 34px;
+                                    SignButton {
                                         text: "↑";
                                         enabled: index > 0;
                                         clicked => {
                                             root.program-up(index);
                                         }
                                     }
-                                    Button {
-                                        width: 34px;
+                                    SignButton {
                                         text: "×";
-                                        accessible-label: @tr("Remove");
+                                        accessible-name: @tr("Remove");
                                         clicked => {
                                             root.remove-program(index);
                                         }
@@ -626,7 +623,7 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("PNG compression");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
                                 current-index <=> root.png-index;
                             }
@@ -665,7 +662,7 @@ export component SettingsWindow inherits Window {
                         alignment: start;
                         if root.shot-method-offered: SettingRow {
                             label: @tr("Taken by");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("Automatic (best for this desktop)"), @tr("KWin directly (KDE)"), "Spectacle", @tr("Desktop portal (GNOME, COSMIC …)"), @tr("Another program")];
                                 current-index <=> root.shot-method;
                             }
@@ -715,7 +712,7 @@ export component SettingsWindow inherits Window {
                         }
                         SettingRow {
                             label: @tr("File type (quality: \"Saving\" tab)");
-                            ComboBox {
+                            ChoiceBox {
                                 model: [@tr("PNG (lossless)"), "JPEG", "WebP"];
                                 current-index <=> root.shot-format;
                             }

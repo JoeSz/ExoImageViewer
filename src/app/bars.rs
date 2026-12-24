@@ -1,6 +1,9 @@
 // "Only the picture": one click hides the menu bar, the toolbar, the status bar and the side panel, the next one brings
 // back those that were there. What was there is in the settings, so it also works after the next start.
 
+use slint::ComponentHandle;
+use std::time::Duration;
+
 use super::{action, effects, redraw, with_state, MainWindow};
 
 /// In the order of `Shown`; these names are in the settings file.
@@ -40,6 +43,19 @@ pub fn refresh(ui: &MainWindow) {
 }
 
 pub fn connect(ui: &MainWindow) {
+    // Windows takes the room of its menu bar from the picture area while a frame is on its way: that frame still has the
+    // old size and leaves a strip of the picture under the menu until the next one. So another one follows.
+    let weak = ui.as_weak();
+    ui.on_menubar_moved(move || {
+        for wait in [40, 250] {
+            let weak = weak.clone();
+            slint::Timer::single_shot(Duration::from_millis(wait), move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.window().request_redraw();
+                }
+            });
+        }
+    });
     ui.on_only_picture_toggled(action(ui, |ui| {
         // A side panel that is only there for an effect does not count.
         effects::close(ui);

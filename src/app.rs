@@ -4829,6 +4829,9 @@ mod tests {
     /// One element that may not grow is enough to fix the size of the whole window.
     #[test]
     fn main_window_can_be_widened() {
+        // The buttons of the desktop come from Qt, and Qt wants a platform even when nothing is shown.
+        #[cfg(target_os = "linux")]
+        std::env::set_var("QT_QPA_PLATFORM", "offscreen");
         slint::platform::set_platform(Box::new(NoScreen)).unwrap();
         let ui = MainWindow::new().unwrap();
         ui.show().unwrap();
