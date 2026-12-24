@@ -117,6 +117,16 @@ pub fn connect(ui: &MainWindow) {
         let shadow = ui.get_draw_shadow();
         change(ui, Change::Shadow, |style| style.shadow = shadow);
     }));
+    ui.on_draw_angle_changed(action(ui, |ui| {
+        let angle = f64::from(ui.get_draw_angle());
+        // (Only when it was typed: what is shown is rounded.)
+        with_board(|board| {
+            if board.selected().is_some_and(|item| shown_angle(item) != ui.get_draw_angle()) {
+                board.change(Change::Angle, |item| *item = item.turned(angle));
+            }
+        });
+        refresh(ui);
+    }));
     ui.on_draw_text_edited(action(ui, |ui| {
         let text = ui.get_draw_text().to_string();
         with_board(|board| board.change(Change::Text, |item| item.text = text));
@@ -142,6 +152,11 @@ pub fn connect(ui: &MainWindow) {
     ui.on_draw_insert_picture(action(ui, choose_pictures));
     ui.on_draw_accepted(action(ui, accept));
     ui.on_draw_cancelled(action(ui, cancel));
+}
+
+/// Whole degrees for the panel.
+fn shown_angle(item: &Item) -> i32 {
+    item.direction().round() as i32
 }
 
 fn with_board(f: impl FnOnce(&mut Board)) {
@@ -285,7 +300,7 @@ fn change(ui: &MainWindow, what: Change, f: impl Fn(&mut ToolStyle)) {
             Change::Opacity => item.opacity = style.opacity,
             Change::Head => item.head = style.head,
             Change::Fill => item.fill = style.fill,
-            Change::Text => {}
+            Change::Text | Change::Angle => {}
         });
         if (tool, what) == (Tool::Fill, Change::Size) {
             draw.refill = draw.board.selected_index();
@@ -354,6 +369,7 @@ fn show_values(ui: &MainWindow, st: &AppState) {
     ui.set_draw_tool(tool_index(draw.board.tool()));
     ui.set_draw_kind(tool_index(tool));
     ui.set_draw_has_selected(selected.is_some());
+    ui.set_draw_can_turn(selected.is_some_and(Item::is_turnable));
     ui.set_draw_can_undo(draw.board.has_undo());
     ui.set_draw_can_redo(draw.board.has_redo());
     let Some(tool) = tool else { return };
@@ -368,6 +384,7 @@ fn show_values(ui: &MainWindow, st: &AppState) {
             head: item.head,
             fill: item.fill,
         };
+        ui.set_draw_angle(shown_angle(item));
         if ui.get_draw_text() != item.text.as_str() {
             ui.set_draw_text(item.text.as_str().into());
         }
@@ -548,6 +565,7 @@ pub fn cursor(st: &AppState, point: (f64, f64)) -> Option<i32> {
     let place = view.screen_to_image(point.0, point.1);
     Some(match draw.board.under(place, slack(draw, view)) {
         Hovered::Handle => CURSOR_RESIZE,
+        Hovered::Turning => CURSOR_GRAB,
         Hovered::Element => CURSOR_MOVE,
         Hovered::Nothing if draw.board.tool().is_some() => CURSOR_CROSS,
         Hovered::Nothing => CURSOR_DEFAULT,

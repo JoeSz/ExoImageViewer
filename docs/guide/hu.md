@@ -49,17 +49,19 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **F1** | ez az útmutató |
 | **Esc** | bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható) |
 
-Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a **Megnyitás ezzel** listával.
+Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Ugyanott, jobbra lent a csúszkával is nagyíthatsz: a közepe a 100%. Ha nem egyértelmű, mit mutat az állapotsor egyik része, állj rá az egérrel, és kiírja. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a **Megnyitás ezzel** listával.
 
 A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
 
 Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a **Fel** és a **Le** gombbal). Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
 
+Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort és a tulajdonságpanelt. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
+
 ## Szerkesztés
 
 ![Rajzolás a képre](pictures/draw-hu.webp)
 
-- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. A kijelölt elemet a fölötte lévő **kerek fogóponttal** forgathatod (**Shift**: 15 fokonként), vagy beírhatod a szögét; ez a nyílra, a képre és a szövegre is igaz. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
 - **Radír:** átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.
 - **Kitöltés:** kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A **Tűrés** csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.
 - **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.
@@ -130,7 +132,7 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
 
 ### Mi van valójában egy fájlban?
 

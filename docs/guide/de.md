@@ -49,17 +49,19 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **F1** | dieses Handbuch |
 | **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar) |
 
-Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus. Lage und Größe der Auswahl lassen sich in der Statusleiste auch als Zahlen eingeben. Ein einfacher Rechtsklick öffnet ein Menü mit den häufigsten Aktionen und der Liste **Öffnen mit**.
+Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus. Lage und Größe der Auswahl lassen sich in der Statusleiste auch als Zahlen eingeben. Mit dem Schieberegler rechts daneben vergrößern Sie ebenfalls: In der Mitte sind es 100 %. Was ein Teil der Statusleiste bedeutet, erfahren Sie, wenn Sie den Mauszeiger darauf ruhen lassen. Ein einfacher Rechtsklick öffnet ein Menü mit den häufigsten Aktionen und der Liste **Öffnen mit**.
 
 Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll es dann mit dem ersten weitergehen: **Einstellungen → Allgemein**. Auf der Registerkarte **Einstellungen → Dateitypen** schalten Sie die Typen aus, die beim Blättern nicht erscheinen sollen.
 
 Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und ziehen Sie die Zeilen in die gewünschte Reihenfolge (oder verschieben Sie die gewählte mit **Nach oben** und **Nach unten**). In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
 
+Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste und Eigenschaftenleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
+
 ## Bearbeiten
 
 ![Auf dem Bild zeichnen](pictures/draw-de.webp)
 
-- **Zeichnen (D):** Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen, Radierer, Füllung und andere Bilder. Jedes Element lässt sich ändern, bis Sie **OK** drücken, und alle außer der Füllung lassen sich auch verschieben. Ein Bild fügen Sie mit der Schaltfläche, mit **Strg+V** oder durch Hineinziehen einer Datei ein.
+- **Zeichnen (D):** Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Nummern, ein deckender Balken zum Schwärzen, Radierer, Füllung und andere Bilder. Jedes Element lässt sich ändern, bis Sie **OK** drücken, und alle außer der Füllung lassen sich auch verschieben. Mit dem **runden Griff** über dem ausgewählten Element drehen Sie es (**Umschalt**: in Schritten von 15 Grad), oder Sie geben den Winkel ein; das gilt auch für Pfeile, Bilder und Text. Ein Bild fügen Sie mit der Schaltfläche, mit **Strg+V** oder durch Hineinziehen einer Datei ein.
 - **Radierer:** macht das Bild und das bisher Gezeichnete transparent. JPEG kennt keine Transparenz: Dort erscheint die Hintergrundfarbe, die für das Speichern eingestellt ist.
 - **Füllen:** Klicken Sie in eine Fläche, und der zusammenhängende Teil mit ähnlicher Farbe bekommt die gewählte Farbe. Wie ähnlich sie sein muss, stellen Sie mit **Toleranz** ein; eine schon gefüllte Fläche folgt dem Regler.
 - **Vergleichen (C):** zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche **Unterschiede (D)** färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die **Toleranz** lässt das feine Rauschen von JPEG-Dateien weg.
@@ -129,7 +131,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
 
 ### Was steht wirklich in einer Datei?
 

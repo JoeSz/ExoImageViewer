@@ -1,7 +1,7 @@
 // The drawing while it is being made (round 3, task 28): what the mouse and the keys do with the elements until OK.
 // Without any window code, so all of it is tested here. Places are image pixels.
 
-use super::drawing::{regular, straight, Item, Point, Tool, ToolStyle};
+use super::drawing::{regular, straight, Item, Point, Tool, ToolStyle, TURNING_HANDLE};
 
 /// What the pressed mouse button is doing.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +19,10 @@ enum Action {
         handle: usize,
         original: Item,
     },
+    Turn {
+        start: Point,
+        original: Item,
+    },
 }
 
 /// What a running change of the selected element is about: typing a word or pulling a slider is one step back.
@@ -31,6 +35,7 @@ pub enum Change {
     Opacity,
     Head,
     Fill,
+    Angle,
 }
 
 /// What is under the mouse (for its cursor).
@@ -39,6 +44,8 @@ pub enum Under {
     Nothing,
     Element,
     Handle,
+    /// The handle to turn it.
+    Turning,
 }
 
 pub struct Board {
@@ -129,9 +136,19 @@ impl Board {
         self.selected()?.handles().iter().position(near)
     }
 
+    /// On the handle to turn the selected element.
+    fn is_on_turning(&self, p: Point, slack: f64) -> bool {
+        // (`slack` is 6 logical pixels.)
+        let handle = self.selected().and_then(|item| item.turning_handle(TURNING_HANDLE / 6.0 * slack));
+        handle.is_some_and(|(h, _)| (h.0 - p.0).hypot(h.1 - p.1) <= slack * 1.3)
+    }
+
     pub fn under(&self, p: Point, slack: f64) -> Under {
         if self.handle_at(p, slack).is_some() {
             return Under::Handle;
+        }
+        if self.is_on_turning(p, slack) {
+            return Under::Turning;
         }
         let hit = self.topmost(p, slack);
         let movable = match self.tool {
@@ -151,6 +168,11 @@ impl Board {
     pub fn press(&mut self, p: Point, slack: f64, style: ToolStyle) {
         if let (Some(handle), Some(item)) = (self.handle_at(p, slack), self.selected()) {
             self.action = Action::Pull { handle, original: item.clone() };
+            self.before = self.items.clone();
+            return;
+        }
+        if let (true, Some(item)) = (self.is_on_turning(p, slack), self.selected()) {
+            self.action = Action::Turn { start: p, original: item.clone() };
             self.before = self.items.clone();
             return;
         }
@@ -211,6 +233,7 @@ impl Board {
             Action::Nothing => return false,
             Action::Move { start, original } => *item = original.moved(p.0 - start.0, p.1 - start.1),
             Action::Pull { handle, original } => *item = original.pulled(*handle, p, shift),
+            Action::Turn { start, original } => *item = original.turned_by_hand(*start, p, shift),
             Action::New { .. } => {
                 let first = item.points[0];
                 match item.tool {
@@ -265,6 +288,7 @@ impl Board {
         let before = self.items.clone();
         let Some(item) = self.items.get_mut(index) else { return };
         f(item);
+        item.keep_start(&before[index]);
         if before == self.items {
             return;
         }
@@ -354,6 +378,7 @@ mod tests {
             head: 100,
             fill: false,
             picture,
+            angle: 0.0,
         };
         b.insert(item);
         // Moved, then pulled at its lower right corner: the proportions stay; with Shift they do not.
@@ -371,6 +396,30 @@ mod tests {
         assert!(b.is_empty());
         b.redo();
         assert_eq!(b.finish().len(), 1);
+    }
+
+    #[test]
+    fn turning_is_one_step() {
+        let mut b = board(Some(Tool::Rect));
+        drag(&mut b, (10.0, 40.0), (50.0, 60.0));
+        // The handle stands over the middle: 24 logical pixels, here 12 image pixels.
+        assert_eq!(b.under((30.0, 28.0), 3.0), Under::Turning);
+        b.press((30.0, 28.0), 3.0, style());
+        for to in [(40.0, 28.0), (60.0, 40.0), (52.0, 50.0)] {
+            assert!(b.drag(to, false, 1.0));
+        }
+        b.release(3.0);
+        assert_eq!(b.items().len(), 1);
+        assert!((b.selected().unwrap().angle - 90.0).abs() < 1e-9);
+        // The handle went along, and typing an angle is a step of its own.
+        assert_eq!(b.under((52.0, 50.0), 3.0), Under::Turning);
+        for angle in [4.0, 45.0] {
+            b.change(Change::Angle, |item| *item = item.turned(angle));
+        }
+        assert_eq!((b.selected().unwrap().angle, b.undo.len()), (45.0, 3));
+        b.undo();
+        b.undo();
+        assert_eq!(b.items()[0].angle, 0.0);
     }
 
     #[test]

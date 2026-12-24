@@ -41,10 +41,10 @@ pub enum SaveError {
 pub fn format_for_path(path: &Path) -> Option<ImageFormat> {
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
     match ext.as_str() {
-        "jpg" | "jpeg" => Some(ImageFormat::Jpeg),
+        "jpg" | "jpeg" | "jpe" | "jfif" | "jif" | "pjpeg" | "pjp" => Some(ImageFormat::Jpeg),
         "png" => Some(ImageFormat::Png),
         "webp" => Some(ImageFormat::WebP),
-        "bmp" => Some(ImageFormat::Bmp),
+        "bmp" | "dib" => Some(ImageFormat::Bmp),
         "tif" | "tiff" => Some(ImageFormat::Tiff),
         "ico" => Some(ImageFormat::Ico),
         _ => None,

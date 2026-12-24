@@ -1324,8 +1324,8 @@ msgstr "Schwärzen (Volltonfarbe)"
 msgid "Delete element"
 msgstr "Element löschen"
 
-msgid "Click an element to select it, then drag it or its handles."
-msgstr "Klicken Sie auf ein Element, um es auszuwählen; dann ziehen Sie es oder seine Griffe."
+msgid "Click an element to select it, then drag it or its handles. The round one turns it."
+msgstr "Klicken Sie auf ein Element, um es auszuwählen; dann ziehen Sie es oder seine Griffe. Der runde dreht es."
 
 msgid "Size:"
 msgstr "Größe:"
@@ -1919,6 +1919,9 @@ msgstr "Noch keines gespeichert: Bild → Wasserzeichen… → Als Standard spei
 msgid "Opacity:"
 msgstr "Deckkraft:"
 
+msgid "Angle:"
+msgstr "Winkel:"
+
 msgid "Arrowhead:"
 msgstr "Pfeilspitze:"
 
@@ -1955,8 +1958,8 @@ msgstr "Bild einfügen… (Strg+V: aus der Zwischenablage)"
 msgid "Insert picture"
 msgstr "Bild einfügen"
 
-msgid "Drag the picture or its corners (Shift: without keeping its proportions)."
-msgstr "Ziehen Sie das Bild oder seine Ecken (Umschalt: ohne die Proportionen beizubehalten)."
+msgid "Drag the picture or its corners (Shift: without keeping its proportions). The round handle turns it."
+msgstr "Ziehen Sie das Bild oder seine Ecken (Umschalt: ohne die Proportionen beizubehalten). Der runde Griff dreht es."
 
 msgid "Stand by next to the clock (by keyboard shortcut)"
 msgstr "Bereitschaft neben der Uhr (per Tastenkombination)"
@@ -2126,6 +2129,27 @@ msgstr "Drehen und spiegeln"
 
 msgid "Edit the image"
 msgstr "Bild bearbeiten"
+
+msgid "Which picture of the folder it is / how many there are"
+msgstr "Das wievielte Bild im Ordner es ist / wie viele es sind"
+
+msgid "Width × height in pixels × colour depth (bits per pixel)"
+msgstr "Breite × Höhe in Pixeln × Farbtiefe (Bit pro Pixel)"
+
+msgid "Aspect ratio (width : height)"
+msgstr "Seitenverhältnis (Breite : Höhe)"
+
+msgid "Paper size of the page"
+msgstr "Papierformat der Seite"
+
+msgid "When the file was last changed"
+msgstr "Letzte Änderung der Datei"
+
+msgid "Zoom (100 % in the middle)"
+msgstr "Zoom (100 % in der Mitte)"
+
+msgid "Zoom (type a number, or choose one with the arrow)"
+msgstr "Zoom (Zahl eingeben oder mit dem Pfeil auswählen)"
 
 msgid "Selection: left edge"
 msgstr "Auswahl: linker Rand"
@@ -2459,3 +2483,9 @@ msgstr "Bytes kopieren"
 
 msgid "Copy as text"
 msgstr "Als Text kopieren"
+
+msgid "Only the picture (hide the bars)"
+msgstr "Nur das Bild (Leisten ausblenden)"
+
+msgid "Show the bars again"
+msgstr "Leisten wieder einblenden"

@@ -521,19 +521,19 @@ pub fn load_again(ui: &MainWindow, path: PathBuf) {
 
 pub fn show_status(ui: &MainWindow, st: &AppState, pdf: &PdfView) {
     let name = file_name(pdf.path());
-    let place = st.folder.as_ref().map(|f| format!("{}/{}", f.position(), f.len()));
-    let mut left = vec![name.clone()];
-    left.extend(place.clone());
-    left.push(human_size(pdf.file_size));
+    let place = st.folder.as_ref().map(place_in);
+    let mut left = vec![("name", name.clone())];
+    left.extend(place.clone().map(|place| ("place", place)));
+    left.push(("size", human_size(pdf.file_size)));
     if let Some(layout) = &pdf.layout {
         let page = layout.current_page();
-        left.push(paper_size(pdf.info.pages[page]));
+        left.push(("paper", paper_size(pdf.info.pages[page])));
         if pdf.failed.contains(&page) {
-            left.push(tr(ui).invoke_pdf_page_failed(page as i32 + 1).into());
+            left.push(("", tr(ui).invoke_pdf_page_failed(page as i32 + 1).into()));
         }
     }
-    left.push(format_time(pdf.modified));
-    ui.set_status_left(left.join(SEPARATOR).into());
+    left.push(("date", format_time(pdf.modified)));
+    set_status_parts(ui, left);
     ui.set_status_right(SharedString::new());
     ui.set_hud_position(format!("Pdf {}", place.unwrap_or_default()).trim().into());
     ui.set_hud_date(format_minutes(pdf.modified).into());

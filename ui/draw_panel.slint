@@ -1,7 +1,7 @@
 // The panel under the canvas while drawing on the image (round 3, task 28): tools, look, OK. The elements themselves
 // are drawn by Rust into the picture of the canvas.
 
-import { Button, CheckBox, LineEdit, Palette, Slider } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, Palette, Slider, SpinBox } from "std-widgets.slint";
 
 component PanelButton inherits Rectangle {
     in property <image> icon;
@@ -95,6 +95,9 @@ export component DrawPanel inherits Rectangle {
     in-out property <float> opacity-percent: 100;
     // The arrow's head: 100 = the usual size.
     in-out property <float> head-percent: 100;
+    // The selected element, in degrees.
+    in-out property <int> angle;
+    in property <bool> can-turn;
     in-out property <bool> fill;
     in-out property <string> text;
     // Counts up: the text field takes the keyboard.
@@ -108,6 +111,7 @@ export component DrawPanel inherits Rectangle {
     callback shadow-changed();
     callback opacity-changed();
     callback head-changed();
+    callback angle-changed();
     callback fill-changed();
     callback text-edited();
     callback text-done();
@@ -215,13 +219,13 @@ export component DrawPanel inherits Rectangle {
             height: 32px;
             spacing: 6px;
             if root.kind == 0: Text {
-                text: @tr("Click an element to select it, then drag it or its handles.");
+                text: @tr("Click an element to select it, then drag it or its handles. The round one turns it.");
                 color: Palette.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.kind == 12: Text {
-                text: @tr("Drag the picture or its corners (Shift: without keeping its proportions).");
+                text: @tr("Drag the picture or its corners (Shift: without keeping its proportions). The round handle turns it.");
                 color: Palette.foreground;
                 vertical-alignment: center;
                 overflow: elide;
@@ -351,6 +355,20 @@ export component DrawPanel inherits Rectangle {
                 checked <=> root.shadow;
                 toggled => {
                     root.shadow-changed();
+                }
+            }
+            if root.can-turn: Text {
+                text: @tr("Angle:");
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            if root.can-turn: SpinBox {
+                width: 96px;
+                minimum: -180;
+                maximum: 180;
+                value <=> root.angle;
+                edited => {
+                    root.angle-changed();
                 }
             }
             Rectangle {

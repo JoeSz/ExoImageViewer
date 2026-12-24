@@ -1,7 +1,7 @@
 // Main window: menu bar, toolbar, image canvas and status bar.
 // The canvas only shows a finished pixel buffer from Rust; Rust also decides what every key and mouse action does.
 
-import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, SpinBox, Spinner } from "std-widgets.slint";
+import { Button, CheckBox, ComboBox, LineEdit, Palette, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
 import { Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
 import { ProgramRow, RectField, SettingsWindow, TypeRow } from "settings_window.slint";
@@ -21,6 +21,7 @@ import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slin
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
 import { NumberBox, NumberEditing } from "number_box.slint";
+import { StatusPart, StatusParts } from "status_parts.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 import { ToolInfo, ToolRow } from "toolbar.slint";
@@ -28,7 +29,7 @@ import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -249,6 +250,10 @@ export component MainWindow inherits Window {
     // Text in the middle of the canvas (no image, loading, error); empty = none.
     in property <string> canvas-message;
     in property <string> status-left;
+    // The parts of `status-left` (empty: it is a message).
+    in property <[StatusPart]> status-parts;
+    property <bool> status-is-other: ToolbarHint.text != "" || root.info-note != "";
+    property <[StatusPart]> no-parts: [];
     in property <string> status-right;
     // An animation: how many frames it has (0: none), the one on the screen (from 1).
     in property <int> animation-frames;
@@ -288,17 +293,22 @@ export component MainWindow inherits Window {
     in-out property <bool> show-menubar: true;
     // Task 13: toolbar, status bar, a frame around the image (rect of the image on the canvas below).
     in-out property <bool> show-toolbar: true;
+    // "Only the picture" has hidden the bars and can bring them back (src/app/bars.rs).
+    in property <bool> only-picture;
+    property <string> only-picture-name: root.only-picture ? @tr("Show the bars again") : @tr("Only the picture (hide the bars)");
+    callback only-picture-toggled();
     // Its buttons ("-" = a line between groups), those the window is too narrow for, and its smallest width.
     in property <[string]> tools;
     in property <[string]> tools-more;
     in property <length> toolbar-least;
     callback open-toolbar-settings();
     pure function tool-name(key: string) -> string {
-        key == "edit" && root.editors.length > 0 ? @tr("Edit in {}", root.editors[0]) : ToolInfo.name(key)
+        key == "edit" && root.editors.length > 0 ? @tr("Edit in {}", root.editors[0])
+            : key == "only-picture" ? root.only-picture-name : ToolInfo.name(key)
     }
     pure function tool-enabled(key: string) -> bool {
         if (key == "open" || key == "screenshot" || key == "batch" || key == "settings" || key == "menu-bar"
-            || key == "properties" || key == "full-screen") {
+            || key == "only-picture" || key == "properties" || key == "full-screen") {
             return true;
         }
         if (key == "save") {
@@ -321,6 +331,7 @@ export component MainWindow inherits Window {
     }
     pure function tool-checked(key: string) -> bool {
         (key == "magnifier" && root.magnifier-on) || (key == "draw" && root.draw-open) || (key == "picker" && root.picker-mode)
+            || (key == "only-picture" && root.only-picture)
             || (key == "menu-bar" && root.show-menubar) || (key == "properties" && root.show-sidebar)
     }
     function run-tool(key: string) {
@@ -378,6 +389,8 @@ export component MainWindow inherits Window {
             root.open-batch();
         } else if (key == "settings") {
             root.open-settings();
+        } else if (key == "only-picture") {
+            root.only-picture-toggled();
         } else if (key == "menu-bar") {
             root.show-menubar = !root.show-menubar;
             root.menubar-toggled();
@@ -497,6 +510,10 @@ export component MainWindow inherits Window {
     changed sidebar-tab => {
         root.numbers-gone();
     }
+    // The button under the mouse goes with its bar: so does its text in the status bar.
+    changed show-toolbar => {
+        ToolbarHint.text = "";
+    }
     changed show-sidebar => {
         root.numbers-gone();
     }
@@ -558,6 +575,11 @@ export component MainWindow inherits Window {
     // Zoom field in the status bar: the text (e.g. "33%") and the values of its list.
     in-out property <string> zoom-text;
     in property <[string]> zoom-choices;
+    // The slider beside it: -1 = 6 %, 0 = 100 %, 1 = 1600 %.
+    in-out property <float> zoom-place;
+    // The window's width as it was seen last. Bound directly, the slider would depend on the width of the window and the
+    // window on what is in it.
+    property <length> seen-width;
 
     // --- read by Rust ---
     // True while the user types in the zoom field (Rust then does not overwrite the text).
@@ -641,6 +663,7 @@ export component MainWindow inherits Window {
     callback picker-toggled();
     // A value typed into the zoom field or picked from its list ("128", "128%", "33,5 %").
     callback zoom-entered(string);
+    callback zoom-slid(float);
     // Editing (task 7): "rotate-left", "rotate-right", "flip-h", "flip-v", "crop".
     callback edit-op(string);
     callback undo();
@@ -780,6 +803,8 @@ export component MainWindow inherits Window {
     // Percent.
     in-out property <float> draw-opacity: 100;
     in-out property <float> draw-head: 100;
+    in-out property <int> draw-angle;
+    in property <bool> draw-can-turn;
     in-out property <bool> draw-fill;
     in-out property <string> draw-text;
     in-out property <int> draw-text-focus;
@@ -795,6 +820,7 @@ export component MainWindow inherits Window {
     callback draw-shadow-changed();
     callback draw-opacity-changed();
     callback draw-head-changed();
+    callback draw-angle-changed();
     callback draw-fill-changed();
     callback draw-text-edited();
     callback draw-text-done();
@@ -1264,6 +1290,12 @@ export component MainWindow inherits Window {
             }
             MenuSeparator { }
             MenuItem {
+                title: root.only-picture-name;
+                activated => {
+                    root.only-picture-toggled();
+                }
+            }
+            MenuItem {
                 title: @tr("Menu bar");
                 shortcut: root.menu-keys ? @keys(Control + M) : @keys();
                 checkable: true;
@@ -1709,6 +1741,12 @@ export component MainWindow inherits Window {
     help-name := MenuWidth { text: root.menu-names[5]; }
 
     keys := FocusScope {
+        init => {
+            root.seen-width = self.width;
+        }
+        changed width => {
+            root.seen-width = self.width;
+        }
         // (Another window or field took the keyboard: the release would not arrive.)
         changed has-focus => {
             if (self.has-focus) {
@@ -2275,6 +2313,14 @@ export component MainWindow inherits Window {
                         enabled: false;
 
                         Menu {
+                            // First, so it is found at once when no bar is there.
+                            MenuItem {
+                                title: root.only-picture-name;
+                                activated => {
+                                    root.only-picture-toggled();
+                                }
+                            }
+                            MenuSeparator { }
                             MenuItem {
                                 title: @tr("Open…");
                                 activated => {
@@ -2583,6 +2629,7 @@ export component MainWindow inherits Window {
                                 : root.canvas-cursor == 6 ? MouseCursor.ew-resize
                                 : root.canvas-cursor == 7 ? MouseCursor.nwse-resize
                                 : root.canvas-cursor == 8 ? MouseCursor.nesw-resize
+                                : root.canvas-cursor == 9 ? MouseCursor.grab
                                 : MouseCursor.default;
                             pointer-event(event) => {
                                 root.shift-held = event.modifiers.shift;
@@ -2829,6 +2876,11 @@ export component MainWindow inherits Window {
                 shadow <=> root.draw-shadow;
                 opacity-percent <=> root.draw-opacity;
                 head-percent <=> root.draw-head;
+                angle <=> root.draw-angle;
+                can-turn: root.draw-can-turn;
+                angle-changed => {
+                    root.draw-angle-changed();
+                }
                 fill <=> root.draw-fill;
                 fill-changed => {
                     root.draw-fill-changed();
@@ -3262,14 +3314,18 @@ export component MainWindow inherits Window {
                 padding-bottom: 3px;
                 spacing: 8px;
 
-                Text {
+                StatusParts {
                     text: ToolbarHint.text != "" ? ToolbarHint.text
                         : root.info-note != "" ? root.info-note
                         : root.status-left;
+                    parts: root.status-is-other ? root.no-parts : root.status-parts;
+                    horizontal-stretch: 1;
+                }
+                // The place of the mouse changes its width all the time: everything on its right stands still.
+                Text {
+                    text: root.status-right;
                     color: Palette.foreground;
                     vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 1;
                 }
                 if root.series-running: Text {
                     text: root.series-text;
@@ -3331,6 +3387,9 @@ export component MainWindow inherits Window {
                     }
                     NumberBox {
                         label: @tr("Selection: left edge");
+                        Tooltip {
+                            text: @markdown("\{@tr("Selection: left edge")}");
+                        }
                         minimum: 0;
                         maximum: root.sel-max-w - 1;
                         value: root.sel-numbers.x;
@@ -3345,6 +3404,9 @@ export component MainWindow inherits Window {
                     }
                     NumberBox {
                         label: @tr("Selection: top edge");
+                        Tooltip {
+                            text: @markdown("\{@tr("Selection: top edge")}");
+                        }
                         minimum: 0;
                         maximum: root.sel-max-h - 1;
                         value: root.sel-numbers.y;
@@ -3357,6 +3419,9 @@ export component MainWindow inherits Window {
                     }
                     NumberBox {
                         label: @tr("Selection: width");
+                        Tooltip {
+                            text: @markdown("\{@tr("Selection: width")}");
+                        }
                         minimum: 1;
                         maximum: root.sel-max-w;
                         value: root.sel-numbers.w;
@@ -3371,6 +3436,9 @@ export component MainWindow inherits Window {
                     }
                     NumberBox {
                         label: @tr("Selection: height");
+                        Tooltip {
+                            text: @markdown("\{@tr("Selection: height")}");
+                        }
                         minimum: 1;
                         maximum: root.sel-max-h;
                         value: root.sel-numbers.h;
@@ -3379,12 +3447,33 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                Text {
-                    text: root.status-right;
-                    color: Palette.foreground;
-                    vertical-alignment: center;
+                // Zoom by dragging, 100 % in the middle. It takes no width from the window's smallest size: only there
+                // when the other parts leave room for it.
+                if root.seen-width >= 560px + (root.has-selection && root.is-picture ? 320px : 0px)
+                    + (root.pdf-pages > 0 || root.animation-frames > 1 ? 220px : 0px): Rectangle {
+                    min-width: 0px;
+                    preferred-width: 120px;
+                    max-width: 120px;
+                    Slider {
+                        width: 100%;
+                        height: 22px;
+                        minimum: -1;
+                        maximum: 1;
+                        step: 0.05;
+                        enabled: root.has-image;
+                        value <=> root.zoom-place;
+                        accessible-label: @tr("Zoom");
+                        changed(place) => {
+                            root.zoom-slid(place);
+                        }
+                        released => {
+                            keys.focus();
+                        }
+                    }
+                    Tooltip {
+                        text: @markdown("\{@tr("Zoom (100 % in the middle)")}");
+                    }
                 }
-
                 // Zoom field: shows the current zoom, accepts a typed value (128 or 128% + Enter), and offers a
                 // list of usual values under the small arrow.
                 zoom-area := Rectangle {
@@ -3431,6 +3520,11 @@ export component MainWindow inherits Window {
                             commands: "M 0 0 L 8 0 L 4 5 Z";
                             fill: Palette.control-foreground;
                         }
+                    }
+
+                    // (After the field: under it, it would not notice the mouse.)
+                    Tooltip {
+                        text: @markdown("\{@tr("Zoom (type a number, or choose one with the arrow)")}");
                     }
 
                     zoom-popup := PopupWindow {

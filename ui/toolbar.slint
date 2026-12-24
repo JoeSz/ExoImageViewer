@@ -101,6 +101,9 @@ export global ToolInfo {
         if (key == "settings") {
             return @image-url("icons/color/settings.svg");
         }
+        if (key == "only-picture") {
+            return @image-url("icons/color/only-picture.svg");
+        }
         if (key == "menu-bar") {
             return @image-url("icons/color/show-menubar.svg");
         }
@@ -199,6 +202,9 @@ export global ToolInfo {
         }
         if (key == "settings") {
             return @tr("Settings (Ctrl+,)");
+        }
+        if (key == "only-picture") {
+            return @tr("Only the picture (hide the bars)");
         }
         if (key == "menu-bar") {
             return @tr("Menu bar");

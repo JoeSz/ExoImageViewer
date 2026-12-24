@@ -1324,8 +1324,8 @@ msgstr "Kitakarás (teli szín)"
 msgid "Delete element"
 msgstr "Elem törlése"
 
-msgid "Click an element to select it, then drag it or its handles."
-msgstr "Kattints egy elemre a kijelöléshez, aztán húzd arrébb, vagy húzd a fogópontjait."
+msgid "Click an element to select it, then drag it or its handles. The round one turns it."
+msgstr "Kattints egy elemre a kijelöléshez, aztán húzd arrébb, vagy húzd a fogópontjait. A kerek forgatja."
 
 msgid "Size:"
 msgstr "Méret:"
@@ -1919,6 +1919,9 @@ msgstr "Még nincs mentett: Kép → Vízjel… → Mentés alapértelmezettkén
 msgid "Opacity:"
 msgstr "Fedettség:"
 
+msgid "Angle:"
+msgstr "Szög:"
+
 msgid "Arrowhead:"
 msgstr "Nyílhegy:"
 
@@ -1955,8 +1958,8 @@ msgstr "Kép beszúrása… (Ctrl+V: a vágólapról)"
 msgid "Insert picture"
 msgstr "Kép beszúrása"
 
-msgid "Drag the picture or its corners (Shift: without keeping its proportions)."
-msgstr "Húzd a képet vagy a sarkait (Shift: az arányok megtartása nélkül)."
+msgid "Drag the picture or its corners (Shift: without keeping its proportions). The round handle turns it."
+msgstr "Húzd a képet vagy a sarkait (Shift: az arányok megtartása nélkül). A kerek fogópont forgatja."
 
 msgid "Stand by next to the clock (by keyboard shortcut)"
 msgstr "Készenlét az óra mellett (billentyűparancsra)"
@@ -2126,6 +2129,27 @@ msgstr "Forgatás és tükrözés"
 
 msgid "Edit the image"
 msgstr "Kép szerkesztése"
+
+msgid "Which picture of the folder it is / how many there are"
+msgstr "Hányadik kép a mappában / összesen hány van"
+
+msgid "Width × height in pixels × colour depth (bits per pixel)"
+msgstr "Szélesség × magasság képpontban × színmélység (bit képpontonként)"
+
+msgid "Aspect ratio (width : height)"
+msgstr "Képarány (szélesség : magasság)"
+
+msgid "Paper size of the page"
+msgstr "Az oldal papírmérete"
+
+msgid "When the file was last changed"
+msgstr "A fájl utolsó módosítása"
+
+msgid "Zoom (100 % in the middle)"
+msgstr "Nagyítás (középen 100%)"
+
+msgid "Zoom (type a number, or choose one with the arrow)"
+msgstr "Nagyítás (írj be egy számot, vagy válassz a nyíllal)"
 
 msgid "Selection: left edge"
 msgstr "Kijelölés: bal széle"
@@ -2459,3 +2483,9 @@ msgstr "Bájtok másolása"
 
 msgid "Copy as text"
 msgstr "Másolás szövegként"
+
+msgid "Only the picture (hide the bars)"
+msgstr "Csak a kép (a sávok elrejtése)"
+
+msgid "Show the bars again"
+msgstr "A sávok visszakapcsolása"

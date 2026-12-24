@@ -152,6 +152,8 @@ mod tests {
         assert_eq!(detect_from("linux", Some("KDE")).name(), "linux-kde");
         assert_eq!(detect_from("linux", Some("ubuntu:GNOME")).name(), "linux");
         assert_eq!(detect_from("linux", Some("X-Cinnamon:KDE")).name(), "linux-kde");
+        // SonicDE, the Plasma fork for X11, keeps KWin's names.
+        assert_eq!(detect_from("linux", Some("SonicDE:KDE")).name(), "linux-kde");
         assert_eq!(detect_from("linux", None).name(), "linux");
         assert_eq!(detect_from("windows", None).name(), "windows");
     }

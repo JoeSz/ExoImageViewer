@@ -7,6 +7,7 @@
 
 mod about;
 mod animation_window;
+mod bars;
 mod batch_window;
 mod compare;
 mod develop;
@@ -68,7 +69,9 @@ struct EditState {
     history: History,
     mips: MipChain,
 }
-use crate::{ColorWindow, InfoRow, MainWindow, OverlayForm, SelNumbers, SettingsWindow, Theme, Tr, TypeRow};
+use crate::{
+    ColorWindow, InfoRow, MainWindow, OverlayForm, SelNumbers, SettingsWindow, StatusPart, Theme, Tr, TypeRow,
+};
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
 #[derive(Clone, Copy)]
@@ -136,6 +139,7 @@ const CLICK_SLOP: f64 = 4.0;
 const CURSOR_DEFAULT: i32 = 0;
 const CURSOR_GRABBING: i32 = 2;
 const CURSOR_CROSS: i32 = 3;
+const CURSOR_GRAB: i32 = 9;
 const CURSOR_MOVE: i32 = 4;
 const CURSOR_RESIZE: i32 = 7;
 
@@ -468,8 +472,9 @@ pub fn run(
     }
 
     ui.set_start_page(true);
-    ui.set_status_left(tr(&ui).invoke_no_image());
+    set_status_message(&ui, tr(&ui).invoke_no_image());
     connect_callbacks(&ui);
+    bars::refresh(&ui);
     with_state(|st| {
         crate::folder::set_types_off(&st.settings.types_off);
         show_canvas_color(&ui, st.settings.canvas_color);
@@ -875,7 +880,11 @@ fn connect_callbacks(ui: &MainWindow) {
     }));
     // main.slint already switched `picker-mode`; open or close the colour window to match.
     ui.on_picker_toggled(action(ui, |ui| set_picker(ui, ui.get_picker_mode())));
-    ui.on_menubar_toggled(action(ui, |ui| with_state(|st| st.settings.show_menubar = ui.get_show_menubar())));
+    ui.on_menubar_toggled(action(ui, |ui| {
+        with_state(|st| st.settings.show_menubar = ui.get_show_menubar());
+        bars::refresh(ui);
+    }));
+    bars::connect(ui);
     ui.on_sidebar_toggled(action(ui, |ui| {
         with_state(|st| st.effect_sidebar = false);
         effects::close(ui);
@@ -884,7 +893,8 @@ fn connect_callbacks(ui: &MainWindow) {
             ui.set_sidebar_tab(0);
             st.info_path = None; // fill the panel again
             redraw(ui, st);
-        })
+        });
+        bars::refresh(ui);
     }));
     ui.on_hud_toggled(action(ui, |ui| {
         with_state(|st| {
@@ -898,7 +908,8 @@ fn connect_callbacks(ui: &MainWindow) {
             st.settings.show_statusbar = ui.get_show_statusbar();
             st.settings.show_image_border = ui.get_show_image_border();
             update_overlay(ui, st);
-        })
+        });
+        bars::refresh(ui);
     }));
     ui.on_open_browser(action(ui, open_browser));
     ui.on_open_settings(when_free(ui, open_settings));
@@ -930,6 +941,19 @@ fn connect_callbacks(ui: &MainWindow) {
             st.zoom_label.clear();
             update_zoom_field(&ui, st);
         });
+    });
+
+    ui.on_zoom_slid({
+        let weak = ui.as_weak();
+        move |place| {
+            let Some(ui) = weak.upgrade() else { return };
+            let zoom = zoom_of_place(place);
+            if !pdf::zoom(&ui, pdf::Zoom::To(zoom)) {
+                change_view(&ui, FitMode::Free, |view| {
+                    view.zoom_at(view.view_w / 2.0, view.view_h / 2.0, zoom)
+                });
+            }
+        }
     });
 
     let weak = ui.as_weak();
@@ -2549,7 +2573,7 @@ fn show_path(ui: &MainWindow, path: PathBuf) {
             if !had_image {
                 ui.set_canvas_message(loading.clone());
             }
-            ui.set_status_left(loading.clone());
+            set_status_message(ui, loading.clone());
             // Still loading after a moment: show it on the image too (the old image stays until then, and without
             // a sign one would think nothing happened and page again).
             let weak = ui.as_weak();
@@ -3592,6 +3616,7 @@ fn apply_settings_window(ui: &MainWindow) {
 
     apply_language(language.as_deref());
     ui.set_show_menubar(menubar);
+    bars::refresh(ui);
     ui.set_show_hud_position(hud_position);
     ui.set_show_hud_date(hud_date);
     if mode_now_fit {
@@ -3649,10 +3674,10 @@ fn handle_prefetch_events() {
                     let message = t.invoke_load_failed(file_name(&path).into(), error_text(&t, &err));
                     show_without_image(&ui, message);
                     // Instead of "Loading ...".
-                    let place = with_state(|st| {
-                        st.folder.as_ref().map(|f| format!("{SEPARATOR}{}/{}", f.position(), f.len()))
-                    });
-                    ui.set_status_left((file_name(&path) + &place.unwrap_or_default()).into());
+                    let place = with_state(|st| st.folder.as_ref().map(place_in));
+                    let parts =
+                        std::iter::once(("name", file_name(&path))).chain(place.map(|p| ("place", p)));
+                    set_status_parts(&ui, parts.collect());
                 }
             }
         }
@@ -4423,6 +4448,19 @@ fn parse_zoom_percent(text: &str) -> Option<f64> {
     (percent.is_finite() && percent > 0.0).then_some(percent)
 }
 
+/// The zoom slider: every eighth of its way doubles the zoom, 100 % is in the middle (and holds the slider a little).
+fn zoom_of_place(place: f32) -> f64 {
+    if place.abs() < 0.03 {
+        return 1.0;
+    }
+    // Whole percents, as the field beside it shows them.
+    ((f64::from(place) * 4.0).exp2() * 100.0).round() / 100.0
+}
+
+fn place_of_zoom(zoom: f64) -> f32 {
+    (zoom.log2() / 4.0).clamp(-1.0, 1.0) as f32
+}
+
 /// Writes the current zoom into the zoom field and refreshes its list, but only when the zoom changed and the
 /// user is not typing in it.
 fn update_zoom_field(ui: &MainWindow, st: &mut AppState) {
@@ -4431,6 +4469,7 @@ fn update_zoom_field(ui: &MainWindow, st: &mut AppState) {
         None => st.view.as_ref().map(|view| view.zoom),
     };
     let label = zoom.map(zoom_label).unwrap_or_default();
+    ui.set_zoom_place(zoom.map_or(0.0, place_of_zoom));
     if label == st.zoom_label || ui.get_zoom_editing() {
         return;
     }
@@ -4476,6 +4515,29 @@ fn update_overlay(ui: &MainWindow, st: &AppState) {
 /// Between two parts of the status bar.
 pub(crate) const SEPARATOR: &str = " | ";
 
+/// "12/345": the place of the picture in its folder.
+fn place_in(folder: &FolderList) -> String {
+    format!("{}/{}", folder.position(), folder.len())
+}
+
+/// The left text of the status bar with what each part is (see ui/status_parts.slint).
+fn set_status_parts(ui: &MainWindow, parts: Vec<(&str, String)>) {
+    let text = parts.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(SEPARATOR);
+    // Called at every move of the mouse: nothing to do for the same text.
+    if ui.get_status_left() == text.as_str() {
+        return;
+    }
+    ui.set_status_left(text.into());
+    let part = |(kind, text): (&str, String)| StatusPart { kind: kind.into(), text: text.into() };
+    ui.set_status_parts(ModelRc::new(VecModel::from(parts.into_iter().map(part).collect::<Vec<_>>())));
+}
+
+/// A message in place of it.
+fn set_status_message(ui: &MainWindow, message: SharedString) {
+    ui.set_status_left(message);
+    ui.set_status_parts(ModelRc::default());
+}
+
 fn update_status(ui: &MainWindow, st: &AppState) {
     if let Some(pdf) = &st.pdf {
         return pdf::show_status(ui, st, pdf);
@@ -4493,16 +4555,14 @@ fn update_status(ui: &MainWindow, st: &AppState) {
     // The size of what is on the screen (after a crop or resize the edited image).
     let (w, h) = st.current_image().map_or((0, 0), |image| (image.width(), image.height()));
     if st.waiting.is_none() {
-        let mut left = vec![name.clone()];
-        if let Some(folder) = &st.folder {
-            left.push(format!("{}/{}", folder.position(), folder.len()));
-        }
-        left.push(human_size(img.file_size));
+        let mut left = vec![("name", name.clone())];
+        left.extend(st.folder.as_ref().map(|folder| ("place", place_in(folder))));
+        left.push(("size", human_size(img.file_size)));
         let bits = st.current_image().map_or(0, |image| image.color().bits_per_pixel());
-        left.push(format!("{w} × {h} × {bits} BPP"));
-        left.push(aspect_ratio(w, h));
-        left.push(format_time(img.modified));
-        ui.set_status_left(left.join(SEPARATOR).into());
+        left.push(("pixels", format!("{w} × {h} × {bits} BPP")));
+        left.push(("ratio", aspect_ratio(w, h)));
+        left.push(("date", format_time(img.modified)));
+        set_status_parts(ui, left);
     }
     // On-image text: "Jpg 12/345" (type with a capital, position in the folder), the file date.
     let ext = img.path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -4702,6 +4762,12 @@ mod tests {
         assert_eq!(parse_zoom_percent("abc"), None);
         assert_eq!(parse_zoom_percent("0"), None);
         assert_eq!(parse_zoom_percent("-5"), None);
+    }
+
+    #[test]
+    fn zoom_slider() {
+        assert_eq!([-1.0, -0.5, 0.02, 0.25, 1.0].map(zoom_of_place), [0.06, 0.25, 1.0, 2.0, 16.0]);
+        assert_eq!([0.01, 0.25, 1.0, 4.0, 32.0].map(place_of_zoom), [-1.0, -0.5, 0.0, 0.5, 1.0]);
     }
 
     #[test]
