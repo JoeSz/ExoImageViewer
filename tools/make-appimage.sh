@@ -102,7 +102,8 @@ main() {
     # The start part of the AppImage runs AppRun; menus read the desktop file and the icon beside it.
     ln -s usr/bin/exoimageviewer "$app/AppRun"
     cp ui/icons/own/exoimageviewer.svg "$app/exoimageviewer.svg"
-    ln -s exoimageviewer.svg "$app/.DirIcon"
+    # (This one has to be a PNG.)
+    cp ui/icons/own/exoimageviewer.png "$app/.DirIcon"
     cat > "$app/exoimageviewer.desktop" <<- DESKTOP
 		[Desktop Entry]
 		Type=Application

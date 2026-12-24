@@ -180,7 +180,9 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn second_start_hands_over_its_file() {
-        let dir = crate::test_fixtures::temp_dir("single");
+        // (Not in the usual folder for tests: a socket's path may only have 103 characters on a Mac.)
+        let dir = Path::new("/tmp").join(format!("exo-single-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
         let Claim::Primary(listener) = imp::claim_in(&dir, None) else { panic!("first start must listen") };
         let (tx, rx) = std::sync::mpsc::channel();
         listener.serve(move |file| {
@@ -190,5 +192,6 @@ mod tests {
         assert!(matches!(imp::claim_in(&dir, Some(&file)), Claim::Handed));
         let got = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
         assert_eq!(got, Some(file));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
