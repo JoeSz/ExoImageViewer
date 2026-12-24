@@ -2,14 +2,14 @@
 // in the "About" window. The place of the project is `repository` in Cargo.toml; as long as it is empty, neither the
 // link nor the button is shown.
 //
-// "Update now" loads the file of the release that fits this program (the .exe, the AppImage, or for Linux an archive with
-// the starter and the program), compares its SHA-256 with the one GitHub names, starts it once with --version, and only
+// "Update now" loads the file of the release that fits this program (the AppImage, or an archive with the program and the
+// plugins that come with it), compares its SHA-256 with the one GitHub names, starts it once with --version, and only
 // then puts it in the place of the old one. Whatever goes wrong before that: the old program stays as it was.
 //
 // No helper program is needed for that: on Linux a file in use can be replaced (what runs keeps the old one until it
 // ends), on Windows it can be renamed.
 
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -42,6 +42,8 @@ pub const DOES_NOT_START: &str = "does not start";
 /// Linux: the two files of the program (src/starter.rs); the second one always has this name.
 const STARTER: &str = "exoimageviewer";
 const PROGRAM: &str = "exoimageviewer.app";
+/// The program for Windows in its archive.
+const WINDOWS_PROGRAM: &str = "exoimageviewer.exe";
 /// No program of ours is that big.
 const LARGEST: u64 = 1 << 30;
 
@@ -112,7 +114,7 @@ impl Kind {
     /// The names that .github/workflows/build.yml gives the files.
     fn file_name(self, version: &str) -> Option<String> {
         let ending = match self {
-            Self::Windows => "windows-x86_64.exe",
+            Self::Windows => "windows-x86_64.zip",
             Self::Linux => "linux-x86_64.tar.gz",
             Self::AppImage => "linux-x86_64.AppImage",
             Self::Other => return None,
@@ -140,8 +142,8 @@ pub fn install(own: &Path, file: &Download, version: &str, progress: &dyn Fn(u8)
     let part = folder.join(format!(".exoimageviewer-{}-new.exe", std::process::id()));
     let result = download(file, &part, progress).and_then(|()| {
         progress(100);
-        if file.name.ends_with(".tar.gz") {
-            return install_pair(own, &part, version);
+        if file.name.ends_with(".tar.gz") || file.name.ends_with(".zip") {
+            return install_archive(own, &part, file, version);
         }
         starts(&part, version)?;
         replace(own, &part, &file.name).map_err(|err| err.to_string())
@@ -151,59 +153,162 @@ pub fn install(own: &Path, file: &Download, version: &str, progress: &dyn Fn(u8)
     result.map(|new| crate::integrate::follow_update_to(&new))
 }
 
-/// Linux: the two files in the archive take the places of `own` and of the program beside it.
-fn install_pair(own: &Path, archive: &Path, version: &str) -> Result<PathBuf, String> {
+/// The files in the archive take the places of `own` and of those beside it: the program, for Linux its second file, and
+/// the plugins that come with it.
+fn install_archive(own: &Path, archive: &Path, file: &Download, version: &str) -> Result<PathBuf, String> {
     // Tried together, under their real names.
     let trial = archive.with_extension("trial");
     std::fs::create_dir(&trial).map_err(|err| err.to_string())?;
-    let result =
-        unpack(archive, &trial).and_then(|()| starts(&trial.join(STARTER), version)).and_then(|()| {
-            // The program first: if the second step fails, the old starter starts the new program just as well.
-            std::fs::rename(trial.join(PROGRAM), own.with_file_name(PROGRAM))
-                .and_then(|()| std::fs::rename(trial.join(STARTER), own))
-                .map_err(|err| err.to_string())
-        });
+    let result = (|| {
+        let input = std::fs::File::open(archive).map_err(|err| err.to_string())?;
+        let zip = file.name.ends_with(".zip");
+        let (program, second) = if zip { (WINDOWS_PROGRAM, None) } else { (STARTER, Some(PROGRAM)) };
+        let mut found = if zip { unzip(input, &trial)? } else { untar(input, &trial)? };
+        let mut main = [Some(program), second].into_iter().flatten().map(PathBuf::from);
+        if !main.all(|file| found.contains(&file)) {
+            return Err(NOT_COMPLETE.into());
+        }
+        starts(&trial.join(program), version)?;
+        // The program itself comes last: if a step fails, the old one also runs with the new files beside it.
+        found.retain(|file| file != Path::new(program));
+        for file in found {
+            let place = own.with_file_name(&file);
+            place.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|err| err.to_string())?;
+            put(&trial.join(&file), &place, &aside(&place))
+                .map_err(|err| format!("{}: {err}", file.display()))?;
+        }
+        if zip {
+            // (A name with a version in it gets the new one.)
+            let name = format!("exoimageviewer-{version}-windows-x86_64.exe");
+            replace(own, &trial.join(program), &name).map_err(|err| err.to_string())
+        } else {
+            let result = std::fs::rename(trial.join(program), own);
+            result.map(|()| own.to_path_buf()).map_err(|err| err.to_string())
+        }
+    })();
     let _ = std::fs::remove_dir_all(&trial);
-    result.map(|()| own.to_path_buf())
+    result
 }
 
-/// Takes the starter and the program out of a .tar.gz, nothing else that may be in it.
-fn unpack(archive: &Path, folder: &Path) -> Result<(), String> {
+const NOT_COMPLETE: &str = "archive: not complete";
+
+fn broken(err: impl std::fmt::Display) -> String {
+    format!("archive: {err}")
+}
+
+/// Which file of an archive this is, seen from the folder of the program: the program, or
+/// "exoimageviewer/plugins/NAME/FILE". None: nothing for here.
+fn wanted(path: &str) -> Option<PathBuf> {
+    let plain = |name: &&str| {
+        !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+    };
+    match path.strip_prefix("./").unwrap_or(path).split('/').collect::<Vec<_>>()[..] {
+        ["exoimageviewer", name] if [STARTER, PROGRAM, WINDOWS_PROGRAM].contains(&name) => Some(name.into()),
+        ["exoimageviewer", "plugins", plugin, file]
+            if [plugin, file].iter().all(|name| !name.is_empty() && plain(name)) =>
+        {
+            Some(["plugins", plugin, file].iter().collect())
+        }
+        _ => None,
+    }
+}
+
+/// A new file in the folder, with all the folders on the way.
+fn write_new(folder: &Path, file: &Path, content: &mut dyn Read) -> Result<u64, String> {
+    let place = folder.join(file);
+    place.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(broken)?;
+    let mut file = std::fs::File::create_new(place).map_err(broken)?;
+    let copied = std::io::copy(content, &mut file).map_err(broken)?;
+    file.sync_all().map_err(broken)?;
+    Ok(copied)
+}
+
+/// Takes the wanted files out of a .tar.gz, nothing else that may be in it, and names them.
+fn untar(archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
     const BLOCK: u64 = 512;
-    let broken = |err: std::io::Error| format!("tar.gz: {err}");
-    let mut input = flate2::read::GzDecoder::new(std::fs::File::open(archive).map_err(broken)?);
-    let mut wanted = vec![STARTER, PROGRAM];
-    while !wanted.is_empty() {
-        // One block before every file: its name, its size (octal) and what it is ("0": a file).
+    let mut input = flate2::read::GzDecoder::new(archive);
+    let mut found = Vec::new();
+    loop {
+        // One block before every file: its name, its size (octal), what it is ("0": a file) and who may do what with it.
         let mut head = [0; BLOCK as usize];
         input.read_exact(&mut head).map_err(broken)?;
+        // Two empty blocks are the end.
+        if head.iter().all(|byte| *byte == 0) {
+            return Ok(found);
+        }
         let text = |from: usize, to: usize| {
             let text = head[from..to].split(|byte| *byte == 0).next().unwrap_or_default();
             String::from_utf8_lossy(text).trim().to_string()
         };
         let (path, size) = (text(0, 100), text(124, 136));
-        // (Two empty blocks are the end.)
-        let size = u64::from_str_radix(&size, 8).ok().filter(|size| *size <= LARGEST);
-        let size = size.ok_or("tar.gz: not complete")?;
-        let name = path.rsplit('/').next().unwrap_or_default();
+        let size = u64::from_str_radix(&size, 8).ok().filter(|size| *size <= LARGEST).ok_or(NOT_COMPLETE)?;
         let mut content = (&mut input).take(size);
-        let copied = match wanted.iter().position(|wanted| *wanted == name).filter(|_| head[156] == b'0') {
-            Some(index) => {
-                let mut file =
-                    std::fs::File::create_new(folder.join(wanted.remove(index))).map_err(broken)?;
-                let copied = std::io::copy(&mut content, &mut file).map_err(broken)?;
-                file.sync_all().map_err(broken)?;
+        let copied = match wanted(&path).filter(|_| head[156] == b'0') {
+            Some(file) => {
+                let copied = write_new(folder, &file, &mut content)?;
+                #[cfg(unix)]
+                if u32::from_str_radix(&text(100, 108), 8).is_ok_and(|mode| mode & 0o100 != 0) {
+                    use std::os::unix::fs::PermissionsExt;
+                    std::fs::set_permissions(folder.join(&file), std::fs::Permissions::from_mode(0o755))
+                        .map_err(broken)?;
+                }
+                found.push(file);
                 copied
             }
             None => std::io::copy(&mut content, &mut std::io::sink()).map_err(broken)?,
         };
         if copied != size {
-            return Err("tar.gz: not complete".into());
+            return Err(NOT_COMPLETE.into());
         }
         let filling = size.next_multiple_of(BLOCK) - size;
         std::io::copy(&mut (&mut input).take(filling), &mut std::io::sink()).map_err(broken)?;
     }
-    Ok(())
+}
+
+/// The same with a .zip: a list of all files is at its end.
+fn unzip(mut archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
+    // The end of the list: 22 bytes, and a text of up to 65535 bytes after it.
+    let size = archive.metadata().map_err(broken)?.len();
+    let mut end = Vec::new();
+    archive.seek(SeekFrom::Start(size.saturating_sub(22 + 0xFFFF))).map_err(broken)?;
+    archive.read_to_end(&mut end).map_err(broken)?;
+    let at = end.windows(4).rposition(|four| four == b"PK\x05\x06").ok_or(NOT_COMPLETE)?;
+    let end = end.get(at..at + 22).ok_or(NOT_COMPLETE)?;
+    let two = |bytes: &[u8], at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
+    let four = |bytes: &[u8], at: usize| u32::from(two(bytes, at)) | u32::from(two(bytes, at + 2)) << 16;
+
+    let mut list = vec![0; four(end, 12).min(1 << 20) as usize];
+    archive.seek(SeekFrom::Start(four(end, 16).into())).map_err(broken)?;
+    archive.read_exact(&mut list).map_err(broken)?;
+    let (mut rest, mut found) = (&list[..], Vec::new());
+    while let Some(entry) = rest.get(..46).filter(|entry| entry.starts_with(b"PK\x01\x02")) {
+        let name = 46..46 + usize::from(two(entry, 28));
+        let next = name.end + usize::from(two(entry, 30)) + usize::from(two(entry, 32));
+        let path = String::from_utf8_lossy(rest.get(name).ok_or(NOT_COMPLETE)?);
+        if let Some(file) = wanted(&path) {
+            let (packing, packed, size) = (two(entry, 10), four(entry, 20), four(entry, 24));
+            // Before the content there is a second head, with a name and more of any length.
+            let mut head = [0; 30];
+            archive.seek(SeekFrom::Start(four(entry, 42).into())).map_err(broken)?;
+            archive.read_exact(&mut head).map_err(broken)?;
+            let skip = i64::from(two(&head, 26)) + i64::from(two(&head, 28));
+            archive.seek(SeekFrom::Current(skip)).map_err(broken)?;
+            let content = (&mut archive).take(packed.into());
+            // (Never more than it should be.)
+            let most = u64::from(size) + 1;
+            let copied = match packing {
+                0 => write_new(folder, &file, &mut content.take(most)),
+                8 => write_new(folder, &file, &mut flate2::read::DeflateDecoder::new(content).take(most)),
+                _ => Err(broken("unknown packing")),
+            }?;
+            if copied != u64::from(size) || !head.starts_with(b"PK\x03\x04") {
+                return Err(NOT_COMPLETE.into());
+            }
+            found.push(file);
+        }
+        rest = rest.get(next..).ok_or(NOT_COMPLETE)?;
+    }
+    Ok(found)
 }
 
 fn download(file: &Download, target: &Path, progress: &dyn Fn(u8)) -> Result<(), String> {
@@ -294,33 +399,56 @@ fn replace(own: &Path, new: &Path, name: &str) -> std::io::Result<PathBuf> {
     let old_name = own.file_name().unwrap_or_default().to_string_lossy().into_owned();
     // A name with a version in it (as downloaded) gets the new one, any other name stays.
     let place = if old_name.contains(VERSION) { own.with_file_name(name) } else { own.to_path_buf() };
-    if cfg!(windows) {
-        // A running program cannot be overwritten there, but it can be renamed. `clean_up` removes it later.
-        let aside = old_place(own);
-        let _ = std::fs::remove_file(&aside);
-        std::fs::rename(own, &aside)?;
-        if let Err(err) = std::fs::rename(new, &place) {
-            std::fs::rename(&aside, own)?;
-            return Err(err);
-        }
-        return Ok(place);
-    }
-    std::fs::rename(new, &place)?;
+    put(new, &place, &old_place(own))?;
     if place != own {
-        // Into the trash, not for good: it had another name.
-        let _ = trash::delete(own);
+        if cfg!(windows) {
+            // (The running one cannot be removed, only renamed.)
+            std::fs::rename(own, old_place(own))?;
+        } else {
+            // Into the trash, not for good: it had another name.
+            let _ = trash::delete(own);
+        }
     }
     Ok(place)
+}
+
+/// One file takes the place of another one, which may be in use. A running program cannot be overwritten on Windows, but it
+/// can be renamed: `clean_up` removes it later.
+fn put(new: &Path, place: &Path, aside: &Path) -> std::io::Result<()> {
+    if !cfg!(windows) || !place.exists() {
+        return std::fs::rename(new, place);
+    }
+    let _ = std::fs::remove_file(aside);
+    std::fs::rename(place, aside)?;
+    std::fs::rename(new, place).inspect_err(|_| {
+        let _ = std::fs::rename(aside, place);
+    })
 }
 
 fn old_place(own: &Path) -> PathBuf {
     own.with_file_name(".exoimageviewer-old.exe")
 }
 
-/// Windows: the old program of an update, once it no longer runs.
+/// The same for a file of a plugin.
+fn aside(place: &Path) -> PathBuf {
+    let name = place.file_name().unwrap_or_default().to_string_lossy();
+    place.with_file_name(format!(".{name}-old"))
+}
+
+/// Windows: the old files of an update, once they are no longer in use.
 pub fn clean_up() {
     if cfg!(windows) {
-        let _ = std::fs::remove_file(old_place(&crate::integrate::program_file()));
+        let own = crate::integrate::program_file();
+        let _ = std::fs::remove_file(old_place(&own));
+        let plugins = std::fs::read_dir(own.with_file_name("plugins")).into_iter().flatten().flatten();
+        for file in plugins.filter_map(|plugin| std::fs::read_dir(plugin.path()).ok()).flatten().flatten() {
+            let name = file.file_name().to_string_lossy().into_owned();
+            // Only where the new one is there.
+            let new = name.strip_prefix('.').and_then(|name| name.strip_suffix("-old"));
+            if new.is_some_and(|new| file.path().with_file_name(new).is_file()) {
+                let _ = std::fs::remove_file(file.path());
+            }
+        }
     }
 }
 
@@ -406,7 +534,7 @@ mod tests {
             )
         };
         let answer = |from: &str, digest: &str| {
-            let assets = ["linux-x86_64.tar.gz", "linux-x86_64.AppImage", "windows-x86_64.exe"]
+            let assets = ["linux-x86_64.tar.gz", "linux-x86_64.AppImage", "windows-x86_64.zip"]
                 .map(|ending| asset(&format!("exoimageviewer-0.3.0-{ending}"), from, digest));
             format!(r#"{{"tag_name":"v0.3.0","assets":[{}]}}"#, assets.join(","))
         };
@@ -417,7 +545,7 @@ mod tests {
         assert_eq!(wanted.name, "exoimageviewer-0.3.0-linux-x86_64.AppImage");
         assert_eq!((wanted.size, &wanted.sha256), (7, &sum));
         assert!(file(&good, Kind::Linux).unwrap().address.ends_with("-0.3.0-linux-x86_64.tar.gz"));
-        assert!(file(&good, Kind::Windows).unwrap().name.ends_with(".exe"));
+        assert!(file(&good, Kind::Windows).unwrap().name.ends_with(".zip"));
         assert_eq!(file(&good, Kind::Other), None);
         // From somewhere else, without a checksum or with a strange one: only the page.
         assert_eq!(file(&answer("https://example.org", &digest), Kind::Linux), None);
@@ -498,6 +626,7 @@ mod tests {
             let _ = std::fs::remove_dir_all(&inside);
             std::fs::create_dir(&inside).unwrap();
             for (name, content) in files {
+                std::fs::create_dir_all(inside.join(name).parent().unwrap()).unwrap();
                 std::fs::write(inside.join(name), content).unwrap();
             }
             let file = packed.join("a.tar.gz");
@@ -524,8 +653,102 @@ mod tests {
         let new = "new program ".repeat(1000);
         let good = archive(&[("LICENSE", "text"), (STARTER, GOOD), (PROGRAM, &new)]);
         install(&own, &good, "9.0.0", &quiet).unwrap();
-        assert_eq!(state(), (GOOD.to_string(), new, 2));
+        assert_eq!(state(), (GOOD.to_string(), new.clone(), 2));
+
+        // With a plugin; what else is in its folder stays, and nothing gets out of the folder.
+        let plugin = folder.join("plugins/video-player");
+        std::fs::create_dir_all(&plugin).unwrap();
+        std::fs::write(plugin.join("own.txt"), "mine").unwrap();
+        std::fs::write(plugin.join("video-player"), "old player").unwrap();
+        let good = archive(&[
+            ("plugins/video-player/plugin.toml", "api = 1"),
+            ("plugins/video-player/video-player", "new player"),
+            ("plugins/loose.txt", "x"),
+            (STARTER, GOOD),
+            (PROGRAM, &new),
+        ]);
+        install(&own, &good, "9.0.0", &quiet).unwrap();
+        let text = |name: &str| std::fs::read_to_string(plugin.join(name)).unwrap();
+        assert_eq!(
+            [text("video-player"), text("plugin.toml"), text("own.txt")],
+            ["new player", "api = 1", "mine"]
+        );
+        assert_eq!((state().2, folder.join("plugins/loose.txt").exists()), (3, false));
         std::fs::remove_dir_all(folder).unwrap();
         std::fs::remove_dir_all(packed).unwrap();
+    }
+
+    #[test]
+    fn what_is_taken_out_of_an_archive() {
+        let place = |path: &str| wanted(path).map(|file| file.to_string_lossy().replace('\\', "/"));
+        assert_eq!(place("exoimageviewer/exoimageviewer.app").as_deref(), Some(PROGRAM));
+        assert_eq!(
+            place("./exoimageviewer/plugins/video-player/video-player.exe").as_deref(),
+            Some("plugins/video-player/video-player.exe")
+        );
+        for foreign in [
+            "exoimageviewer/LICENSE",
+            "exoimageviewer.exe",
+            "exoimageviewer/plugins/x",
+            "exoimageviewer/plugins/../x",
+            "exoimageviewer/plugins/a/",
+            "exoimageviewer/plugins/a/..",
+            "exoimageviewer/plugins/a/C:x",
+            "exoimageviewer/plugins/a\\..\\b/x",
+            "/exoimageviewer/plugins/a/b",
+        ] {
+            assert_eq!(wanted(foreign), None, "{foreign}");
+        }
+    }
+
+    /// Made by hand as the program bsdtar and "zip" do it: stored and packed files, a second head of another length.
+    #[test]
+    fn a_zip_is_read() {
+        let mut zip: Vec<u8> = Vec::new();
+        let mut list: Vec<u8> = Vec::new();
+        let long = "video ".repeat(5000);
+        let files = [
+            ("exoimageviewer/", "", 0_u16),
+            ("exoimageviewer/exoimageviewer.exe", "program", 0),
+            ("exoimageviewer/README.txt", "text", 8),
+            ("exoimageviewer/plugins/video-player/video-player.exe", long.as_str(), 8),
+        ];
+        for (name, content, packing) in files {
+            let packed = if packing == 0 {
+                content.as_bytes().to_vec()
+            } else {
+                let mut packer = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::fast());
+                packer.write_all(content.as_bytes()).unwrap();
+                packer.finish().unwrap()
+            };
+            let at = zip.len() as u32;
+            let sizes = [0_u32, packed.len() as u32, content.len() as u32].map(u32::to_le_bytes).concat();
+            let kind = [packing, 0, 0].map(u16::to_le_bytes).concat();
+            let length = (name.len() as u16).to_le_bytes();
+            zip.extend([b"PK\x03\x04\x14\0\0\0".as_slice(), &kind, &sizes, &length, &[4, 0]].concat());
+            zip.extend([name.as_bytes(), b"more", &packed].concat());
+            list.extend([b"PK\x01\x02\x14\0\x14\0\0\0".as_slice(), &kind, &sizes, &length].concat());
+            list.extend([[0; 12].as_slice(), &at.to_le_bytes(), name.as_bytes()].concat());
+        }
+        let count = [0, 0, files.len() as u16, files.len() as u16].map(u16::to_le_bytes).concat();
+        let place = [list.len() as u32, zip.len() as u32].map(u32::to_le_bytes).concat();
+        let start = zip.len();
+        zip.extend([list.as_slice(), b"PK\x05\x06", &count, &place, &[2, 0], b"ok"].concat());
+
+        let folder = crate::test_fixtures::temp_dir("update-zip");
+        let read = |name: &str, bytes: &[u8]| {
+            let (file, target) = (folder.join(format!("{name}.zip")), folder.join(name));
+            std::fs::write(&file, bytes).unwrap();
+            std::fs::create_dir(&target).unwrap();
+            unzip(std::fs::File::open(file).unwrap(), &target).map(|found| (found, target))
+        };
+        let (found, target) = read("good", &zip).unwrap();
+        let text = |file: &Path| std::fs::read_to_string(target.join(file)).unwrap();
+        assert_eq!(found.iter().map(|file| text(file)).collect::<Vec<_>>(), ["program".to_string(), long]);
+        // Cut off, or another content than the list says.
+        assert!(read("cut", &zip[..start]).is_err());
+        zip[start + 46 * 2 + "exoimageviewer/".len() - 22] += 1;
+        assert!(read("wrong", &zip).is_err());
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

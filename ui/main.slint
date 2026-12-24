@@ -21,7 +21,7 @@ import { SeriesDialog } from "series_dialog.slint";
 import { ScreenshotTray } from "screenshot_tray.slint";
 import { DevelopPanel, RedEyePanel } from "photo_panels.slint";
 import { PluginAction, PluginNote, TextWindow } from "plugins.slint";
-import { PlaySign, VideoBar } from "video.slint";
+import { PlaySign, VideoBar, VideoTrack } from "video.slint";
 import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
@@ -286,6 +286,12 @@ export component MainWindow inherits Window {
     in property <string> video-length;
     in-out property <float> video-volume: 100;
     in-out property <bool> video-muted;
+    // The sounds and subtitles to choose from.
+    in property <[VideoTrack]> video-sounds;
+    in property <[VideoTrack]> video-subtitles;
+    in property <bool> video-no-subtitles: true;
+    // A sound (true) or subtitles, by number; subtitles 0: none.
+    callback video-track(bool, int);
     callback video-toggle();
     callback video-stop();
     callback video-mute();
@@ -1046,7 +1052,11 @@ export component MainWindow inherits Window {
 
     // Called from Rust: the context menu at a canvas position (right click without moving).
     public function show-context-menu(x: length, y: length) {
-        menu-area.show({ x: x, y: y });
+        if (root.video-open) {
+            video-menu.show({ x: x, y: y });
+        } else {
+            menu-area.show({ x: x, y: y });
+        }
     }
 
     // Called from Rust: text to the clipboard (through a hidden text field, so it is the toolkit's own clipboard,
@@ -1353,6 +1363,30 @@ export component MainWindow inherits Window {
                     }
                 }
                 MenuItem {
+                    title: @tr("Back 10 seconds (Shift+←)");
+                    activated => {
+                        root.video-skip(-2);
+                    }
+                }
+                MenuItem {
+                    title: @tr("On 10 seconds (Shift+→)");
+                    activated => {
+                        root.video-skip(2);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Back 1 minute (Ctrl+←)");
+                    activated => {
+                        root.video-skip(-12);
+                    }
+                }
+                MenuItem {
+                    title: @tr("On 1 minute (Ctrl+→)");
+                    activated => {
+                        root.video-skip(12);
+                    }
+                }
+                MenuItem {
                     title: @tr("Previous frame (,)");
                     activated => {
                         root.video-step(-1);
@@ -1368,6 +1402,38 @@ export component MainWindow inherits Window {
                     title: root.video-muted ? @tr("Sound on (M)") : @tr("Sound off (M)");
                     activated => {
                         root.video-mute();
+                    }
+                }
+                Menu {
+                    title: @tr("Sound track");
+                    enabled: root.video-state > 0 && root.video-sounds.length > 0;
+                    for track in root.video-sounds: MenuItem {
+                        title: track.name;
+                        checkable: true;
+                        checked: track.on;
+                        activated => {
+                            root.video-track(true, track.id);
+                        }
+                    }
+                }
+                Menu {
+                    title: @tr("Subtitles");
+                    enabled: root.video-state > 0 && root.video-subtitles.length > 0;
+                    MenuItem {
+                        title: @tr("No subtitles");
+                        checkable: true;
+                        checked: root.video-no-subtitles;
+                        activated => {
+                            root.video-track(false, 0);
+                        }
+                    }
+                    for track in root.video-subtitles: MenuItem {
+                        title: track.name;
+                        checkable: true;
+                        checked: track.on;
+                        activated => {
+                            root.video-track(false, track.id);
+                        }
                     }
                 }
                 MenuSeparator { }
@@ -2063,7 +2129,13 @@ export component MainWindow inherits Window {
                     return accept;
                 }
             }
-            // A video; left and right still go to the next file.
+            // A video; left and right alone still go to the next file. Shift jumps ten seconds, Ctrl a minute.
+            if (root.video-open && root.video-state > 0 && !event.modifiers.alt
+                && (event.modifiers.shift || event.modifiers.control)
+                && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
+                root.video-skip((event.text == Key.RightArrow ? 1 : -1) * (event.modifiers.control ? 12 : 2));
+                return accept;
+            }
             if (root.video-open && root.video-state > 0 && !event.modifiers.control && !event.modifiers.alt) {
                 if (event.text == " ") {
                     root.video-toggle();
@@ -2546,6 +2618,192 @@ export component MainWindow inherits Window {
                     dropped(event) => {
                         root.data-dropped(event.data);
                         return event.proposed-action;
+                    }
+
+                    // Over a video: its own menu, opened in the same way.
+                    video-menu := ContextMenuArea {
+                        enabled: false;
+
+                        Menu {
+                            MenuItem {
+                                title: root.video-state == 3 ? @tr("Pause (Space)") : @tr("Play (Space)");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.video-toggle();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Stop: back to the start");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.video-stop();
+                                }
+                            }
+                            MenuSeparator { }
+                            Menu {
+                                title: @tr("Sound track");
+                                enabled: root.video-state > 0 && root.video-sounds.length > 0;
+                                for track in root.video-sounds: MenuItem {
+                                    title: track.name;
+                                    checkable: true;
+                                    checked: track.on;
+                                    activated => {
+                                        root.video-track(true, track.id);
+                                    }
+                                }
+                            }
+                            Menu {
+                                title: @tr("Subtitles");
+                                enabled: root.video-state > 0 && root.video-subtitles.length > 0;
+                                MenuItem {
+                                    title: @tr("No subtitles");
+                                    checkable: true;
+                                    checked: root.video-no-subtitles;
+                                    activated => {
+                                        root.video-track(false, 0);
+                                    }
+                                }
+                                for track in root.video-subtitles: MenuItem {
+                                    title: track.name;
+                                    checkable: true;
+                                    checked: track.on;
+                                    activated => {
+                                        root.video-track(false, track.id);
+                                    }
+                                }
+                            }
+                            MenuItem {
+                                title: root.video-muted ? @tr("Sound on (M)") : @tr("Sound off (M)");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.video-mute();
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: @tr("Open this frame in a new window");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.video-frame(true);
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Open this frame as a picture");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.video-frame(false);
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Copy this frame");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.copy-image();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Save this frame as…");
+                                enabled: root.video-state > 0;
+                                activated => {
+                                    root.save-as();
+                                }
+                            }
+                            MenuSeparator { }
+                            Menu {
+                                title: @tr("Open with");
+                                for name[index] in root.editors: MenuItem {
+                                    title: name;
+                                    activated => {
+                                        root.open-with(index);
+                                    }
+                                }
+                                if root.editors.length > 0: MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Another program…");
+                                    activated => {
+                                        root.open-with(-1);
+                                    }
+                                }
+                            }
+                            Menu {
+                                title: @tr("File");
+                                MenuItem {
+                                    title: @tr("Open…");
+                                    activated => {
+                                        root.open-file();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Rename…");
+                                    activated => {
+                                        root.open-rename();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Move to trash");
+                                    activated => {
+                                        root.trash-current();
+                                    }
+                                }
+                            }
+                            Menu {
+                                title: @tr("View");
+                                MenuItem {
+                                    title: @tr("Full screen");
+                                    activated => {
+                                        root.toggle-fullscreen();
+                                    }
+                                }
+                                MenuSeparator { }
+                                MenuItem {
+                                    title: @tr("Menu bar");
+                                    checkable: true;
+                                    checked <=> root.show-menubar;
+                                    activated => {
+                                        root.menubar-chosen();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Toolbar");
+                                    checkable: true;
+                                    checked <=> root.show-toolbar;
+                                    activated => {
+                                        root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Status bar");
+                                    checkable: true;
+                                    checked <=> root.show-statusbar;
+                                    activated => {
+                                        root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Thumbnail strip");
+                                    checkable: true;
+                                    checked <=> root.show-strip;
+                                    activated => {
+                                        root.strip-toggled();
+                                    }
+                                }
+                            }
+                            MenuSeparator { }
+                            MenuItem {
+                                title: root.only-picture-name;
+                                activated => {
+                                    root.only-picture-toggled();
+                                }
+                            }
+                            MenuItem {
+                                title: @tr("Properties…");
+                                activated => {
+                                    root.show-sidebar = !root.show-sidebar;
+                                    root.sidebar-toggled();
+                                }
+                            }
+                        }
                     }
 
                     // The context menu is opened only from Rust (right click without moving); disabled here so a

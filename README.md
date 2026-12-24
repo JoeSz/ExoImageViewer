@@ -9,7 +9,7 @@ one program, without installing anything.
 
 - **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
 - **Configurable.** Choose the buttons of the toolbar and their order, light or dark, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
-- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW photos and more; videos with the mpv of your system.
+- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW photos and more; videos with a plugin and the mpv of your system.
 - **Cross-platform.** The same program on Linux, Windows and macOS, with the look of the system. English, German and Hungarian.
 - **Free and open source.** GPL-3.0, no advertising, no account, no data collection. It uses the network only when you press a button that needs it.
 
@@ -42,7 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
-- Videos (needs mpv): a silent preview of the whole video in 10 seconds while paging, playback, and any frame as a picture
+- Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour
@@ -79,12 +79,13 @@ On the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 
 | System | File |
 |---|---|
-| Windows 10 / 11 | `exoimageviewer-VERSION-windows-x86_64.exe` |
+| Windows 10 / 11 | `exoimageviewer-VERSION-windows-x86_64.zip` |
 | Linux, with the Qt 6 of the system | `exoimageviewer-VERSION-linux-x86_64.tar.gz` |
 | Linux, everything in one file | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-- **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` has to stay beside it. The AppImage has to
+- **Windows:** unpack the `.zip` and start `exoimageviewer.exe`. The single `.exe` is the same program without the plugin for videos.
+- **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` and `plugins` have to stay beside it. The AppImage has to
   be made executable first (`chmod +x FILE`). Both need glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04,
   Arch …). If Qt 6 is missing, a window tells what to install.
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may
@@ -98,7 +99,7 @@ Arch Linux:
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/exoimageviewer/ (two files) and the .tar.gz
+tools/pack-linux.sh          # dist/linux/exoimageviewer/ (the program) and the .tar.gz
 ```
 
 While working on it: `cargo build`, then `target/debug/exoimageviewer` (on Linux `cargo run` alone does not put the program library
@@ -111,7 +112,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`, built with the program) and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

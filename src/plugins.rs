@@ -66,6 +66,38 @@ pub struct Action {
     pub output: Output,
 }
 
+/// `[player]`: the program shows files that the viewer cannot open itself (videos); the talk with it: src/video.rs.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PlayerPart {
+    /// Endings of file names in lower case.
+    pub types: Vec<String>,
+    pub library: Option<Needed>,
+}
+
+/// A library of the system without which a plugin does nothing: the viewer looks for it and tells the plugin the place.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Needed {
+    pub name: String,
+    #[serde(default)]
+    pub linux: String,
+    #[serde(default)]
+    pub windows: String,
+    #[serde(default)]
+    pub macos: String,
+}
+
+impl Needed {
+    pub fn file(&self) -> &str {
+        if cfg!(windows) {
+            &self.windows
+        } else if cfg!(target_os = "macos") {
+            &self.macos
+        } else {
+            &self.linux
+        }
+    }
+}
+
 /// `plugin.toml`
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Plugin {
@@ -81,6 +113,7 @@ pub struct Plugin {
     pub keep_running: bool,
     #[serde(default, rename = "action")]
     pub actions: Vec<Action>,
+    pub player: Option<PlayerPart>,
     /// The name of the folder; the settings hold it for those that are switched on.
     #[serde(skip)]
     pub id: String,
@@ -88,10 +121,40 @@ pub struct Plugin {
     pub folder: PathBuf,
 }
 
+/// The plugin for videos.
+pub const VIDEOS: &str = "video-player";
+/// Those that come with the program: on until the user switches them off. All others are off until they are switched on.
+const OWN: [&str; 1] = [VIDEOS];
+
+/// What the user has switched, by the names of the folders.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Switched {
+    pub on: Vec<String>,
+    /// Only of those that come with the program.
+    pub off: Vec<String>,
+}
+
 /// A folder that is there, and what is wrong with it if it cannot be used.
 pub struct Found {
     pub id: String,
+    /// It came with the program.
+    pub own: bool,
     pub plugin: Result<Plugin, String>,
+}
+
+impl Found {
+    pub fn is_on(&self, switched: &Switched) -> bool {
+        is_on(&self.id, self.own, switched)
+    }
+}
+
+fn is_on(id: &str, own: bool, switched: &Switched) -> bool {
+    let has = |list: &[String]| list.iter().any(|other| other == id);
+    if own {
+        !has(&switched.off)
+    } else {
+        has(&switched.on)
+    }
 }
 
 /// The one where the user puts plugins: beside the settings.
@@ -99,13 +162,23 @@ pub fn own_folder() -> Option<PathBuf> {
     Some(crate::settings::Settings::path().parent()?.join("plugins"))
 }
 
-/// The user's own one first, then the one beside the program (for the AppImage: beside the file and inside it).
+/// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files).
+fn program_folders() -> Vec<PathBuf> {
+    let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
+    let beside = |file: &Path| Some(file.parent()?.join("plugins"));
+    let mut folders: Vec<PathBuf> = [beside(&program), beside(&running)].into_iter().flatten().collect();
+    if cfg!(target_os = "macos") {
+        folders.extend(
+            running.parent().and_then(Path::parent).map(|contents| contents.join("Resources/plugins")),
+        );
+    }
+    folders
+}
+
+/// The user's own one first.
 fn folders() -> Vec<PathBuf> {
-    let beside = |file: PathBuf| Some(file.parent()?.join("plugins"));
-    let all =
-        [own_folder(), beside(crate::integrate::program_file()), beside(crate::integrate::running_file())];
     let mut folders: Vec<PathBuf> = Vec::new();
-    for folder in all.into_iter().flatten() {
+    for folder in own_folder().into_iter().chain(program_folders()) {
         if !folders.contains(&folder) {
             folders.push(folder);
         }
@@ -115,31 +188,40 @@ fn folders() -> Vec<PathBuf> {
 
 /// Everything that is there, by name.
 pub fn all() -> Vec<Found> {
-    all_in(&folders())
+    all_in(&folders(), &program_folders())
 }
 
-fn all_in(folders: &[PathBuf]) -> Vec<Found> {
+fn came_with_the_program(id: &str, folder: &Path, program: &[PathBuf]) -> bool {
+    OWN.contains(&id) && program.iter().any(|own| folder.parent() == Some(own))
+}
+
+fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
     let mut found = BTreeMap::new();
     for entry in folders.iter().filter_map(|folder| std::fs::read_dir(folder).ok()).flatten().flatten() {
         let folder = entry.path();
         let id = entry.file_name().to_string_lossy().into_owned();
         if folder.join("plugin.toml").is_file() && !found.contains_key(&id) {
-            found.insert(id, read(&folder));
+            found.insert(id.clone(), (came_with_the_program(&id, &folder, program), read(&folder)));
         }
     }
-    found.into_iter().map(|(id, plugin)| Found { id, plugin }).collect()
+    found.into_iter().map(|(id, (own, plugin))| Found { id, own, plugin }).collect()
 }
 
 /// Only the files of those that are switched on are read.
-pub fn switched_on(ids: &[String]) -> Vec<Plugin> {
-    let folders = folders();
-    let find = |id: &String| {
+pub fn switched_on(switched: &Switched) -> Vec<Plugin> {
+    switched_on_in(switched, &folders(), &program_folders())
+}
+
+fn switched_on_in(switched: &Switched, folders: &[PathBuf], program: &[PathBuf]) -> Vec<Plugin> {
+    let mut ids: Vec<&str> = switched.on.iter().map(String::as_str).collect();
+    ids.extend(OWN.iter().filter(|own| !switched.on.iter().any(|id| id == *own)));
+    let find = |id: &str| {
         // (The settings are a text file: only a plain name.)
         let plain = matches!(Path::new(id).components().collect::<Vec<_>>()[..], [Component::Normal(_)]);
-        let folder = folders.iter().map(|f| f.join(id)).find(|f| f.join("plugin.toml").is_file())?;
-        plain.then(|| read(&folder).ok()).flatten()
+        let folder = folders.iter().map(|f| f.join(id)).find(|f| plain && f.join("plugin.toml").is_file())?;
+        is_on(id, came_with_the_program(id, &folder, program), switched).then(|| read(&folder).ok()).flatten()
     };
-    ids.iter().filter_map(find).collect()
+    ids.into_iter().filter_map(find).collect()
 }
 
 fn read(folder: &Path) -> Result<Plugin, String> {
@@ -150,15 +232,18 @@ fn read(folder: &Path) -> Result<Plugin, String> {
     if plugin.api != API {
         return Err(format!("api = {} (this program: {API})", plugin.api));
     }
-    if plugin.actions.is_empty() {
+    if plugin.actions.is_empty() && plugin.player.is_none() {
         return Err("no [[action]]".into());
+    }
+    if plugin.player.is_some() && plugin.kind != Kind::Program {
+        return Err("[player]: type = \"program\"".into());
     }
     plugin.path().map(|_| plugin)
 }
 
 impl Plugin {
     /// The program or library; it has to be inside the folder.
-    fn path(&self) -> Result<PathBuf, String> {
+    pub fn path(&self) -> Result<PathBuf, String> {
         let file = Path::new(&self.file);
         if self.file.is_empty() || !file.components().all(|part| matches!(part, Component::Normal(_))) {
             return Err(format!("file = \"{}\"", self.file));
@@ -322,15 +407,31 @@ pub fn end_kept(stay: impl Fn(&str) -> bool) {
     kept().retain(|id, _| stay(id));
 }
 
-fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
+/// To start the program of a plugin.
+pub fn command(path: &Path, folder: &Path) -> Command {
+    #[cfg(unix)]
+    {
+        // Copied from another system or synchronized, it may have lost the mark of a program.
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(path).map_or(0o755, |meta| meta.permissions().mode());
+        if mode & 0o111 == 0 {
+            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode | 0o755));
+        }
+    }
     let mut command = Command::new(path);
-    command.current_dir(folder).stdin(Stdio::piped()).stdout(Stdio::piped());
+    command.current_dir(folder);
     #[cfg(windows)]
     {
         // No black window for a console program.
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
     }
+    command
+}
+
+fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
+    let mut command = command(path, folder);
+    command.stdin(Stdio::piped()).stdout(Stdio::piped());
     let said = |err: std::io::Error| Problem::Said(format!("{}: {err}", path.display()));
     let mut child = command.spawn().map_err(said)?;
     let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
@@ -661,12 +762,53 @@ label = "Mirror"
         plugin_in(&dir.join("later"), &PROGRAM.replace("api = 1", "api = 2"));
         plugin_in(&dir.join("outside"), &PROGRAM.replace("\"example\"", "\"../good/example\""));
         std::fs::create_dir_all(dir.join("something-else")).unwrap();
-        let found = all_in(&[dir.clone(), dir.join("missing")]);
+        let found = all_in(&[dir.clone(), dir.join("missing")], &[]);
         let names: Vec<_> = found.iter().map(|f| (f.id.as_str(), f.plugin.is_ok())).collect();
         assert_eq!(names, [("good", true), ("later", false), ("outside", false), ("without-file", false)]);
         let plugin = found[0].plugin.as_ref().unwrap();
         assert_eq!((plugin.kind, plugin.keep_running, plugin.id.as_str()), (Kind::Program, false, "good"));
         assert_eq!((plugin.actions[0].input, plugin.actions[0].output), (Input::Image, Output::Image));
+    }
+
+    /// The one that comes with the program is on until it is switched off, another one is off until it is switched on.
+    #[test]
+    fn who_is_switched_on() {
+        let dir = temp_dir("plugins-on");
+        let (user, program) = (dir.join("user"), dir.join("program"));
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/video-player/plugin.toml");
+        let videos = std::fs::read_to_string(source).unwrap();
+        for (folder, id, toml) in
+            [(&program, VIDEOS, videos.as_str()), (&program, "example", PROGRAM), (&user, "example", PROGRAM)]
+        {
+            let folder = plugin_in(&folder.join(id), toml);
+            for name in ["example", "video-player"] {
+                std::fs::write(folder.join(format!("{name}{}", std::env::consts::EXE_SUFFIX)), "x").unwrap();
+            }
+        }
+        let names = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let folders = [user.clone(), program.clone()];
+        let on = |on: &[&str], off: &[&str]| {
+            let switched = Switched { on: names(on), off: names(off) };
+            let found = switched_on_in(&switched, &folders, std::slice::from_ref(&program));
+            let all = all_in(&folders, std::slice::from_ref(&program));
+            let listed: Vec<_> = all.iter().filter(|f| f.is_on(&switched)).map(|f| f.id.clone()).collect();
+            let mut ids: Vec<_> = found.iter().map(|plugin| plugin.id.clone()).collect();
+            ids.sort();
+            assert_eq!(ids, listed, "the settings show the same");
+            ids
+        };
+        assert_eq!(on(&[], &[]), [VIDEOS]);
+        assert_eq!(on(&["example"], &[VIDEOS]), ["example"]);
+        assert_eq!(on(&["../program/example", VIDEOS], &["example"]), [VIDEOS]);
+        let player = all_in(&folders, &[]).pop().unwrap().plugin.unwrap().player.unwrap();
+        assert!(player.types.iter().any(|ending| ending == "mkv"));
+        assert_eq!(player.library.map(|library| library.name), Some("mpv".into()));
+        // One with the same name that the user put there is a foreign one.
+        plugin_in(&user.join(VIDEOS), &videos);
+        std::fs::write(user.join(VIDEOS).join(format!("video-player{}", std::env::consts::EXE_SUFFIX)), "x")
+            .unwrap();
+        assert_eq!(on(&[], &[]), Vec::<String>::new());
+        assert_eq!(on(&[VIDEOS], &[]), [VIDEOS]);
     }
 
     #[test]
@@ -703,7 +845,7 @@ label = "Mirror"
                 .unwrap();
             assert!(built.success());
         }
-        let found = all_in(&[dir]);
+        let found = all_in(&[dir], &[]);
         assert_eq!(found.len(), 2);
         let image = Arc::new(DynamicImage::ImageRgb8(image::RgbImage::from_fn(40, 30, |x, y| {
             image::Rgb([x as u8, y as u8, 200])

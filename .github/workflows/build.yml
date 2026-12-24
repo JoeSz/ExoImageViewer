@@ -35,7 +35,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            build-essential ca-certificates clang cmake curl file git nasm pkg-config rsync \
+            build-essential ca-certificates clang cmake curl file git nasm pkg-config rsync zip \
             desktop-file-utils fonts-noto-core \
             qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-svg-plugins qt6-wayland kde-style-breeze \
             libfontconfig-dev libwayland-dev libxkbcommon-dev \
@@ -101,11 +101,11 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           bash tools/ci-run.sh cargo build --release --target x86_64-pc-windows-gnu
+          bash tools/pack-windows.sh dist/windows
           mkdir -p out
-          exe="out/exoimageviewer-$VERSION-windows-x86_64.exe"
-          cp target/x86_64-pc-windows-gnu/release/exoimageviewer.exe "$exe"
-          # Only libraries of Windows itself, none of MinGW.
-          if x86_64-w64-mingw32-objdump -p "$exe" | grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread)'; then exit 1; fi
+          mv "dist/windows/exoimageviewer-$VERSION-windows-x86_64.zip" out/
+          # Also as a single file, without the plugin for videos: versions up to 0.14 look for it when they update.
+          cp dist/windows/exoimageviewer.exe "out/exoimageviewer-$VERSION-windows-x86_64.exe"
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.version.outcome == 'success' }}

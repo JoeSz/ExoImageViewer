@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.14.2"
+version = "0.15.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -8,6 +8,11 @@ repository = "https://github.com/JoeSz/ExoImageViewer"
 description = "Fast image viewer with zoom, selection, crop and multi-monitor screenshots"
 publish = false
 default-run = "exoimageviewer"
+
+# The plugin that comes with the program is built with it.
+[workspace]
+members = ["plugins/video-player"]
+default-members = [".", "plugins/video-player"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]
@@ -85,7 +90,7 @@ fast_image_resize = { version = "6", features = ["rayon"] }
 rawler = "0.8"
 # The system's own file dialog (KDE: through the XDG desktop portal).
 rfd = "0.18"
-# Loads the mpv library of the system, for videos (already used by the build).
+# Loads the plugins that are a library (already used by the build).
 libloading = "0.8"
 # Command line: exoimageviewer [FILE] [--screenshot MODE] [--delay SECONDS]
 clap = { version = "4", features = ["derive"] }

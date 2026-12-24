@@ -1,11 +1,13 @@
 // A video in the window (round 4, task 49). While paging it is a still picture at first; who stays a second gets a silent
-// tour through the whole video in ten seconds. Space or the button plays it with sound. The pictures come from the
+// tour through the whole video in a few seconds. Space or the button plays it with sound. The pictures come from the
 // player (src/video.rs); here they are put on the canvas, and the controls are answered.
 
 use super::*;
 use crate::image_io::{encode, SaveOptions};
 use crate::platform::KeepAwake;
-use crate::video::{clock, tour_place, Event, Player, TOUR_PICTURES, TOUR_SECONDS};
+use crate::video::{
+    clock, next_of_tour, tour_place, tracks, Event, Player, Track, SHORT, TOUR_PICTURES, TOUR_STEP,
+};
 
 /// The tour begins after this time.
 const TOUR_AFTER: Duration = Duration::from_millis(1000);
@@ -15,8 +17,14 @@ const NO_PICTURE_AFTER: Duration = Duration::from_millis(1500);
 const REST: Duration = Duration::from_secs(20);
 /// Up to this length (seconds) the tour goes to the exact places; in a long video that could take too long.
 const EXACT_TOUR: f64 = 180.0;
-/// The keys up and down.
+/// If an exact place takes longer, the rest of the tour takes the nearest full pictures.
+const SLOW: Duration = Duration::from_millis(280);
+/// The tour waits for a picture that long.
+const LATEST: Duration = Duration::from_millis(1500);
+/// The keys up and down (seconds). Shift takes two of these steps and Ctrl twelve, see main.slint and `wheel`.
 const SKIP: f64 = 5.0;
+/// Jumping on stops so long before the end: it would end the video, and that goes back to the start.
+const BEFORE_END: f64 = 1.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Mode {
@@ -58,7 +66,18 @@ pub struct VideoView {
     /// The user has let it run and not stopped it since (mpv pauses by itself at the end).
     plays: bool,
     mode: Mode,
+    /// Sounds and subtitles.
+    tracks: Vec<Track>,
+    /// The ones the user has chosen, by number (subtitles 0: none); None: what mpv takes by itself.
+    sound: Option<i32>,
+    subtitles: Option<i32>,
     timer: slint::Timer,
+    /// When the first picture of the tour was asked for (as if nothing had come in between).
+    tour_from: Option<Instant>,
+    /// When the picture of the tour was asked for that is not there yet.
+    asked: Option<Instant>,
+    /// Exact places take too long in this video.
+    slow: bool,
     purpose: Option<Purpose>,
     /// While it plays the screen does not switch itself off.
     awake: Option<KeepAwake>,
@@ -87,7 +106,6 @@ pub struct Running {
 }
 
 pub fn connect(ui: &MainWindow) {
-    ui.set_video_available(crate::video::is_available());
     let (volume, muted) = with_state(|st| (st.settings.video_volume, st.settings.video_muted));
     ui.set_video_volume(f32::from(volume.min(100)));
     ui.set_video_muted(muted);
@@ -121,11 +139,13 @@ pub fn connect(ui: &MainWindow) {
     let weak = ui.as_weak();
     ui.on_video_skip(move |steps| {
         if let Some(ui) = weak.upgrade().filter(|ui| !ui.get_modal()) {
-            let by = (f64::from(steps) * SKIP).to_string();
-            in_hand(&ui, |view, player| {
-                view.ended = false;
-                player.run(&["seek", &by, "relative+exact"]);
-            });
+            skip(&ui, steps);
+        }
+    });
+    let weak = ui.as_weak();
+    ui.on_video_track(move |sound, id| {
+        if let Some(ui) = weak.upgrade().filter(|ui| !ui.get_modal()) {
+            choose_track(&ui, sound, id);
         }
     });
     let weak = ui.as_weak();
@@ -172,7 +192,13 @@ pub fn show(ui: &MainWindow, path: PathBuf) {
             ended: false,
             plays: false,
             mode: Mode::Still,
+            tracks: Vec::new(),
+            sound: None,
+            subtitles: None,
             timer: slint::Timer::default(),
+            tour_from: None,
+            asked: None,
+            slow: false,
             purpose: None,
             awake: None,
         });
@@ -183,7 +209,8 @@ pub fn show(ui: &MainWindow, path: PathBuf) {
         ui.set_start_page(false);
         ui.set_video_open(true);
         tell(ui, st);
-        if crate::video::library().is_none() {
+        st.video.iter().for_each(|view| show_tracks(ui, view));
+        if !crate::video::is_available() {
             return Err(None);
         }
         st.running.rest.stop();
@@ -222,6 +249,50 @@ pub fn show(ui: &MainWindow, path: PathBuf) {
 fn still(player: &mut Player) {
     player.set("pause", "yes");
     player.set("aid", "no");
+    player.set("sid", "no");
+}
+
+/// Which sound and which subtitles there are to choose from.
+fn show_tracks(ui: &MainWindow, view: &VideoView) {
+    // Before it plays, nothing is selected in mpv: then only what the user has chosen.
+    let own = view.mode == Mode::Own;
+    let rows = |sound: bool, chosen: Option<i32>| {
+        let of_kind = view.tracks.iter().filter(|track| track.sound == sound);
+        let row = |track: &Track| VideoTrack {
+            id: track.id,
+            name: track.name.as_str().into(),
+            on: if own { track.selected } else { chosen == Some(track.id) },
+        };
+        of_kind.map(row).collect::<Vec<_>>()
+    };
+    let (sounds, subtitles) = (rows(true, view.sound), rows(false, view.subtitles));
+    ui.set_video_no_subtitles(!subtitles.iter().any(|row| row.on));
+    ui.set_video_sounds(ModelRc::new(VecModel::from(sounds)));
+    ui.set_video_subtitles(ModelRc::new(VecModel::from(subtitles)));
+}
+
+/// It goes on as it is: playing, paused, or not begun yet.
+fn choose_track(ui: &MainWindow, sound: bool, id: i32) {
+    with_state(|st| {
+        let (Some(view), Some(player)) = (&mut st.video, &mut st.running.player) else { return };
+        if !view.opened || view.refused {
+            return;
+        }
+        *(if sound { &mut view.sound } else { &mut view.subtitles }) = Some(id);
+        if view.mode == Mode::Own {
+            choose(player, if sound { "aid" } else { "sid" }, Some(id));
+        }
+        show_tracks(ui, view);
+    });
+}
+
+fn choose(player: &mut Player, property: &str, track: Option<i32>) {
+    let value = match track {
+        None => "auto".to_string(),
+        Some(0) => "no".to_string(),
+        Some(id) => id.to_string(),
+    };
+    player.set(property, &value);
 }
 
 /// Something else comes, or nothing at all.
@@ -253,12 +324,25 @@ pub fn let_go(ui: &MainWindow) {
         let view = st.video.as_mut()?;
         view.timer.stop();
         (view.opened, view.awake) = (false, None);
+        // (That it ends now is no news.)
+        st.running.number += 1;
         let player = st.running.player.take();
         tell(ui, st);
         player
     });
     if let Some(player) = player {
         player.end_and_wait();
+    }
+}
+
+/// The plugin has been switched off, or it is another one: the running one ends. What is shown stays until it is opened again.
+pub fn forget_player(st: &mut AppState) {
+    // (What it still says does not count.)
+    st.running.number += 1;
+    st.running.player = None;
+    if let Some(view) = &mut st.video {
+        view.timer.stop();
+        (view.opened, view.awake) = (false, None);
     }
 }
 
@@ -300,7 +384,7 @@ fn arrived(number: u64, event: Event) {
                 Event::Opened(path) if *path == std::path::absolute(&view.path).unwrap_or_default() => {
                     view.opened = true;
                 }
-                Event::Gone => return Then::Refuse(Some("mpv".into())),
+                Event::Gone => return Then::Refuse(Some("video player".into())),
                 Event::Failed(Some(path), err) if path.file_name() == view.path.file_name() => {
                     return Then::Refuse(Some(err.clone()));
                 }
@@ -318,6 +402,15 @@ fn arrived(number: u64, event: Event) {
                 tell(&ui, st);
             }
             Event::Shown => {
+                if let Some(asked) = view.asked.take() {
+                    view.slow |= asked.elapsed() > SLOW;
+                    if let (true, Mode::Tour(picture)) = (timing(), view.mode) {
+                        log_timing(&format!(
+                            "tour: picture {picture} after {} ms",
+                            asked.elapsed().as_millis()
+                        ));
+                    }
+                }
                 if !view.seen && view.size.0 < 1.0 {
                     // The size may come a moment later; if it does not, there is only sound in it.
                     view.timer.start(slint::TimerMode::SingleShot, NO_PICTURE_AFTER, no_picture);
@@ -352,7 +445,7 @@ fn arrived(number: u64, event: Event) {
                 }
             }
             Event::Failed(_, err) => return Then::Refuse(Some(err)),
-            Event::Gone => return Then::Refuse(Some("mpv".into())),
+            Event::Gone => return Then::Refuse(Some("video player".into())),
             Event::Opened(_) | Event::Ready(_) => {}
         }
         Then::Nothing
@@ -373,6 +466,10 @@ fn heard(ui: &MainWindow, view: &mut VideoView, name: &str, value: &str) {
         "duration" => view.duration = number,
         "time-pos" => view.time = number,
         "container-fps" => view.rate = number,
+        "track-list" => {
+            view.tracks = tracks(value);
+            show_tracks(ui, view);
+        }
         "video-codec" => view.video_codec = value.to_string(),
         "audio-codec-name" => view.audio_codec = value.to_string(),
         "pause" => view.paused = number != 0.0,
@@ -402,7 +499,7 @@ fn no_picture() {
     }
 }
 
-/// It cannot be shown: None: because there is no mpv.
+/// It cannot be shown: None: because the plugin or mpv is missing.
 fn refuse(ui: &MainWindow, why: Option<String>) {
     ui.set_loading(false);
     let name = with_state(|st| {
@@ -416,6 +513,9 @@ fn refuse(ui: &MainWindow, why: Option<String>) {
     });
     let t = tr(ui);
     ui.set_canvas_message(match why {
+        None if crate::video::missing() == Some(crate::video::Missing::Plugin) => {
+            t.invoke_video_needs_plugin(name.into())
+        }
         None => t.invoke_video_needs_mpv(name.into()),
         Some(why) => t.invoke_load_failed(name.into(), why.into()),
     });
@@ -493,7 +593,9 @@ fn in_hand(ui: &MainWindow, work: impl FnOnce(&mut VideoView, &mut Player)) {
             view.mode = Mode::Own;
             view.paused = true;
             player.set("pause", "yes");
-            player.set("aid", "auto");
+            choose(player, "aid", view.sound);
+            choose(player, "sid", view.subtitles);
+            show_tracks(ui, view);
         }
         work(view, player);
         tell(ui, st);
@@ -518,6 +620,23 @@ fn stop(ui: &MainWindow) {
         (view.paused, view.ended, view.plays) = (true, false, false);
         player.set("pause", "yes");
         player.run(&["seek", "0", "absolute+exact"]);
+    });
+}
+
+/// So many steps of five seconds on or back.
+pub fn skip(ui: &MainWindow, steps: i32) {
+    in_hand(ui, |view, player| {
+        let by = f64::from(steps) * SKIP;
+        let last = (view.duration - BEFORE_END).max(0.0);
+        view.ended = false;
+        if by > 0.0 && view.duration > 0.0 && view.time + by > last {
+            // (Who is behind that already stays there.)
+            view.time = view.time.max(last);
+            player.run(&["seek", &format!("{:.3}", view.time), "absolute+exact"]);
+        } else {
+            view.time = (view.time + by).max(0.0);
+            player.run(&["seek", &by.to_string(), "relative+exact"]);
+        }
     });
 }
 
@@ -561,24 +680,36 @@ fn tour(picture: u32) {
         }
         if ui.get_modal() || ui.window().is_minimized() {
             // Later, when the question or the dialog is gone.
+            view.tour_from = None;
             view.timer.start(slint::TimerMode::SingleShot, TOUR_AFTER, move || tour(picture));
             return false;
         }
         if view.duration <= 0.0 || picture >= TOUR_PICTURES {
             return true;
         }
+        if view.asked.is_some_and(|asked| asked.elapsed() < LATEST) {
+            // The one before is still being unpacked: every picture that is asked for is seen.
+            let soon = Duration::from_millis(20);
+            view.timer.start(slint::TimerMode::SingleShot, soon, move || tour(picture));
+            return false;
+        }
         view.mode = Mode::Tour(picture);
         if let Some(place) = tour_place(view.duration, picture) {
             // The full pictures of a short video may be further apart than the places of the tour.
-            let how = if view.duration <= EXACT_TOUR { "absolute+exact" } else { "absolute+keyframes" };
+            let exact = view.duration <= EXACT_TOUR && !view.slow;
+            let how = if exact { "absolute+exact" } else { "absolute+keyframes" };
             player.run(&["seek", &format!("{place:.3}"), how]);
-            let next = Duration::from_secs_f64(TOUR_SECONDS / f64::from(TOUR_PICTURES));
-            view.timer.start(slint::TimerMode::SingleShot, next, move || tour(picture + 1));
+            let now = Instant::now();
+            view.asked = Some(now);
+            let from = *view.tour_from.get_or_insert(now.checked_sub(TOUR_STEP * picture).unwrap_or(now));
+            view.timer.start(slint::TimerMode::SingleShot, TOUR_STEP, move || {
+                tour(next_of_tour(picture, from.elapsed()));
+            });
         } else {
             player.run(&["seek", "0", "absolute+exact"]);
             player.set("pause", "no");
             // A file without an index does not know how long it is.
-            let most = Duration::from_secs_f64(TOUR_SECONDS + 1.0);
+            let most = Duration::from_secs_f64(SHORT + 1.0);
             view.timer.start(slint::TimerMode::SingleShot, most, move || tour(TOUR_PICTURES));
         }
         tell(&ui, st);

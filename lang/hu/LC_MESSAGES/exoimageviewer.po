@@ -1342,14 +1342,17 @@ msgstr "Ide írd a szöveget"
 msgid "Click on the image where the text should be."
 msgstr "Kattints a képen oda, ahová a szöveg kerüljön."
 
-msgid "Throw the drawing away?"
-msgstr "Eldobod a rajzot?"
+msgid "What shall happen to the drawing?"
+msgstr "Mi legyen a rajzzal?"
 
 msgid "Keep drawing"
 msgstr "Rajzolok tovább"
 
 msgid "Throw away"
 msgstr "Eldobás"
+
+msgid "Put it on the image"
+msgstr "Rákerül a képre"
 
 # Straightening a document (task 29)
 msgid "Straighten document…"
@@ -2529,11 +2532,35 @@ msgstr "Lejátszás (szóköz)"
 msgid "Stop: back to the start"
 msgstr "Leállítás: vissza az elejére"
 
+msgid "Sound track"
+msgstr "Hangsáv"
+
+msgid "No subtitles"
+msgstr "Felirat nélkül"
+
+msgid "Subtitles"
+msgstr "Felirat"
+
+msgid "Copy this frame"
+msgstr "Képkocka másolása"
+
 msgid "Back 5 seconds (↓)"
 msgstr "5 másodperc vissza (↓)"
 
 msgid "On 5 seconds (↑)"
 msgstr "5 másodperc előre (↑)"
+
+msgid "Back 10 seconds (Shift+←)"
+msgstr "10 másodperc vissza (Shift+←)"
+
+msgid "On 10 seconds (Shift+→)"
+msgstr "10 másodperc előre (Shift+→)"
+
+msgid "Back 1 minute (Ctrl+←)"
+msgstr "1 perc vissza (Ctrl+←)"
+
+msgid "On 1 minute (Ctrl+→)"
+msgstr "1 perc előre (Ctrl+→)"
 
 msgid "Sound on (M)"
 msgstr "Hang be (M)"
@@ -2547,8 +2574,8 @@ msgstr "Ennek a képkockának a megnyitása képként"
 msgid "Open this frame in a new window"
 msgstr "Ennek a képkockának a megnyitása új ablakban"
 
-msgid "Videos: show the whole video without sound in 10 seconds when you stay on one"
-msgstr "Videók: ha megállsz egynél, 10 másodperc alatt hang nélkül végigfut"
+msgid "Videos: when you stay on one, run through it quickly without sound"
+msgstr "Videók: ha megállsz egynél, hang nélkül gyorsan végigpörög"
 
 msgid "Status"
 msgstr "Állapot"
@@ -2655,8 +2682,8 @@ msgstr "{}: a bővítmény eredmény nélkül leállt."
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-msgid "Plugins add functions to Tools → Plugins. Each one is a folder with a plugin.toml inside this folder:"
-msgstr "A bővítmények új funkciókat adnak az Eszközök → Bővítmények menühöz. Mindegyik egy mappa, benne egy plugin.toml, ezen a helyen:"
+msgid "Plugins add functions to Tools → Plugins or open further files. Each one is a folder with a plugin.toml inside this folder:"
+msgstr "A bővítmények új funkciókat adnak az Eszközök → Bővítmények menühöz, vagy további fájlokat nyitnak meg. Mindegyik egy mappa, benne egy plugin.toml, ezen a helyen:"
 
 msgid "A plugin can do everything that any other program can: switch on only what you trust."
 msgstr "Egy bővítmény mindent megtehet, amit bármely más program: csak olyat kapcsolj be, amiben megbízol."
@@ -2669,6 +2696,18 @@ msgstr "Nem használható: {}"
 
 msgid "Library: runs inside the viewer. If it crashes, the viewer closes, too."
 msgstr "Könyvtár: a nézőn belül fut. Ha összeomlik, a néző is bezárul."
+
+msgid "Comes with the program. Plays videos with the mpv of the system, see the tab \"Status\"."
+msgstr "A programmal együtt jön. A rendszer mpv-jével játssza le a videókat, lásd az \"Állapot\" fület."
+
+msgid "The plugin \"Video player\" is switched off: Settings → Plugins."
+msgstr "A \"Video player\" bővítmény ki van kapcsolva: Beállítások → Bővítmények."
+
+msgid "The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it."
+msgstr "A \"Video player\" bővítmény hiányzik. A \"video-player\" mappájának a program melletti \"plugins\" mappában a helye; a program letöltésében benne van."
+
+msgid "{} is a video. The plugin that plays videos is switched off or missing, see Settings → Plugins. \"Open with\" opens it in another program."
+msgstr "{}: ez videó. A videólejátszó bővítmény ki van kapcsolva vagy hiányzik, lásd Beállítások → Bővítmények. A \"Megnyitás ezzel\" más programban nyitja meg."
 
 msgid "A program of its own"
 msgstr "Külön program"

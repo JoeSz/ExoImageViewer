@@ -1,0 +1,20 @@
+api = 1
+type = "program"
+name = "Video player"
+version = "1.0.0"
+file = "video-player"
+
+# It shows files of its own (docs/plugins.md, "A player").
+[player]
+# (Not "ts": in most folders that is a program text.)
+types = [
+    "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "asf", "flv", "f4v", "mpg", "mpeg", "m2v", "m2ts",
+    "mts", "vob", "3gp", "3g2", "ogv", "ogm", "divx", "mxf",
+]
+
+# Without this library of the system it cannot do anything.
+[player.library]
+name = "mpv"
+linux = "libmpv.so.2"
+windows = "libmpv-2.dll"
+macos = "libmpv.2.dylib"

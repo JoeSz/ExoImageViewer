@@ -19,6 +19,8 @@ main() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$OUTPUT"
     cp target/release/exoimageviewer "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
+    mkdir -p "$app/Contents/Resources/plugins/video-player"
+    cp target/release/video-player plugins/video-player/plugin.toml "$app/Contents/Resources/plugins/video-player/"
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"
     for size in 16 32 128 256; do
@@ -43,6 +45,7 @@ main() {
 		</dict>
 		</plist>
 	PLIST
+    codesign --force --sign - "$app/Contents/Resources/plugins/video-player/video-player"
     codesign --force --deep --sign - "$app"
     ditto -c -k --keepParent "$app" "$OUTPUT/exoimageviewer-$version-macos-$ARCH.zip"
     ls -l "$OUTPUT"

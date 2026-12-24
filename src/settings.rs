@@ -448,6 +448,8 @@ pub struct Settings {
     pub programs: Vec<Program>,
     /// The plugins that are switched on, by the name of their folder.
     pub plugins: Vec<String>,
+    /// Those that came with the program and are switched off.
+    pub plugins_off: Vec<String>,
     /// The last values of "Improve image".
     pub enhance: crate::edit::Enhance,
     /// The last strengths of blur, pixelate and sharpen.
@@ -533,6 +535,7 @@ impl Default for Settings {
             magnifier: MagnifierSettings::default(),
             programs: Vec::new(),
             plugins: Vec::new(),
+            plugins_off: Vec::new(),
             enhance: crate::edit::Enhance::default(),
             effect: crate::edit::EffectSettings::default(),
             straighten: Default::default(),
@@ -850,6 +853,7 @@ mod tests {
             webp_quality: 80.5,
             programs: vec![Program { name: "GIMP".into(), command: "gimp".into(), types: "jpg png".into() }],
             plugins: vec!["example-program".into()],
+            plugins_off: vec!["video-player".into()],
             prefetch_mb: 256,
             escape_quits: false,
             show_menubar: false,

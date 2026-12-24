@@ -80,6 +80,9 @@ main() {
 
     cp "$STARTER" "$app/usr/bin/exoimageviewer"
     cp "$PROGRAM" "$libraries/"
+    # The plugin that comes with the program; the mpv it needs is the one of the system.
+    install -D -m 755 "$BUILT/video-player" "$app/usr/bin/plugins/video-player/video-player"
+    install -m 644 plugins/video-player/plugin.toml "$app/usr/bin/plugins/video-player/"
     cp LICENSE "$app/usr/share/licenses/exoimageviewer/"
     printf '[Paths]\nPrefix = ../lib/exoimageviewer\nPlugins = qt6/plugins\n' > "$app/usr/bin/qt.conf"
     sources=("$STARTER" "$PROGRAM")
@@ -126,7 +129,7 @@ main() {
     (cd "$OUTPUT" && sha256sum "$image" > SHA256SUMS.txt)
 
     printf '%s/%s\n' "$OUTPUT" "$image"
-    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer \) -print0 |
+    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer -o -name video-player \) -print0 |
         xargs -0 objdump -T 2> /dev/null | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1 | cut -d_ -f2)"
 }
 

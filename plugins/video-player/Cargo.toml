@@ -1,0 +1,23 @@
+# The video player that comes with the viewer. Built together with it (see [workspace] in the Cargo.toml above).
+[package]
+name = "video-player"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageViewer: plays videos with the mpv library of the system"
+publish = false
+
+[[bin]]
+name = "video-player"
+path = "main.rs"
+
+[dependencies]
+# Loads the mpv library of the system.
+libloading = "0.8"
+
+# Memory that two programs see at the same time (src/shared_memory.rs of the viewer).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory"] }

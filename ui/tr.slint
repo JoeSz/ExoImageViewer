@@ -82,13 +82,16 @@ export global Tr {
         @tr("Cancel")
     }
     public pure function drop-drawing-question() -> string {
-        @tr("Throw the drawing away?")
+        @tr("What shall happen to the drawing?")
     }
     public pure function button-keep-drawing() -> string {
         @tr("Keep drawing")
     }
     public pure function button-drop-drawing() -> string {
         @tr("Throw away")
+    }
+    public pure function button-apply-drawing() -> string {
+        @tr("Put it on the image")
     }
     public pure function button-discard() -> string {
         @tr("Discard changes")
@@ -378,6 +381,9 @@ export global Tr {
     public pure function video-needs-mpv(name: string) -> string {
         @tr("{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program.", name)
     }
+    public pure function video-needs-plugin(name: string) -> string {
+        @tr("{} is a video. The plugin that plays videos is switched off or missing, see Settings → Plugins. \"Open with\" opens it in another program.", name)
+    }
     public pure function video-without-picture() -> string {
         @tr("There is no picture in it.")
     }
@@ -418,6 +424,8 @@ export global Tr {
             : key == "looking" ? @tr("looking…")
             : key == "missing" ? @tr("not found")
             : key == "unusable" ? @tr("found, but it does not start: {}", detail)
+            : key == "video-off" ? @tr("The plugin \"Video player\" is switched off: Settings → Plugins.")
+            : key == "video-absent" ? @tr("The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it.")
             : key == "mpv-linux" ? @tr("Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\".")
             : key == "mpv-windows" ? @tr("Videos are left out when paging. Put libmpv-2.dll into the folder below, then \"Check again\". On the page of mpv it is in the file \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\".")
             : key == "mpv-macos" ? @tr("Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\".")

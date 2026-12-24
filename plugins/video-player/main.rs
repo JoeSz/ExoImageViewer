@@ -1,5 +1,5 @@
-// The program for videos: the same file as the viewer, started by it with --video-helper (src/video.rs). It loads the mpv
-// library of the system and lets it draw into memory that both programs see.
+// The video player: a plugin of the kind "program" with a [player] part (docs/plugins.md). The viewer (src/video.rs) starts
+// it with a task and the place of the mpv library; it loads that and lets it draw into memory that both programs see.
 //
 // A program of its own, because mpv brings many other libraries: they cannot disturb the viewer (an AppImage has its own
 // versions of some), a damaged video cannot take the viewer with it, and its memory is given back at the end.
@@ -7,7 +7,10 @@
 // What the viewer says (stdin) and hears (stdout) are lines of fields with a tab between them; in a field "\t", "\n"
 // and "\\" stand for a tab, a line end and a backslash.
 
-#[path = "shared_memory.rs"]
+// Windows: no console window.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+#[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 
@@ -19,32 +22,23 @@ use std::time::{Duration, Instant};
 
 use shared_memory::SharedMemory;
 
-pub const FLAG: &str = "--video-helper";
 /// A still picture has to be there after this time.
 const STILL_LIMIT: Duration = Duration::from_secs(12);
 /// The place is told this often while a video plays.
 const TELL_PLACE: Duration = Duration::from_millis(100);
 
-/// The exit code, if this start is one of the helper.
-pub fn run_if_wanted() -> Option<i32> {
-    let mut args = std::env::args_os().skip(1);
-    if args.next()? != FLAG {
-        return None;
-    }
-    let rest: Vec<OsString> = args.collect();
-    let result = match (rest.get(1).and_then(|task| task.to_str()), rest.as_slice()) {
-        (Some("play"), [library, _]) => play(library),
-        (Some("still"), [library, _, side, file]) => still(library, side, file),
-        (Some("version"), [library, _]) => version(library),
-        _ => Err("wrong arguments".into()),
+fn main() {
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let result = match (args.first().and_then(|task| task.to_str()), args.as_slice()) {
+        (Some("play"), [_, library]) => play(library),
+        (Some("still"), [_, library, side, file]) => still(library, side, file),
+        (Some("version"), [_, library]) => version(library),
+        _ => Err("This is a plugin of ExoImageViewer: the viewer starts it.".into()),
     };
-    Some(match result {
-        Ok(()) => 0,
-        Err(err) => {
-            say(&["error", &err]);
-            1
-        }
-    })
+    if let Err(err) = result {
+        say(&["error", &err]);
+        std::process::exit(1);
+    }
 }
 
 /// One line to the viewer.
@@ -253,7 +247,7 @@ fn c_string(bytes: impl Into<Vec<u8>>) -> CString {
 }
 
 /// Told to the viewer whenever they change.
-const TEXTS: [&str; 3] = ["path", "video-codec", "audio-codec-name"];
+const TEXTS: [&str; 4] = ["path", "video-codec", "audio-codec-name", "track-list"];
 const NUMBERS: [&str; 5] = ["time-pos", "duration", "dwidth", "dheight", "container-fps"];
 const FLAGS: [&str; 2] = ["pause", "eof-reached"];
 

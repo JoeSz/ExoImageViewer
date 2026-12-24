@@ -2,7 +2,7 @@
 
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
-the user switches it on.
+the user switches it on; only the video player, which comes with the program, is on from the start.
 
 There are two kinds:
 
@@ -13,7 +13,7 @@ There are two kinds:
 | If it crashes | only the action fails | the viewer closes, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) do the same, one of each kind. They are a single source file each and need only `rustc`.
+Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each and need only `rustc`.
 
 ## plugin.toml
 
@@ -72,3 +72,49 @@ The rows of a picture follow each other without a gap (`width * channels` bytes)
 - **Linux:** the name is a path like `/proc/1234/fd/17`: open it as a file, then map or read it.
 - **Windows:** the name of a file mapping: `OpenFileMapping` and `MapViewOfFile` (in Python `mmap.mmap(-1, length, tagname=name)`).
 - **macOS:** the name for `shm_open`, then `mmap`.
+
+## A player
+
+A program can also show files the viewer does not know. It has a part `[player]` instead of (or besides) an `[[action]]`. The only one so far is
+[plugins/video-player](../plugins/video-player), and the names of the properties below are those of mpv. This part may still change with a new
+version of the viewer.
+
+```toml
+[player]
+types = ["mp4", "mkv"]      # endings of file names
+
+[player.library]            # only if it needs one of the system: the viewer looks for it and says in Settings → Status if it is missing
+name = "mpv"
+linux = "libmpv.so.2"
+windows = "libmpv-2.dll"
+macos = "libmpv.2.dylib"
+```
+
+The viewer starts the program with the place of the library (empty if it needs none):
+
+| Start | |
+|---|---|
+| `play` library | stays and talks as described below |
+| `still` library side file | says `picture` width height, writes the pixels (4 bytes each, not larger than `side`) to its output and ends |
+| `version` library | says `version` text and ends |
+
+Lines as above, with tabs between the fields:
+
+| From the viewer | |
+|---|---|
+| `open` file, `close` | another file, none |
+| `picture` memory number width height | draw into this memory from now on: three pictures of this size, one after the other, 4 bytes per pixel |
+| `taken` number place | the picture at this place (0 to 2) has been shown, it can be used again |
+| `grab` memory width height | write the picture that is seen now in this size |
+| `set` property value | `pause`, `volume`, `mute`, `aid`, `sid` … |
+| `do` command … | `seek 10 relative+exact`, `frame-step` … |
+
+| From the program | |
+|---|---|
+| `opened` file, `failed` file reason | |
+| `shown` | the first picture, or the one after a `seek`, is there |
+| `is` property value | `time-pos`, `duration`, `pause`, `eof-reached`, `dwidth`, `dheight`, `track-list` … |
+| `ready` number | the memory of `picture` is open |
+| `frame` number place | a picture is drawn |
+| `grabbed` 1 or 0 | |
+| `error` reason | it cannot go on |

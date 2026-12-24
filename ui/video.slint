@@ -3,6 +3,13 @@
 
 import { Palette } from "std-widgets.slint";
 
+// A sound or subtitles of the video, by the number of mpv.
+export struct VideoTrack {
+    id: int,
+    name: string,
+    on: bool,
+}
+
 component BarButton inherits TouchArea {
     in property <string> name;
     in property <string> commands;

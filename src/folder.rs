@@ -311,13 +311,17 @@ const MOST_LOOKED_INTO: usize = 1000;
 fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
     let mut looked_into = 0;
     let off = TYPES_OFF.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+    let videos = crate::video::playable();
     let mut entries = Vec::new();
     for entry in fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
-        // Without mpv the videos are left out.
-        let video = crate::video::is_video(&path) && crate::video::is_available();
+        // Without the plugin, or without mpv, the videos are left out.
+        let video = path.extension().is_some_and(|ext| {
+            let ext = ext.to_string_lossy().to_lowercase();
+            videos.contains(&ext)
+        });
         if is_supported_image(&path) || is_pdf_name(&path) || video {
             if !is_switched_off(&path, &off) && path.is_file() {
                 entries.push(path);
