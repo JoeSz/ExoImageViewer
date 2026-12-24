@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::time::SystemTime;
@@ -14,8 +14,9 @@ use crate::settings::SortOrder;
 
 /// File extensions the viewer can open (compared in lower case).
 pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "jxl", "heic", "heif", "hif", "avif",
-    "svg", "svgz", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
+    "jpg", "jpeg", "jpe", "jfif", "jif", "pjpeg", "pjp", "png", "apng", "webp", "gif", "bmp", "dib", "tif",
+    "tiff", "ico", "jxl", "heic", "heif", "hif", "avif", "tga", "qoi", "pnm", "pbm", "pgm", "ppm", "pam",
+    "dds", "exr", "hdr", "svg", "svgz", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
 ];
 
 /// True if the file name has one of the supported image extensions. Does not look into the file.
@@ -28,17 +29,23 @@ pub fn is_supported_image(path: &Path) -> bool {
 
 /// The file types, as groups with one name, for the settings.
 pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
-    ("JPEG", &["jpg", "jpeg"]),
-    ("PNG", &["png"]),
+    ("JPEG", &["jpg", "jpeg", "jpe", "jfif", "jif", "pjpeg", "pjp"]),
+    ("PNG", &["png", "apng"]),
     ("WebP", &["webp"]),
     ("GIF", &["gif"]),
-    ("BMP", &["bmp"]),
+    ("BMP", &["bmp", "dib"]),
     ("TIFF", &["tif", "tiff"]),
     ("ICO", &["ico"]),
     ("JPEG XL", &["jxl"]),
     ("HEIC", &["heic", "heif", "hif"]),
     ("AVIF", &["avif"]),
     ("SVG", &["svg", "svgz"]),
+    ("TGA", &["tga"]),
+    ("QOI", &["qoi"]),
+    ("PNM", &["pnm", "pbm", "pgm", "ppm", "pam"]),
+    ("DDS", &["dds"]),
+    ("OpenEXR", &["exr"]),
+    ("Radiance HDR", &["hdr"]),
     ("PDF", &["pdf"]),
     ("Canon RAW", &["cr2", "cr3"]),
     ("Nikon RAW", &["nef"]),
@@ -264,18 +271,47 @@ fn same_file_name(entry: &Path, file: &Path) -> bool {
 }
 
 /// All image and PDF files of `dir` (no subfolders), sorted.
+/// Has no extension, or a known one with something behind it ("photo", "photo.jpg_large", "photo.jpg!d", as some
+/// websites name them): only its content tells whether it is an image.
+fn has_unclear_name(path: &Path) -> bool {
+    if path.file_name().is_none_or(|name| name.as_encoded_bytes().starts_with(b".")) {
+        return false;
+    }
+    let Some(ext) = path.extension() else { return true };
+    let ext = ext.to_string_lossy().to_ascii_lowercase();
+    let known = ext.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or_default();
+    known.len() < ext.len() && IMAGE_EXTENSIONS.contains(&known)
+}
+
+/// By the first bytes of the file.
+fn is_image_inside(path: &Path) -> bool {
+    let mut head = Vec::new();
+    let read = fs::File::open(path).and_then(|file| file.take(64).read_to_end(&mut head));
+    read.is_ok()
+        && (image::guess_format(&head).is_ok()
+            || matches!(crate::image_io::special_format(path), Ok(Some(_))))
+}
+
+/// So many files with an unclear name are looked into at most: a folder full of other things still opens at once.
+const MOST_LOOKED_INTO: usize = 1000;
+
 fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
+    let mut looked_into = 0;
     let off = TYPES_OFF.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
     let mut entries = Vec::new();
     for entry in fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
-        if (is_supported_image(&path) || is_pdf_name(&path))
-            && !is_switched_off(&path, &off)
-            && path.is_file()
-        {
-            entries.push(path);
+        if is_supported_image(&path) || is_pdf_name(&path) {
+            if !is_switched_off(&path, &off) && path.is_file() {
+                entries.push(path);
+            }
+        } else if looked_into < MOST_LOOKED_INTO && has_unclear_name(&path) && path.is_file() {
+            looked_into += 1;
+            if is_image_inside(&path) {
+                entries.push(path);
+            }
         }
     }
     sort_entries(&mut entries, sort);
@@ -350,6 +386,26 @@ mod tests {
         assert_eq!(list.next_pdf(&a, true), Some(c.clone()));
         assert_eq!(list.next_pdf(&c, false), Some(a.clone()));
         assert_eq!((list.next_pdf(&c, true), list.next_pdf(&a, false)), (None, None));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn images_with_other_names_are_in_the_list() {
+        let dir = crate::test_fixtures::temp_dir("folder-names");
+        let image = dir.join("a.jpg");
+        crate::test_fixtures::write_image(&image, 8, 8);
+        for name in ["b.jfif", "c.JPE", "d.jpeg", "e", "f.jpg_large", "g.JPG!d", ".hidden", "h.txt"] {
+            fs::copy(&image, dir.join(name)).unwrap();
+        }
+        fs::write(dir.join("Makefile"), "all:\n\techo picture\n").unwrap();
+        fs::write(dir.join("i.jpg-notes"), "no picture").unwrap();
+        fs::create_dir(dir.join("folder")).unwrap();
+        let list = FolderList::open_dir(&dir, SortOrder::Name).unwrap();
+        let names: Vec<_> = list.entries.iter().map(|p| p.file_name().unwrap().to_str().unwrap()).collect();
+        assert_eq!(names, ["a.jpg", "b.jfif", "c.JPE", "d.jpeg", "e", "f.jpg_large", "g.JPG!d"]);
+        for path in &list.entries {
+            assert!(crate::image_io::load_image(path).is_ok(), "{path:?}");
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 

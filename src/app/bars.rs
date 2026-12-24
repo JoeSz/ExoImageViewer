@@ -1,0 +1,89 @@
+// "Only the picture": one click hides the menu bar, the toolbar, the status bar and the side panel, the next one brings
+// back those that were there. What was there is in the settings, so it also works after the next start.
+
+use super::{action, effects, redraw, with_state, MainWindow};
+
+/// In the order of `Shown`; these names are in the settings file.
+const NAMES: [&str; 4] = ["menu-bar", "toolbar", "status-bar", "properties"];
+type Shown = [bool; 4];
+
+fn remembered(hidden: &[String]) -> Shown {
+    NAMES.map(|name| hidden.iter().any(|key| key == name))
+}
+
+/// True while a bar that "Only the picture" has hidden is still away.
+fn waiting(shown: Shown, hidden: &[String]) -> bool {
+    remembered(hidden).iter().zip(shown).any(|(was, is)| *was && !is)
+}
+
+/// What a click does: the bars afterwards, and those to remember.
+fn toggled(shown: Shown, hidden: &[String]) -> (Shown, Vec<String>) {
+    if waiting(shown, hidden) {
+        let was = remembered(hidden);
+        return (std::array::from_fn(|bar| shown[bar] || was[bar]), Vec::new());
+    }
+    if shown == [false; 4] {
+        // All of them were switched off one by one.
+        return ([true, true, true, false], Vec::new());
+    }
+    let hidden = NAMES.iter().zip(shown).filter(|(_, is)| *is).map(|(name, _)| name.to_string()).collect();
+    ([false; 4], hidden)
+}
+
+fn shown(ui: &MainWindow) -> Shown {
+    [ui.get_show_menubar(), ui.get_show_toolbar(), ui.get_show_statusbar(), ui.get_show_sidebar()]
+}
+
+/// The button and the menus say whether the bars go or come back.
+pub fn refresh(ui: &MainWindow) {
+    ui.set_only_picture(with_state(|st| waiting(shown(ui), &st.settings.hidden_bars)));
+}
+
+pub fn connect(ui: &MainWindow) {
+    ui.on_only_picture_toggled(action(ui, |ui| {
+        // A side panel that is only there for an effect does not count.
+        effects::close(ui);
+        let before = shown(ui);
+        let (after, hidden) = with_state(|st| toggled(before, &st.settings.hidden_bars));
+        let [menubar, toolbar, statusbar, sidebar] = after;
+        ui.set_show_menubar(menubar);
+        ui.set_show_toolbar(toolbar);
+        ui.set_show_statusbar(statusbar);
+        ui.set_show_sidebar(sidebar);
+        with_state(|st| {
+            let s = &mut st.settings;
+            (s.show_menubar, s.show_toolbar, s.show_statusbar, s.show_sidebar) =
+                (menubar, toolbar, statusbar, sidebar);
+            s.hidden_bars = hidden;
+            st.info_path = None; // fill the panel again
+            redraw(ui, st);
+        });
+        refresh(ui);
+        ui.invoke_focus_canvas();
+    }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bars_come_back_as_they_were() {
+        let before = [true, false, true, true];
+        let (none, hidden) = toggled(before, &[]);
+        assert_eq!(none, [false; 4]);
+        assert_eq!(hidden, ["menu-bar", "status-bar", "properties"]);
+        assert!(waiting(none, &hidden) && !waiting(before, &[]));
+        assert_eq!(toggled(none, &hidden), (before, vec![]));
+        // One was brought back by hand (F10), one more switched on: the others follow.
+        assert_eq!(toggled([true, true, false, false], &hidden), ([true; 4], vec![]));
+        // All of them brought back by hand: the next click hides again.
+        assert_eq!(toggled(before, &hidden), ([false; 4], hidden));
+    }
+
+    #[test]
+    fn nothing_to_remember() {
+        assert_eq!(toggled([false; 4], &[]), ([true, true, true, false], vec![]));
+        assert_eq!(toggled([false; 4], &["nonsense".to_string()]).0, [true, true, true, false]);
+    }
+}

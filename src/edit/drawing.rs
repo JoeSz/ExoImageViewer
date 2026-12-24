@@ -148,6 +148,28 @@ pub struct Item {
     pub head: u16,
     pub fill: bool,
     pub picture: Option<Picture>,
+    /// Turned around its middle, in degrees (clockwise). An arrow or a line has none: its ends are turned.
+    pub angle: f64,
+}
+
+/// `p` turned around `middle`, clockwise on the screen.
+fn turn(p: Point, degrees: f64, middle: Point) -> Point {
+    if degrees == 0.0 {
+        return p;
+    }
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let (x, y) = (p.0 - middle.0, p.1 - middle.1);
+    (middle.0 + x * cos - y * sin, middle.1 + x * sin + y * cos)
+}
+
+/// The same direction as an angle from -180 (not included) to 180 degrees.
+fn usual_angle(degrees: f64) -> f64 {
+    let angle = degrees.rem_euclid(360.0);
+    if angle > 180.0 {
+        angle - 360.0
+    } else {
+        angle
+    }
 }
 
 /// The numbers of the circles are not stored: they follow from the order.
@@ -196,10 +218,11 @@ impl Item {
             head: style.head,
             fill: style.fill && tool.has_fill(),
             picture: None,
+            angle: 0.0,
         }
     }
 
-    /// Left, top, right, bottom of the element without the thickness of its line.
+    /// Left, top, right, bottom of the element without the thickness of its line, before it is turned.
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
         let first = self.points.first().copied().unwrap_or_default();
         match self.tool {
@@ -217,8 +240,107 @@ impl Item {
         }
     }
 
+    /// The part of the image it is on, as `bounds`, but turned.
+    fn area(&self) -> (f64, f64, f64, f64) {
+        let (l, t, r, b) = self.bounds();
+        if self.angle == 0.0 {
+            return (l, t, r, b);
+        }
+        let corners = [(l, t), (r, t), (r, b), (l, b)].map(|p| turn(p, self.angle, self.middle()));
+        let first = corners[0];
+        corners.iter().fold((first.0, first.1, first.0, first.1), |(l, t, r, b), p| {
+            (l.min(p.0), t.min(p.1), r.max(p.0), b.max(p.1))
+        })
+    }
+
+    fn middle(&self) -> Point {
+        let (l, t, r, b) = self.bounds();
+        ((l + r) / 2.0, (t + b) / 2.0)
+    }
+
+    fn has_two_ends(&self) -> bool {
+        matches!(self.tool, Tool::Arrow | Tool::Line)
+    }
+
+    /// Can be turned: not a circle with a number (it looks the same) and not a filled area (it belongs to its place).
+    pub fn is_turnable(&self) -> bool {
+        match self.tool {
+            Tool::Number | Tool::Fill => false,
+            Tool::Text => !self.points.is_empty(),
+            _ => self.points.len() > 1,
+        }
+    }
+
+    /// How far it is turned, in degrees; of an arrow or a line: where it points (0 = to the right).
+    pub fn direction(&self) -> f64 {
+        match self.points[..] {
+            [a, b] if self.has_two_ends() => (b.1 - a.1).atan2(b.0 - a.0).to_degrees(),
+            _ => self.angle,
+        }
+    }
+
+    /// The element in this direction, turned around its middle.
+    pub fn turned(&self, direction: f64) -> Item {
+        let mut item = self.clone();
+        if !self.is_turnable() {
+            return item;
+        }
+        if self.has_two_ends() {
+            let (middle, by) = (self.middle(), direction - self.direction());
+            item.points.iter_mut().for_each(|p| *p = turn(*p, by, middle));
+        } else {
+            item.angle = usual_angle(direction);
+        }
+        item
+    }
+
+    /// The element after its turning handle was pulled from `from` to `to`; `steps`: only every 15 degrees.
+    pub fn turned_by_hand(&self, from: Point, to: Point, steps: bool) -> Item {
+        let middle = self.middle();
+        let seen = |p: Point| (p.1 - middle.1).atan2(p.0 - middle.0).to_degrees();
+        let direction = self.direction() + seen(to) - seen(from);
+        self.turned(if steps { (direction / 15.0).round() * 15.0 } else { direction })
+    }
+
+    /// The handle to turn it and where its stem starts, `away` image pixels beside the element.
+    pub fn turning_handle(&self, away: f64) -> Option<(Point, Point)> {
+        if !self.is_turnable() {
+            return None;
+        }
+        let middle = self.middle();
+        if self.has_two_ends() {
+            // Beside the middle of the line.
+            let away = away + f64::from(self.size) / 2.0;
+            let handle = turn((middle.0, middle.1 - away), self.direction(), middle);
+            return Some((handle, middle));
+        }
+        let top = self.bounds().1;
+        let place = |y: f64| turn((middle.0, y), self.angle, middle);
+        Some((place(top - away), place(top)))
+    }
+
+    /// A turned text got longer or larger: its beginning stays where it was, not its middle.
+    pub fn keep_start(&mut self, before: &Item) {
+        if self.tool == Tool::Text && self.angle != 0.0 && self.angle == before.angle {
+            let start =
+                |item: &Item| item.points.first().map_or((0.0, 0.0), |p| turn(*p, item.angle, item.middle()));
+            let (old, new) = (start(before), start(self));
+            *self = self.moved(old.0 - new.0, old.1 - new.1);
+        }
+    }
+
     /// The points to pull it bigger or smaller.
     pub fn handles(&self) -> Vec<Point> {
+        let mut handles = self.corners();
+        if self.angle != 0.0 {
+            let middle = self.middle();
+            handles.iter_mut().for_each(|p| *p = turn(*p, self.angle, middle));
+        }
+        handles
+    }
+
+    /// The handles before it is turned.
+    fn corners(&self) -> Vec<Point> {
         let (l, t, r, b) = self.bounds();
         match self.tool {
             _ if self.points.is_empty() => Vec::new(),
@@ -242,7 +364,19 @@ impl Item {
     /// The element after its handle `index` was pulled to `to`; `shift`: straight, regular.
     pub fn pulled(&self, index: usize, to: Point, shift: bool) -> Item {
         let mut item = self.clone();
-        let handles = self.handles();
+        if self.angle != 0.0 {
+            // Pulled as if it was not turned. Then it has another middle to turn around: moved there, so that the
+            // opposite corner stays in its place.
+            item.angle = 0.0;
+            let middle = self.middle();
+            let mut item = item.pulled(index, turn(to, -self.angle, middle), shift);
+            let new = item.middle();
+            let place = turn(new, self.angle, middle);
+            item = item.moved(place.0 - new.0, place.1 - new.1);
+            item.angle = self.angle;
+            return item;
+        }
+        let handles = self.corners();
         let Some(&handle) = handles.get(index) else { return item };
         match self.tool {
             Tool::Arrow | Tool::Line => {
@@ -308,6 +442,7 @@ impl Item {
     pub fn is_hit(&self, p: Point, slack: f64) -> bool {
         let reach = f64::from(self.size) / 2.0 + slack;
         let (l, t, r, b) = self.bounds();
+        let p = turn(p, -self.angle, self.middle());
         match self.tool {
             Tool::Text | Tool::Number | Tool::Redact | Tool::Picture => {
                 p.0 >= l - slack && p.0 <= r + slack && p.1 >= t - slack && p.1 <= b + slack
@@ -502,10 +637,21 @@ pub fn draw_items(
 fn draw_eraser(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Point, paint: &Paint) {
     let to = |p: &Point| (((p.0 - origin.0) * zoom) as f32, ((p.1 - origin.1) * zoom) as f32);
     let points: Vec<(f32, f32)> = item.points.iter().map(to).collect();
-    if let Some(path) = freehand_path(&points) {
+    let path = freehand_path(&points).and_then(|path| path.transform(turning(item, zoom, origin)));
+    if let Some(path) = path {
         let line = stroke(item.size * zoom as f32, LineCap::Round, LineJoin::Round);
         canvas.stroke_path(&path, paint, &line, Transform::identity(), None);
     }
+}
+
+/// Turns what was drawn straight.
+fn turning(item: &Item, zoom: f64, origin: Point) -> Transform {
+    if item.angle == 0.0 {
+        return Transform::identity();
+    }
+    let middle = item.middle();
+    let (x, y) = ((middle.0 - origin.0) * zoom, (middle.1 - origin.1) * zoom);
+    Transform::from_rotate_at(item.angle as f32, x as f32, y as f32)
 }
 
 fn wider(rect: Option<Rect>, by: f32) -> Option<Rect> {
@@ -529,7 +675,7 @@ fn draw_item(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, orig
     if opacity == 100 || !(shadow || item.tool == Tool::Number) {
         return draw_parts(canvas, item, number, zoom, origin, opacity);
     }
-    let (l, t, r, b) = item.bounds();
+    let (l, t, r, b) = item.area();
     let more = reach_over(item);
     let edge = |v: f64, max: u32| (v * zoom).clamp(0.0, f64::from(max));
     let (left, top) = (
@@ -552,6 +698,7 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
     let (l, t, r, b) = item.bounds();
     let Some(&first) = item.points.first() else { return };
     let last = item.points.last().copied().unwrap_or(first);
+    let turning = turning(item, zoom, origin);
     let rect = || {
         let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
         Rect::from_ltrb(l, t, r, b)
@@ -561,15 +708,16 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
         let place = (l, t, r - l, b - t);
         if item.shadow {
             let soft = shadow_reach(item) * zoom as f32;
-            match Rect::from_ltrb(l, t, r, b).map(PathBuilder::from_rect) {
+            let outline = Rect::from_ltrb(l, t, r, b).map(PathBuilder::from_rect);
+            match outline.and_then(|path| path.transform(turning)) {
                 Some(path) if !picture.is_see_through() => {
                     let shape = Shape { path, width: None };
                     draw_shadow(canvas, &shape, item, zoom as f32, (LineCap::Butt, LineJoin::Round));
                 }
-                _ => picture.draw_shadow(canvas, place, soft),
+                _ => picture.draw_shadow(canvas, place, turning, soft),
             }
         }
-        return picture.draw(canvas, place, f32::from(opacity) / 100.0, item.tool == Tool::Fill);
+        return picture.draw(canvas, place, turning, f32::from(opacity) / 100.0, item.tool == Tool::Fill);
     }
     let shape = match item.tool {
         Tool::Arrow => Shape::filled(arrow_path(to(first), to(last), size, f32::from(item.head) / 100.0)),
@@ -587,6 +735,10 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
         Tool::Ellipse => Shape::line(rect().and_then(PathBuilder::from_oval), size),
         Tool::Number => Shape::filled(rect().and_then(PathBuilder::from_oval)),
         Tool::Text => Shape::filled(text_path(&item.text, size, to(first)).map(|(path, ..)| path)),
+        // Turned, its edge goes through the image pixels: wider, so that each of them is covered completely.
+        Tool::Redact if item.angle != 0.0 => {
+            Shape::filled(wider(rect(), 1.5 * zoom as f32).map(PathBuilder::from_rect))
+        }
         Tool::Redact => {
             // Whole image pixels, so nothing shines through at the edges.
             let ((l, t), (r, b)) = (to((l.floor(), t.floor())), to((r.ceil(), b.ceil())));
@@ -594,7 +746,8 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
         }
         Tool::Picture | Tool::Fill | Tool::Eraser => None,
     };
-    let Some(shape) = shape else { return };
+    let Some(Shape { path, width }) = shape else { return };
+    let Some(shape) = path.transform(turning).map(|path| Shape { path, width }) else { return };
     let (cap, join) = match item.tool {
         Tool::Marker => (LineCap::Butt, LineJoin::Round),
         Tool::Rect => (LineCap::Butt, LineJoin::Miter),
@@ -663,26 +816,36 @@ fn draw_number(canvas: &mut PixmapMut, number: usize, circle: [u8; 3], size: f32
     canvas.fill_path(&path, &color, FillRule::Winding, place, None);
 }
 
+/// How far beside the element the handle to turn it is, in logical pixels.
+pub const TURNING_HANDLE: f64 = 24.0;
+
 /// Frame and handles of the selected element, only on the canvas. `scale`: canvas pixels per logical pixel.
 pub fn draw_selection(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Point, scale: f32) {
     let to = |p: Point| (((p.0 - origin.0) * zoom) as f32, ((p.1 - origin.1) * zoom) as f32);
     let blue = paint([33, 118, 210], 255);
     let white = paint([255; 3], 255);
-    if !matches!(item.tool, Tool::Arrow | Tool::Line) {
+    let thin = stroke(scale, LineCap::Butt, LineJoin::Miter);
+    let turning_handle = item.turning_handle(TURNING_HANDLE * f64::from(scale) / zoom);
+    if let Some((handle, stem)) = turning_handle {
+        let ((x, y), (from_x, from_y)) = (to(handle), to(stem));
+        let mut line = PathBuilder::new();
+        line.move_to(from_x, from_y);
+        line.line_to(x, y);
+        if let Some(line) = line.finish() {
+            let wide = stroke(scale * 3.0, LineCap::Butt, LineJoin::Miter);
+            canvas.stroke_path(&line, &white, &wide, Transform::identity(), None);
+            canvas.stroke_path(&line, &blue, &thin, Transform::identity(), None);
+        }
+    }
+    if !item.has_two_ends() {
         let (l, t, r, b) = item.bounds();
         let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
         let gap = 3.0 * scale;
-        if let Some(rect) = Rect::from_ltrb(l - gap, t - gap, r + gap, b + gap) {
-            let path = PathBuilder::from_rect(rect);
+        let frame = Rect::from_ltrb(l - gap, t - gap, r + gap, b + gap).map(PathBuilder::from_rect);
+        if let Some(path) = frame.and_then(|path| path.transform(turning(item, zoom, origin))) {
             // White under the blue dashes: seen on every image.
-            canvas.stroke_path(
-                &path,
-                &white,
-                &stroke(scale, LineCap::Butt, LineJoin::Miter),
-                Transform::identity(),
-                None,
-            );
-            let mut dashes = stroke(scale, LineCap::Butt, LineJoin::Miter);
+            canvas.stroke_path(&path, &white, &thin, Transform::identity(), None);
+            let mut dashes = thin;
             dashes.dash = tiny_skia::StrokeDash::new(vec![4.0 * scale, 4.0 * scale], 0.0);
             canvas.stroke_path(&path, &blue, &dashes, Transform::identity(), None);
         }
@@ -700,6 +863,14 @@ pub fn draw_selection(canvas: &mut PixmapMut, item: &Item, zoom: f64, origin: Po
             Transform::identity(),
             None,
         );
+    }
+    // Round, so it is not taken for one that pulls.
+    if let Some(((x, y), _)) = turning_handle.map(|(handle, stem)| (to(handle), stem)) {
+        if let Some(path) = PathBuilder::from_circle(x, y, 5.0 * scale) {
+            let line = stroke(scale * 1.5, LineCap::Butt, LineJoin::Miter);
+            canvas.fill_path(&path, &white, FillRule::Winding, Transform::identity(), None);
+            canvas.stroke_path(&path, &blue, &line, Transform::identity(), None);
+        }
     }
 }
 
@@ -737,7 +908,7 @@ pub fn apply_drawing(img: &DynamicImage, items: &[Item]) -> DynamicImage {
 fn layer_for(img: &RgbaImage, items: &[Item]) -> Option<(Pixmap, usize, usize)> {
     let (w, h) = (f64::from(img.width()), f64::from(img.height()));
     let areas = items.iter().map(|item| {
-        let ((l, t, r, b), more) = (item.bounds(), reach_over(item));
+        let ((l, t, r, b), more) = (item.area(), reach_over(item));
         (l - more, t - more, r + more, b + more)
     });
     let (l, t, r, b) = areas.reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))?;
@@ -797,7 +968,8 @@ mod tests {
         let ToolStyle { opacity, head, .. } = ToolStyle::default_for(tool);
         let points = points.to_vec();
         let (text, color) = (String::new(), [255, 0, 0]);
-        Item { tool, points, text, color, size, shadow: false, opacity, head, fill: false, picture: None }
+        let (shadow, fill, picture, angle) = (false, false, None, 0.0);
+        Item { tool, points, text, color, size, shadow, opacity, head, fill, picture, angle }
     }
 
     fn white(w: u32, h: u32) -> DynamicImage {
@@ -934,8 +1106,12 @@ mod tests {
                 i.text = "Áű 1".to_string();
                 apply_drawing(&img, std::slice::from_ref(&i));
                 i.is_hit((3.0, 3.0), 2.0);
-                for h in 0..i.handles().len() {
-                    i.pulled(h, (7.0, 9.0), true);
+                for i in [i.clone(), i.turned(33.0)] {
+                    apply_drawing(&img, std::slice::from_ref(&i));
+                    for h in 0..i.handles().len() {
+                        i.pulled(h, (7.0, 9.0), true);
+                    }
+                    i.turned_by_hand((1.0, 2.0), (1.0, 2.0), true);
                 }
             }
         }
@@ -981,6 +1157,95 @@ mod tests {
         let (_, _, r, _) = circle.bounds();
         let bigger = circle.pulled(0, (50.0 + (r - 50.0) * 2.0, 50.0 + (r - 50.0) * 2.0), false);
         assert!((bigger.size - 40.0).abs() < 0.01);
+    }
+
+    fn near(a: Point, b: Point) -> bool {
+        distance(a, b) < 1e-6
+    }
+
+    #[test]
+    fn an_arrow_turns_with_its_ends() {
+        let arrow = item(Tool::Arrow, &[(10.0, 20.0), (30.0, 20.0)], 4.0);
+        assert_eq!(arrow.direction(), 0.0);
+        let down = arrow.turned(90.0);
+        assert!(near(down.points[0], (20.0, 10.0)) && near(down.points[1], (20.0, 30.0)), "{down:?}");
+        assert!((down.direction() - 90.0).abs() < 1e-9 && down.angle == 0.0);
+        // The handle: over the middle, half of the thickness further away.
+        assert_eq!(arrow.turning_handle(10.0), Some(((20.0, 8.0), (20.0, 20.0))));
+        assert!(near(down.turning_handle(10.0).unwrap().0, (32.0, 20.0)));
+    }
+
+    #[test]
+    fn turned_elements_are_found_and_drawn_where_they_are() {
+        // A lying bar, turned upright.
+        let mut bar = item(Tool::Rect, &[(10.0, 40.0), (90.0, 60.0)], 2.0);
+        bar.fill = true;
+        let up = bar.turned(90.0);
+        assert!(bar.is_hit((15.0, 50.0), 1.0) && !up.is_hit((15.0, 50.0), 1.0));
+        assert!(up.is_hit((50.0, 15.0), 1.0) && !bar.is_hit((50.0, 15.0), 1.0));
+        let out = apply_drawing(&white(100, 100), &[up]).to_rgb8();
+        assert_eq!(out.get_pixel(50, 15).0, [255, 0, 0]);
+        assert_eq!(out.get_pixel(15, 50).0, [255; 3]);
+
+        let mut picture = item(Tool::Picture, &[(10.0, 40.0), (90.0, 60.0)], 2.0);
+        picture.picture = Picture::new(RgbaImage::from_pixel(80, 20, Rgba([0, 0, 255, 255])));
+        for shadow in [false, true] {
+            picture.shadow = shadow;
+            let out = apply_drawing(&white(100, 100), &[picture.turned(90.0)]).to_rgb8();
+            assert_eq!(out.get_pixel(50, 15).0, [0, 0, 255], "{shadow}");
+            assert_eq!(out.get_pixel(15, 50).0, [255; 3], "{shadow}");
+        }
+    }
+
+    #[test]
+    fn a_turned_bar_hides_every_pixel_completely() {
+        let bar = item(Tool::Redact, &[(20.0, 40.0), (80.0, 60.0)], 4.0).turned(30.0);
+        let out = apply_drawing(&white(100, 100), std::slice::from_ref(&bar)).to_rgb8();
+        for (x, y, p) in out.enumerate_pixels() {
+            let corners = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+            if corners.iter().any(|c| bar.is_hit((f64::from(x) + c.0, f64::from(y) + c.1), 0.0)) {
+                assert_eq!(p.0, [255, 0, 0], "{x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn pulling_a_turned_element_keeps_the_opposite_corner() {
+        for tool in [Tool::Rect, Tool::Picture, Tool::Pen] {
+            let turned = item(tool, &[(10.0, 10.0), (50.0, 30.0)], 2.0).turned(37.0);
+            let handles = turned.handles();
+            let to = (handles[2].0 + 13.0, handles[2].1 + 21.0);
+            let pulled = turned.pulled(2, to, false);
+            assert!(near(pulled.handles()[0], handles[0]), "{tool:?}");
+            assert_eq!(pulled.angle, 37.0);
+            assert!(tool == Tool::Picture || near(pulled.handles()[2], to), "{tool:?}");
+        }
+        let mut text = item(Tool::Text, &[(10.0, 10.0)], 20.0);
+        text.text = "abc".into();
+        let before = text.turned(-60.0);
+        let start = |item: &Item| turn(item.points[0], item.angle, item.middle());
+        let mut longer = before.clone();
+        longer.text = "abcdefgh".into();
+        longer.keep_start(&before);
+        assert!(near(start(&longer), start(&before)));
+        assert!(near(start(&before.pulled(0, (300.0, -200.0), false)), start(&before)));
+    }
+
+    #[test]
+    fn turning_by_hand() {
+        let rect = item(Tool::Rect, &[(0.0, 0.0), (20.0, 20.0)], 2.0);
+        let (from, _) = rect.turning_handle(10.0).unwrap();
+        assert_eq!(from, (10.0, -10.0));
+        assert!((rect.turned_by_hand(from, (40.0, 10.0), false).angle - 90.0).abs() < 1e-9);
+        assert!((rect.turned_by_hand(from, (-40.0, 10.0), false).angle + 90.0).abs() < 1e-9);
+        assert_eq!(rect.turned_by_hand(from, (15.0, -10.0), true).angle, 15.0);
+        // Round and round: never more than half a turn.
+        assert_eq!(rect.turned(350.0).angle, -10.0);
+        assert_eq!(rect.turned(-180.0).angle, 180.0);
+        for tool in [Tool::Number, Tool::Fill] {
+            let round = item(tool, &[(5.0, 5.0), (9.0, 9.0)], 5.0);
+            assert_eq!((round.turned(40.0), round.turning_handle(5.0)), (round, None));
+        }
     }
 
     #[test]

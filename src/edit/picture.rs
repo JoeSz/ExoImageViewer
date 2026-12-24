@@ -3,7 +3,10 @@
 use std::sync::{Arc, OnceLock};
 
 use image::RgbaImage;
-use tiny_skia::{FilterQuality, IntSize, Pixmap, PixmapMut, PixmapPaint, PixmapRef, Transform};
+use tiny_skia::{
+    FillRule, FilterQuality, IntSize, Paint, PathBuilder, Pattern, Pixmap, PixmapMut, PixmapPaint, PixmapRef,
+    Rect, SpreadMode, Transform,
+};
 
 /// Shared: copying the element (undo, moving) does not copy the pixels.
 #[derive(Clone)]
@@ -73,12 +76,13 @@ impl Picture {
         Picture::new(pixels)
     }
 
-    /// Draws it into the rectangle (left, top, width, height) of the canvas. `pixels`: enlarged, its pixels are seen,
+    /// Draws it into the rectangle (left, top, width, height) of the canvas, then turned. `pixels`: enlarged, its pixels are seen,
     /// like those of the image.
     pub fn draw(
         &self,
         canvas: &mut PixmapMut,
         (l, t, w, h): (f32, f32, f32, f32),
+        turning: Transform,
         opacity: f32,
         pixels: bool,
     ) {
@@ -86,6 +90,10 @@ impl Picture {
         let enough = |level: &&Pixmap| level.width() as f32 >= w && level.height() as f32 >= h;
         let level = self.0.levels.iter().rev().find(enough).unwrap_or(&self.0.levels[0]);
         let (sx, sy) = (w / level.width() as f32, h / level.height() as f32);
+        let place = Transform::from_row(sx, 0.0, 0.0, sy, l, t).post_concat(turning);
+        if !turning.is_identity() {
+            return draw_turned(canvas, level.as_ref(), place, opacity);
+        }
         // In its own size: pixel for pixel, nothing is blurred.
         if (w - level.width() as f32).abs() < 0.01 && (h - level.height() as f32).abs() < 0.01 {
             let paint = PixmapPaint { opacity, ..PixmapPaint::default() };
@@ -99,18 +107,18 @@ impl Picture {
             );
         } else {
             let quality = if pixels && sx >= 1.0 { FilterQuality::Nearest } else { FilterQuality::Bilinear };
-            draw_scaled(
-                canvas,
-                level.as_ref(),
-                Transform::from_row(sx, 0.0, 0.0, sy, l, t),
-                opacity,
-                quality,
-            );
+            draw_scaled(canvas, level.as_ref(), place, opacity, quality);
         }
     }
 
     /// The soft shadow of a picture with transparent parts; `soft`: how far it reaches.
-    pub fn draw_shadow(&self, canvas: &mut PixmapMut, (l, t, w, h): (f32, f32, f32, f32), soft: f32) {
+    pub fn draw_shadow(
+        &self,
+        canvas: &mut PixmapMut,
+        (l, t, w, h): (f32, f32, f32, f32),
+        turning: Transform,
+        soft: f32,
+    ) {
         let outline = self.0.outline.get_or_init(|| {
             let small = self.0.levels.iter().find(|level| level.width().max(level.height()) <= 512);
             let mut outline = small.or(self.0.levels.last()).unwrap_or(&self.0.levels[0]).clone();
@@ -118,19 +126,26 @@ impl Picture {
             outline
         });
         let (sx, sy) = (w / outline.width() as f32, h / outline.height() as f32);
+        let place = Transform::from_row(sx, 0.0, 0.0, sy, l, t).post_concat(turning);
         for step in 0..12 {
             let (sin, cos) = (step as f32 * std::f32::consts::TAU / 12.0).sin_cos();
             let far = soft * if step % 2 == 0 { 0.9 } else { 0.45 };
-            let (x, y) = (l + soft * 0.4 + cos * far, t + soft * 0.6 + sin * far);
-            draw_scaled(
-                canvas,
-                outline.as_ref(),
-                Transform::from_row(sx, 0.0, 0.0, sy, x, y),
-                0.05,
-                FilterQuality::Bilinear,
-            );
+            // (Always down to the right, however the picture is turned.)
+            let place = place.post_translate(soft * 0.4 + cos * far, soft * 0.6 + sin * far);
+            draw_scaled(canvas, outline.as_ref(), place, 0.05, FilterQuality::Bilinear);
         }
     }
+}
+
+/// Turned: with smooth edges.
+fn draw_turned(canvas: &mut PixmapMut, picture: PixmapRef, place: Transform, opacity: f32) {
+    let Some(whole) = Rect::from_xywh(0.0, 0.0, picture.width() as f32, picture.height() as f32) else {
+        return;
+    };
+    let (still, quality) = (Transform::identity(), FilterQuality::Bilinear);
+    let shader = Pattern::new(picture, SpreadMode::Pad, quality, opacity, still);
+    let paint = Paint { shader, anti_alias: true, ..Paint::default() };
+    canvas.fill_path(&PathBuilder::from_rect(whole), &paint, FillRule::Winding, place, None);
 }
 
 fn draw_scaled(
@@ -186,7 +201,7 @@ mod tests {
         let source = RgbaImage::from_fn(9, 7, |x, y| Rgba([x as u8 * 20, y as u8 * 30, 7, 255]));
         let picture = Picture::new(source.clone()).unwrap();
         let mut canvas = Pixmap::new(20, 20).unwrap();
-        picture.draw(&mut canvas.as_mut(), (4.3, 5.0, 9.0, 7.0), 1.0, false);
+        picture.draw(&mut canvas.as_mut(), (4.3, 5.0, 9.0, 7.0), Transform::identity(), 1.0, false);
         for (x, y, p) in source.enumerate_pixels() {
             let q = canvas.pixel(x + 4, y + 5).unwrap();
             assert_eq!([q.red(), q.green(), q.blue(), q.alpha()], p.0);

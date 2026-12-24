@@ -393,6 +393,8 @@ pub struct Settings {
     pub show_image_border: bool,
     /// The properties panel (file data, EXIF) on the right.
     pub show_sidebar: bool,
+    /// The bars that "Only the picture" has hidden and brings back (`crate::app`, bars.rs); empty: none.
+    pub hidden_bars: Vec<String>,
     /// On-image text like the old JSImageViewer: file type and position ("Jpg 12/345").
     pub hud_position: bool,
     /// On-image text: the file's date and time.
@@ -492,6 +494,7 @@ impl Default for Settings {
             show_statusbar: true,
             show_image_border: false,
             show_sidebar: false,
+            hidden_bars: Vec::new(),
             hud_position: true,
             hud_date: true,
             window_mode: WindowMode::FitImage,
@@ -836,6 +839,7 @@ mod tests {
             show_image_border: true,
             image_browser: Some("photo-browser".into()),
             show_sidebar: true,
+            hidden_bars: vec!["toolbar".into()],
             window_mode: WindowMode::Fixed,
             transparency: Transparency::Black,
             theme: ThemeChoice::Dark,

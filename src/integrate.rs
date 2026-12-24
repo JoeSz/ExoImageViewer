@@ -228,10 +228,10 @@ fn refresh_menus(data_home: &Path) {
 
 /// File types offered in Windows' "Open with".
 #[cfg(windows)]
-const WINDOWS_EXTENSIONS: [&str; 29] = [
-    "jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm", "ppm", "jxl",
-    "heic", "heif", "hif", "avif", "svg", "svgz", "pdf", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2",
-    "dng",
+const WINDOWS_EXTENSIONS: [&str; 31] = [
+    "jpg", "jpeg", "jpe", "jfif", "png", "webp", "gif", "bmp", "tif", "tiff", "ico", "tga", "qoi", "pnm",
+    "ppm", "jxl", "heic", "heif", "hif", "avif", "svg", "svgz", "pdf", "cr2", "cr3", "nef", "arw", "raf",
+    "orf", "rw2", "dng",
 ];
 
 #[cfg(windows)]

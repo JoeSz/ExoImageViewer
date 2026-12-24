@@ -49,17 +49,19 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **F1** | this guide |
 | **Esc** | close what is open; with nothing open: quit (can be switched off in the settings) |
 
-The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. A plain right click opens a menu with the most used actions and the **Open with** list.
+The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. The slider at its right end zooms, too: its middle is 100%. If it is not clear what a part of the status bar shows, rest the mouse on it. A plain right click opens a menu with the most used actions and the **Open with** list.
 
 At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** tab switches off the types you do not want to see when paging.
 
 The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with **Up** and **Down**). In a narrow window the buttons that do not fit are in the list behind **»**.
 
+To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar and the properties panel with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
+
 ## Editing
 
 ![Drawing on a picture](pictures/draw-en.webp)
 
-- **Draw (D):** arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, an eraser, a fill, and other pictures. Every element can be changed until you press **OK**, and all but a fill can be moved too. A picture comes in with the button, with **Ctrl+V** or by dropping a file.
+- **Draw (D):** arrows, lines, frames, ellipses, marker, pen, text, numbers, a solid bar to hide something, an eraser, a fill, and other pictures. Every element can be changed until you press **OK**, and all but a fill can be moved too. The **round handle** above the selected element turns it (**Shift**: in steps of 15 degrees), or type its angle; this works for arrows, pictures and text as well. A picture comes in with the button, with **Ctrl+V** or by dropping a file.
 - **Eraser:** makes the picture, and what was drawn so far, transparent. JPEG has no transparency: there the background colour chosen for saving takes its place.
 - **Fill:** click an area, and the connected part of a similar colour gets the chosen colour. The **Tolerance** slider sets how similar it has to be; an area that is already filled follows it.
 - **Compare (C):** two pictures side by side or in turn. The button **Differences (D)** paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The **Tolerance** leaves out the faint noise of JPEG files.
@@ -129,7 +131,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
 
 ### What is really in a file?
 
