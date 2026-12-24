@@ -156,6 +156,7 @@ pub fn show(ui: &MainWindow, path: PathBuf, start: Start) {
         });
         editors::watch_file(&path, modified, file_size);
         editors::offer(ui, st);
+        hex_window::follow();
         ui.set_has_image(true);
         ui.set_pdf_open(true);
         failed.map_or(Ok(id), Err)

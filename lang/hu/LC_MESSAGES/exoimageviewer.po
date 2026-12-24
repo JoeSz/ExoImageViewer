@@ -2405,3 +2405,57 @@ msgstr "A sorokat húzással rendezheted."
 
 msgid "Ctrl+O"
 msgstr "Ctrl+O"
+
+msgid "Bytes of the file (HEX)…"
+msgstr "A fájl bájtjai (HEX)…"
+
+msgid "Bytes of the file"
+msgstr "A fájl bájtjai"
+
+msgid "Structure"
+msgstr "Szerkezet"
+
+msgid "Title, tags, comments"
+msgstr "Cím, címkék, megjegyzések"
+
+msgid "Color profile"
+msgstr "Színprofil"
+
+msgid "Small preview"
+msgstr "Kis előnézet"
+
+msgid "Picture data"
+msgstr "Képadatok"
+
+msgid "Behind the end of the picture"
+msgstr "A kép vége után"
+
+msgid "Bytes"
+msgstr "Bájtok"
+
+msgid "Search…"
+msgstr "Keresés…"
+
+msgid "Find next"
+msgstr "Következő"
+
+msgid "Address (hex)"
+msgstr "Cím (hex)"
+
+msgid "Go"
+msgstr "Ugrás"
+
+msgid "The parts of this file type are not known."
+msgstr "Ennek a fájltípusnak a részeit a program nem ismeri."
+
+msgid "Searching…"
+msgstr "Keresés folyamatban…"
+
+msgid "Not found"
+msgstr "Nincs találat"
+
+msgid "Copy bytes"
+msgstr "Bájtok másolása"
+
+msgid "Copy as text"
+msgstr "Másolás szövegként"

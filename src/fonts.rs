@@ -61,6 +61,28 @@ pub fn system_fonts() -> Vec<String> {
     names
 }
 
+/// A family whose letters are all equally wide (the name "monospace" alone does not lead to one everywhere).
+pub fn mono_font() -> String {
+    let db = database();
+    let chosen = db
+        .query(&Query { families: &[Family::Monospace], ..Query::default() })
+        .and_then(|id| db.face(id))
+        .filter(|face| face.monospaced);
+    let family = |face: &fontdb::FaceInfo| Some(face.families.first()?.0.clone());
+    // Some of them do not say it of themselves; their names do.
+    let by_name = || {
+        let mut names: Vec<String> = db.faces().filter_map(family).collect();
+        names.retain(|name| name.split(' ').any(|word| word == "Mono"));
+        names.sort_by_key(|name| (!name.starts_with("Noto Sans Mono"), name.clone()));
+        names.into_iter().next()
+    };
+    chosen
+        .and_then(family)
+        .or_else(by_name)
+        .or_else(|| family(db.faces().find(|face| face.monospaced && face.style == Style::Normal)?))
+        .unwrap_or_else(|| "monospace".to_string())
+}
+
 /// A plain, easily readable family out of the installed ones.
 pub fn default_font(fonts: &[String]) -> String {
     for wanted in ["Noto Sans", "DejaVu Sans", "Segoe UI", "Arial", "Adwaita Sans"] {
@@ -125,5 +147,18 @@ mod tests {
         // The build machine has at least one font (Slint needs one too).
         assert!(!system_fonts().is_empty());
         assert!(load_font("No Such Font 12345", false, false).is_some());
+    }
+
+    #[test]
+    fn letters_of_the_mono_font_are_equally_wide() {
+        use ab_glyph::Font;
+        let name = mono_font();
+        println!("mono font: {name}");
+        // (A build machine may have none.)
+        if name != "monospace" {
+            let font = load_font(&name, false, false).unwrap().font;
+            let width = |letter| font.h_advance_unscaled(font.glyph_id(letter));
+            assert_eq!(width('i'), width('W'), "{name}");
+        }
     }
 }

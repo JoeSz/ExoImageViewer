@@ -3,6 +3,7 @@
 mod anim;
 mod anim_write;
 mod exif_write;
+mod heic;
 mod iptc;
 mod jpeg_lossless;
 mod jxl;

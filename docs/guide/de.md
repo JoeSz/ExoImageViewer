@@ -42,6 +42,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **Strg+E** oder **F4** | in einem anderen Programm bearbeiten |
 | **Strg+P** | drucken |
 | **Alt+Eingabe** | Eigenschaftenleiste |
+| **Strg+Umschalt+H** | die Bytes der Datei (HEX) |
 | **Strg+M** oder **F10** | ausgeblendete Menüleiste wieder zeigen |
 | **Alt** + unterstrichener Buchstabe | ein Menü öffnen, zum Beispiel **Alt+D** für Datei |
 | **Strg+,** | Einstellungen |
@@ -128,7 +129,11 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+
+### Was steht wirklich in einer Datei?
+
+**Werkzeuge → Bytes der Datei (HEX)…** (**Strg+Umschalt+H**) zeigt jedes Byte des geöffneten Bildes und folgt Ihnen beim Blättern zum nächsten. Die Teile sind farbig: EXIF, Titel und Stichwörter, Farbprofil, kleine Vorschau, Bilddaten und was hinter dem Ende des Bildes steht (zum Beispiel der Film eines bewegten Fotos). Ein Klick auf einen Teil in der Liste springt dorthin. Sie können nach Text oder nach Bytes (`FF D8`) suchen, zu einer Adresse gehen, mit der Maus auswählen und kopieren. Ändern lässt sich die Datei hier nicht.
 
 ### Sendet es etwas ins Internet?
 

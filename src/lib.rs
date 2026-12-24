@@ -20,6 +20,7 @@ mod clipboard;
 mod fileops;
 mod fonts;
 mod guide;
+mod hex;
 mod hotkey;
 mod platform;
 mod portal;

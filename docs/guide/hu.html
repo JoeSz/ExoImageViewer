@@ -62,6 +62,7 @@
 <tr><td><strong>Ctrl+E</strong> vagy <strong>F4</strong></td><td>szerkesztés másik programban</td></tr>
 <tr><td><strong>Ctrl+P</strong></td><td>nyomtatás</td></tr>
 <tr><td><strong>Alt+Enter</strong></td><td>tulajdonságpanel</td></tr>
+<tr><td><strong>Ctrl+Shift+H</strong></td><td>a fájl bájtjai (HEX)</td></tr>
 <tr><td><strong>Ctrl+M</strong> vagy <strong>F10</strong></td><td>az elrejtett menüsor vissza</td></tr>
 <tr><td><strong>Alt</strong> + aláhúzott betű</td><td>egy menü megnyitása, például <strong>Alt+F</strong> a Fájl menüé</td></tr>
 <tr><td><strong>Ctrl+,</strong></td><td>beállítások</td></tr>
@@ -124,7 +125,9 @@
 </tbody></table></div>
 <h2 id="kérdések-és-válaszok">Kérdések és válaszok</h2>
 <h3 id="milyen-fájlokat-nyit-meg">Milyen fájlokat nyit meg?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig.</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PDF és a fent felsorolt RAW fájlok. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a <strong>Kötegelt feldolgozás (B)</strong> pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).</p>
+<h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
+<p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
 <p>Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>

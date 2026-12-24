@@ -21,10 +21,8 @@ pub fn is_jxl(head: &[u8]) -> bool {
     head.starts_with(&[0xff, 0x0a]) || head.starts_with(b"\0\0\0\x0cJXL \r\n\x87\n")
 }
 
-/// The decoder reads files with "assert" here and there: a damaged file is then an error, not the end of the thread.
 fn careful<T>(work: impl FnOnce() -> Result<T, LoadError>) -> Result<T, LoadError> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
-        .unwrap_or_else(|_| Err(LoadError::Decode("JPEG XL".into())))
+    super::load::careful("JPEG XL", work)
 }
 
 fn damaged(err: impl std::fmt::Display) -> LoadError {

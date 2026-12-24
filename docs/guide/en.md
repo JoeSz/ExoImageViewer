@@ -42,6 +42,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **Ctrl+E** or **F4** | edit in another program |
 | **Ctrl+P** | print |
 | **Alt+Enter** | properties panel |
+| **Ctrl+Shift+H** | the bytes of the file (HEX) |
 | **Ctrl+M** or **F10** | show the menu bar again |
 | **Alt** + underlined letter | open a menu, for example **Alt+F** for File |
 | **Ctrl+,** | settings |
@@ -128,7 +129,11 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels.
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PDF and the RAW files named above. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+
+### What is really in a file?
+
+**Tools → Bytes of the file (HEX)…** (**Ctrl+Shift+H**) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (`FF D8`), go to an address, and select with the mouse and copy. Nothing in the file can be changed here.
 
 ### Does it send anything to the internet?
 

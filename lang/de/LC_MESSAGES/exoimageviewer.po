@@ -2405,3 +2405,57 @@ msgstr "Zum Umordnen die Zeilen ziehen."
 
 msgid "Ctrl+O"
 msgstr "Strg+O"
+
+msgid "Bytes of the file (HEX)…"
+msgstr "Bytes der Datei (HEX)…"
+
+msgid "Bytes of the file"
+msgstr "Bytes der Datei"
+
+msgid "Structure"
+msgstr "Aufbau"
+
+msgid "Title, tags, comments"
+msgstr "Titel, Stichwörter, Kommentare"
+
+msgid "Color profile"
+msgstr "Farbprofil"
+
+msgid "Small preview"
+msgstr "Kleine Vorschau"
+
+msgid "Picture data"
+msgstr "Bilddaten"
+
+msgid "Behind the end of the picture"
+msgstr "Hinter dem Ende des Bildes"
+
+msgid "Bytes"
+msgstr "Bytes"
+
+msgid "Search…"
+msgstr "Suchen…"
+
+msgid "Find next"
+msgstr "Weitersuchen"
+
+msgid "Address (hex)"
+msgstr "Adresse (hex)"
+
+msgid "Go"
+msgstr "Gehe zu"
+
+msgid "The parts of this file type are not known."
+msgstr "Die Teile dieses Dateityps sind nicht bekannt."
+
+msgid "Searching…"
+msgstr "Suche läuft…"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "Copy bytes"
+msgstr "Bytes kopieren"
+
+msgid "Copy as text"
+msgstr "Als Text kopieren"

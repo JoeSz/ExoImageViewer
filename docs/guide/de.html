@@ -62,6 +62,7 @@
 <tr><td><strong>Strg+E</strong> oder <strong>F4</strong></td><td>in einem anderen Programm bearbeiten</td></tr>
 <tr><td><strong>Strg+P</strong></td><td>drucken</td></tr>
 <tr><td><strong>Alt+Eingabe</strong></td><td>Eigenschaftenleiste</td></tr>
+<tr><td><strong>Strg+Umschalt+H</strong></td><td>die Bytes der Datei (HEX)</td></tr>
 <tr><td><strong>Strg+M</strong> oder <strong>F10</strong></td><td>ausgeblendete Menüleiste wieder zeigen</td></tr>
 <tr><td><strong>Alt</strong> + unterstrichener Buchstabe</td><td>ein Menü öffnen, zum Beispiel <strong>Alt+D</strong> für Datei</td></tr>
 <tr><td><strong>Strg+,</strong></td><td>Einstellungen</td></tr>
@@ -123,7 +124,9 @@
 </tbody></table></div>
 <h2 id="fragen-und-antworten">Fragen und Antworten</h2>
 <h3 id="welche-dateien-öffnet-das-programm">Welche Dateien öffnet das Programm?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel.</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PDF und die oben genannten RAW-Dateien. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die <strong>Stapelverarbeitung (B)</strong> macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).</p>
+<h3 id="was-steht-wirklich-in-einer-datei">Was steht wirklich in einer Datei?</h3>
+<p><strong>Werkzeuge → Bytes der Datei (HEX)…</strong> (<strong>Strg+Umschalt+H</strong>) zeigt jedes Byte des geöffneten Bildes und folgt Ihnen beim Blättern zum nächsten. Die Teile sind farbig: EXIF, Titel und Stichwörter, Farbprofil, kleine Vorschau, Bilddaten und was hinter dem Ende des Bildes steht (zum Beispiel der Film eines bewegten Fotos). Ein Klick auf einen Teil in der Liste springt dorthin. Sie können nach Text oder nach Bytes (<code>FF D8</code>) suchen, zu einer Adresse gehen, mit der Maus auswählen und kopieren. Ändern lässt sich die Datei hier nicht.</p>
 <h3 id="sendet-es-etwas-ins-internet">Sendet es etwas ins Internet?</h3>
 <p>Von selbst nicht. Zwei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap) sowie das Suchen und Laden einer neueren Version (GitHub).</p>
 <h3 id="unter-linux-startet-es-nicht">Unter Linux startet es nicht</h3>
