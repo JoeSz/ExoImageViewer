@@ -83,9 +83,11 @@ mod tests {
         {
             std::os::unix::fs::symlink(&dir, dir.join("link")).unwrap();
             assert!(same_place(&dir.join("a.jpg"), &dir.join("link/a.jpg")));
-            // Two files here, although their names differ only in case.
+            // Names that differ only in case: two files, or (on most Macs) one.
             touch(&dir.join("A.jpg"));
-            assert!(!same_place(&dir.join("a.jpg"), &dir.join("A.jpg")));
+            let files = std::fs::read_dir(&dir).unwrap().flatten();
+            let two = files.filter(|f| f.file_name().eq_ignore_ascii_case("a.jpg")).count() == 2;
+            assert_eq!(same_place(&dir.join("a.jpg"), &dir.join("A.jpg")), !two);
         }
         let mut keys = TargetKeys::default();
         assert_eq!(keys.key(&dir.join("new/x.jpg")), keys.key(&dir.join("./new/X.JPG")));
