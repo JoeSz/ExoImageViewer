@@ -42,7 +42,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF oldalanként
-- Videók (mpv kell hozzá): lapozás közben hangtalan előnézet az egész videóról 30 másodperc alatt, lejátszás, és bármelyik képkocka képként
+- Videók (mpv kell hozzá): lapozás közben hangtalan előnézet az egész videóról 10 másodperc alatt, lejátszás, és bármelyik képkocka képként
 - Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
 - A fájl bájtjai (HEX), a részei színezve

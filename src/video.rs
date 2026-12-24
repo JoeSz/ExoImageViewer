@@ -310,6 +310,9 @@ impl Player {
     }
 
     pub fn open(&mut self, path: &Path) {
+        // The player forgets where to draw with every file: also a video of the same size needs a new memory.
+        self.older.extend(self.target.take());
+        self.grab = None;
         self.tell(&[b"open", &bytes_of(path)]);
     }
 
@@ -428,9 +431,9 @@ pub fn clock(seconds: f64) -> String {
     }
 }
 
-/// The silent tour of a long video: so many pictures in half a minute. A shorter one simply plays.
-pub const TOUR_PICTURES: u32 = 15;
-pub const TOUR_SECONDS: f64 = 30.0;
+/// The silent tour of a video: so many pictures in this time. A shorter one simply plays.
+pub const TOUR_PICTURES: u32 = 10;
+pub const TOUR_SECONDS: f64 = 10.0;
 
 /// The place of a picture of the tour, spread evenly; None: this video plays as it is.
 pub fn tour_place(duration: f64, picture: u32) -> Option<f64> {
@@ -466,9 +469,10 @@ mod tests {
     }
 
     #[test]
-    fn the_tour_takes_half_a_minute() {
-        assert_eq!(tour_place(20.0, 0), None);
-        assert_eq!((tour_place(300.0, 0), tour_place(300.0, 14)), (Some(10.0), Some(290.0)));
+    fn the_tour_takes_ten_seconds() {
+        assert_eq!(tour_place(9.0, 0), None);
+        assert!(tour_place(28.0, 0).is_some());
+        assert_eq!((tour_place(300.0, 0), tour_place(300.0, 9)), (Some(15.0), Some(285.0)));
         assert_eq!(
             (clock(83.9), clock(3723.0), clock(-1.0)),
             ("1:23".into(), "1:02:03".into(), "0:00".into())

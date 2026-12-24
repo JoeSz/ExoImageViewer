@@ -94,8 +94,8 @@ RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be
 
 Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. For them the viewer uses **mpv** of your system. Without it videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether mpv was found, and how to get it.
 
-- When you page to a video, a still picture of it is seen at once. If you stay for a second, the video shows itself without sound: 15 places in 30 seconds, or the whole video if it is shorter. To switch that off: **Settings → File types**.
-- **Space** or the round button plays it from the start, with sound. **Space** again pauses it. The line at the lower edge of the picture goes to any place; the square goes back to the start.
+- When you page to a video, a still picture of it is seen at once. If you stay for a second, the video shows itself without sound: 10 places in 10 seconds, or the whole video if it is shorter. To switch that off: **Settings → File types**.
+- **Space** or a click on the video plays it from the start, with sound. **Space** or a click again pauses it. At the end it goes back to the start. The line at the lower edge of the picture goes to any place; the square goes back to the start.
 - **↑** and **↓** go 5 seconds on or back (with **Shift** a minute), **,** and **.** single frames, **M** switches the sound off and on. **←**, **→** and the wheel go to the next file as always.
 - The **camera** opens the frame you see as a picture, with everything you can do with one. The button beside it opens it **in a new window**: the video stays where it is, so you can take the next frame. **Ctrl+C** copies the frame, **Save as** saves it.
 
