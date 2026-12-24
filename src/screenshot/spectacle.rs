@@ -8,9 +8,17 @@ use crate::platform::ShotMode;
 /// Error text of `capture` when the program is not installed (the app shows its own translated message for it).
 pub const MISSING: &str = "spectacle-missing";
 
-/// True when the `spectacle` program is on the PATH.
+/// KDE's program, and the same one of SonicDE (the Plasma fork for X11).
+const NAMES: [&str; 2] = ["spectacle", SONIC];
+const SONIC: &str = "sonic-screenies";
+
+/// The one that is on the PATH.
+fn program(path: Option<std::ffi::OsString>) -> Option<&'static str> {
+    NAMES.into_iter().find(|name| in_path(name, path.clone()))
+}
+
 pub fn installed() -> bool {
-    in_path("spectacle", std::env::var_os("PATH"))
+    program(std::env::var_os("PATH")).is_some()
 }
 
 /// True when an executable file `name` is in one of the folders of `path`.
@@ -33,7 +41,10 @@ pub fn capture(mode: ShotMode) -> Result<RgbaImage, String> {
         ShotMode::ActiveWindow | ShotMode::WindowContent => "--activewindow",
         ShotMode::Region => "--region",
     };
-    let status = std::process::Command::new("spectacle")
+    let program = program(std::env::var_os("PATH")).ok_or(MISSING)?;
+    let status = std::process::Command::new(program)
+        // Without it SonicDE's program never ends (6.8.2).
+        .args((program == SONIC).then_some("--new-instance"))
         .args(["--background", "--nonotify", flag])
         .args(super::with_pointer().then_some("--pointer"))
         .args((mode == ShotMode::WindowContent).then_some("--no-decoration"))
@@ -44,7 +55,7 @@ pub fn capture(mode: ShotMode) -> Result<RgbaImage, String> {
             if e.kind() == std::io::ErrorKind::NotFound {
                 MISSING.to_string()
             } else {
-                format!("spectacle: {e}")
+                format!("{program}: {e}")
             }
         })?;
     let result = if status.success() && file.exists() {
@@ -74,8 +85,12 @@ mod tests {
         assert!(!in_path("spectacle", path.clone()));
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert!(in_path("spectacle", path.clone()));
-        assert!(!in_path("other", path));
+        assert!(!in_path("other", path.clone()));
         assert!(!in_path("spectacle", None));
+        assert_eq!(program(path.clone()), Some("spectacle"));
+        std::fs::rename(&file, dir.join("sonic-screenies")).unwrap();
+        assert_eq!(program(path), Some("sonic-screenies"));
+        assert_eq!(program(None), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
