@@ -3,7 +3,8 @@
 
 import { Button, CheckBox, LineEdit, Palette, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
-import { Theme, Tr } from "tr.slint";
+import { SlidePanel } from "slide.slint";
+import { Pixels, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
 import { ProgramRow, RectField, SettingsWindow, TypeRow } from "settings_window.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
@@ -30,7 +31,7 @@ import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -885,6 +886,7 @@ export component MainWindow inherits Window {
     in-out property <bool> overlay-open;
     in-out property <OverlayForm> overlay-form;
     in property <[string]> fonts;
+    in-out property <int> font-index;
     in property <string> overlay-error;
     in property <image> overlay-preview;
     in property <length> overlay-preview-w;
@@ -1835,6 +1837,23 @@ export component MainWindow inherits Window {
                         return accept;
                     }
                 }
+                // The key that opened a panel closes it again (src/app/panels.rs).
+                if (!root.ask-open && root.info-text == "") {
+                    if (root.draw-open && !event.modifiers.control && !event.modifiers.alt && (event.text == "d" || event.text == "D")) {
+                        root.open-draw();
+                        return accept;
+                    }
+                    if (event.modifiers.control && (event.text == "u" || event.text == "U")) {
+                        if (root.straighten-open && event.modifiers.shift) {
+                            root.open-straighten();
+                            return accept;
+                        }
+                        if (root.rotate-open && !event.modifiers.shift) {
+                            root.open-rotate();
+                            return accept;
+                        }
+                    }
+                }
                 if (root.develop-open && !root.ask-open && root.info-text == "" && event.text == Key.Return) {
                     root.develop-accepted();
                     return accept;
@@ -2227,8 +2246,8 @@ export component MainWindow inherits Window {
                     x: root.canvas-image-x;
                     y: root.canvas-image-y;
                     source: root.canvas-image;
-                    width: self.source.width * 1phx;
-                    height: self.source.height * 1phx;
+                    width: self.source.width * 1phx * Pixels.part;
+                    height: self.source.height * 1phx * Pixels.part;
                     image-rendering: pixelated;
                 }
 
@@ -2747,8 +2766,8 @@ export component MainWindow inherits Window {
                     x: root.lens-x;
                     y: root.lens-y;
                     source: root.lens-image;
-                    width: self.source.width * 1phx;
-                    height: self.source.height * 1phx;
+                    width: self.source.width * 1phx * Pixels.part;
+                    height: self.source.height * 1phx * Pixels.part;
                     image-rendering: pixelated;
                     GlowText {
                         x: (parent.width - self.width) / 2;
@@ -2774,9 +2793,15 @@ export component MainWindow inherits Window {
                     bottom-space: rotate-panel.height + 16px;
                 }
                 rotate-panel := RotatePanel {
-                    visible: root.rotate-open;
+                    // 0 = below the window, 1 = all there: slides like the panels under the canvas.
+                    property <float> part: root.rotate-open ? 1 : 0;
+                    animate part {
+                        duration: 200ms;
+                        easing: ease-in-out;
+                    }
+                    visible: root.rotate-open || self.part > 0;
                     x: 8px;
-                    y: parent.height - self.height - 8px;
+                    y: parent.height - (self.height + 8px) * self.part;
                     width: parent.width - 16px;
                     angle <=> root.rotate-angle;
                     transparent <=> root.rotate-transparent;
@@ -2814,12 +2839,18 @@ export component MainWindow inherits Window {
                     }
                 }
                 overlay-panel := OverlayPanel {
-                    visible: root.overlay-open;
+                    property <float> part: root.overlay-open ? 1 : 0;
+                    animate part {
+                        duration: 200ms;
+                        easing: ease-in-out;
+                    }
+                    visible: root.overlay-open || self.part > 0;
                     x: 8px;
-                    y: parent.height - self.height - 8px;
+                    y: parent.height - (self.height + 8px) * self.part;
                     width: parent.width - 16px;
                     form <=> root.overlay-form;
                     fonts: root.fonts;
+                    font-index <=> root.font-index;
                     error: root.overlay-error;
                     changed => {
                         root.overlay-changed();
@@ -2841,123 +2872,135 @@ export component MainWindow inherits Window {
             }
 
             // Panels under the canvas: nothing of the image is covered, and it can be moved and zoomed meanwhile.
-            if root.develop-open: DevelopPanel {
-                busy: root.develop-busy;
-                exposure <=> root.develop-exposure;
-                warmth <=> root.develop-warmth;
-                tint <=> root.develop-tint;
-                shadows <=> root.develop-shadows;
-                changed => {
-                    root.develop-changed();
-                }
-                accepted => {
-                    root.develop-accepted();
-                }
-                cancelled => {
-                    root.develop-cancelled();
-                }
-            }
-            if root.redeye-open: RedEyePanel {
-                count: root.redeye-count;
-                missed: root.redeye-missed;
-                undo => {
-                    root.redeye-undo();
-                }
-                closed => {
-                    root.redeye-closed();
+            develop-slide := SlidePanel {
+                open: root.develop-open;
+                if develop-slide.shown: DevelopPanel {
+                    busy: root.develop-busy;
+                    exposure <=> root.develop-exposure;
+                    warmth <=> root.develop-warmth;
+                    tint <=> root.develop-tint;
+                    shadows <=> root.develop-shadows;
+                    changed => {
+                        root.develop-changed();
+                    }
+                    accepted => {
+                        root.develop-accepted();
+                    }
+                    cancelled => {
+                        root.develop-cancelled();
+                    }
                 }
             }
-            if root.straighten-open: StraightenPanel {
-                ratio <=> root.straighten-ratio;
-                free-w <=> root.straighten-free-w;
-                free-h <=> root.straighten-free-h;
-                look <=> root.straighten-look;
-                found: root.straighten-found;
-                usable: root.straighten-usable;
-                size: root.straighten-size;
-                preview: root.straighten-preview;
-                changed => {
-                    root.straighten-changed();
-                }
-                find => {
-                    root.straighten-find();
-                }
-                accepted => {
-                    root.straighten-accepted();
-                }
-                cancelled => {
-                    root.straighten-cancelled();
+            redeye-slide := SlidePanel {
+                open: root.redeye-open;
+                if redeye-slide.shown: RedEyePanel {
+                    count: root.redeye-count;
+                    missed: root.redeye-missed;
+                    undo => {
+                        root.redeye-undo();
+                    }
+                    closed => {
+                        root.redeye-closed();
+                    }
                 }
             }
-            if root.draw-open: DrawPanel {
-                tool: root.draw-tool;
-                kind: root.draw-kind;
-                has-selected: root.draw-has-selected;
-                chosen-color: root.draw-color;
-                color-text <=> root.draw-color-text;
-                size <=> root.draw-size;
-                size-min: root.draw-size-min;
-                size-max: root.draw-size-max;
-                shadow <=> root.draw-shadow;
-                opacity-percent <=> root.draw-opacity;
-                head-percent <=> root.draw-head;
-                angle <=> root.draw-angle;
-                can-turn: root.draw-can-turn;
-                angle-changed => {
-                    root.draw-angle-changed();
+            straighten-slide := SlidePanel {
+                open: root.straighten-open;
+                if straighten-slide.shown: StraightenPanel {
+                    ratio <=> root.straighten-ratio;
+                    free-w <=> root.straighten-free-w;
+                    free-h <=> root.straighten-free-h;
+                    look <=> root.straighten-look;
+                    found: root.straighten-found;
+                    usable: root.straighten-usable;
+                    size: root.straighten-size;
+                    preview: root.straighten-preview;
+                    changed => {
+                        root.straighten-changed();
+                    }
+                    find => {
+                        root.straighten-find();
+                    }
+                    accepted => {
+                        root.straighten-accepted();
+                    }
+                    cancelled => {
+                        root.straighten-cancelled();
+                    }
                 }
-                fill <=> root.draw-fill;
-                fill-changed => {
-                    root.draw-fill-changed();
-                }
-                opacity-changed => {
-                    root.draw-opacity-changed();
-                }
-                head-changed => {
-                    root.draw-head-changed();
-                }
-                text <=> root.draw-text;
-                text-focus: root.draw-text-focus;
-                can-undo: root.draw-can-undo;
-                can-redo: root.draw-can-redo;
-                tool-chosen(index) => {
-                    root.draw-tool-chosen(index);
-                }
-                color-chosen(color) => {
-                    root.draw-color-chosen(color);
-                }
-                color-typed(text) => {
-                    root.draw-color-typed(text);
-                }
-                size-changed => {
-                    root.draw-size-changed();
-                }
-                shadow-changed => {
-                    root.draw-shadow-changed();
-                }
-                text-edited => {
-                    root.draw-text-edited();
-                }
-                text-done => {
-                    root.draw-text-done();
-                }
-                undo => {
-                    root.draw-undo();
-                }
-                redo => {
-                    root.draw-redo();
-                }
-                delete => {
-                    root.draw-delete();
-                }
-                insert-picture => {
-                    root.draw-insert-picture();
-                }
-                accepted => {
-                    root.draw-accepted();
-                }
-                cancelled => {
-                    root.draw-cancelled();
+            }
+            draw-slide := SlidePanel {
+                open: root.draw-open;
+                if draw-slide.shown: DrawPanel {
+                    tool: root.draw-tool;
+                    kind: root.draw-kind;
+                    has-selected: root.draw-has-selected;
+                    chosen-color: root.draw-color;
+                    color-text <=> root.draw-color-text;
+                    size <=> root.draw-size;
+                    size-min: root.draw-size-min;
+                    size-max: root.draw-size-max;
+                    shadow <=> root.draw-shadow;
+                    opacity-percent <=> root.draw-opacity;
+                    head-percent <=> root.draw-head;
+                    angle <=> root.draw-angle;
+                    can-turn: root.draw-can-turn;
+                    angle-changed => {
+                        root.draw-angle-changed();
+                    }
+                    fill <=> root.draw-fill;
+                    fill-changed => {
+                        root.draw-fill-changed();
+                    }
+                    opacity-changed => {
+                        root.draw-opacity-changed();
+                    }
+                    head-changed => {
+                        root.draw-head-changed();
+                    }
+                    text <=> root.draw-text;
+                    text-focus: root.draw-text-focus;
+                    can-undo: root.draw-can-undo;
+                    can-redo: root.draw-can-redo;
+                    tool-chosen(index) => {
+                        root.draw-tool-chosen(index);
+                    }
+                    color-chosen(color) => {
+                        root.draw-color-chosen(color);
+                    }
+                    color-typed(text) => {
+                        root.draw-color-typed(text);
+                    }
+                    size-changed => {
+                        root.draw-size-changed();
+                    }
+                    shadow-changed => {
+                        root.draw-shadow-changed();
+                    }
+                    text-edited => {
+                        root.draw-text-edited();
+                    }
+                    text-done => {
+                        root.draw-text-done();
+                    }
+                    undo => {
+                        root.draw-undo();
+                    }
+                    redo => {
+                        root.draw-redo();
+                    }
+                    delete => {
+                        root.draw-delete();
+                    }
+                    insert-picture => {
+                        root.draw-insert-picture();
+                    }
+                    accepted => {
+                        root.draw-accepted();
+                    }
+                    cancelled => {
+                        root.draw-cancelled();
+                    }
                 }
             }
             }

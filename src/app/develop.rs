@@ -10,12 +10,18 @@ pub struct Develop {
     /// None while the file is read.
     negative: Option<(Arc<Negative>, Negative)>,
     settings: Development,
+    /// The settings when the panel was opened.
+    start: Development,
     /// The small copy with the settings.
     picture: Option<MipChain>,
 }
 
 pub fn connect(ui: &MainWindow) {
-    ui.on_open_develop(when_free(ui, open));
+    ui.on_open_develop(action(ui, |ui| {
+        if !panels::again(ui, Panel::Develop) && !ui.get_modal() {
+            open(ui);
+        }
+    }));
     ui.on_develop_changed(action(ui, |ui| {
         with_state(|st| {
             let Some(develop) = st.develop.as_mut() else { return };
@@ -69,7 +75,8 @@ fn open(ui: &MainWindow) {
         ui.set_develop_shadows(settings.shadows * 100.0);
         st.next_develop += 1;
         let id = st.next_develop;
-        st.develop = Some(Develop { id, path: path.clone(), negative: None, settings, picture: None });
+        let start = read_settings(ui);
+        st.develop = Some(Develop { id, path: path.clone(), negative: None, settings, start, picture: None });
         ui.set_develop_busy(true);
         ui.set_develop_open(true);
         Some((id, path))
@@ -133,6 +140,11 @@ fn accept(ui: &MainWindow) {
             }
         },
     );
+}
+
+/// Nothing was changed since the panel was opened.
+pub fn untouched(ui: &MainWindow, st: &AppState) -> bool {
+    st.develop.as_ref().is_some_and(|develop| develop.start == read_settings(ui))
 }
 
 /// Closes the panel; the canvas shows the image as it was.

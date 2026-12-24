@@ -88,7 +88,7 @@ fn draw(ui: &MainWindow, st: &AppState) -> Option<()> {
     if mouse.0 < 0.0 || mouse.1 < 0.0 || mouse.0 >= view.view_w || mouse.1 >= view.view_h {
         return None;
     }
-    let scale = f64::from(ui.window().scale_factor());
+    let scale = place::scale(ui.window());
     let side = (f64::from(st.settings.magnifier.size) * scale)
         .min(view.view_w * 0.9)
         .min(view.view_h * 0.9)

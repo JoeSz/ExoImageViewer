@@ -71,6 +71,8 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 - **Leírás, címkék, értékelés:** a tulajdonságok (**Alt+Enter**) „Leírás” kártyáján a **Szerkesztés**. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
 
+A menüpont, az ikon vagy a billentyű, amivel egy szerkesztőpanelt megnyitottál, be is zárja, ha még nem változtattál semmit.
+
 ![Fények és színek az oldalsó panelen](pictures/adjust-hu.webp)
 
 ![A leírás, a címkék és az értékelés szerkesztése](pictures/notes-hu.webp)

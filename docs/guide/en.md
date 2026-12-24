@@ -70,6 +70,8 @@ To see nothing but the picture: the button **Only the picture** (also in the **V
 - **Description, tags, rating:** **Edit** on the description card of the properties panel (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
 
+The menu entry, icon or key that opened an editing panel closes it again as long as you have not changed anything.
+
 ![Light and colours in the side panel](pictures/adjust-en.webp)
 
 ![Editing the description, tags and rating](pictures/notes-en.webp)

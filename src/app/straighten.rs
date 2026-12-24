@@ -7,6 +7,7 @@ use tiny_skia::{Color, FillRule, Paint, PathBuilder, PixmapMut, Rect, Stroke, Tr
 use super::*;
 use crate::edit::document::{
     find_paper, inset, is_usable, output_size, straighten_to, PaperLook, PaperRatio, Quad, Straighten,
+    StraightenSettings,
 };
 
 // Order of the buttons in the panel.
@@ -24,6 +25,8 @@ const SMALL: (f64, f64) = (320.0, 200.0);
 /// While the panel is open.
 pub struct StraightenEdit {
     corners: Quad,
+    /// The corners and the choices when the panel was opened.
+    start: Option<(Quad, StraightenSettings)>,
     /// The corner in the hand, and how far beside it the mouse took hold.
     held: Option<(usize, (f64, f64))>,
     /// Physical pixels per logical pixel.
@@ -67,7 +70,10 @@ pub fn connect(ui: &MainWindow) {
 
 fn open(ui: &MainWindow) {
     // Not while another image is on its way: the corners would then be on that one.
-    if ui.get_modal() || !with_state(|st| st.waiting.is_none() && st.current_image().is_some()) {
+    if panels::again(ui, Panel::Straighten)
+        || ui.get_modal()
+        || !with_state(|st| st.waiting.is_none() && st.current_image().is_some())
+    {
         return;
     }
     tone::settle(ui);
@@ -82,13 +88,17 @@ fn open(ui: &MainWindow) {
         st.selection = None;
         st.straighten = Some(StraightenEdit {
             corners: inset(1, 1, 0.0),
+            start: None,
             held: None,
-            scale: f64::from(ui.window().scale_factor()),
+            scale: place::scale(ui.window()),
             small,
             base: None,
         });
         find(ui, st);
         let settings = &st.settings.straighten;
+        if let Some(edit) = st.straighten.as_mut() {
+            edit.start = Some((edit.corners, *settings));
+        }
         ui.set_straighten_ratio(RATIOS.iter().position(|r| *r == settings.ratio).unwrap_or(0) as i32);
         ui.set_straighten_look(LOOKS.iter().position(|l| *l == settings.look).unwrap_or(0) as i32);
         ui.set_straighten_free_w(settings.free.0.to_string().into());
@@ -145,6 +155,11 @@ fn accept(ui: &MainWindow) {
     ui.set_straighten_open(false);
     ui.invoke_focus_canvas();
     edit(ui, |history| history.push(EditOp::Straighten(s)));
+}
+
+/// Nothing was changed since the panel was opened.
+pub fn untouched(st: &AppState) -> bool {
+    st.straighten.as_ref().is_some_and(|edit| edit.start == Some((edit.corners, st.settings.straighten)))
 }
 
 pub fn close(ui: &MainWindow) {

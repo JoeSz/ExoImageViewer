@@ -357,6 +357,8 @@ export component OverlayPreview inherits Rectangle {
 export component OverlayPanel inherits Rectangle {
     in-out property <OverlayForm> form;
     in property <[string]> fonts;
+    // Place of the form's font in `fonts`: the list goes back to this one when it gets its entries.
+    in-out property <int> font-index;
     // A problem to show (e.g. the watermark picture cannot be loaded); empty = none.
     in property <string> error;
     callback changed();
@@ -428,6 +430,7 @@ export component OverlayPanel inherits Rectangle {
             spacing: 8px;
             ChoiceBox {
                 model: root.fonts;
+                current-index <=> root.font-index;
                 current-value <=> root.form.font;
                 selected => {
                     root.changed();

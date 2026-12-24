@@ -485,13 +485,13 @@ fn show(ui: &MainWindow, st: &AppState) {
     ui.set_tone_after(model(after));
     let curve = &edit.tone.curves[edit.channel];
     ui.set_curve_straight(curve.is_straight());
-    let side = (ui.get_curve_side() * ui.window().scale_factor()).round().clamp(16.0, 4000.0) as u32;
+    let side = (ui.get_curve_side() * (place::scale(ui.window()) as f32)).round().clamp(16.0, 4000.0) as u32;
     let dark = is_dark(ui.get_canvas_background().color());
     ui.set_curve_picture(slint::Image::from_rgba8(curve_picture(
         curve,
         edit.channel,
         side,
-        ui.window().scale_factor(),
+        place::scale(ui.window()) as f32,
         dark,
     )));
 }

@@ -198,7 +198,7 @@ fn arrived(id: u64, event: Event) {
             ui.set_loading(false);
             ui.set_canvas_message(SharedString::new());
             let size = canvas_physical_size(&ui);
-            let density = f64::from(ui.window().scale_factor());
+            let density = place::scale(ui.window());
             with_state(|st| {
                 let Some(pdf) = st.pdf.as_mut() else { return };
                 let (fit, start) = pdf.start;
@@ -454,7 +454,7 @@ pub fn drag(ui: &MainWindow, st: &mut AppState, dx: f64, dy: f64) {
 /// `delta` as Slint gives it: up is positive.
 pub fn wheel(ui: &MainWindow, delta: f32) {
     let distance = -f64::from(delta / WHEEL_NOTCH) * NOTCH;
-    let density = f64::from(ui.window().scale_factor());
+    let density = place::scale(ui.window());
     let now = Instant::now();
     let on = with_state(|st| {
         let pdf = st.pdf.as_mut()?;
@@ -478,7 +478,7 @@ pub fn wheel(ui: &MainWindow, delta: f32) {
 fn scroll_key(ui: &MainWindow, key: i32) {
     let forward = key > 0;
     let (_, height) = canvas_physical_size(ui);
-    let density = f64::from(ui.window().scale_factor());
+    let density = place::scale(ui.window());
     let moved = with_state(|st| {
         let Some(layout) = st.pdf.as_mut().and_then(|pdf| pdf.layout.as_mut()) else { return true };
         let distance = match key.abs() {

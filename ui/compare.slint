@@ -3,6 +3,7 @@
 
 import { Palette, Slider } from "std-widgets.slint";
 import { Chip } from "fields.slint";
+import { Pixels } from "tr.slint";
 
 export struct CompareSide {
     picture: image,
@@ -173,8 +174,8 @@ export component CompareView inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     source: side.picture;
-                    width: self.source.width * 1phx;
-                    height: self.source.height * 1phx;
+                    width: self.source.width * 1phx * Pixels.part;
+                    height: self.source.height * 1phx * Pixels.part;
                     image-rendering: pixelated;
                 }
                 if side.message != "": Rectangle {

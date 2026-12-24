@@ -1,0 +1,26 @@
+// A panel at the bottom of the window that slides in and out like the panel at the side.
+
+// Under the canvas: takes its height bit by bit. Put the panel into it as
+// `if slide.shown: ThePanel { }`; it is there until it has slid out.
+export component SlidePanel inherits Rectangle {
+    in property <bool> open;
+    // 0 = away, 1 = all there.
+    out property <float> part: root.open ? 1 : 0;
+    out property <bool> shown: root.open || root.part > 0;
+    animate part {
+        duration: 200ms;
+        easing: ease-in-out;
+    }
+    height: content.preferred-height * root.part;
+    min-width: content.min-width;
+    vertical-stretch: 0;
+    clip: true;
+
+    content := VerticalLayout {
+        width: 100%;
+        height: self.preferred-height;
+        @children
+    }
+    // On its way out it takes no clicks any more.
+    if !root.open && root.part > 0: TouchArea { }
+}

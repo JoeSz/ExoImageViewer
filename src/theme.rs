@@ -115,8 +115,21 @@ mod qt {
             if (!qApp) return;
             const QString name = length ? QString::fromUtf8(text, int(length)) : QStringLiteral("other");
             for (QWidget *widget : QApplication::topLevelWidgets())
-                if (widget->objectName().isEmpty()) widget->setObjectName(name);
+                // (Slint also has a hidden one for its buttons, which does not follow the mouse.)
+                if (widget->objectName().isEmpty() && widget->hasMouseTracking()) widget->setObjectName(name);
         })
+    }
+
+    /// Pixels of the screen per logical pixel for the main window; None without Qt.
+    pub fn pixel_ratio() -> Option<f64> {
+        // SAFETY: called on the UI thread, only reads.
+        let ratio = cpp!(unsafe [] -> f64 as "double" {
+            if (!qApp) return 0.0;
+            for (QWidget *widget : QApplication::topLevelWidgets())
+                if (widget->objectName() == QLatin1String("main")) return widget->devicePixelRatioF();
+            return 0.0;
+        });
+        (ratio > 0.0).then_some(ratio)
     }
 
     /// The window `name`, which is already shown, stays in front of `below`; both can be used. Wayland has no "always
@@ -143,7 +156,7 @@ mod qt {
 }
 
 #[cfg(target_os = "linux")]
-pub use qt::{apply as apply_qt, keep_above, looks, name_window, set_look};
+pub use qt::{apply as apply_qt, keep_above, looks, name_window, pixel_ratio, set_look};
 
 #[cfg(not(target_os = "linux"))]
 pub fn looks() -> Vec<String> {
