@@ -8,6 +8,8 @@ use ort::memory::DeviceType;
 use ort::session::Session;
 use ort::value::TensorRef;
 
+use crate::Stop;
+
 /// The folder of this version of the engine, as in plugin.toml.
 const FOLDER: &str = "engine-1.32.0";
 const LIBRARY: &str = if cfg!(windows) {
@@ -29,6 +31,14 @@ const GRAPHICS: &str = if cfg!(windows) {
 /// (The viewer knows this text: src/app/plugins.rs.)
 const NO_CARD: &str = "no graphics card found";
 
+/// A file with a model.
+#[derive(Clone, Copy)]
+pub struct Network {
+    pub file: &'static str,
+    /// What the processor needs for one run, in bytes, if that is much; 0: little.
+    pub memory: u64,
+}
+
 struct Loaded {
     session: Session,
     graphics: bool,
@@ -39,7 +49,7 @@ pub struct Engine {
     models: PathBuf,
     /// Why not the graphics card; "": the user wants the processor.
     refused: Option<String>,
-    loaded: BTreeMap<String, Loaded>,
+    loaded: BTreeMap<&'static str, Loaded>,
 }
 
 impl Engine {
@@ -75,17 +85,18 @@ impl Engine {
     /// Runs a model with one input of this shape. The result goes into `output`; returns its shape.
     pub fn run(
         &mut self,
-        model: &str,
+        model: Network,
         shape: [usize; 4],
         input: &[f32],
         output: &mut Vec<f32>,
-    ) -> Result<Vec<usize>, String> {
+    ) -> Result<Vec<usize>, Stop> {
         loop {
-            let result = self.open(model).and_then(|loaded| once(&mut loaded.session, shape, input, output));
-            let on_graphics = self.loaded.get(model).is_some_and(|loaded| loaded.graphics);
+            let result =
+                self.open(model).and_then(|loaded| Ok(once(&mut loaded.session, shape, input, output)?));
+            let on_graphics = self.loaded.get(model.file).is_some_and(|loaded| loaded.graphics);
             match result {
                 // Too little memory on the card, a driver that gives up: the processor can do it, too.
-                Err(why) if on_graphics => {
+                Err(Stop::Failed(why)) if on_graphics => {
                     self.refused = Some(short(&why));
                     self.loaded.clear();
                 }
@@ -94,33 +105,46 @@ impl Engine {
         }
     }
 
-    fn open(&mut self, model: &str) -> Result<&mut Loaded, String> {
-        if !self.loaded.contains_key(model) {
-            let file = self.models.join(model);
+    fn open(&mut self, model: Network) -> Result<&mut Loaded, Stop> {
+        if !self.loaded.contains_key(model.file) {
+            let file = self.models.join(model.file);
             let mut loaded = None;
             if self.refused.is_none() {
-                match session(&self.environment, &file, true) {
+                match session(&self.environment, &file, true, true) {
                     Ok(session) => loaded = Some(Loaded { session, graphics: true }),
                     Err(why) => self.refused = Some(short(&why)),
                 }
             }
             let loaded = match loaded {
                 Some(loaded) => loaded,
-                None => Loaded { session: session(&self.environment, &file, false)?, graphics: false },
+                None => Loaded {
+                    session: session(&self.environment, &file, false, model.memory == 0)?,
+                    graphics: false,
+                },
             };
-            self.loaded.insert(model.to_string(), loaded);
+            self.loaded.insert(model.file, loaded);
         }
-        self.loaded.get_mut(model).ok_or_else(|| model.to_string())
+        let loaded = self.loaded.get_mut(model.file).ok_or_else(|| model.file.to_string())?;
+        if !loaded.graphics && crate::memory::free().is_some_and(|free| free < model.memory) {
+            return Err(Stop::Memory(model.memory));
+        }
+        Ok(loaded)
     }
 }
 
-fn session(environment: &Environment, file: &Path, graphics: bool) -> Result<Session, String> {
+/// `keep`: the memory of a run stays for the next one. That is faster for many small squares; for a model that sees the whole
+/// picture it would be gigabytes.
+fn session(environment: &Environment, file: &Path, graphics: bool, keep: bool) -> Result<Session, String> {
     let mut builder = Session::builder(environment)
         .map_err(|err| err.to_string())?
         .with_intra_threads(threads())
         .map_err(|err| err.to_string())?
         // Between two actions it must not keep the processor busy.
         .with_intra_op_spinning(false)
+        .map_err(|err| err.to_string())?
+        .with_memory_pattern(keep)
+        .map_err(|err| err.to_string())?
+        .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(keep).build()])
         .map_err(|err| err.to_string())?;
     if graphics {
         // (This part takes exactly one device; which card that is, it decides itself.)

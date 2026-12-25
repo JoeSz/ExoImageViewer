@@ -100,17 +100,18 @@ Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines O
 - Die **rechte Maustaste** öffnet das Menü des Videos: Wiedergabe, Stopp, Tonspur, Untertitel, dieses Einzelbild in einem neuen Fenster, Öffnen mit einem anderen Programm.
 - Die **Kamera** öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es **in einem neuen Fenster**: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. **Strg+C** kopiert das Einzelbild, **Speichern unter** speichert es.
 
-## Vergrößern mit KI
+## Vergrößern und Hintergrund entfernen mit KI
 
-**Bild → KI** vergrößert mit kleinen neuronalen Netzen, die fehlende Einzelheiten ergänzen. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.
+**Bild → KI** arbeitet mit kleinen neuronalen Netzen: Sie vergrößern und ergänzen dabei fehlende Einzelheiten, oder sie entfernen den Hintergrund. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.
 
 1. Öffnen Sie **Bild → KI → Modelle…** und drücken Sie auf **Laden**. Von selbst lädt das Programm nichts. Mit dem ersten Modell kommt auch die Laufzeit (etwa 20 MB).
 2. Das Menü zeigt danach, was dieses Modell kann.
 
-- **Schnell** (5 MB): für die meisten Bilder die richtige Wahl.
-- **Detailreich** (67 MB): zeichnet feinere Einzelheiten, ist aber viel langsamer. Ohne Grafikkarte kann ein großes Foto viele Minuten dauern; über dem Bild steht, wie lange es noch dauert, und **Esc** hält es an.
+- **Vergrößern, schnell** (5 MB): bald fertig, aber feine Teile (Gras, Blätter, ferne Häuser) werden etwas glatt.
+- **Vergrößern, detailreich** (67 MB): Auch die bleiben schön, es dauert aber viel länger. Ohne Grafikkarte kann ein großes Foto viele Minuten dauern; über dem Bild steht, wie lange es noch dauert, und **Esc** hält es an.
 - **2×** und **4×**: Breite und Höhe werden so viele Male größer. Das Ergebnis ist ein Schritt, **Strg+Z** nimmt ihn zurück.
 - Das Modell **erfindet** die Einzelheiten. Für ein schönes Bild ist das gut, aber aus einem unlesbaren Kennzeichen oder einem winzigen Gesicht wird kein echtes.
+- **Hintergrund entfernen** (123 MB): Nur das bleibt, worum es im Bild geht, der Rest wird durchsichtig. Am besten gelingt es bei klaren Fotos (ein Gegenstand, ein Mensch, ein Auto); hat der Hintergrund dieselbe Farbe wie der Gegenstand, kann es Fehler machen. Speichern Sie als PNG oder WebP, ein JPEG kann nicht durchsichtig sein. Ohne Grafikkarte braucht es etwa 4,5 GB freien Speicher.
 - Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen** können Sie den Prozessor wählen und den Ordner der Modelle ändern.
 
 ## Drucken

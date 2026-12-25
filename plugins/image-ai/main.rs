@@ -6,7 +6,12 @@
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod background;
 mod engine;
+#[path = "../../src/memory.rs"]
+#[allow(dead_code)]
+mod memory;
+mod resample;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
@@ -24,6 +29,8 @@ use tiles::Picture;
 /// Why an action ended without a result.
 pub enum Stop {
     Cancelled,
+    /// So many bytes would have to be free.
+    Memory(u64),
     Failed(String),
 }
 
@@ -40,6 +47,7 @@ impl From<std::io::Error> for Stop {
 }
 
 fn main() {
+    memory::give_back_large_blocks();
     // Read on a thread of its own, so "cancel" is seen during the work.
     let (sender, lines) = channel();
     std::thread::spawn(move || {
@@ -71,6 +79,9 @@ fn main() {
                 match result {
                     Ok(()) => say(&["done"]),
                     Err(Stop::Cancelled) => say(&["cancelled"]),
+                    Err(Stop::Memory(bytes)) => {
+                        say(&["failed", "memory", &format!("{:.1}", bytes as f64 / 1e9)])
+                    }
                     Err(Stop::Failed(why)) => say(&["failed", &why]),
                 }
             }
@@ -96,6 +107,7 @@ fn run(
         "upscale-fast-4" => upscale::run(engine, talk, &picture, upscale::FAST, 4),
         "upscale-fine-2" => upscale::run(engine, talk, &picture, upscale::FINE, 2),
         "upscale-fine-4" => upscale::run(engine, talk, &picture, upscale::FINE, 4),
+        "remove-background" => background::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }
 }

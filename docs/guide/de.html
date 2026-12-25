@@ -18,7 +18,7 @@
 <li><a href="#bearbeiten">Bearbeiten</a></li>
 <li><a href="#animationen-pdf-und-raw">Animationen, PDF und RAW</a></li>
 <li><a href="#videos">Videos</a></li>
-<li><a href="#vergrößern-mit-ki">Vergrößern mit KI</a></li>
+<li><a href="#vergrößern-und-hintergrund-entfernen-mit-ki">Vergrößern und Hintergrund entfernen mit KI</a></li>
 <li><a href="#drucken">Drucken</a></li>
 <li><a href="#stapelverarbeitung">Stapelverarbeitung</a></li>
 <li><a href="#bildschirmfotos">Bildschirmfotos</a></li>
@@ -107,17 +107,18 @@
 <li>Die <strong>rechte Maustaste</strong> öffnet das Menü des Videos: Wiedergabe, Stopp, Tonspur, Untertitel, dieses Einzelbild in einem neuen Fenster, Öffnen mit einem anderen Programm.</li>
 <li>Die <strong>Kamera</strong> öffnet das gezeigte Einzelbild als Bild, mit allem, was Sie mit einem Bild machen können. Der Knopf daneben öffnet es <strong>in einem neuen Fenster</strong>: Das Video bleibt an seiner Stelle, und Sie können das nächste Einzelbild holen. <strong>Strg+C</strong> kopiert das Einzelbild, <strong>Speichern unter</strong> speichert es.</li>
 </ul>
-<h2 id="vergrößern-mit-ki">Vergrößern mit KI</h2>
-<p><strong>Bild → KI</strong> vergrößert mit kleinen neuronalen Netzen, die fehlende Einzelheiten ergänzen. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.</p>
+<h2 id="vergrößern-und-hintergrund-entfernen-mit-ki">Vergrößern und Hintergrund entfernen mit KI</h2>
+<p><strong>Bild → KI</strong> arbeitet mit kleinen neuronalen Netzen: Sie vergrößern und ergänzen dabei fehlende Einzelheiten, oder sie entfernen den Hintergrund. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.</p>
 <ol>
 <li>Öffnen Sie <strong>Bild → KI → Modelle…</strong> und drücken Sie auf <strong>Laden</strong>. Von selbst lädt das Programm nichts. Mit dem ersten Modell kommt auch die Laufzeit (etwa 20 MB).</li>
 <li>Das Menü zeigt danach, was dieses Modell kann.</li>
 </ol>
 <ul>
-<li><strong>Schnell</strong> (5 MB): für die meisten Bilder die richtige Wahl.</li>
-<li><strong>Detailreich</strong> (67 MB): zeichnet feinere Einzelheiten, ist aber viel langsamer. Ohne Grafikkarte kann ein großes Foto viele Minuten dauern; über dem Bild steht, wie lange es noch dauert, und <strong>Esc</strong> hält es an.</li>
+<li><strong>Vergrößern, schnell</strong> (5 MB): bald fertig, aber feine Teile (Gras, Blätter, ferne Häuser) werden etwas glatt.</li>
+<li><strong>Vergrößern, detailreich</strong> (67 MB): Auch die bleiben schön, es dauert aber viel länger. Ohne Grafikkarte kann ein großes Foto viele Minuten dauern; über dem Bild steht, wie lange es noch dauert, und <strong>Esc</strong> hält es an.</li>
 <li><strong>2×</strong> und <strong>4×</strong>: Breite und Höhe werden so viele Male größer. Das Ergebnis ist ein Schritt, <strong>Strg+Z</strong> nimmt ihn zurück.</li>
 <li>Das Modell <strong>erfindet</strong> die Einzelheiten. Für ein schönes Bild ist das gut, aber aus einem unlesbaren Kennzeichen oder einem winzigen Gesicht wird kein echtes.</li>
+<li><strong>Hintergrund entfernen</strong> (123 MB): Nur das bleibt, worum es im Bild geht, der Rest wird durchsichtig. Am besten gelingt es bei klaren Fotos (ein Gegenstand, ein Mensch, ein Auto); hat der Hintergrund dieselbe Farbe wie der Gegenstand, kann es Fehler machen. Speichern Sie als PNG oder WebP, ein JPEG kann nicht durchsichtig sein. Ohne Grafikkarte braucht es etwa 4,5 GB freien Speicher.</li>
 <li>Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite <strong>Einstellungen → Erweiterungen</strong> können Sie den Prozessor wählen und den Ordner der Modelle ändern.</li>
 </ul>
 <h2 id="drucken">Drucken</h2>

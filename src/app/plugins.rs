@@ -108,6 +108,16 @@ fn shown_image(st: &AppState) -> Option<Arc<image::DynamicImage>> {
     }
 }
 
+fn has_alpha(st: &mut AppState) -> bool {
+    shown_image(st).is_some_and(|image| image.color().has_alpha())
+}
+
+/// Whether a file of this kind can be see-through.
+fn keeps_alpha(file: &Path) -> bool {
+    let ending = file.extension().unwrap_or_default().to_string_lossy().to_lowercase();
+    ["png", "webp", "tif", "tiff", "ico"].contains(&ending.as_str())
+}
+
 fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     if RUNNING.with(|running| running.borrow().is_some()) {
         ui.set_info_note(tr(ui).invoke_plugin_one_at_a_time());
@@ -218,8 +228,9 @@ fn done(
                     now.zip(before).is_some_and(|(now, before)| Arc::ptr_eq(&now, &before))
                 });
             if same {
+                let see_through = picture.color().has_alpha() && !with_state(has_alpha);
                 edit(ui, |history| history.push(EditOp::Replace(Arc::new(picture))));
-                ui.set_info_note(match used {
+                let mut note = match used {
                     Some((used, seconds)) => {
                         let mut seconds = format!("{seconds:.1}");
                         if ["hu", "de"].contains(&shown_language().as_str()) {
@@ -230,7 +241,12 @@ fn done(
                         t.invoke_plugin_done_on(title.into(), used.graphics, seconds.into(), why.into())
                     }
                     None => t.invoke_plugin_done(title.into()),
-                });
+                };
+                // Saved as JPEG it would get a background again.
+                if see_through && with_state(|st| current_file(st).is_some_and(|file| !keeps_alpha(&file))) {
+                    note = format!("{note}  {}", t.invoke_plugin_see_through()).into();
+                }
+                ui.set_info_note(note);
             } else {
                 ui.set_info_note(t.invoke_plugin_new_window(title.into()));
                 video::in_new_window(ui, picture.into_rgba8());
@@ -240,6 +256,9 @@ fn done(
         Ok(Answer::Nothing) => ui.set_info_note(t.invoke_plugin_done(title.into())),
         Err(Problem::Cancelled) => ui.set_info_note(t.invoke_plugin_cancelled(title.into())),
         Err(Problem::TooLarge(w, h)) => ui.set_info_text(t.invoke_plugin_too_large(w as i32, h as i32)),
+        Err(Problem::Memory(gigabytes)) => {
+            ui.set_info_text(t.invoke_plugin_memory(title.into(), gigabytes.into()));
+        }
         Err(Problem::Ended) => ui.set_info_text(t.invoke_plugin_ended(title.into())),
         Err(Problem::Said(why)) => ui.set_info_text(t.invoke_plugin_failed(title.into(), why.into())),
     }
