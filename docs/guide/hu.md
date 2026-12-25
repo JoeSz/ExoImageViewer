@@ -101,9 +101,9 @@ A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. 
 - A **jobb egérgomb** a videó saját menüjét nyitja meg: lejátszás, leállítás, hangsáv, felirat, a képkocka új ablakban, megnyitás más programmal.
 - A **fényképezőgép** képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb **új ablakban** nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A **Ctrl+C** a képkockát másolja, a **Mentés másként** elmenti.
 
-## Nagyítás és háttér eltávolítása AI-val
+## Képek javítása AI-val
 
-A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben kipótolja a hiányzó részleteket, vagy eltávolítja a hátteret. Minden a saját gépeden történik, a kép sehová nem megy el.
+A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben kipótolja a hiányzó részleteket, eltávolítja a hátteret, vagy eltüntet egy tárgyat a képről. Minden a saját gépeden történik, a kép sehová nem megy el.
 
 1. Nyisd meg a **Kép → AI → Modellek…** pontot, és nyomd meg a **Letöltés** gombot. Magától a program semmit nem tölt le. Az első modellel együtt a futtató is lejön (kb. 20 MB).
 2. A menüben ezután megjelenik, amit az adott modell tud.
@@ -113,6 +113,7 @@ A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben 
 - **2×** és **4×**: ennyiszeres lesz a szélesség és a magasság is. Az eredmény egy lépés, a **Ctrl+Z** visszavonja.
 - A részleteket a modell **kitalálja**. Szép képhez jó, de egy olvashatatlan rendszámból vagy egy apró arcból nem lesz hiteles.
 - **Háttér eltávolítása** (123 MB): csak az marad meg, amiről a kép szól, a többi átlátszó lesz. Tiszta fotóknál (tárgy, ember, autó) működik a legjobban; ha a háttér ugyanolyan színű, mint a tárgy, hibázhat. PNG vagy WebP formátumba mentsd, mert a JPEG nem tud átlátszó lenni. Videókártya nélkül kb. 4,5 GB szabad memória kell hozzá.
+- **Tárgy eltüntetése** (208 MB): alul megnyílik egy panel. Fesd át a tárgyat a bal egérgombbal, vagy rajzold körbe, majd nyomj **Entert**. A program kitalálja, mi lehet mögötte. Az árnyékát is fesd át. A panel nyitva marad, jöhet a következő; a **Ctrl+Z** előbb a jelölést, aztán az eltüntetést vonja vissza. A jobb egérgomb mozgatja a képet, a görgő nagyít. A kisebb tárgyak nyomtalanul eltűnnek, egy nagyon nagynál a pótolt rész kicsit elmosódott lehet.
 - Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények** oldalon a processzor is kiválasztható, és ott állítható a modellek mappája.
 
 ## Nyomtatás

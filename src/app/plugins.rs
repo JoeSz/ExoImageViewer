@@ -22,7 +22,10 @@ pub fn connect(ui: &MainWindow) {
     ui.on_run_plugin(move |index| {
         let Some(ui) = weak.upgrade().filter(|ui| !is_saving() && !ui.get_modal()) else { return };
         if let Some((plugin, action)) = ACTIONS.with(|all| all.borrow().get(index as usize).cloned()) {
-            run(&ui, &plugin, action);
+            match plugin.actions[action].input {
+                Input::Marked => clear::open(&ui, &plugin, action),
+                _ => run(&ui, &plugin, action),
+            }
         }
     });
     ui.on_cancel_plugin(|| {
@@ -101,7 +104,7 @@ pub fn end() {
     crate::plugins::end_kept(|_| false);
 }
 
-fn shown_image(st: &AppState) -> Option<Arc<image::DynamicImage>> {
+pub fn shown_image(st: &AppState) -> Option<Arc<image::DynamicImage>> {
     match &st.edit {
         Some(edit) => Some(edit.history.current_arc()),
         None => Some(Arc::clone(&st.shown.as_ref()?.loaded.image)),
@@ -119,18 +122,36 @@ fn keeps_alpha(file: &Path) -> bool {
 }
 
 fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
-    if RUNNING.with(|running| running.borrow().is_some()) {
-        ui.set_info_note(tr(ui).invoke_plugin_one_at_a_time());
-        return;
-    }
-    let action = plugin.actions[place].clone();
-    if action.input != Input::Path {
+    let input = plugin.actions[place].input;
+    if input != Input::Path {
         if !ui.get_is_picture() || with_state(|st| st.waiting.is_some()) {
             return;
         }
         // What is set in the panels and not yet applied belongs to the image.
         tone::settle(ui);
     }
+    let image = with_state(|st| shown_image(st)).filter(|_| input != Input::Path);
+    let before = image.clone();
+    start(ui, plugin, place, image, |ui, title, result| done(ui, title, before, result));
+}
+
+/// What a plugin gave, and how it was done, with the seconds that it took.
+pub type Outcome = Result<(Answer, Option<(Used, f32)>), Problem>;
+
+/// Runs an action in the background, with a note over the image that can stop it; `then` gets its title and the result. False:
+/// it was not started.
+pub fn start(
+    ui: &MainWindow,
+    plugin: &Arc<Plugin>,
+    place: usize,
+    image: Option<Arc<image::DynamicImage>>,
+    then: impl FnOnce(&MainWindow, &str, Outcome) + Send + 'static,
+) -> bool {
+    if RUNNING.with(|running| running.borrow().is_some()) {
+        ui.set_info_note(tr(ui).invoke_plugin_one_at_a_time());
+        return false;
+    }
+    let action = plugin.actions[place].clone();
     let mut set = Vec::new();
     if !plugin.models.is_empty() {
         set.push(("models", crate::video::bytes_of(&models::folder_of(plugin))));
@@ -140,16 +161,18 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     let job = with_state(|st| Job {
         set,
         action: action.id.clone(),
-        image: if action.input == Input::Path { None } else { shown_image(st) },
+        image,
         part: st.selection.filter(|_| action.input == Input::Selection),
         path: current_file(st).map(|path| std::path::absolute(&path).unwrap_or(path)).unwrap_or_default(),
     });
     if job.image.is_none() && job.path.as_os_str().is_empty() {
-        return;
+        return false;
     }
     let stop = Arc::new(AtomicBool::new(false));
     RUNNING.with(|running| *running.borrow_mut() = Some(Arc::clone(&stop)));
-    let title = crate::plugins::in_language(&action.labels, &action.label, &shown_language()).to_string();
+    // ("Remove an object…": without the sign that a panel opens.)
+    let title = crate::plugins::in_language(&action.labels, &action.label, &shown_language());
+    let title = title.trim_end_matches('…').to_string();
     show_progress(ui, &title, 0, 0);
     let started = std::time::Instant::now();
     let percent = std::sync::atomic::AtomicI32::new(0);
@@ -169,7 +192,6 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     };
     let progress = Progress { report: Box::new(report), cancelled: stop, used: Default::default() };
     let plugin = Arc::clone(plugin);
-    let before = job.image.clone();
     in_thread(
         ui,
         move || {
@@ -186,12 +208,13 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
             };
             Ok((answer, used.map(|used| (used, started.elapsed().as_secs_f32()))))
         },
-        move |ui, answer| {
+        move |ui, result| {
             RUNNING.with(|running| *running.borrow_mut() = None);
             ui.set_plugin_note(SharedString::new());
-            done(ui, &title, before, answer);
+            then(ui, &title, result);
         },
     );
+    true
 }
 
 /// From how long the first part took; 0: not known yet, or soon.
@@ -208,19 +231,22 @@ fn show_progress(ui: &MainWindow, title: &str, percent: i32, left: i32) {
     ui.set_plugin_note(tr(ui).invoke_plugin_running(title.into(), percent, left));
 }
 
-fn done(
-    ui: &MainWindow,
-    title: &str,
-    before: Option<Arc<image::DynamicImage>>,
-    answer: Result<(Answer, Option<(Used, f32)>), Problem>,
-) {
+/// "Done", with where and how long it was calculated if the plugin has said so.
+pub fn done_note(ui: &MainWindow, title: &str, used: Option<(Used, f32)>) -> SharedString {
+    let Some((used, seconds)) = used else { return tr(ui).invoke_plugin_done(title.into()) };
+    let mut seconds = format!("{seconds:.1}");
+    if ["hu", "de"].contains(&shown_language().as_str()) {
+        seconds = seconds.replace('.', ",");
+    }
+    // (No card at all is no fault that has to be told.)
+    let why = if used.why == NO_CARD { String::new() } else { used.why };
+    tr(ui).invoke_plugin_done_on(title.into(), used.graphics, seconds.into(), why.into())
+}
+
+fn done(ui: &MainWindow, title: &str, before: Option<Arc<image::DynamicImage>>, outcome: Outcome) {
     let t = tr(ui);
-    let (answer, used) = match answer {
-        Ok((answer, used)) => (Ok(answer), used),
-        Err(problem) => (Err(problem), None),
-    };
-    match answer {
-        Ok(Answer::Image(picture)) => {
+    match outcome {
+        Ok((Answer::Image(picture), used)) => {
             // Still the image it was made from? Otherwise the result must not take the place of another one.
             let same = !ui.get_modal()
                 && with_state(|st| {
@@ -230,18 +256,7 @@ fn done(
             if same {
                 let see_through = picture.color().has_alpha() && !with_state(has_alpha);
                 edit(ui, |history| history.push(EditOp::Replace(Arc::new(picture))));
-                let mut note = match used {
-                    Some((used, seconds)) => {
-                        let mut seconds = format!("{seconds:.1}");
-                        if ["hu", "de"].contains(&shown_language().as_str()) {
-                            seconds = seconds.replace('.', ",");
-                        }
-                        // (No card at all is no fault that has to be told.)
-                        let why = if used.why == NO_CARD { String::new() } else { used.why };
-                        t.invoke_plugin_done_on(title.into(), used.graphics, seconds.into(), why.into())
-                    }
-                    None => t.invoke_plugin_done(title.into()),
-                };
+                let mut note = done_note(ui, title, used);
                 // Saved as JPEG it would get a background again.
                 if see_through && with_state(|st| current_file(st).is_some_and(|file| !keeps_alpha(&file))) {
                     note = format!("{note}  {}", t.invoke_plugin_see_through()).into();
@@ -252,15 +267,23 @@ fn done(
                 video::in_new_window(ui, picture.into_rgba8());
             }
         }
-        Ok(Answer::Text(text)) => show_text(ui, title, &text),
-        Ok(Answer::Nothing) => ui.set_info_note(t.invoke_plugin_done(title.into())),
-        Err(Problem::Cancelled) => ui.set_info_note(t.invoke_plugin_cancelled(title.into())),
-        Err(Problem::TooLarge(w, h)) => ui.set_info_text(t.invoke_plugin_too_large(w as i32, h as i32)),
-        Err(Problem::Memory(gigabytes)) => {
+        Ok((Answer::Text(text), _)) => show_text(ui, title, &text),
+        Ok((Answer::Nothing, _)) => ui.set_info_note(t.invoke_plugin_done(title.into())),
+        Err(problem) => tell(ui, title, problem),
+    }
+}
+
+/// Why there is no result.
+pub fn tell(ui: &MainWindow, title: &str, problem: Problem) {
+    let t = tr(ui);
+    match problem {
+        Problem::Cancelled => ui.set_info_note(t.invoke_plugin_cancelled(title.into())),
+        Problem::TooLarge(w, h) => ui.set_info_text(t.invoke_plugin_too_large(w as i32, h as i32)),
+        Problem::Memory(gigabytes) => {
             ui.set_info_text(t.invoke_plugin_memory(title.into(), gigabytes.into()));
         }
-        Err(Problem::Ended) => ui.set_info_text(t.invoke_plugin_ended(title.into())),
-        Err(Problem::Said(why)) => ui.set_info_text(t.invoke_plugin_failed(title.into(), why.into())),
+        Problem::Ended => ui.set_info_text(t.invoke_plugin_ended(title.into())),
+        Problem::Said(why) => ui.set_info_text(t.invoke_plugin_failed(title.into(), why.into())),
     }
 }
 

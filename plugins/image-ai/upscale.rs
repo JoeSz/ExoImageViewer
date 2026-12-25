@@ -2,6 +2,7 @@
 // details that are usually there. Both models make every side four times as long; for "twice" four pixels become one.
 
 use crate::engine::{Engine, Network};
+use crate::resample::Plane;
 use crate::tiles::{byte, Cut, Picture, Tile};
 use crate::{say, Stop, Talk};
 
@@ -38,7 +39,7 @@ pub fn run(
         let tiles = cut.tiles(picture.width, picture.height);
         for (number, tile) in tiles.iter().enumerate() {
             cut.read(picture, *tile, &mut input);
-            let shape = engine.run(model.network, [1, 3, cut.side, cut.side], &input, &mut output)?;
+            let shape = engine.run(model.network, &[([1, 3, cut.side, cut.side], &input)], &mut output)?;
             if shape != [1, 3, cut.side * TIMES, cut.side * TIMES] {
                 return Err(Stop::Failed(format!("{}: {shape:?}", model.network.file)));
             }
@@ -56,6 +57,25 @@ pub fn run(
     }
     say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
     Ok(())
+}
+
+/// A square (three planes one after the other) four times as large, for something that will be shown `times` as large. None:
+/// not worth it, or none of the models is there. The slow one only with a graphics card.
+pub fn sharper(engine: &mut Engine, values: &[f32], side: usize, times: f32) -> Result<Option<Plane>, Stop> {
+    let fine = engine.is_on_graphics() && engine.has(FINE.network);
+    let model = if fine { FINE } else { FAST };
+    if times < 1.3 || !engine.has(model.network) {
+        return Ok(None);
+    }
+    let mut output = Vec::new();
+    let shape = engine.run(model.network, &[([1, 3, side, side], values)], &mut output)?;
+    let side = side * TIMES;
+    if shape != [1, 3, side, side] {
+        return Err(Stop::Failed(format!("{}: {shape:?}", model.network.file)));
+    }
+    let (red, green, blue) = (&output[..side * side], &output[side * side..], &output[2 * side * side..]);
+    let values = red.iter().zip(green).zip(blue).flat_map(|((r, g), b)| [*r, *g, *b]).collect();
+    Ok(Some(Plane { width: side, height: side, channels: 3, values }))
 }
 
 /// Puts the enlarged square into the result, without its border.

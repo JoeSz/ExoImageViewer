@@ -2777,3 +2777,18 @@ msgstr "{0}: ehhez a processzornak kb. {1} GB szabad memória kell. Zárj be má
 
 msgid "Transparent: save it as PNG or WebP."
 msgstr "Átlátszó: PNG vagy WebP formátumba mentsd."
+
+msgid "Remove an object"
+msgstr "Tárgy eltüntetése"
+
+msgid "Paint over the next one, or close the panel."
+msgstr "Fesd át a következőt, vagy zárd be a panelt."
+
+msgid "Paint over it with the left mouse button, or draw a line around it."
+msgstr "Fesd át a bal egérgombbal, vagy rajzold körbe."
+
+msgid "Brush"
+msgstr "Ecset"
+
+msgid "Remove it"
+msgstr "Eltüntetés"

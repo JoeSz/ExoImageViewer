@@ -100,9 +100,9 @@ Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder.
 - The **right mouse button** opens the menu of the video: play, stop, sound track, subtitles, this frame in a new window, open with another program.
 - The **camera** opens the frame you see as a picture, with everything you can do with one. The button beside it opens it **in a new window**: the video stays where it is, so you can take the next frame. **Ctrl+C** copies the frame, **Save as** saves it.
 
-## Enlarging and removing the background with AI
+## Improving pictures with AI
 
-**Image → AI** works with small neural networks: they enlarge and fill in the missing details, or take the background away. Everything happens on your computer, the picture goes nowhere.
+**Image → AI** works with small neural networks: they enlarge and fill in the missing details, take the background away, or remove an object from the picture. Everything happens on your computer, the picture goes nowhere.
 
 1. Open **Image → AI → Models…** and press **Load down**. The program loads nothing by itself. The engine that runs the models comes with the first one (about 20 MB).
 2. The menu then shows what this model can do.
@@ -112,6 +112,7 @@ Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder.
 - **2×** and **4×**: the width and the height both become that many times larger. The result is one step, **Ctrl+Z** takes it back.
 - The model **makes up** the details. That is fine for a nice picture, but an unreadable number plate or a tiny face does not become a true one.
 - **Remove the background** (123 MB): only what the picture is about stays, the rest becomes transparent. It works best with clear photos (a thing, a person, a car); if the background has the same colour as the thing, it can be wrong. Save as PNG or WebP, a JPEG cannot be transparent. Without a graphics card it needs about 4.5 GB of free memory.
+- **Remove an object** (208 MB): a panel opens at the bottom. Paint over the object with the left mouse button, or draw a line around it, then press **Enter**. The program works out what could be behind it. Paint over its shadow, too. The panel stays open for the next one; **Ctrl+Z** first takes back the marks, then what was removed. The right mouse button moves the picture, the wheel zooms. Smaller objects go without a trace, with a very large one the new part can be a little blurred.
 - With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins** you can choose the processor, and the folder of the models.
 
 ## Printing

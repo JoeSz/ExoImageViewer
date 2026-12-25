@@ -9,6 +9,7 @@ mod enhance;
 mod fill;
 mod filters;
 mod history;
+pub mod marks;
 mod ops;
 mod overlay;
 mod picture;

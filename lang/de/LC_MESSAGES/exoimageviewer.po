@@ -2777,3 +2777,18 @@ msgstr "{0}: Dafür braucht der Prozessor etwa {1} GB freien Speicher. Schließe
 
 msgid "Transparent: save it as PNG or WebP."
 msgstr "Durchsichtig: als PNG oder WebP speichern."
+
+msgid "Remove an object"
+msgstr "Objekt entfernen"
+
+msgid "Paint over the next one, or close the panel."
+msgstr "Übermalen Sie das nächste oder schließen Sie das Feld."
+
+msgid "Paint over it with the left mouse button, or draw a line around it."
+msgstr "Übermalen Sie es mit der linken Maustaste oder ziehen Sie eine Linie darum."
+
+msgid "Brush"
+msgstr "Pinsel"
+
+msgid "Remove it"
+msgstr "Entfernen"

@@ -11,6 +11,7 @@ mod engine;
 #[path = "../../src/memory.rs"]
 #[allow(dead_code)]
 mod memory;
+mod object;
 mod resample;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
@@ -107,6 +108,7 @@ fn run(
         "upscale-fast-4" => upscale::run(engine, talk, &picture, upscale::FAST, 4),
         "upscale-fine-2" => upscale::run(engine, talk, &picture, upscale::FINE, 2),
         "upscale-fine-4" => upscale::run(engine, talk, &picture, upscale::FINE, 4),
+        "remove-object" => object::run(engine, talk, &picture),
         "remove-background" => background::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }

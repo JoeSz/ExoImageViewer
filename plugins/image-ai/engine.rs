@@ -82,17 +82,20 @@ impl Engine {
         self.refused.as_deref().unwrap_or_default()
     }
 
-    /// Runs a model with one input of this shape. The result goes into `output`; returns its shape.
+    /// The user has loaded this model down.
+    pub fn has(&self, model: Network) -> bool {
+        self.models.join(model.file).is_file()
+    }
+
+    /// Runs a model with these inputs (shape and values). The result goes into `output`; returns its shape.
     pub fn run(
         &mut self,
         model: Network,
-        shape: [usize; 4],
-        input: &[f32],
+        inputs: &[([usize; 4], &[f32])],
         output: &mut Vec<f32>,
     ) -> Result<Vec<usize>, Stop> {
         loop {
-            let result =
-                self.open(model).and_then(|loaded| Ok(once(&mut loaded.session, shape, input, output)?));
+            let result = self.open(model).and_then(|loaded| Ok(once(&mut loaded.session, inputs, output)?));
             let on_graphics = self.loaded.get(model.file).is_some_and(|loaded| loaded.graphics);
             match result {
                 // Too little memory on the card, a driver that gives up: the processor can do it, too.
@@ -162,12 +165,15 @@ fn threads() -> usize {
 
 fn once(
     session: &mut Session,
-    shape: [usize; 4],
-    input: &[f32],
+    inputs: &[([usize; 4], &[f32])],
     output: &mut Vec<f32>,
 ) -> Result<Vec<usize>, String> {
-    let input = TensorRef::from_array_view((shape, input)).map_err(|err| err.to_string())?;
-    let result = session.run(ort::inputs![input]).map_err(|err| err.to_string())?;
+    let mut given = Vec::new();
+    for (shape, values) in inputs {
+        let value = TensorRef::from_array_view((*shape, *values)).map_err(|err| err.to_string())?;
+        given.push(ort::session::SessionInputValue::from(value));
+    }
+    let result = session.run(&given[..]).map_err(|err| err.to_string())?;
     let (shape, values) = result[0].try_extract_tensor::<f32>().map_err(|err| err.to_string())?;
     output.clear();
     output.extend_from_slice(values);
