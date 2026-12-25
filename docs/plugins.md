@@ -62,7 +62,7 @@ them. Inside a field a tab is `\t`, a new line `\n` and a backslash `\\`. Write 
 | `image` width height channels | asks for memory for the result |
 | `text` text | a result that is a text |
 | `done` | everything is written |
-| `failed` reason | shown to the user |
+| `failed` reason | shown to the user; `failed` `memory` 4.5: so many GB would have to be free |
 | `cancelled` | after `cancel` |
 
 When the input ends, the viewer does not need the program any more.

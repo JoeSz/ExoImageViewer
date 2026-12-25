@@ -1,19 +1,21 @@
 // Enlarging with Real-ESRGAN: it was trained with small, damaged pictures beside their good originals, and so draws the
 // details that are usually there. Both models make every side four times as long; for "twice" four pixels become one.
 
-use crate::engine::Engine;
+use crate::engine::{Engine, Network};
 use crate::tiles::{byte, Cut, Picture, Tile};
 use crate::{say, Stop, Talk};
 
 #[derive(Clone, Copy)]
 pub struct Model {
-    file: &'static str,
+    network: Network,
     /// The processor needs seconds for a square of the slow one: smaller ones, so that it can be stopped soon.
     on_processor: usize,
 }
 
-pub const FAST: Model = Model { file: "realesr-general-x4v3.onnx", on_processor: 256 };
-pub const FINE: Model = Model { file: "realesrgan-x4plus.onnx", on_processor: 160 };
+pub const FAST: Model =
+    Model { network: Network { file: "realesr-general-x4v3.onnx", memory: 0 }, on_processor: 256 };
+pub const FINE: Model =
+    Model { network: Network { file: "realesrgan-x4plus.onnx", memory: 0 }, on_processor: 160 };
 
 const TIMES: usize = 4;
 const BORDER: usize = 16;
@@ -36,9 +38,9 @@ pub fn run(
         let tiles = cut.tiles(picture.width, picture.height);
         for (number, tile) in tiles.iter().enumerate() {
             cut.read(picture, *tile, &mut input);
-            let shape = engine.run(model.file, [1, 3, cut.side, cut.side], &input, &mut output)?;
+            let shape = engine.run(model.network, [1, 3, cut.side, cut.side], &input, &mut output)?;
             if shape != [1, 3, cut.side * TIMES, cut.side * TIMES] {
-                return Err(Stop::Failed(format!("{}: {shape:?}", model.file)));
+                return Err(Stop::Failed(format!("{}: {shape:?}", model.network.file)));
             }
             write(&output, cut, *tile, factor, target, (width, channels));
             talk.progress((number + 1) as f32 / tiles.len() as f32)?;

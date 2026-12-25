@@ -417,6 +417,12 @@ export global Tr {
     public pure function plugin-too-large(w: int, h: int) -> string {
         @tr("There is not enough free memory for a result of {0} × {1} pixels.", w, h)
     }
+    public pure function plugin-see-through() -> string {
+        @tr("Transparent: save it as PNG or WebP.")
+    }
+    public pure function plugin-memory(name: string, gigabytes: string) -> string {
+        @tr("{0}: the processor needs about {1} GB of free memory for this. Close other programs and try again.", name, gigabytes)
+    }
     public pure function plugin-ended(name: string) -> string {
         @tr("{}: the plugin ended without a result.", name)
     }

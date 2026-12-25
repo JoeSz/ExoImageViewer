@@ -31,6 +31,12 @@ label = "Enlarge 4× (detailed)"
 labels = { de = "4× vergrößern (detailreich)", hu = "Nagyítás 4× (részletes)" }
 needs = ["upscale-fine"]
 
+[[action]]
+id = "remove-background"
+label = "Remove the background"
+labels = { de = "Hintergrund entfernen", hu = "Háttér eltávolítása" }
+needs = ["background"]
+
 # What the viewer loads down when the user asks for it (docs/plugins.md, "Models"). Every address is that of one exact
 # version, and the checksum is that of the finished file.
 
@@ -59,6 +65,19 @@ name = "realesrgan-x4plus.onnx"
 address = "https://huggingface.co/jonathanst29/tinier-upscale-models/resolve/899dc1e4b22bbf1955c2f1739c085edc080cb366/realesrgan-x4plus.onnx"
 size = 67051618
 sha256 = "4ed6a45a8185bde6c8d7c7790a6e80e3c5b9f608946f634021068dd0fd0473c8"
+
+[[model]]
+id = "background"
+name = "Remove the background"
+names = { de = "Hintergrund entfernen", hu = "Háttér eltávolítása" }
+license = "MIT"
+page = "https://github.com/ZhengPeng7/BiRefNet"
+
+[[model.file]]
+name = "birefnet_lite_webgpu_fp16.onnx"
+address = "https://huggingface.co/runes/birefnet-lite-webgpu/resolve/d553b221039609f1ab170e3c2e651b59f363c98a/birefnet_lite_webgpu_fp16.onnx"
+size = 123224205
+sha256 = "348c075771a9f6631d6ac991a1ac613d33910390cf943afa752f3a73c36fca03"
 
 # ONNX Runtime runs the models. It is loaded with the first of them.
 [[model]]

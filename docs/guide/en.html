@@ -18,7 +18,7 @@
 <li><a href="#editing">Editing</a></li>
 <li><a href="#animations-pdf-and-raw">Animations, PDF and RAW</a></li>
 <li><a href="#videos">Videos</a></li>
-<li><a href="#enlarging-with-ai">Enlarging with AI</a></li>
+<li><a href="#enlarging-and-removing-the-background-with-ai">Enlarging and removing the background with AI</a></li>
 <li><a href="#printing">Printing</a></li>
 <li><a href="#batch-processing">Batch processing</a></li>
 <li><a href="#screenshots">Screenshots</a></li>
@@ -107,17 +107,18 @@
 <li>The <strong>right mouse button</strong> opens the menu of the video: play, stop, sound track, subtitles, this frame in a new window, open with another program.</li>
 <li>The <strong>camera</strong> opens the frame you see as a picture, with everything you can do with one. The button beside it opens it <strong>in a new window</strong>: the video stays where it is, so you can take the next frame. <strong>Ctrl+C</strong> copies the frame, <strong>Save as</strong> saves it.</li>
 </ul>
-<h2 id="enlarging-with-ai">Enlarging with AI</h2>
-<p><strong>Image → AI</strong> enlarges with small neural networks that fill in the missing details. Everything happens on your computer, the picture goes nowhere.</p>
+<h2 id="enlarging-and-removing-the-background-with-ai">Enlarging and removing the background with AI</h2>
+<p><strong>Image → AI</strong> works with small neural networks: they enlarge and fill in the missing details, or take the background away. Everything happens on your computer, the picture goes nowhere.</p>
 <ol>
 <li>Open <strong>Image → AI → Models…</strong> and press <strong>Load down</strong>. The program loads nothing by itself. The engine that runs the models comes with the first one (about 20 MB).</li>
 <li>The menu then shows what this model can do.</li>
 </ol>
 <ul>
-<li><strong>Fast</strong> (5 MB): the right choice for most pictures.</li>
-<li><strong>Detailed</strong> (67 MB): draws finer details, but is much slower. Without a graphics card a large photo can take many minutes; the time left is shown over the picture, and <strong>Esc</strong> stops it.</li>
+<li><strong>Enlarge, fast</strong> (5 MB): soon done, but fine parts (grass, leaves, distant houses) become a little smooth.</li>
+<li><strong>Enlarge, detailed</strong> (67 MB): those stay beautiful, too, but it is much slower. Without a graphics card a large photo can take many minutes; the time left is shown over the picture, and <strong>Esc</strong> stops it.</li>
 <li><strong>2×</strong> and <strong>4×</strong>: the width and the height both become that many times larger. The result is one step, <strong>Ctrl+Z</strong> takes it back.</li>
 <li>The model <strong>makes up</strong> the details. That is fine for a nice picture, but an unreadable number plate or a tiny face does not become a true one.</li>
+<li><strong>Remove the background</strong> (123 MB): only what the picture is about stays, the rest becomes transparent. It works best with clear photos (a thing, a person, a car); if the background has the same colour as the thing, it can be wrong. Save as PNG or WebP, a JPEG cannot be transparent. Without a graphics card it needs about 4.5 GB of free memory.</li>
 <li>With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page <strong>Settings → Plugins</strong> you can choose the processor, and the folder of the models.</li>
 </ul>
 <h2 id="printing">Printing</h2>

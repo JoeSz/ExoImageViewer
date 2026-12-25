@@ -2771,3 +2771,9 @@ msgstr "Kész: {0} (processzor, {1} mp)"
 
 msgid "Done: {0} (processor, {1} s; the graphics card did not work: {2})"
 msgstr "Kész: {0} (processzor, {1} mp; a videókártya nem működött: {2})"
+
+msgid "{0}: the processor needs about {1} GB of free memory for this. Close other programs and try again."
+msgstr "{0}: ehhez a processzornak kb. {1} GB szabad memória kell. Zárj be más programokat, és próbáld újra."
+
+msgid "Transparent: save it as PNG or WebP."
+msgstr "Átlátszó: PNG vagy WebP formátumba mentsd."

@@ -18,7 +18,7 @@
 <li><a href="#szerkesztés">Szerkesztés</a></li>
 <li><a href="#animáció-pdf-és-raw">Animáció, PDF és RAW</a></li>
 <li><a href="#videók">Videók</a></li>
-<li><a href="#nagyítás-ai-val">Nagyítás AI-val</a></li>
+<li><a href="#nagyítás-és-háttér-eltávolítása-ai-val">Nagyítás és háttér eltávolítása AI-val</a></li>
 <li><a href="#nyomtatás">Nyomtatás</a></li>
 <li><a href="#kötegelt-feldolgozás">Kötegelt feldolgozás</a></li>
 <li><a href="#képernyőkép">Képernyőkép</a></li>
@@ -108,17 +108,18 @@
 <li>A <strong>jobb egérgomb</strong> a videó saját menüjét nyitja meg: lejátszás, leállítás, hangsáv, felirat, a képkocka új ablakban, megnyitás más programmal.</li>
 <li>A <strong>fényképezőgép</strong> képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb <strong>új ablakban</strong> nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A <strong>Ctrl+C</strong> a képkockát másolja, a <strong>Mentés másként</strong> elmenti.</li>
 </ul>
-<h2 id="nagyítás-ai-val">Nagyítás AI-val</h2>
-<p>A <strong>Kép → AI</strong> menü kis neurális hálókkal nagyít, amelyek kipótolják a hiányzó részleteket. Minden a saját gépeden történik, a kép sehová nem megy el.</p>
+<h2 id="nagyítás-és-háttér-eltávolítása-ai-val">Nagyítás és háttér eltávolítása AI-val</h2>
+<p>A <strong>Kép → AI</strong> menü kis neurális hálókkal dolgozik: nagyít, és közben kipótolja a hiányzó részleteket, vagy eltávolítja a hátteret. Minden a saját gépeden történik, a kép sehová nem megy el.</p>
 <ol>
 <li>Nyisd meg a <strong>Kép → AI → Modellek…</strong> pontot, és nyomd meg a <strong>Letöltés</strong> gombot. Magától a program semmit nem tölt le. Az első modellel együtt a futtató is lejön (kb. 20 MB).</li>
 <li>A menüben ezután megjelenik, amit az adott modell tud.</li>
 </ol>
 <ul>
-<li><strong>Gyors</strong> (5 MB): a legtöbb képhez ez a jó választás.</li>
-<li><strong>Részletes</strong> (67 MB): finomabb részleteket rajzol, de sokkal lassabb. Videókártya nélkül egy nagy fotó több percig is tarthat; a kép fölött látszik, mennyi van hátra, az <strong>Esc</strong> leállítja.</li>
+<li><strong>Nagyítás, gyors</strong> (5 MB): hamar kész van, de a finom részeket (fű, levelek, távoli házak) kissé elsimítja.</li>
+<li><strong>Nagyítás, részletes</strong> (67 MB): ezek is szépek maradnak, de sokkal lassabb. Videókártya nélkül egy nagy fotó több percig is tarthat; a kép fölött látszik, mennyi van hátra, az <strong>Esc</strong> leállítja.</li>
 <li><strong>2×</strong> és <strong>4×</strong>: ennyiszeres lesz a szélesség és a magasság is. Az eredmény egy lépés, a <strong>Ctrl+Z</strong> visszavonja.</li>
 <li>A részleteket a modell <strong>kitalálja</strong>. Szép képhez jó, de egy olvashatatlan rendszámból vagy egy apró arcból nem lesz hiteles.</li>
+<li><strong>Háttér eltávolítása</strong> (123 MB): csak az marad meg, amiről a kép szól, a többi átlátszó lesz. Tiszta fotóknál (tárgy, ember, autó) működik a legjobban; ha a háttér ugyanolyan színű, mint a tárgy, hibázhat. PNG vagy WebP formátumba mentsd, mert a JPEG nem tud átlátszó lenni. Videókártya nélkül kb. 4,5 GB szabad memória kell hozzá.</li>
 <li>Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A <strong>Beállítások → Bővítmények</strong> oldalon a processzor is kiválasztható, és ott állítható a modellek mappája.</li>
 </ul>
 <h2 id="nyomtatás">Nyomtatás</h2>

@@ -42,7 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
-- Enlarging 2× and 4× with AI, on your own computer (the model is loaded on request)
+- Enlarging 2× and 4× and removing the background with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red

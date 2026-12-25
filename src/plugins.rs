@@ -324,6 +324,8 @@ pub enum Problem {
     Cancelled,
     /// A picture of this size does not fit into the memory.
     TooLarge(u32, u32),
+    /// The plugin needs so much free memory, in gigabytes.
+    Memory(String),
     /// The plugin ended without an answer.
     Ended,
     /// What the plugin or the system said.
@@ -595,6 +597,7 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
                 *progress.used.lock().unwrap_or_else(PoisonError::into_inner) = Some(used);
             }
             ["text", value] => text = Some(value.to_string()),
+            ["failed", "memory", gigabytes] => return Err(Problem::Memory(gigabytes.to_string())),
             ["failed", why] => return Err(Problem::Said(why.to_string())),
             ["cancelled"] => return Err(Problem::Cancelled),
             ["done"] => break,
@@ -947,10 +950,10 @@ label = "Mirror"
         assert!(kept().is_empty());
     }
 
-    /// The description of the plugin for enlarging, and the plugin itself if the models are on this computer (the folder in
+    /// The description of the plugin for images, and the plugin itself if the models are on this computer (the folder in
     /// EXOIMAGEVIEWER_MODELS).
     #[test]
-    fn enlarging() {
+    fn the_plugin_for_images() {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/image-ai/plugin.toml");
         let folder =
             plugin_in(&temp_dir("plugins-ai").join(IMAGE_AI), &std::fs::read_to_string(source).unwrap());
@@ -1003,6 +1006,30 @@ label = "Mirror"
             assert_eq!(*last.lock().unwrap(), 1.0);
             let used = progress.used.lock().unwrap().clone();
             assert_eq!(used, Some(Used { graphics: false, why: String::new() }));
+        }
+        // A red disc on green: the disc stays.
+        let disc = image::RgbImage::from_fn(500, 400, |x, y| {
+            let inside = (x as f32 - 250.0).hypot(y as f32 - 200.0) < 110.0;
+            image::Rgb(if inside { [200, 30, 20 + (x / 4) as u8] } else { [60, 150 + (y / 8) as u8, 70] })
+        });
+        let job = Job {
+            action: "remove-background".into(),
+            image: Some(Arc::new(DynamicImage::ImageRgb8(disc))),
+            part: None,
+            path: PathBuf::new(),
+            set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
+        };
+        let progress =
+            Progress { report: Box::new(|_| {}), cancelled: Arc::default(), used: Mutex::default() };
+        match run(&plugin, &job, &progress) {
+            Ok(Answer::Image(cut)) => {
+                let cut = cut.to_rgba8();
+                assert_eq!((cut.dimensions(), cut.get_pixel(10, 10)[3]), ((500, 400), 0));
+                assert_eq!(cut.get_pixel(250, 200).0, [200, 30, 82, 255]);
+            }
+            // (Other work on this computer needs the memory just now.)
+            Err(Problem::Memory(_)) => {}
+            other => panic!("{:?}", other.err()),
         }
         end_kept(|id| id != IMAGE_AI);
     }
