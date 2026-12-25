@@ -1052,6 +1052,33 @@ label = "Mirror"
             let away = if near { 14 } else { 0 };
             assert!((0..4).all(|c| pixel[c].abs_diff(right[c]) <= away), "{x},{y}: {pixel:?}");
         }
+        // Dots on an even field: gently half of them goes, strongly nearly all.
+        let dots = image::RgbImage::from_fn(230, 100, |x, y| {
+            // (Any three bytes of this number are as good as a die; their mean is noise like that of a camera.)
+            let mixed =
+                (x.wrapping_mul(374_761_393) ^ y.wrapping_mul(668_265_263)).wrapping_mul(1_274_126_177);
+            let mixed = (mixed ^ (mixed >> 15)).wrapping_mul(2_246_822_519);
+            let dot = mixed.to_le_bytes()[..3].iter().map(|byte| i32::from(*byte)).sum::<i32>() / 6 - 64;
+            image::Rgb([90, 120, 150].map(|value| (value + dot) as u8))
+        });
+        let away = |image: &image::RgbImage| {
+            image.pixels().map(|pixel| f64::from(pixel[1].abs_diff(120))).sum::<f64>() / 23_000.0
+        };
+        let before = away(&dots);
+        let dots = Arc::new(DynamicImage::ImageRgb8(dots));
+        for (action, most) in [("remove-noise-half", 0.62), ("remove-noise", 0.25)] {
+            let set = job.set.clone();
+            let job = Job {
+                action: action.into(),
+                image: Some(Arc::clone(&dots)),
+                part: None,
+                path: "".into(),
+                set,
+            };
+            let Ok(Answer::Image(clean)) = run(&plugin, &job, &progress) else { panic!("{action}") };
+            let left = away(&clean.to_rgb8()) / before;
+            assert!(left < most, "{action}: {left}");
+        }
         end_kept(|id| id != IMAGE_AI);
     }
 }

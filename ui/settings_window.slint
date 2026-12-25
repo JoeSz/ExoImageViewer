@@ -1084,7 +1084,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 ScrollView {
                                     vertical-stretch: 1;
-                                    max-height: root.models.length > 0 ? 128px : 10000px;
+                                    max-height: root.models.length > 0 ? 112px : 10000px;
                                     min-height: 96px;
                                     VerticalLayout {
                                         alignment: start;
@@ -1140,64 +1140,74 @@ export component SettingsWindow inherits Window {
                                         font-weight: 700;
                                         wrap: word-wrap;
                                     }
-                                    for model[index] in root.models: VerticalLayout {
-                                        HorizontalLayout {
-                                            spacing: 10px;
-                                            Text {
-                                                horizontal-stretch: 1;
-                                                text: model.name;
-                                                color: Palette.foreground;
-                                                vertical-alignment: center;
-                                                overflow: elide;
-                                            }
-                                            Text {
-                                                width: 70px;
-                                                text: model.size;
-                                                color: Palette.foreground;
-                                                horizontal-alignment: right;
-                                                vertical-alignment: center;
-                                            }
-                                            license := TouchArea {
-                                                width: 110px;
-                                                enabled: model.has-page;
-                                                mouse-cursor: model.has-page ? pointer : default;
-                                                clicked => {
-                                                    root.model-page(index);
-                                                }
-                                                Text {
-                                                    width: 100%;
-                                                    height: 100%;
-                                                    text: model.license;
-                                                    color: model.has-page ? Palette.accent-background : Palette.foreground;
-                                                    vertical-alignment: center;
-                                                    overflow: elide;
-                                                }
-                                            }
-                                            Text {
-                                                width: 90px;
-                                                text: model.state == 1 ? "✓ " + @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
-                                                color: model.state == 1 ? #2e9e44 : Palette.foreground;
-                                                vertical-alignment: center;
-                                            }
-                                            Button {
-                                                width: 110px;
-                                                enabled: model.offered;
-                                                text: model.state == 0 ? @tr("Load down") : model.state == 1 ? @tr("Remove") : @tr("Stop");
-                                                clicked => {
-                                                    if (model.state == 0) {
-                                                        root.model-load(index);
-                                                    } else if (model.state == 1) {
-                                                        root.model-remove(index);
-                                                    } else {
-                                                        root.model-stop(index);
+                                    // (More than six are scrolled: the window must not grow with every new model.)
+                                    ScrollView {
+                                        // (With the room that the Qt style keeps for a bar at the bottom.)
+                                            height: min(root.models.length, 6) * 36px + 20px;
+                                        VerticalLayout {
+                                            alignment: start;
+                                            spacing: 6px;
+                                            padding-right: root.models.length > 6 ? 14px : 0px;
+                                            for model[index] in root.models: VerticalLayout {
+                                                HorizontalLayout {
+                                                    spacing: 10px;
+                                                    Text {
+                                                        horizontal-stretch: 1;
+                                                        text: model.name;
+                                                        color: Palette.foreground;
+                                                        vertical-alignment: center;
+                                                        overflow: elide;
+                                                    }
+                                                    Text {
+                                                        width: 70px;
+                                                        text: model.size;
+                                                        color: Palette.foreground;
+                                                        horizontal-alignment: right;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    license := TouchArea {
+                                                        width: 110px;
+                                                        enabled: model.has-page;
+                                                        mouse-cursor: model.has-page ? pointer : default;
+                                                        clicked => {
+                                                            root.model-page(index);
+                                                        }
+                                                        Text {
+                                                            width: 100%;
+                                                            height: 100%;
+                                                            text: model.license;
+                                                            color: model.has-page ? Palette.accent-background : Palette.foreground;
+                                                            vertical-alignment: center;
+                                                            overflow: elide;
+                                                        }
+                                                    }
+                                                    Text {
+                                                        width: 90px;
+                                                        text: model.state == 1 ? "✓ " + @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
+                                                        color: model.state == 1 ? #2e9e44 : Palette.foreground;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    Button {
+                                                        width: 110px;
+                                                        enabled: model.offered;
+                                                        text: model.state == 0 ? @tr("Load down") : model.state == 1 ? @tr("Remove") : @tr("Stop");
+                                                        clicked => {
+                                                            if (model.state == 0) {
+                                                                root.model-load(index);
+                                                            } else if (model.state == 1) {
+                                                                root.model-remove(index);
+                                                            } else {
+                                                                root.model-stop(index);
+                                                            }
+                                                        }
                                                     }
                                                 }
+                                                if model.problem != "": Text {
+                                                    text: @tr("Not loaded: {}", model.problem);
+                                                    color: #d43c3c;
+                                                    wrap: word-wrap;
+                                                }
                                             }
-                                        }
-                                        if model.problem != "": Text {
-                                            text: @tr("Not loaded: {}", model.problem);
-                                            color: #d43c3c;
-                                            wrap: word-wrap;
                                         }
                                     }
                                     SettingRow {

@@ -44,6 +44,20 @@ labels = { de = "Objekt entfernen…", hu = "Tárgy eltüntetése…" }
 input = "marked"
 needs = ["object"]
 
+[[action]]
+id = "remove-noise-half"
+label = "Noise and JPEG faults (gentle)"
+labels = { de = "Rauschen und JPEG-Fehler (sanft)", hu = "Zaj és JPEG-hibák (enyhe)" }
+input = "selection"
+needs = ["noise"]
+
+[[action]]
+id = "remove-noise"
+label = "Noise and JPEG faults (strong)"
+labels = { de = "Rauschen und JPEG-Fehler (stark)", hu = "Zaj és JPEG-hibák (erős)" }
+input = "selection"
+needs = ["noise"]
+
 # What the viewer loads down when the user asks for it (docs/plugins.md, "Models"). Every address is that of one exact
 # version, and the checksum is that of the finished file.
 
@@ -98,6 +112,26 @@ name = "lama_fp32.onnx"
 address = "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx"
 size = 208044816
 sha256 = "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
+
+[[model]]
+id = "noise"
+name = "Noise and JPEG faults"
+names = { de = "Rauschen und JPEG-Fehler", hu = "Zaj és JPEG-hibák" }
+license = "Apache-2.0"
+page = "https://github.com/cszn/SCUNet"
+
+# (Two files that belong together: the first one looks for the second one under this name.)
+[[model.file]]
+name = "scunet_color_real_psnr.onnx"
+address = "https://huggingface.co/Heliosoph/scunet-onnx/resolve/6d11417ee2fbcc73783c502a238ac115097754fe/scunet_color_real_psnr.onnx"
+size = 3798678
+sha256 = "231be201ab413dbc999d7951caa9844846b93a12a40a41e037d6b5888ed4e88c"
+
+[[model.file]]
+name = "scunet_color_real_psnr.onnx.data"
+address = "https://huggingface.co/Heliosoph/scunet-onnx/resolve/6d11417ee2fbcc73783c502a238ac115097754fe/scunet_color_real_psnr.onnx.data"
+size = 73138176
+sha256 = "98825ea1210b641c71e5f052f582c70c49fd44b35387ebe2c034268c17df3feb"
 
 # ONNX Runtime runs the models. It is loaded with the first of them.
 [[model]]

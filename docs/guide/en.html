@@ -108,7 +108,7 @@
 <li>The <strong>camera</strong> opens the frame you see as a picture, with everything you can do with one. The button beside it opens it <strong>in a new window</strong>: the video stays where it is, so you can take the next frame. <strong>Ctrl+C</strong> copies the frame, <strong>Save as</strong> saves it.</li>
 </ul>
 <h2 id="improving-pictures-with-ai">Improving pictures with AI</h2>
-<p><strong>Image → AI</strong> works with small neural networks: they enlarge and fill in the missing details, take the background away, or remove an object from the picture. Everything happens on your computer, the picture goes nowhere.</p>
+<p><strong>Image → AI</strong> works with small neural networks: they enlarge and fill in the missing details, take the background away, remove an object, or clean a noisy picture. Everything happens on your computer, the picture goes nowhere.</p>
 <ol>
 <li>Open <strong>Image → AI → Models…</strong> and press <strong>Load down</strong>. The program loads nothing by itself. The engine that runs the models comes with the first one (about 20 MB).</li>
 <li>The menu then shows what this model can do.</li>
@@ -120,6 +120,7 @@
 <li>The model <strong>makes up</strong> the details. That is fine for a nice picture, but an unreadable number plate or a tiny face does not become a true one.</li>
 <li><strong>Remove the background</strong> (123 MB): only what the picture is about stays, the rest becomes transparent. It works best with clear photos (a thing, a person, a car); if the background has the same colour as the thing, it can be wrong. Save as PNG or WebP, a JPEG cannot be transparent. Without a graphics card it needs about 4.5 GB of free memory.</li>
 <li><strong>Remove an object</strong> (208 MB): a panel opens at the bottom. Paint over the object with the left mouse button, or draw a line around it, then press <strong>Enter</strong>. The program works out what could be behind it. Paint over its shadow, too. The panel stays open for the next one; <strong>Ctrl+Z</strong> first takes back the marks, then what was removed. The right mouse button moves the picture, the wheel zooms. Smaller objects go without a trace, with a very large one the new part can be a little blurred.</li>
+<li><strong>Noise and JPEG faults</strong> (77 MB): takes away the grain of photos made in the dark and the blocks of strongly compressed JPEG files. <strong>Gentle</strong> leaves a little grain, which looks more natural. If you first <strong>select a part</strong> with the right mouse button, only that is cleaned, and it is done much sooner: without a graphics card a large photo takes several minutes.</li>
 <li>With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page <strong>Settings → Plugins</strong> you can choose the processor, and the folder of the models.</li>
 </ul>
 <h2 id="printing">Printing</h2>

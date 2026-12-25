@@ -11,6 +11,7 @@ mod engine;
 #[path = "../../src/memory.rs"]
 #[allow(dead_code)]
 mod memory;
+mod noise;
 mod object;
 mod resample;
 #[path = "../../src/shared_memory.rs"]
@@ -109,6 +110,8 @@ fn run(
         "upscale-fine-2" => upscale::run(engine, talk, &picture, upscale::FINE, 2),
         "upscale-fine-4" => upscale::run(engine, talk, &picture, upscale::FINE, 4),
         "remove-object" => object::run(engine, talk, &picture),
+        "remove-noise-half" => noise::run(engine, talk, &picture, 0.5),
+        "remove-noise" => noise::run(engine, talk, &picture, 1.0),
         "remove-background" => background::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }
