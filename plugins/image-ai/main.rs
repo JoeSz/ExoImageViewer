@@ -8,6 +8,8 @@
 
 mod background;
 mod engine;
+mod hungarian;
+mod layout;
 #[path = "../../src/memory.rs"]
 #[allow(dead_code)]
 mod memory;
@@ -17,6 +19,7 @@ mod resample;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
+mod text;
 mod tiles;
 mod upscale;
 
@@ -112,6 +115,7 @@ fn run(
         "remove-object" => object::run(engine, talk, &picture),
         "remove-noise-half" => noise::run(engine, talk, &picture, 0.5),
         "remove-noise" => noise::run(engine, talk, &picture, 1.0),
+        "read-text" => text::run(engine, talk, &picture),
         "remove-background" => background::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }

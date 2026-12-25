@@ -405,6 +405,9 @@ export global Tr {
             : why == "" ? @tr("Done: {0} (processor, {1} s)", name, seconds)
             : @tr("Done: {0} (processor, {1} s; the graphics card did not work: {2})", name, seconds, why)
     }
+    public pure function plugin-no-text(name: string) -> string {
+        @tr("{}: no text was found.", name)
+    }
     public pure function plugin-cancelled(name: string) -> string {
         @tr("Stopped: {}", name)
     }

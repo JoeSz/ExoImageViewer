@@ -6,7 +6,7 @@ use crate::tiles::{Cut, Picture};
 use crate::upscale::write;
 use crate::{say, Stop, Talk};
 
-const MODEL: Network = Network { file: "scunet_color_real_psnr.onnx", memory: 0 };
+const MODEL: Network = Network { file: "scunet_color_real_psnr.onnx", memory: 0, graphics: true };
 const BORDER: usize = 16;
 
 /// `share`: how much of the answer is taken; the rest stays as it was, so a little grain is left.

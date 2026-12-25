@@ -242,6 +242,7 @@ export component SettingsWindow inherits Window {
     // 0 = the graphics card if possible, 1 = the processor.
     in-out property <int> models-device;
     callback models-folder-edited();
+    callback models-beside();
     callback model-load(int);
     callback model-stop(int);
     callback model-remove(int);
@@ -1213,13 +1214,19 @@ export component SettingsWindow inherits Window {
                                     SettingRow {
                                         label: @tr("Folder of the models");
                                         BrowseField {
-                                            width: 420px;
+                                            width: 330px;
                                             text <=> root.models-folder;
                                             edited => {
                                                 root.models-folder-edited();
                                             }
                                             browse => {
                                                 root.browse(4);
+                                            }
+                                        }
+                                        Button {
+                                            text: @tr("Beside the program");
+                                            clicked => {
+                                                root.models-beside();
                                             }
                                         }
                                     }

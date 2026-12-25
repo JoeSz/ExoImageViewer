@@ -42,7 +42,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF oldalanként
-- Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése AI-val, a saját gépeden (a modelleket kérésre tölti le)
+- Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése, szöveg kiolvasása AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
 - Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
@@ -137,4 +137,4 @@ Debian, Windows, macOS és az AppImage: `.github/workflows/build.yml`.
 
 ## Licenc
 
-GPL-3.0-or-later (`LICENSE`). A Papirus ikonok GPL-3.0 alatt állnak (`ui/icons/papirus/LICENSE`).
+GPL-3.0-or-later (`LICENSE`). A Papirus ikonok GPL-3.0 alatt állnak (`ui/icons/papirus/LICENSE`). A szövegkiolvasó magyar szótövei (`plugins/image-ai/hungarian.words`) a Magyar Ispellből valók (Németh László és Godó Ferenc), MPL 2.0 vagy LGPL 3+ alatt.

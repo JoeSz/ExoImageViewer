@@ -53,6 +53,13 @@ pub fn connect_settings(window: &SettingsWindow) {
             fill(&window);
         }
     });
+    let weak = window.as_weak();
+    window.on_models_beside(move || {
+        if let Some(window) = weak.upgrade() {
+            window.set_models_folder(crate::models::beside_the_program().display().to_string().into());
+            window.invoke_models_folder_edited();
+        }
+    });
     window.on_model_load(|index| {
         if let Some((plugin, model)) = row(index) {
             let key = Key { plugin: plugin.id.clone(), model: model.id.clone() };
@@ -101,11 +108,14 @@ fn row(index: i32) -> Option<(Arc<Plugin>, Model)> {
 
 /// The folder and the device count at once: a model that is loaded now has to go to the right place.
 pub fn take_folder(window: &SettingsWindow) {
-    let folder = window.get_models_folder().trim().to_string();
-    let usual = crate::models::folder("");
+    let typed = window.get_models_folder();
+    let folder = crate::models::setting_for(&typed);
+    let typed = crate::settings::expand_home(&typed);
     with_state(|st| {
-        st.settings.models_folder =
-            if crate::settings::expand_home(&folder) == usual { String::new() } else { folder };
+        // (The usual folder stays "the usual one" as long as nobody changes it.)
+        if crate::models::folder(&st.settings.models_folder) != typed {
+            st.settings.models_folder = folder;
+        }
         st.settings.models_on_processor = window.get_models_device() == 1;
     });
 }

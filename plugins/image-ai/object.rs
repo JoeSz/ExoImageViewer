@@ -8,7 +8,7 @@ use crate::resample::{blur, shrink, Enlarged, Plane};
 use crate::tiles::{byte, Picture};
 use crate::{say, upscale, Stop, Talk};
 
-const MODEL: Network = Network { file: "lama_fp32.onnx", memory: 0 };
+const MODEL: Network = Network { file: "lama_fp32.onnx", memory: 0, graphics: true };
 const SIDE: usize = 512;
 /// The hole is looked at together with this much around it: its larger side times this number.
 const AROUND: f32 = 2.2;

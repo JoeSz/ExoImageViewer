@@ -13,10 +13,14 @@ pub struct Model {
     on_processor: usize,
 }
 
-pub const FAST: Model =
-    Model { network: Network { file: "realesr-general-x4v3.onnx", memory: 0 }, on_processor: 256 };
-pub const FINE: Model =
-    Model { network: Network { file: "realesrgan-x4plus.onnx", memory: 0 }, on_processor: 160 };
+pub const FAST: Model = Model {
+    network: Network { file: "realesr-general-x4v3.onnx", memory: 0, graphics: true },
+    on_processor: 256,
+};
+pub const FINE: Model = Model {
+    network: Network { file: "realesrgan-x4plus.onnx", memory: 0, graphics: true },
+    on_processor: 160,
+};
 
 const TIMES: usize = 4;
 const BORDER: usize = 16;

@@ -37,6 +37,8 @@ pub struct Network {
     pub file: &'static str,
     /// What the processor needs for one run, in bytes, if that is much; 0: little.
     pub memory: u64,
+    /// Worth a graphics card.
+    pub graphics: bool,
 }
 
 struct Loaded {
@@ -82,6 +84,11 @@ impl Engine {
         self.refused.as_deref().unwrap_or_default()
     }
 
+    /// Where the models are.
+    pub fn folder(&self) -> &Path {
+        &self.models
+    }
+
     /// The user has loaded this model down.
     pub fn has(&self, model: Network) -> bool {
         self.models.join(model.file).is_file()
@@ -112,7 +119,7 @@ impl Engine {
         if !self.loaded.contains_key(model.file) {
             let file = self.models.join(model.file);
             let mut loaded = None;
-            if self.refused.is_none() {
+            if self.refused.is_none() && model.graphics {
                 match session(&self.environment, &file, true, true) {
                     Ok(session) => loaded = Some(Loaded { session, graphics: true }),
                     Err(why) => self.refused = Some(short(&why)),

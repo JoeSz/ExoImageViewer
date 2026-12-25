@@ -42,7 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
-- Enlarging 2× and 4×, removing the background, objects and noise with AI, on your own computer (the models are loaded on request)
+- Enlarging 2× and 4×, removing the background, objects and noise, and reading text with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
@@ -118,4 +118,4 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](LICENSE)). The Papirus icons are under GPL-3.0 ([ui/icons/papirus](ui/icons/papirus)).
+GPL-3.0-or-later ([LICENSE](LICENSE)). The Papirus icons are under GPL-3.0 ([ui/icons/papirus](ui/icons/papirus)). The Hungarian word stems of the text reader (`plugins/image-ai/hungarian.words`) come from Magyar Ispell by László Németh and Ferenc Godó, under MPL 2.0 or LGPL 3 or later.
