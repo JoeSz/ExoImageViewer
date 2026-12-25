@@ -102,7 +102,7 @@ Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines O
 
 ## Bilder verbessern mit KI
 
-**Bild → KI** arbeitet mit kleinen neuronalen Netzen: Sie vergrößern und ergänzen dabei fehlende Einzelheiten, entfernen den Hintergrund oder nehmen ein Objekt aus dem Bild. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.
+**Bild → KI** arbeitet mit kleinen neuronalen Netzen: Sie vergrößern und ergänzen dabei fehlende Einzelheiten, entfernen den Hintergrund, nehmen ein Objekt aus dem Bild oder säubern ein verrauschtes Bild. Alles geschieht auf Ihrem Computer, das Bild wird nirgendwohin gesendet.
 
 1. Öffnen Sie **Bild → KI → Modelle…** und drücken Sie auf **Laden**. Von selbst lädt das Programm nichts. Mit dem ersten Modell kommt auch die Laufzeit (etwa 20 MB).
 2. Das Menü zeigt danach, was dieses Modell kann.
@@ -113,6 +113,7 @@ Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines O
 - Das Modell **erfindet** die Einzelheiten. Für ein schönes Bild ist das gut, aber aus einem unlesbaren Kennzeichen oder einem winzigen Gesicht wird kein echtes.
 - **Hintergrund entfernen** (123 MB): Nur das bleibt, worum es im Bild geht, der Rest wird durchsichtig. Am besten gelingt es bei klaren Fotos (ein Gegenstand, ein Mensch, ein Auto); hat der Hintergrund dieselbe Farbe wie der Gegenstand, kann es Fehler machen. Speichern Sie als PNG oder WebP, ein JPEG kann nicht durchsichtig sein. Ohne Grafikkarte braucht es etwa 4,5 GB freien Speicher.
 - **Objekt entfernen** (208 MB): Unten öffnet sich ein Feld. Übermalen Sie das Objekt mit der linken Maustaste oder ziehen Sie eine Linie darum, dann drücken Sie **Enter**. Das Programm errät, was dahinter sein könnte. Übermalen Sie auch den Schatten. Das Feld bleibt für das nächste offen; **Strg+Z** nimmt zuerst die Markierung zurück, dann das Entfernen. Die rechte Maustaste bewegt das Bild, das Mausrad zoomt. Kleinere Objekte verschwinden spurlos, bei einem sehr großen kann der neue Teil etwas unscharf sein.
+- **Rauschen und JPEG-Fehler** (77 MB): entfernt das Korn von Fotos aus der Dunkelheit und die Klötzchen stark komprimierter JPEG-Dateien. **Sanft** lässt ein wenig Korn stehen, das wirkt natürlicher. Wenn Sie vorher mit der rechten Maustaste **einen Teil auswählen**, wird nur dieser gesäubert, und es geht viel schneller: Ohne Grafikkarte dauert ein großes Foto mehrere Minuten.
 - Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen** können Sie den Prozessor wählen und den Ordner der Modelle ändern.
 
 ## Drucken

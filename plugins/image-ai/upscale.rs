@@ -43,7 +43,7 @@ pub fn run(
             if shape != [1, 3, cut.side * TIMES, cut.side * TIMES] {
                 return Err(Stop::Failed(format!("{}: {shape:?}", model.network.file)));
             }
-            write(&output, cut, *tile, factor, target, (width, channels));
+            write(&output, cut, *tile, (TIMES, factor), target, (width, channels));
             talk.progress((number + 1) as f32 / tiles.len() as f32)?;
             // The card has given up: from the start, with the squares for the processor.
             if on_graphics && !engine.is_on_graphics() && cut.side != model.on_processor {
@@ -78,22 +78,23 @@ pub fn sharper(engine: &mut Engine, values: &[f32], side: usize, times: f32) -> 
     Ok(Some(Plane { width: side, height: side, channels: 3, values }))
 }
 
-/// Puts the enlarged square into the result, without its border.
-fn write(
+/// Puts what a model has made of a square into the result, without its border. The model has made it `times` as large, and
+/// the result is `factor` as large as the picture.
+pub fn write(
     values: &[f32],
     cut: Cut,
     tile: Tile,
-    factor: usize,
+    (times, factor): (usize, usize),
     target: &mut [u8],
     (width, channels): (usize, usize),
 ) {
-    let (side, together) = (cut.side * TIMES, TIMES / factor);
+    let (side, together) = (cut.side * times, times / factor);
     let share = 1.0 / (together * together) as f32;
     for y in 0..tile.height * factor {
         let start = ((tile.y * factor + y) * width + tile.x * factor) * channels;
         let row = &mut target[start..start + tile.width * factor * channels];
         for (x, pixel) in row.chunks_exact_mut(channels).enumerate() {
-            let (left, top) = (cut.border * TIMES + x * together, cut.border * TIMES + y * together);
+            let (left, top) = (cut.border * times + x * together, cut.border * times + y * together);
             for (colour, value) in pixel.iter_mut().take(3).enumerate() {
                 let plane = &values[colour * side * side..];
                 let sum: f32 = (0..together)
@@ -134,11 +135,11 @@ mod tests {
         let values: Vec<f32> =
             (0..3 * side * side).map(|at| ((at % (side * side)) / side) as f32 / 255.0).collect();
         let mut four = vec![9; 12 * 8 * 3];
-        write(&values, cut, tile, 4, &mut four, (12, 3));
+        write(&values, cut, tile, (4, 4), &mut four, (12, 3));
         let red = |bytes: &[u8], x: usize, y: usize, width: usize| bytes[(y * width + x) * 3];
         assert_eq!((red(&four, 7, 0, 12), red(&four, 8, 0, 12), red(&four, 11, 7, 12)), (9, 4, 11));
         let mut two = vec![9; 6 * 4 * 3];
-        write(&values, cut, tile, 2, &mut two, (6, 3));
+        write(&values, cut, tile, (4, 2), &mut two, (6, 3));
         // Rows 4 and 5 together are 4.5.
         assert_eq!((red(&two, 3, 0, 6), red(&two, 4, 0, 6), red(&two, 5, 3, 6)), (9, 5, 11));
     }

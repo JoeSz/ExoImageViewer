@@ -42,7 +42,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF oldalanként
-- Nagyítás 2×-re és 4×-re, a háttér eltávolítása és tárgyak eltüntetése AI-val, a saját gépeden (a modelleket kérésre tölti le)
+- Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
 - Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve

@@ -109,7 +109,7 @@
 <li>A <strong>fényképezőgép</strong> képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb <strong>új ablakban</strong> nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A <strong>Ctrl+C</strong> a képkockát másolja, a <strong>Mentés másként</strong> elmenti.</li>
 </ul>
 <h2 id="képek-javítása-ai-val">Képek javítása AI-val</h2>
-<p>A <strong>Kép → AI</strong> menü kis neurális hálókkal dolgozik: nagyít, és közben kipótolja a hiányzó részleteket, eltávolítja a hátteret, vagy eltüntet egy tárgyat a képről. Minden a saját gépeden történik, a kép sehová nem megy el.</p>
+<p>A <strong>Kép → AI</strong> menü kis neurális hálókkal dolgozik: nagyít, és közben kipótolja a hiányzó részleteket, eltávolítja a hátteret, eltüntet egy tárgyat, vagy kitisztítja a zajos képet. Minden a saját gépeden történik, a kép sehová nem megy el.</p>
 <ol>
 <li>Nyisd meg a <strong>Kép → AI → Modellek…</strong> pontot, és nyomd meg a <strong>Letöltés</strong> gombot. Magától a program semmit nem tölt le. Az első modellel együtt a futtató is lejön (kb. 20 MB).</li>
 <li>A menüben ezután megjelenik, amit az adott modell tud.</li>
@@ -121,6 +121,7 @@
 <li>A részleteket a modell <strong>kitalálja</strong>. Szép képhez jó, de egy olvashatatlan rendszámból vagy egy apró arcból nem lesz hiteles.</li>
 <li><strong>Háttér eltávolítása</strong> (123 MB): csak az marad meg, amiről a kép szól, a többi átlátszó lesz. Tiszta fotóknál (tárgy, ember, autó) működik a legjobban; ha a háttér ugyanolyan színű, mint a tárgy, hibázhat. PNG vagy WebP formátumba mentsd, mert a JPEG nem tud átlátszó lenni. Videókártya nélkül kb. 4,5 GB szabad memória kell hozzá.</li>
 <li><strong>Tárgy eltüntetése</strong> (208 MB): alul megnyílik egy panel. Fesd át a tárgyat a bal egérgombbal, vagy rajzold körbe, majd nyomj <strong>Entert</strong>. A program kitalálja, mi lehet mögötte. Az árnyékát is fesd át. A panel nyitva marad, jöhet a következő; a <strong>Ctrl+Z</strong> előbb a jelölést, aztán az eltüntetést vonja vissza. A jobb egérgomb mozgatja a képet, a görgő nagyít. A kisebb tárgyak nyomtalanul eltűnnek, egy nagyon nagynál a pótolt rész kicsit elmosódott lehet.</li>
+<li><strong>Zaj és JPEG-hibák</strong> (77 MB): eltünteti a sötétben készült fotók szemcséit és az erősen tömörített JPEG-ek kockáit. Az <strong>enyhe</strong> meghagy egy kis szemcsét, így természetesebb. Ha előbb <strong>kijelölsz egy részt</strong> a jobb egérgombbal, csak azt javítja, és sokkal hamarabb kész: videókártya nélkül egy nagy fotó több percig tart.</li>
 <li>Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A <strong>Beállítások → Bővítmények</strong> oldalon a processzor is kiválasztható, és ott állítható a modellek mappája.</li>
 </ul>
 <h2 id="nyomtatás">Nyomtatás</h2>
