@@ -450,6 +450,10 @@ pub struct Settings {
     pub plugins: Vec<String>,
     /// Those that came with the program and are switched off.
     pub plugins_off: Vec<String>,
+    /// Where the models of the plugins are; "": the usual folder (src/models.rs).
+    pub models_folder: String,
+    /// The models are run on the processor, also if there is a graphics card.
+    pub models_on_processor: bool,
     /// The last values of "Improve image".
     pub enhance: crate::edit::Enhance,
     /// The last strengths of blur, pixelate and sharpen.
@@ -536,6 +540,8 @@ impl Default for Settings {
             programs: Vec::new(),
             plugins: Vec::new(),
             plugins_off: Vec::new(),
+            models_folder: String::new(),
+            models_on_processor: false,
             enhance: crate::edit::Enhance::default(),
             effect: crate::edit::EffectSettings::default(),
             straighten: Default::default(),
@@ -854,6 +860,8 @@ mod tests {
             programs: vec![Program { name: "GIMP".into(), command: "gimp".into(), types: "jpg png".into() }],
             plugins: vec!["example-program".into()],
             plugins_off: vec!["video-player".into()],
+            models_folder: "/data/models".into(),
+            models_on_processor: true,
             prefetch_mb: 256,
             escape_quits: false,
             show_menubar: false,

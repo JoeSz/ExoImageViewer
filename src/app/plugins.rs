@@ -2,8 +2,11 @@
 // running, with its progress and a way to stop it. Finding and running them: src/plugins.rs.
 
 use super::*;
-use crate::plugins::{Answer, Input, Job, Kind, Plugin, Problem, Progress, Switched};
+use crate::plugins::{Answer, Input, Job, Kind, Plugin, Problem, Progress, Switched, Used};
 use std::sync::atomic::{AtomicBool, Ordering};
+
+/// The reason that the plugin for images gives if there is no graphics card (plugins/image-ai/engine.rs).
+const NO_CARD: &str = "no graphics card found";
 
 thread_local! {
     /// The actions of the menu: the plugin and the place of the action in it.
@@ -29,6 +32,18 @@ pub fn connect(ui: &MainWindow) {
         open_settings(ui);
         SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_plugins()));
     }));
+    ui.on_manage_models(action(ui, |ui| {
+        open_settings(ui);
+        SETTINGS_WINDOW.with(|w| {
+            use slint::Model;
+            if let Some(window) = w.borrow().as_ref() {
+                let ai = window.get_plugins().iter().position(|row| row.id == crate::plugins::IMAGE_AI);
+                window.set_chosen_plugin(ai.map_or(0, |place| place as i32));
+                models::fill(window);
+                window.invoke_show_plugins();
+            }
+        });
+    }));
 }
 
 pub fn switched(settings: &Settings) -> Switched {
@@ -45,19 +60,28 @@ pub fn offer(ui: &MainWindow) -> bool {
         strip::forget_all();
     }
     ui.set_video_available(crate::video::is_available());
-    let mut actions = Vec::new();
-    let mut rows = Vec::new();
+    // Those with models have a menu of their own under "Image"; there only what can be done with the models that are here.
+    ui.set_ai_offered(on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered()));
+    let language = shown_language();
+    let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
     for plugin in on.into_iter().map(Arc::new) {
+        let folder = models::folder_of(&plugin);
         for (place, action) in plugin.actions.iter().enumerate() {
-            rows.push(PluginAction {
-                title: action.label.as_str().into(),
+            if !plugin.is_ready(action, &folder) {
+                continue;
+            }
+            let row = PluginAction {
+                title: crate::plugins::in_language(&action.labels, &action.label, &language).into(),
                 file: action.input == Input::Path,
-            });
+                index: actions.len() as i32,
+            };
+            if plugin.models.is_empty() { &mut rows } else { &mut with_models }.push(row);
             actions.push((Arc::clone(&plugin), place));
         }
     }
     ACTIONS.with(|all| *all.borrow_mut() = actions);
     ui.set_plugin_actions(ModelRc::new(VecModel::from(rows)));
+    ui.set_ai_actions(ModelRc::new(VecModel::from(with_models)));
     other
 }
 
@@ -73,6 +97,7 @@ pub fn cancel() -> bool {
 /// At the end of the program.
 pub fn end() {
     cancel();
+    models::end();
     crate::plugins::end_kept(|_| false);
 }
 
@@ -96,7 +121,14 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
         // What is set in the panels and not yet applied belongs to the image.
         tone::settle(ui);
     }
+    let mut set = Vec::new();
+    if !plugin.models.is_empty() {
+        set.push(("models", crate::video::bytes_of(&models::folder_of(plugin))));
+        let processor = with_state(|st| st.settings.models_on_processor);
+        set.push(("device", if processor { b"processor".to_vec() } else { b"graphics".to_vec() }));
+    }
     let job = with_state(|st| Job {
+        set,
         action: action.id.clone(),
         image: if action.input == Input::Path { None } else { shown_image(st) },
         part: st.selection.filter(|_| action.input == Input::Selection),
@@ -107,8 +139,9 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     }
     let stop = Arc::new(AtomicBool::new(false));
     RUNNING.with(|running| *running.borrow_mut() = Some(Arc::clone(&stop)));
-    let title = action.label;
-    show_progress(ui, &title, 0);
+    let title = crate::plugins::in_language(&action.labels, &action.label, &shown_language()).to_string();
+    show_progress(ui, &title, 0, 0);
+    let started = std::time::Instant::now();
     let percent = std::sync::atomic::AtomicI32::new(0);
     let shown = title.clone();
     let report = move |part: f32| {
@@ -116,21 +149,23 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
         // (Only what is seen: a fast one tells it thousands of times.)
         if percent.swap(now, Ordering::Relaxed) != now {
             let shown = shown.clone();
+            let left = seconds_left(started.elapsed().as_secs_f32(), part);
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(ui) = editors::window().filter(|_| RUNNING.with(|r| r.borrow().is_some())) {
-                    show_progress(&ui, &shown, now);
+                    show_progress(&ui, &shown, now, left);
                 }
             });
         }
     };
-    let progress = Progress { report: Box::new(report), cancelled: stop };
+    let progress = Progress { report: Box::new(report), cancelled: stop, used: Default::default() };
     let plugin = Arc::clone(plugin);
     let before = job.image.clone();
     in_thread(
         ui,
         move || {
             let answer = crate::plugins::run(&plugin, &job, &progress)?;
-            Ok(match (answer, &job.image, job.part) {
+            let used = progress.used.into_inner().unwrap_or_default();
+            let answer = match (answer, &job.image, job.part) {
                 // The changed part goes back to its place.
                 (Answer::Image(new), Some(image), Some(part))
                     if (new.width(), new.height()) == (part.w, part.h) =>
@@ -138,7 +173,8 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
                     Answer::Image(crate::plugins::put_back(image, part, &new))
                 }
                 (answer, ..) => answer,
-            })
+            };
+            Ok((answer, used.map(|used| (used, started.elapsed().as_secs_f32()))))
         },
         move |ui, answer| {
             RUNNING.with(|running| *running.borrow_mut() = None);
@@ -148,17 +184,31 @@ fn run(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     );
 }
 
-fn show_progress(ui: &MainWindow, title: &str, percent: i32) {
-    ui.set_plugin_note(tr(ui).invoke_plugin_running(title.into(), percent));
+/// From how long the first part took; 0: not known yet, or soon.
+fn seconds_left(elapsed: f32, part: f32) -> i32 {
+    let left = elapsed / part.max(0.001) * (1.0 - part);
+    if elapsed < 2.0 || left < 5.0 {
+        0
+    } else {
+        left as i32
+    }
+}
+
+fn show_progress(ui: &MainWindow, title: &str, percent: i32, left: i32) {
+    ui.set_plugin_note(tr(ui).invoke_plugin_running(title.into(), percent, left));
 }
 
 fn done(
     ui: &MainWindow,
     title: &str,
     before: Option<Arc<image::DynamicImage>>,
-    answer: Result<Answer, Problem>,
+    answer: Result<(Answer, Option<(Used, f32)>), Problem>,
 ) {
     let t = tr(ui);
+    let (answer, used) = match answer {
+        Ok((answer, used)) => (Ok(answer), used),
+        Err(problem) => (Err(problem), None),
+    };
     match answer {
         Ok(Answer::Image(picture)) => {
             // Still the image it was made from? Otherwise the result must not take the place of another one.
@@ -169,7 +219,18 @@ fn done(
                 });
             if same {
                 edit(ui, |history| history.push(EditOp::Replace(Arc::new(picture))));
-                ui.set_info_note(t.invoke_plugin_done(title.into()));
+                ui.set_info_note(match used {
+                    Some((used, seconds)) => {
+                        let mut seconds = format!("{seconds:.1}");
+                        if ["hu", "de"].contains(&shown_language().as_str()) {
+                            seconds = seconds.replace('.', ",");
+                        }
+                        // (No card at all is no fault that has to be told.)
+                        let why = if used.why == NO_CARD { String::new() } else { used.why };
+                        t.invoke_plugin_done_on(title.into(), used.graphics, seconds.into(), why.into())
+                    }
+                    None => t.invoke_plugin_done(title.into()),
+                });
             } else {
                 ui.set_info_note(t.invoke_plugin_new_window(title.into()));
                 video::in_new_window(ui, picture.into_rgba8());
@@ -239,13 +300,14 @@ pub fn connect_settings(window: &SettingsWindow) {
 }
 
 pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
+    let language = shown_language();
     let row = |found: crate::plugins::Found| {
         let (switched_on, own) = (found.is_on(switched), found.own);
         let id = SharedString::from(found.id.as_str());
         match found.plugin {
             Ok(plugin) => PluginRow {
                 id,
-                name: plugin.name.as_str().into(),
+                name: crate::plugins::in_language(&plugin.names, &plugin.name, &language).into(),
                 version: plugin.version.as_str().into(),
                 library: plugin.kind == Kind::Library,
                 problem: SharedString::new(),
@@ -264,9 +326,16 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
         }
     };
     let rows: Vec<PluginRow> = crate::plugins::all().into_iter().map(row).collect();
+    let chosen = window.get_chosen_plugin().clamp(0, rows.len().max(1) as i32 - 1);
     window.set_plugins(ModelRc::new(VecModel::from(rows)));
+    window.set_chosen_plugin(chosen);
     let folder = crate::plugins::own_folder().map(|folder| folder.display().to_string());
     window.set_plugin_folder(folder.unwrap_or_default().into());
+    let (setting, processor) =
+        with_state(|st| (st.settings.models_folder.clone(), st.settings.models_on_processor));
+    window.set_models_folder(crate::models::folder(&setting).display().to_string().into());
+    window.set_models_device(i32::from(processor));
+    models::fill(window);
 }
 
 fn chosen(window: &SettingsWindow) -> Switched {
@@ -281,6 +350,7 @@ fn chosen(window: &SettingsWindow) -> Switched {
 pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     let Switched { on, off } = chosen(window);
     crate::plugins::end_kept(|id| on.iter().any(|on| on == id));
+    models::take_folder(window);
     with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
     offer(ui)
 }

@@ -1,0 +1,95 @@
+// The list at the left of the settings: the pages in groups, as in the programs of KDE. Up and down move through it.
+
+import { Palette } from "std-widgets.slint";
+
+export struct PageEntry {
+    title: string,
+    // -1: the heading of a group.
+    page: int,
+}
+
+export component PageList inherits Rectangle {
+    in property <[PageEntry]> entries;
+    in-out property <int> page;
+    forward-focus: keys;
+    background: Palette.control-background;
+    border-width: 1px;
+    border-color: keys.has-focus ? Palette.accent-background : Palette.border;
+    border-radius: 4px;
+
+    // The next page from here in this direction, or the same one at the end.
+    pure function beside(index: int, step: int) -> int {
+        index + step < 0 || index + step >= root.entries.length ? root.page
+            : root.entries[index + step].page >= 0 ? root.entries[index + step].page
+            : root.beside-heading(index + step, step)
+    }
+    // (Two headings never follow each other.)
+    pure function beside-heading(index: int, step: int) -> int {
+        index + step < 0 || index + step >= root.entries.length ? root.page : root.entries[index + step].page
+    }
+    property <int> place;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.page = root.beside(root.place, event.text == Key.UpArrow ? -1 : 1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        padding: 6px;
+        alignment: start;
+        for entry[index] in root.entries: row := Rectangle {
+            property <bool> chosen: entry.page == root.page;
+            height: entry.page < 0 ? (index == 0 ? 22px : 32px) : 27px;
+            border-radius: 3px;
+            background: entry.page < 0 ? transparent : self.chosen ? Palette.selection-background : touch.has-hover ? Palette.border : transparent;
+            changed chosen => {
+                if (self.chosen) {
+                    root.place = index;
+                }
+            }
+            init => {
+                if (self.chosen) {
+                    root.place = index;
+                }
+            }
+            accessible-role: list-item;
+            accessible-label: entry.title;
+            accessible-item-selected: self.chosen;
+            accessible-action-default => {
+                touch.clicked();
+            }
+            HorizontalLayout {
+                padding-left: entry.page < 0 ? 6px : 12px;
+                padding-right: 14px;
+                padding-bottom: entry.page < 0 ? 3px : 0px;
+                Text {
+                    text: entry.title;
+                    color: row.chosen ? Palette.selection-foreground : Palette.control-foreground;
+                    opacity: entry.page < 0 ? 0.65 : 1;
+                    font-size: entry.page < 0 ? 11px : 13px;
+                    vertical-alignment: entry.page < 0 ? bottom : center;
+                }
+            }
+
+            touch := TouchArea {
+                enabled: entry.page >= 0;
+                clicked => {
+                    root.page = entry.page;
+                    keys.focus();
+                }
+            }
+        }
+    }
+}
+
+// A page; all of them lie on each other, so the window is as large as the largest one needs and never jumps.
+export component Page inherits Rectangle {
+    in property <int> number;
+    in property <int> shown;
+    visible: root.number == root.shown;
+}

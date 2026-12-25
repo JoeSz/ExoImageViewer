@@ -18,6 +18,7 @@
 <li><a href="#szerkesztés">Szerkesztés</a></li>
 <li><a href="#animáció-pdf-és-raw">Animáció, PDF és RAW</a></li>
 <li><a href="#videók">Videók</a></li>
+<li><a href="#nagyítás-ai-val">Nagyítás AI-val</a></li>
 <li><a href="#nyomtatás">Nyomtatás</a></li>
 <li><a href="#kötegelt-feldolgozás">Kötegelt feldolgozás</a></li>
 <li><a href="#képernyőkép">Képernyőkép</a></li>
@@ -72,7 +73,7 @@
 <tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható)</td></tr>
 </tbody></table></div>
 <p>Az egér: a görgő a következő képre lép, <strong>Ctrl</strong> + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Ugyanott, jobbra lent a csúszkával is nagyíthatsz: a közepe a 100%. Ha nem egyértelmű, mit mutat az állapotsor egyik része, állj rá az egérrel, és kiírja. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a <strong>Megnyitás ezzel</strong> listával.</p>
-<p>A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: <strong>Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel</strong>. A <strong>Beállítások → Fájltípusok</strong> fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.</p>
+<p>A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: <strong>Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel</strong>. A <strong>Beállítások → Fájltípusok</strong> oldalon kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.</p>
 <p>Az eszköztár gombjait te választod ki: jobb kattintás rajta → <strong>Gombok kiválasztása…</strong>, vagy <strong>Beállítások → Eszköztár</strong>. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a <strong>Fel</strong> és a <strong>Le</strong> gombbal). Keskeny ablakban a ki nem férő gombok a <strong>»</strong> listájába kerülnek.</p>
 <p>Ha csak a képet szeretnéd látni: a <strong>Csak a kép</strong> gomb (vagy ugyanez a <strong>Nézet</strong> menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort, a tulajdonságpanelt és a képsávot. Vissza: jobb kattintás a képre, legfelül <strong>A sávok visszakapcsolása</strong>. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.</p>
 <p><strong>Képsáv (G):</strong> alul egy sorban a mappa képei, az ablak teljes szélességében (gomb az eszköztáron, vagy <strong>Nézet → Képsáv</strong>). Kattints egy képre, és az jelenik meg; a görgő vagy a képek alatti csík mozgatja a sort. A sáv felső szélét húzva a képek nagyobbak vagy kisebbek lesznek; dupla kattintásra visszaáll a szokásos méret.</p>
@@ -99,13 +100,26 @@
 <p>A PDF oldalanként látszik; a <strong>Ctrl+G</strong> egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.</p>
 <p>A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a <strong>Kép</strong> menüből lehet őket.</p>
 <h2 id="videók">Videók</h2>
-<p>A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A <strong>Video player</strong> bővítmény játssza le őket: a programmal együtt jön, és a rendszered <strong>mpv</strong> lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A <strong>Beállítások → Állapot</strong> fül mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a <strong>Beállítások → Bővítmények</strong> fülön kapcsolhatod ki.</p>
+<p>A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A <strong>Videólejátszó</strong> bővítmény játssza le őket: a programmal együtt jön, és a rendszered <strong>mpv</strong> lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A <strong>Beállítások → Állapot</strong> oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a <strong>Beállítások → Bővítmények</strong> oldalon kapcsolhatod ki.</p>
 <ul>
-<li>Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a <strong>Beállítások → Fájltípusok</strong> fülön lehet.</li>
+<li>Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a <strong>Beállítások → Fájltípusok</strong> oldalon lehet.</li>
 <li>A <strong>szóköz</strong> vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb <strong>szóköz</strong> vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.</li>
 <li>A <strong>↑</strong> és a <strong>↓</strong> 5 másodpercet lép előre vagy vissza (<strong>Shift</strong>-tel egy percet). <strong>Shift</strong> és <strong>←</strong>, <strong>→</strong> vagy görgő: 10 másodperces ugrás, <strong>Ctrl</strong>-lal egy perc. A <strong>,</strong> és a <strong>.</strong> egy-egy képkockát lép, az <strong>M</strong> a hangot kapcsolja ki és be. A <strong>←</strong>, a <strong>→</strong> és a görgő magában itt is a következő fájlra lép.</li>
 <li>A <strong>jobb egérgomb</strong> a videó saját menüjét nyitja meg: lejátszás, leállítás, hangsáv, felirat, a képkocka új ablakban, megnyitás más programmal.</li>
 <li>A <strong>fényképezőgép</strong> képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb <strong>új ablakban</strong> nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A <strong>Ctrl+C</strong> a képkockát másolja, a <strong>Mentés másként</strong> elmenti.</li>
+</ul>
+<h2 id="nagyítás-ai-val">Nagyítás AI-val</h2>
+<p>A <strong>Kép → AI</strong> menü kis neurális hálókkal nagyít, amelyek kipótolják a hiányzó részleteket. Minden a saját gépeden történik, a kép sehová nem megy el.</p>
+<ol>
+<li>Nyisd meg a <strong>Kép → AI → Modellek…</strong> pontot, és nyomd meg a <strong>Letöltés</strong> gombot. Magától a program semmit nem tölt le. Az első modellel együtt a futtató is lejön (kb. 20 MB).</li>
+<li>A menüben ezután megjelenik, amit az adott modell tud.</li>
+</ol>
+<ul>
+<li><strong>Gyors</strong> (5 MB): a legtöbb képhez ez a jó választás.</li>
+<li><strong>Részletes</strong> (67 MB): finomabb részleteket rajzol, de sokkal lassabb. Videókártya nélkül egy nagy fotó több percig is tarthat; a kép fölött látszik, mennyi van hátra, az <strong>Esc</strong> leállítja.</li>
+<li><strong>2×</strong> és <strong>4×</strong>: ennyiszeres lesz a szélesség és a magasság is. Az eredmény egy lépés, a <strong>Ctrl+Z</strong> visszavonja.</li>
+<li>A részleteket a modell <strong>kitalálja</strong>. Szép képhez jó, de egy olvashatatlan rendszámból vagy egy apró arcból nem lesz hiteles.</li>
+<li>Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A <strong>Beállítások → Bővítmények</strong> oldalon a processzor is kiválasztható, és ott állítható a modellek mappája.</li>
 </ul>
 <h2 id="nyomtatás">Nyomtatás</h2>
 <p>A <strong>Ctrl+P</strong> ablaka előnézetben mutatja a papírt. Itt állíthatod be:</p>
@@ -122,10 +136,10 @@
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;Webre 1920&quot; ~/Képek/nyaralas
 </code></pre>
 <h2 id="képernyőkép">Képernyőkép</h2>
-<p>Az <strong>Eszközök → Képernyőkép</strong> az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A <strong>Beállítások → Képernyőkép</strong> fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.</p>
-<p><strong>Készenlét az óra mellett:</strong> az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból <strong>Ctrl+Print</strong>) minden lenyomása ment egy képet. A <strong>Beállítások → Készenlét</strong> fülön minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.</p>
+<p>Az <strong>Eszközök → Képernyőkép</strong> az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A <strong>Beállítások → Képernyőkép</strong> oldalon döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.</p>
+<p><strong>Készenlét az óra mellett:</strong> az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból <strong>Ctrl+Print</strong>) minden lenyomása ment egy képet. A <strong>Beállítások → Készenlét</strong> oldalon minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.</p>
 <p><strong>Rögzített téglalap:</strong> mindig a képernyőnek ugyanaz a része. Készíts egy képet az összes monitorról, jelöld ki rajta a részt a jobb egérgombbal, majd <strong>Beállítások → Képernyőkép → A kijelölésből</strong>.</p>
-<p>Az <strong>Időzített sorozat…</strong> néhány másodpercenként készít egy képet. Ha a <strong>Beállítások → Készenlét</strong> fülön kap billentyűt, az első lenyomás elindítja, a következő leállítja.</p>
+<p>Az <strong>Időzített sorozat…</strong> néhány másodpercenként készít egy képet. Ha a <strong>Beállítások → Készenlét</strong> oldalon kap billentyűt, az első lenyomás elindítja, a következő leállítja.</p>
 <h2 id="parancssor">Parancssor</h2>
 <div class="table"><table>
 <thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
@@ -142,11 +156,11 @@
 <h3 id="milyen-fájlokat-nyit-meg">Milyen fájlokat nyit meg?</h3>
 <p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> és <code>.jfif</code> néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a <strong>Kötegelt feldolgozás (B)</strong> pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).</p>
 <h3 id="mik-azok-a-bővítmények">Mik azok a bővítmények?</h3>
-<p>További funkciók az <strong>Eszközök → Bővítmények</strong> menüben, vagy további fájlfajták. A videólejátszó a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a <strong>Beállítások → Bővítmények</strong> fülön látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (angolul).</p>
+<p>További funkciók az <strong>Eszközök → Bővítmények</strong> menüben, vagy további fájlfajták. A videólejátszó és az AI-képjavító a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a <strong>Beállítások → Bővítmények</strong> oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (angolul).</p>
 <h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
 <p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
-<p>Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).</p>
+<p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid soha nem mennek el a gépedről.</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
 <p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
 <h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>
@@ -154,7 +168,7 @@
 <h3 id="hogyan-kapok-újabb-verziót">Hogyan kapok újabb verziót?</h3>
 <p><strong>Súgó → Névjegy → Újabb verzió keresése</strong>, majd <strong>Frissítés most</strong>. A program letölti az új fájlt a GitHubról, ellenőrzi, és próbaképpen egyszer elindítja. Csak ezután cseréli le a régit. Ha bármi nem sikerül, a régi verzió marad. Macen, és ahol a mappa írásvédett, csak a letöltési oldalra visz a gomb.</p>
 <h3 id="hol-vannak-a-beállítások">Hol vannak a beállítások?</h3>
-<p>A program mellett: <code>exoimageviewer-settings-linux.toml</code> vagy <code>exoimageviewer-settings-windows.toml</code>. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon <code>~/.config/exoimageviewer/settings.toml</code>, Windowson <code>%APPDATA%\exoimageviewer\settings.toml</code>. A pontos helyet a <strong>Beállítások → Rendszer</strong> fül mutatja.</p>
+<p>A program mellett: <code>exoimageviewer-settings-linux.toml</code> vagy <code>exoimageviewer-settings-windows.toml</code>. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon <code>~/.config/exoimageviewer/settings.toml</code>, Windowson <code>%APPDATA%\exoimageviewer\settings.toml</code>. A pontos helyet a <strong>Beállítások → Rendszer</strong> oldal mutatja.</p>
 <h3 id="mennyi-memóriát-használ">Mennyi memóriát használ?</h3>
 <p>A megnyitott kép kitömörítve van a memóriában, ezért sokkal több kell neki, mint a fájlnak. A két következő és a két előző kép előre betöltődik. Ha kevés a memória, semmit nem tölt be előre. A korlát a beállításokban van.</p>
 </main>

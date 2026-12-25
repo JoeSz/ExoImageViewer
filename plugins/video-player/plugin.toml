@@ -1,6 +1,7 @@
 api = 1
 type = "program"
 name = "Video player"
+names = { de = "Videoplayer", hu = "Videólejátszó" }
 version = "1.0.0"
 file = "video-player"
 

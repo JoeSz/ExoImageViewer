@@ -1989,8 +1989,8 @@ msgid "{} (as set for the printer)"
 msgstr "{} (a nyomtató beállítása)"
 
 # Task 39 extras: About, guide, file type of screenshots
-msgid "File type (quality: \"Saving\" tab)"
-msgstr "Fájltípus (minőség: „Mentés” fül)"
+msgid "File type (quality: page \"Saving\")"
+msgstr "Fájltípus (minőség: „Mentés” oldal)"
 
 msgid "PNG (lossless)"
 msgstr "PNG (veszteségmentes)"
@@ -2596,7 +2596,7 @@ msgid "Length"
 msgstr "Hossz"
 
 msgid "{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program."
-msgstr "{}: ez videó. A lejátszásához mpv kell, ami nincs telepítve. A Beállítások → Állapot fülön ott van, hogyan szerezheted be; a \"Megnyitás ezzel\" más programban nyitja meg."
+msgstr "{}: ez videó. A lejátszásához mpv kell, ami nincs telepítve. A Beállítások → Állapot oldalon ott van, hogyan szerezheted be; a \"Megnyitás ezzel\" más programban nyitja meg."
 
 msgid "There is no picture in it."
 msgstr "Nincs benne kép."
@@ -2697,17 +2697,77 @@ msgstr "Nem használható: {}"
 msgid "Library: runs inside the viewer. If it crashes, the viewer closes, too."
 msgstr "Könyvtár: a nézőn belül fut. Ha összeomlik, a néző is bezárul."
 
-msgid "Comes with the program. Plays videos with the mpv of the system, see the tab \"Status\"."
-msgstr "A programmal együtt jön. A rendszer mpv-jével játssza le a videókat, lásd az \"Állapot\" fület."
-
 msgid "The plugin \"Video player\" is switched off: Settings → Plugins."
-msgstr "A \"Video player\" bővítmény ki van kapcsolva: Beállítások → Bővítmények."
+msgstr "A \"Videólejátszó\" bővítmény ki van kapcsolva: Beállítások → Bővítmények."
 
 msgid "The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it."
-msgstr "A \"Video player\" bővítmény hiányzik. A \"video-player\" mappájának a program melletti \"plugins\" mappában a helye; a program letöltésében benne van."
+msgstr "A \"Videólejátszó\" bővítmény hiányzik. A \"video-player\" mappájának a program melletti \"plugins\" mappában a helye; a program letöltésében benne van."
 
 msgid "{} is a video. The plugin that plays videos is switched off or missing, see Settings → Plugins. \"Open with\" opens it in another program."
 msgstr "{}: ez videó. A videólejátszó bővítmény ki van kapcsolva vagy hiányzik, lásd Beállítások → Bővítmények. A \"Megnyitás ezzel\" más programban nyitja meg."
 
 msgid "A program of its own"
 msgstr "Külön program"
+
+msgid "Files"
+msgstr "Fájlok"
+
+msgid "More"
+msgstr "Egyéb"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Models…"
+msgstr "Modellek…"
+
+msgid "Comes with the program. Plays videos with the mpv of the system, see the page \"Status\"."
+msgstr "A programmal együtt jön. A rendszer mpv-jével játssza le a videókat, lásd az „Állapot” oldalt."
+
+msgid "Comes with the program. Works on this computer only, with the models below: Image → AI."
+msgstr "A programmal együtt jön. Csak ezen a gépen dolgozik, az alábbi modellekkel: Kép → AI."
+
+msgid "Models, loaded from the internet only when you press the button:"
+msgstr "Modellek, csak gombnyomásra töltődnek le az internetről:"
+
+msgid "The models of this plugin cannot run on this kind of computer."
+msgstr "Ennek a bővítménynek a modelljei ilyen gépen nem futnak."
+
+msgid "here"
+msgstr "megvan"
+
+msgid "waiting"
+msgstr "várakozik"
+
+msgid "Load down"
+msgstr "Letöltés"
+
+msgid "Not loaded: {}"
+msgstr "Nem sikerült letölteni: {}"
+
+msgid "Folder of the models"
+msgstr "A modellek mappája"
+
+msgid "Calculate with"
+msgstr "Ezzel számoljon"
+
+msgid "The graphics card, if possible"
+msgstr "Videókártya, ha lehet"
+
+msgid "The processor"
+msgstr "Processzor"
+
+msgid "{0}: {1} %, about {2} s left"
+msgstr "{0}: {1}%, még kb. {2} mp"
+
+msgid "{0}: {1} %, about {2} min left"
+msgstr "{0}: {1}%, még kb. {2} perc"
+
+msgid "Done: {0} (graphics card, {1} s)"
+msgstr "Kész: {0} (videókártya, {1} mp)"
+
+msgid "Done: {0} (processor, {1} s)"
+msgstr "Kész: {0} (processzor, {1} mp)"
+
+msgid "Done: {0} (processor, {1} s; the graphics card did not work: {2})"
+msgstr "Kész: {0} (processzor, {1} mp; a videókártya nem működött: {2})"

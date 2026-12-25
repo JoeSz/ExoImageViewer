@@ -38,6 +38,7 @@ mod info;
 mod integrate;
 mod map;
 mod memory;
+mod models;
 mod pdf;
 mod plugins;
 mod prefetch;

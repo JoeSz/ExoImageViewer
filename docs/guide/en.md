@@ -52,7 +52,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 
 The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. The slider at its right end zooms, too: its middle is 100%. If it is not clear what a part of the status bar shows, rest the mouse on it. A plain right click opens a menu with the most used actions and the **Open with** list.
 
-At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** tab switches off the types you do not want to see when paging.
+At the end of a folder the program says that this is the last picture. To go on with the first one: **Settings → General → After the last image, start again with the first**. The **Settings → File types** page switches off the types you do not want to see when paging.
 
 The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with **Up** and **Down**). In a narrow window the buttons that do not fit are in the list behind **»**.
 
@@ -99,6 +99,19 @@ Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder.
 - **↑** and **↓** go 5 seconds on or back (with **Shift** a minute). **Shift** with **←**, **→** or the wheel jumps 10 seconds, **Ctrl** with them a minute. **,** and **.** go to single frames, **M** switches the sound off and on. **←**, **→** and the wheel alone go to the next file as always.
 - The **right mouse button** opens the menu of the video: play, stop, sound track, subtitles, this frame in a new window, open with another program.
 - The **camera** opens the frame you see as a picture, with everything you can do with one. The button beside it opens it **in a new window**: the video stays where it is, so you can take the next frame. **Ctrl+C** copies the frame, **Save as** saves it.
+
+## Enlarging with AI
+
+**Image → AI** enlarges with small neural networks that fill in the missing details. Everything happens on your computer, the picture goes nowhere.
+
+1. Open **Image → AI → Models…** and press **Load down**. The program loads nothing by itself. The engine that runs the models comes with the first one (about 20 MB).
+2. The menu then shows what this model can do.
+
+- **Fast** (5 MB): the right choice for most pictures.
+- **Detailed** (67 MB): draws finer details, but is much slower. Without a graphics card a large photo can take many minutes; the time left is shown over the picture, and **Esc** stops it.
+- **2×** and **4×**: the width and the height both become that many times larger. The result is one step, **Ctrl+Z** takes it back.
+- The model **makes up** the details. That is fine for a nice picture, but an unreadable number plate or a tiny face does not become a true one.
+- With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins** you can choose the processor, and the folder of the models.
 
 ## Printing
 
@@ -151,7 +164,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG X
 
 ### What are plugins?
 
-Additional functions, in **Tools → Plugins**, or further kinds of files. The video player comes with the program and is switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
+Additional functions, in **Tools → Plugins**, or further kinds of files. The video player and the AI image tools come with the program and are switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ### What is really in a file?
 
@@ -159,7 +172,7 @@ Additional functions, in **Tools → Plugins**, or further kinds of files. The v
 
 ### Does it send anything to the internet?
 
-No, not by itself. Two things use the network, and only when you press their button: the map of a photo (OpenStreetMap), and looking for and loading a newer version (GitHub).
+No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures never leave your computer.
 
 ### It does not start on Linux
 

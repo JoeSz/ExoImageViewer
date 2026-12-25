@@ -52,7 +52,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 
 Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Ugyanott, jobbra lent a csúszkával is nagyíthatsz: a közepe a 100%. Ha nem egyértelmű, mit mutat az állapotsor egyik része, állj rá az egérrel, és kiírja. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a **Megnyitás ezzel** listával.
 
-A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** fülön kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
+A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre lépjen tovább: **Beállítások → Általános → Az utolsó kép után kezdje újra az elsővel**. A **Beállítások → Fájltípusok** oldalon kikapcsolhatod azokat a típusokat, amelyeket lapozáskor nem akarsz látni.
 
 Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a **Fel** és a **Le** gombbal). Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
 
@@ -93,13 +93,26 @@ A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előh
 
 ## Videók
 
-A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Video player** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** fül mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a **Beállítások → Bővítmények** fülön kapcsolhatod ki.
+A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Videólejátszó** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a **Beállítások → Bővítmények** oldalon kapcsolhatod ki.
 
-- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a **Beállítások → Fájltípusok** fülön lehet.
+- Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a **Beállítások → Fájltípusok** oldalon lehet.
 - A **szóköz** vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb **szóköz** vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.
 - A **↑** és a **↓** 5 másodpercet lép előre vagy vissza (**Shift**-tel egy percet). **Shift** és **←**, **→** vagy görgő: 10 másodperces ugrás, **Ctrl**-lal egy perc. A **,** és a **.** egy-egy képkockát lép, az **M** a hangot kapcsolja ki és be. A **←**, a **→** és a görgő magában itt is a következő fájlra lép.
 - A **jobb egérgomb** a videó saját menüjét nyitja meg: lejátszás, leállítás, hangsáv, felirat, a képkocka új ablakban, megnyitás más programmal.
 - A **fényképezőgép** képként nyitja meg a látott képkockát, és utána minden megy rajta, ami egy képen. A mellette lévő gomb **új ablakban** nyitja meg: a videó a helyén marad, így jöhet a következő képkocka. A **Ctrl+C** a képkockát másolja, a **Mentés másként** elmenti.
+
+## Nagyítás AI-val
+
+A **Kép → AI** menü kis neurális hálókkal nagyít, amelyek kipótolják a hiányzó részleteket. Minden a saját gépeden történik, a kép sehová nem megy el.
+
+1. Nyisd meg a **Kép → AI → Modellek…** pontot, és nyomd meg a **Letöltés** gombot. Magától a program semmit nem tölt le. Az első modellel együtt a futtató is lejön (kb. 20 MB).
+2. A menüben ezután megjelenik, amit az adott modell tud.
+
+- **Gyors** (5 MB): a legtöbb képhez ez a jó választás.
+- **Részletes** (67 MB): finomabb részleteket rajzol, de sokkal lassabb. Videókártya nélkül egy nagy fotó több percig is tarthat; a kép fölött látszik, mennyi van hátra, az **Esc** leállítja.
+- **2×** és **4×**: ennyiszeres lesz a szélesség és a magasság is. Az eredmény egy lépés, a **Ctrl+Z** visszavonja.
+- A részleteket a modell **kitalálja**. Szép képhez jó, de egy olvashatatlan rendszámból vagy egy apró arcból nem lesz hiteles.
+- Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények** oldalon a processzor is kiválasztható, és ott állítható a modellek mappája.
 
 ## Nyomtatás
 
@@ -124,13 +137,13 @@ exoimageviewer --no-gui --batch-recipe "Webre 1920" ~/Képek/nyaralas
 
 ## Képernyőkép
 
-Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A **Beállítások → Képernyőkép** fülön döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
+Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A **Beállítások → Képernyőkép** oldalon döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
 
-**Készenlét az óra mellett:** az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból **Ctrl+Print**) minden lenyomása ment egy képet. A **Beállítások → Készenlét** fülön minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.
+**Készenlét az óra mellett:** az ablak eltűnik, és egy ikon marad az óra mellett. A billentyűk (alapból **Ctrl+Print**) minden lenyomása ment egy képet. A **Beállítások → Készenlét** oldalon minden fajta képernyőkép saját billentyűt kaphat. Ehhez kell a „Mentés fájlba”, egy mappa és egy fájlnév. Az ikonra kattintva visszajön az ablak, és a készenlét véget ér.
 
 **Rögzített téglalap:** mindig a képernyőnek ugyanaz a része. Készíts egy képet az összes monitorról, jelöld ki rajta a részt a jobb egérgombbal, majd **Beállítások → Képernyőkép → A kijelölésből**.
 
-Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha a **Beállítások → Készenlét** fülön kap billentyűt, az első lenyomás elindítja, a következő leállítja.
+Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha a **Beállítások → Készenlét** oldalon kap billentyűt, az első lenyomás elindítja, a következő leállítja.
 
 ## Parancssor
 
@@ -152,7 +165,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL,
 
 ### Mik azok a bővítmények?
 
-További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** fülön látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó és az AI-képjavító a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ### Mi van valójában egy fájlban?
 
@@ -160,7 +173,7 @@ Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott 
 
 ### Küld valamit az internetre?
 
-Magától nem. Két dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), valamint az újabb verzió keresése és letöltése (GitHub).
+Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid soha nem mennek el a gépedről.
 
 ### Linuxon nem indul el
 
@@ -176,7 +189,7 @@ A normál program két fájl egy mappában: az `exoimageviewer`, ezt indítod, �
 
 ### Hol vannak a beállítások?
 
-A program mellett: `exoimageviewer-settings-linux.toml` vagy `exoimageviewer-settings-windows.toml`. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon `~/.config/exoimageviewer/settings.toml`, Windowson `%APPDATA%\exoimageviewer\settings.toml`. A pontos helyet a **Beállítások → Rendszer** fül mutatja.
+A program mellett: `exoimageviewer-settings-linux.toml` vagy `exoimageviewer-settings-windows.toml`. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon `~/.config/exoimageviewer/settings.toml`, Windowson `%APPDATA%\exoimageviewer\settings.toml`. A pontos helyet a **Beállítások → Rendszer** oldal mutatja.
 
 ### Mennyi memóriát használ?
 

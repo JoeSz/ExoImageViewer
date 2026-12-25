@@ -104,7 +104,7 @@ jobs:
           bash tools/pack-windows.sh dist/windows
           mkdir -p out
           mv "dist/windows/exoimageviewer-$VERSION-windows-x86_64.zip" out/
-          # Also as a single file, without the plugin for videos: versions up to 0.14 look for it when they update.
+          # Also as a single file, without the plugins: versions up to 0.14 look for it when they update.
           cp dist/windows/exoimageviewer.exe "out/exoimageviewer-$VERSION-windows-x86_64.exe"
 
       - uses: actions/upload-artifact@v7

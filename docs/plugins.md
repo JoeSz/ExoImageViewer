@@ -2,7 +2,7 @@
 
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
-the user switches it on; only the video player, which comes with the program, is on from the start.
+the user switches it on; only the video player and the AI image tools, which come with the program, are on from the start.
 
 There are two kinds:
 
@@ -72,6 +72,47 @@ The rows of a picture follow each other without a gap (`width * channels` bytes)
 - **Linux:** the name is a path like `/proc/1234/fd/17`: open it as a file, then map or read it.
 - **Windows:** the name of a file mapping: `OpenFileMapping` and `MapViewOfFile` (in Python `mmap.mmap(-1, length, tagname=name)`).
 - **macOS:** the name for `shm_open`, then `mmap`.
+
+## Texts in other languages
+
+`name` and `label` are English. For German and Hungarian there can be `names = { de = "…", hu = "…" }` beside `name` (also of a model), and `labels` beside `label`.
+
+## Models
+
+Files that are too large to come with a plugin are named in `plugin.toml`. The viewer lists them in **Settings → Plugins**, loads them down when the user presses the
+button, compares the checksum and removes them on request. The actions of such a plugin are in the menu **Image → AI**, each one only if all models it `needs` are there.
+
+```toml
+[[action]]
+id = "upscale-2"
+label = "Enlarge 2×"
+needs = ["upscale"]         # ids of models
+
+[[model]]
+id = "upscale"
+name = "Enlarge"
+license = "BSD-3-Clause"
+page = "https://example.org"    # to read about it
+engine = false              # true: what runs the models; it is loaded with the first of them, and every action needs it
+
+[[model.file]]
+name = "upscale.onnx"       # its place in the folder of this plugin's models
+address = "https://example.org/v1/upscale.onnx"
+size = 4866396              # bytes of the finished file, and its SHA-256
+sha256 = "924ebad6532777303582d4ce7811849b88869231a3ae7093e0f21200249df8d5"
+system = "linux-x86_64"     # only if the file is for one system: "windows-x86_64", "macos-aarch64" …
+part = { at = 2654, size = 7205021 }    # only if it is one file inside a .zip: where its compressed bytes lie
+```
+
+A program with models gets lines before every `run`, a tab between the fields:
+
+| From the viewer | |
+|---|---|
+| `set` `models` folder | where the files are |
+| `set` `device` `graphics` or `processor` | what the user wants |
+
+and may say `used` `graphics` or `processor` reason before `done`: the status bar then tells the user (the reason, why it was not the graphics card, may be empty).
+A program ignores a line it does not know, and so does the viewer.
 
 ## A player
 

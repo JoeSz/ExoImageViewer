@@ -391,11 +391,19 @@ export global Tr {
         @tr("The frame opens in a new window…")
     }
     // Plugins (task 44).
-    public pure function plugin-running(name: string, percent: int) -> string {
-        percent > 0 ? @tr("{0}: {1} %", name, percent) : @tr("{}: working…", name)
+    public pure function plugin-running(name: string, percent: int, seconds: int) -> string {
+        percent <= 0 ? @tr("{}: working…", name)
+            : seconds <= 0 ? @tr("{0}: {1} %", name, percent)
+            : seconds < 90 ? @tr("{0}: {1} %, about {2} s left", name, percent, seconds)
+            : @tr("{0}: {1} %, about {2} min left", name, percent, Math.round(seconds / 60))
     }
     public pure function plugin-done(name: string) -> string {
         @tr("Done: {}", name)
+    }
+    public pure function plugin-done-on(name: string, graphics: bool, seconds: string, why: string) -> string {
+        graphics ? @tr("Done: {0} (graphics card, {1} s)", name, seconds)
+            : why == "" ? @tr("Done: {0} (processor, {1} s)", name, seconds)
+            : @tr("Done: {0} (processor, {1} s; the graphics card did not work: {2})", name, seconds, why)
     }
     public pure function plugin-cancelled(name: string) -> string {
         @tr("Stopped: {}", name)

@@ -63,7 +63,7 @@ needed_by() {
 }
 
 main() {
-    local version folder app libraries file name image
+    local version folder app libraries file name image plugin
     local -a sources
 
     [[ -x "$STARTER" && -f "$PROGRAM" ]] || die "$PROGRAM is missing: cargo build --release"
@@ -80,9 +80,11 @@ main() {
 
     cp "$STARTER" "$app/usr/bin/exoimageviewer"
     cp "$PROGRAM" "$libraries/"
-    # The plugin that comes with the program; the mpv it needs is the one of the system.
-    install -D -m 755 "$BUILT/video-player" "$app/usr/bin/plugins/video-player/video-player"
-    install -m 644 plugins/video-player/plugin.toml "$app/usr/bin/plugins/video-player/"
+    # The plugins that come with the program; the mpv for videos is the one of the system, the models are loaded later.
+    for plugin in video-player image-ai; do
+        install -D -m 755 "$BUILT/$plugin" "$app/usr/bin/plugins/$plugin/$plugin"
+        install -m 644 "plugins/$plugin/plugin.toml" "$app/usr/bin/plugins/$plugin/"
+    done
     cp LICENSE "$app/usr/share/licenses/exoimageviewer/"
     printf '[Paths]\nPrefix = ../lib/exoimageviewer\nPlugins = qt6/plugins\n' > "$app/usr/bin/qt.conf"
     sources=("$STARTER" "$PROGRAM")
@@ -129,7 +131,7 @@ main() {
     (cd "$OUTPUT" && sha256sum "$image" > SHA256SUMS.txt)
 
     printf '%s/%s\n' "$OUTPUT" "$image"
-    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer -o -name video-player \) -print0 |
+    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer -o -name video-player -o -name image-ai \) -print0 |
         xargs -0 objdump -T 2> /dev/null | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1 | cut -d_ -f2)"
 }
 
