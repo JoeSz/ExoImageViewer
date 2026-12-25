@@ -1,4 +1,4 @@
-// Panels under the canvas for photos: developing a RAW file (task 36) and removing red eyes (task 37).
+// Panels under the canvas for photos: developing a RAW file (task 36), removing red eyes (task 37) and objects (task 50).
 
 import { Button, Palette, Slider } from "std-widgets.slint";
 
@@ -190,6 +190,74 @@ export component RedEyePanel inherits Rectangle {
         Button {
             text: @tr("Close");
             primary: true;
+            clicked => {
+                root.closed();
+            }
+        }
+    }
+}
+
+export component ClearPanel inherits Rectangle {
+    // The width of the brush on the screen.
+    in-out property <float> size;
+    in property <bool> marked;
+    in property <bool> busy;
+    in property <int> count;
+    callback accepted();
+    callback undo();
+    callback closed();
+    background: Palette.background;
+    border-color: Palette.border;
+    border-width: 1px;
+
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 8px;
+        Text {
+            text: @tr("Remove an object");
+            color: Palette.foreground;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.count > 0 && !root.marked ? @tr("Paint over the next one, or close the panel.")
+                : @tr("Paint over it with the left mouse button, or draw a line around it.");
+            min-width: 60px;
+            horizontal-stretch: 2;
+            color: Palette.foreground;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        Text {
+            text: @tr("Brush");
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+        Slider {
+            min-width: 110px;
+            horizontal-stretch: 1;
+            minimum: 6;
+            maximum: 160;
+            enabled: !root.busy;
+            value <=> root.size;
+        }
+        Button {
+            text: @tr("Undo");
+            enabled: !root.busy && (root.marked || root.count > 0);
+            clicked => {
+                root.undo();
+            }
+        }
+        Button {
+            text: @tr("Remove it");
+            primary: true;
+            enabled: !root.busy && root.marked;
+            clicked => {
+                root.accepted();
+            }
+        }
+        Button {
+            text: @tr("Close");
             clicked => {
                 root.closed();
             }

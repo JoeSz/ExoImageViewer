@@ -9,6 +9,7 @@ mod about;
 mod animation_window;
 mod bars;
 mod batch_window;
+mod clear;
 mod compare;
 mod develop;
 mod dialogs;
@@ -128,6 +129,8 @@ enum Gesture {
     Draw,
     /// Left button on a corner while straightening.
     Corner,
+    /// Left button while marking what is to go.
+    Clear,
     /// Nothing to do (no image).
     Idle,
 }
@@ -221,6 +224,8 @@ struct AppState {
     draw: Option<draw::DrawEdit>,
     /// The four corners while the straightening panel is open.
     straighten: Option<straighten::StraightenEdit>,
+    /// What is marked while the panel "Remove an object" is open.
+    clear: Option<clear::ClearEdit>,
     /// The "Adjust" tab: what is set there and not yet applied.
     tone: tone::ToneEdit,
     lens: lens::Lens,
@@ -436,6 +441,7 @@ pub fn run(
             effect_sidebar: false,
             draw: None,
             straighten: None,
+            clear: None,
             tone: tone::ToneEdit::default(),
             lens: lens::Lens::default(),
             vector: vector::Vector::default(),
@@ -701,6 +707,7 @@ fn connect_callbacks(ui: &MainWindow) {
     effects::connect(ui);
     draw::connect(ui);
     straighten::connect(ui);
+    clear::connect(ui);
     tone::connect(ui);
     lens::connect(ui);
     compare::connect(ui);
@@ -1125,6 +1132,8 @@ fn close_top(ui: &MainWindow) -> bool {
         effects::close(ui);
     } else if ui.get_draw_open() {
         draw::escape(ui);
+    } else if ui.get_clear_busy() {
+        plugins::cancel();
     } else {
         close_dialogs(ui);
     }
@@ -1150,6 +1159,7 @@ fn close_dialogs(ui: &MainWindow) {
     develop::close(ui);
     draw::discard(ui);
     straighten::close(ui);
+    clear::close(ui);
     compare::close(ui);
     with_state(|st| {
         st.adjust_thumb = None;
@@ -3900,7 +3910,8 @@ fn wheel(ui: &MainWindow, delta: f32, ctrl: bool, shift: bool, x: f32, y: f32) {
         || ui.get_draw_open()
         || ui.get_effect_open()
         || ui.get_redeye_open()
-        || ui.get_straighten_open();
+        || ui.get_straighten_open()
+        || ui.get_clear_open();
     if ui.get_develop_open() {
         return;
     }
@@ -3991,13 +4002,17 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             draw::pressed(st, point);
         }
         let corner = button == LEFT && straighten::pressed(ui, st, point);
+        let marking = button == LEFT && clear::pressed(ui, st, point);
         let gesture = match (&st.view, button) {
             (None, LEFT | MIDDLE) if st.pdf.is_some() => Gesture::Pan { last: point },
             (None, _) => Gesture::Idle,
             (Some(_), LEFT) if corner => Gesture::Corner,
+            (Some(_), LEFT) if marking => Gesture::Clear,
             (Some(_), LEFT) if drawing => Gesture::Draw,
             // Drawing and the corners need the left button: the right one moves the image, like the middle one.
-            (Some(_), RIGHT) if !area && (st.draw.is_some() || st.straighten.is_some()) => {
+            (Some(_), RIGHT)
+                if !area && (st.draw.is_some() || st.straighten.is_some() || st.clear.is_some()) =>
+            {
                 Gesture::Pan { last: point }
             }
             (Some(_), RIGHT) => Gesture::Select { start: point },
@@ -4070,6 +4085,7 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
             }
             Gesture::Draw => draw::dragged(ui, st, point),
             Gesture::Corner => straighten::dragged(ui, st, point),
+            Gesture::Clear => clear::dragged(ui, st, point),
             Gesture::Select { start } if moved => {
                 st.selection = Selection::from_drag(view, start, point);
                 selection_changed(ui, st);
@@ -4304,7 +4320,7 @@ fn update_hover_cursor(ui: &MainWindow, st: &AppState, point: (f64, f64)) {
         cursor
     } else if st.view.is_none() {
         CURSOR_DEFAULT
-    } else if ui.get_picker_mode() || ui.get_redeye_open() {
+    } else if ui.get_picker_mode() || ui.get_redeye_open() || ui.get_clear_open() {
         CURSOR_CROSS
     } else {
         let handle_px = 6.0 * place::scale(ui.window());
@@ -4436,10 +4452,11 @@ fn redraw(ui: &MainWindow, st: &mut AppState) {
             let bg = ui.get_canvas_background().color();
             let mut buffer = render_shown(st, mips, view, bg);
             effects::preview(st, view, &mut buffer);
-            if st.draw.is_some() || st.straighten.is_some() {
+            if st.draw.is_some() || st.straighten.is_some() || st.clear.is_some() {
                 base = Some((view.clone(), buffer.clone()));
                 draw::preview(ui, st, view, &mut buffer);
                 straighten::preview(ui, st, view, &mut buffer);
+                clear::preview(st, view, &mut buffer);
             }
             ui.set_canvas_image(slint::Image::from_rgba8(buffer));
             if timing() {
@@ -4454,6 +4471,8 @@ fn redraw(ui: &MainWindow, st: &mut AppState) {
     st.view = view;
     if st.straighten.is_some() {
         straighten::keep_base(st, base);
+    } else if st.clear.is_some() {
+        clear::keep_base(st, base);
     } else {
         draw::keep_base(st, base);
     }
@@ -4605,6 +4624,7 @@ fn draw_pan_picture(ui: &MainWindow, st: &AppState, view: &ViewState) -> bool {
     effects::preview(st, &padded, &mut buffer);
     draw::preview(ui, st, &padded, &mut buffer);
     straighten::preview(ui, st, &padded, &mut buffer);
+    clear::preview(st, &padded, &mut buffer);
     ui.set_canvas_image(slint::Image::from_rgba8(buffer));
     true
 }
@@ -5025,13 +5045,14 @@ mod tests {
         let ui = MainWindow::new().unwrap();
         ui.show().unwrap();
         type Open = fn(&MainWindow, bool);
-        let states: [(&str, Open); 6] = [
+        let states: [(&str, Open); 7] = [
             ("nothing", |_, _| ()),
             ("sidebar", |ui, on| ui.set_show_sidebar(on)),
             ("strip", |ui, on| ui.set_show_strip(on)),
             ("drawing", |ui, on| ui.set_draw_open(on)),
             ("straightening", |ui, on| ui.set_straighten_open(on)),
             ("red eyes", |ui, on| ui.set_redeye_open(on)),
+            ("removing", |ui, on| ui.set_clear_open(on)),
         ];
         for (name, open) in states {
             open(&ui, true);

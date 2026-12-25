@@ -556,7 +556,7 @@ impl Shape {
     }
 }
 
-fn stroke(width: f32, cap: LineCap, join: LineJoin) -> Stroke {
+pub(super) fn stroke(width: f32, cap: LineCap, join: LineJoin) -> Stroke {
     Stroke { width, line_cap: cap, line_join: join, ..Stroke::default() }
 }
 
@@ -598,7 +598,7 @@ fn arrow_path(a: (f32, f32), b: (f32, f32), width: f32, head: f32) -> Option<Pat
 }
 
 /// A freehand line, rounded between its points.
-fn freehand_path(points: &[(f32, f32)]) -> Option<Path> {
+pub(super) fn freehand_path(points: &[(f32, f32)]) -> Option<Path> {
     let (first, last) = (points.first()?, points.last()?);
     let mut path = PathBuilder::new();
     path.move_to(first.0, first.1);

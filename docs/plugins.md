@@ -28,9 +28,12 @@ keep_running = true         # a program only: stays for the next action, at most
 [[action]]
 id = "upscale-4x"
 label = "Enlarge 4x"        # the text in the menu
-input = "image"             # or "selection" (the selected part, else the whole picture), or "path" (only the file name)
+input = "image"             # or "selection" (the selected part, else the whole picture), "path" (only the file name), or "marked"
 output = "image"            # or "text", "none"
 ```
+
+With `input = "marked"` the viewer first opens a panel where the user paints over something. The plugin then gets 4 channels, and the fourth is 0 where the user has
+painted and 255 everywhere else; the result has the same size, its fourth channel is not used.
 
 A picture as the result becomes one step that can be undone. With `input = "selection"` a result of the same size goes back to its place in the
 picture. If another picture is open by then, the result opens in a new window. A text is shown in a window of its own.

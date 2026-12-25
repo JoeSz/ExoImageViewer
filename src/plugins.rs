@@ -45,6 +45,8 @@ pub enum Input {
     Selection,
     /// Only the name of the file.
     Path,
+    /// The image, see-through where the user has painted over it (src/app/clear.rs).
+    Marked,
 }
 
 /// For the text of the menu only: what really comes back decides.
@@ -1030,6 +1032,25 @@ label = "Mirror"
             // (Other work on this computer needs the memory just now.)
             Err(Problem::Memory(_)) => {}
             other => panic!("{:?}", other.err()),
+        }
+        // A box on a field that gets brighter from top to bottom; it is marked, and goes.
+        let field = |y: u32| image::Rgba([60, 90 + (y / 4) as u8, 120, 255]);
+        let boxed = image::RgbaImage::from_fn(700, 600, |x, y| {
+            let inside = (300..380).contains(&x) && (250..330).contains(&y);
+            if inside {
+                image::Rgba([250, 20, 20, 0])
+            } else {
+                field(y)
+            }
+        });
+        let job = Job { action: "remove-object".into(), image: Some(Arc::new(boxed.into())), ..job };
+        let Ok(Answer::Image(empty)) = run(&plugin, &job, &progress) else { panic!("remove-object") };
+        let empty = empty.to_rgba8();
+        assert_eq!(empty.dimensions(), (700, 600));
+        for (x, y, pixel) in empty.enumerate_pixels() {
+            let (right, near) = (field(y), (280..400).contains(&x) && (230..350).contains(&y));
+            let away = if near { 14 } else { 0 };
+            assert!((0..4).all(|c| pixel[c].abs_diff(right[c]) <= away), "{x},{y}: {pixel:?}");
         }
         end_kept(|id| id != IMAGE_AI);
     }

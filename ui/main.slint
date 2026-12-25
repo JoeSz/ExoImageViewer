@@ -19,7 +19,7 @@ import { PaperRect, PrintPreview, PrintWindow } from "print_window.slint";
 import { AboutDialog } from "about_dialog.slint";
 import { SeriesDialog } from "series_dialog.slint";
 import { ScreenshotTray } from "screenshot_tray.slint";
-import { DevelopPanel, RedEyePanel } from "photo_panels.slint";
+import { ClearPanel, DevelopPanel, RedEyePanel } from "photo_panels.slint";
 import { PluginAction, PluginNote, TextWindow } from "plugins.slint";
 import { PlaySign, VideoBar, VideoTrack } from "video.slint";
 import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
@@ -681,7 +681,7 @@ export component MainWindow inherits Window {
         || root.rotate-open || root.enhance-open || root.overlay-open || root.print-open
         || root.series-open || root.straighten-open
         || root.compare-open || root.pdf-password-open || root.pdf-save-open
-        || root.develop-open || root.redeye-open || root.about-open;
+        || root.develop-open || root.redeye-open || root.clear-open || root.about-open;
     out property <bool> locked: root.other-open || root.info-text != "";
     // Drawing: the left button selects an area.
     in-out property <bool> draw-area;
@@ -861,6 +861,15 @@ export component MainWindow inherits Window {
     // Blur, pixelate, sharpen (task 27): panel under the canvas, the result on the canvas.
     in-out property <bool> effect-open;
     // Straightening a photographed paper.
+    // Removing an object: the panel, the brush (its width on the screen), whether something is marked, how many are gone.
+    in-out property <bool> clear-open;
+    in-out property <bool> clear-busy;
+    in-out property <bool> clear-marked;
+    in-out property <int> clear-count;
+    in-out property <float> clear-size: 40;
+    callback clear-accepted();
+    callback clear-undo();
+    callback clear-closed();
     in-out property <bool> straighten-open;
     // 0 automatic, 1 A4 portrait, 2 A4 landscape, 3 free
     in-out property <int> straighten-ratio;
@@ -2126,6 +2135,16 @@ export component MainWindow inherits Window {
                         return accept;
                     }
                 }
+                if (root.clear-open && !root.ask-open && root.info-text == "") {
+                    if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                        root.clear-undo();
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        root.clear-accepted();
+                        return accept;
+                    }
+                }
                 if (root.straighten-open && !root.ask-open && root.info-text == "" && event.text == Key.Return) {
                     root.straighten-accepted();
                     return accept;
@@ -3222,6 +3241,25 @@ export component MainWindow inherits Window {
                                 accept
                             }
                         }
+                        // The brush. (Two rings: seen on light and on dark.)
+                        if root.clear-open && !root.clear-busy && canvas-touch.has-hover: Rectangle {
+                            x: canvas-touch.mouse-x - self.width / 2;
+                            y: canvas-touch.mouse-y - self.height / 2;
+                            width: root.clear-size * 1px;
+                            height: self.width;
+                            border-radius: self.width / 2;
+                            border-width: 1px;
+                            border-color: white;
+                            Rectangle {
+                                x: 1px;
+                                y: 1px;
+                                width: parent.width - 2px;
+                                height: self.width;
+                                border-radius: self.width / 2;
+                                border-width: 1px;
+                                border-color: #000000a0;
+                            }
+                        }
                     }
                 }
 
@@ -3469,6 +3507,24 @@ export component MainWindow inherits Window {
                     }
                     closed => {
                         root.redeye-closed();
+                    }
+                }
+            }
+            clear-slide := SlidePanel {
+                open: root.clear-open;
+                if clear-slide.shown: ClearPanel {
+                    size <=> root.clear-size;
+                    marked: root.clear-marked;
+                    busy: root.clear-busy;
+                    count: root.clear-count;
+                    accepted => {
+                        root.clear-accepted();
+                    }
+                    undo => {
+                        root.clear-undo();
+                    }
+                    closed => {
+                        root.clear-closed();
                     }
                 }
             }

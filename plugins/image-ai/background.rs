@@ -26,7 +26,7 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
         })
         .collect();
     let mut output = Vec::new();
-    let shape = engine.run(MODEL, [1, 3, SIDE, SIDE], &input, &mut output)?;
+    let shape = engine.run(MODEL, &[([1, 3, SIDE, SIDE], &input)], &mut output)?;
     if shape != [1, 1, SIDE, SIDE] {
         return Err(Stop::Failed(format!("{}: {shape:?}", MODEL.file)));
     }
