@@ -42,6 +42,7 @@ shows the times on your own computer.
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF page by page
+- Enlarging 2× and 4× with AI, on your own computer (the model is loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
@@ -84,7 +85,7 @@ On the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 | Linux, everything in one file | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
-- **Windows:** unpack the `.zip` and start `exoimageviewer.exe`. The single `.exe` is the same program without the plugin for videos.
+- **Windows:** unpack the `.zip` and start `exoimageviewer.exe`. The single `.exe` is the same program without the plugins (videos, AI).
 - **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` and `plugins` have to stay beside it. The AppImage has to
   be made executable first (`chmod +x FILE`). Both need glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04,
   Arch …). If Qt 6 is missing, a window tells what to install.
@@ -112,7 +113,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: the video player (`plugins/video-player`, built with the program) and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`) and the AI image tools (`plugins/image-ai`), both built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

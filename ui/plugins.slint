@@ -2,10 +2,11 @@
 
 import { Button, HorizontalBox, Palette, TextEdit, VerticalBox } from "std-widgets.slint";
 
-// An entry of the "Plugins" menu; `file`: it only needs a file, not a picture.
+// An entry of the menus "Plugins" and "AI"; `file`: it only needs a file, not a picture; `index`: its number for Rust.
 export struct PluginAction {
     title: string,
     file: bool,
+    index: int,
 }
 
 export component PluginNote inherits Rectangle {

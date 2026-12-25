@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -9,10 +9,10 @@ description = "Fast image viewer with zoom, selection, crop and multi-monitor sc
 publish = false
 default-run = "exoimageviewer"
 
-# The plugin that comes with the program is built with it.
+# The plugins that come with the program are built with it.
 [workspace]
-members = ["plugins/video-player"]
-default-members = [".", "plugins/video-player"]
+members = ["plugins/video-player", "plugins/image-ai"]
+default-members = [".", "plugins/video-player", "plugins/image-ai"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]

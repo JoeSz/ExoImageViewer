@@ -6,7 +6,7 @@ import { ChoiceBox } from "fields.slint";
 import { SlidePanel } from "slide.slint";
 import { Pixels, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ProgramRow, RectField, PluginRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
+import { ModelRow, ProgramRow, RectField, PluginRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -34,7 +34,7 @@ import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { PluginAction, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { ModelRow, PluginAction, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -981,10 +981,14 @@ export component MainWindow inherits Window {
     callback open-external();
     // The actions of the plugins that are switched on, and what the running one says ("": none runs).
     in property <[PluginAction]> plugin-actions;
+    // Those with models (Image → AI), and whether that menu is there at all.
+    in property <[PluginAction]> ai-actions;
+    in property <bool> ai-offered;
     in property <string> plugin-note;
     callback run-plugin(int);
     callback cancel-plugin();
     callback manage-plugins();
+    callback manage-models();
     // The programs for the type of the shown file (settings).
     in property <[string]> editors;
     callback open-with(int);
@@ -1660,6 +1664,29 @@ export component MainWindow inherits Window {
                     root.open-enhance();
                 }
             }
+            if root.ai-offered: Menu {
+                title: @tr("AI");
+                for action in root.ai-actions: MenuItem {
+                    title: action.title;
+                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture);
+                    activated => {
+                        root.run-plugin(action.index);
+                    }
+                }
+                if root.ai-actions.length > 0: MenuSeparator { }
+                if root.plugin-note != "": MenuItem {
+                    title: @tr("Stop the running one (Esc)");
+                    activated => {
+                        root.cancel-plugin();
+                    }
+                }
+                MenuItem {
+                    title: @tr("Models…");
+                    activated => {
+                        root.manage-models();
+                    }
+                }
+            }
             MenuItem {
                 title: @tr("Develop RAW…");
                 enabled: root.is-picture && root.is-raw;
@@ -1839,11 +1866,11 @@ export component MainWindow inherits Window {
             }
             Menu {
                 title: @tr("Plugins");
-                for action[index] in root.plugin-actions: MenuItem {
+                for action in root.plugin-actions: MenuItem {
                     title: action.title;
                     enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture);
                     activated => {
-                        root.run-plugin(index);
+                        root.run-plugin(action.index);
                     }
                 }
                 if root.plugin-actions.length > 0: MenuSeparator { }

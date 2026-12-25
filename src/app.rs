@@ -18,6 +18,7 @@ mod effects;
 mod hex_window;
 mod lens;
 mod menu;
+mod models;
 mod notes;
 mod panels;
 mod pdf;
@@ -78,8 +79,8 @@ struct EditState {
     mips: MipChain,
 }
 use crate::{
-    ColorWindow, InfoRow, MainWindow, OverlayForm, PluginAction, PluginRow, SelNumbers, SettingsWindow,
-    StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
+    ColorWindow, InfoRow, MainWindow, ModelRow, OverlayForm, PluginAction, PluginRow, SelNumbers,
+    SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -2980,6 +2981,11 @@ fn apply_language(language: Option<&str>) {
     }
 }
 
+/// The language of the texts that are not in the translations of the window (plugins): "hu", "de", or "en" and "".
+fn shown_language() -> String {
+    with_state(|st| st.settings.language.clone()).unwrap_or_else(system_language)
+}
+
 /// "hu" or "de" if the system language is one of the translations, otherwise "" (English).
 fn system_language() -> String {
     let locale = sys_locale::get_locale().unwrap_or_default().to_lowercase();
@@ -3242,6 +3248,12 @@ fn browse(window: &SettingsWindow, field: i32) {
                 window.set_image_browser(program.into());
             }
         }
+        4 => {
+            if let Some(folder) = folder_field(window.get_models_folder()) {
+                window.set_models_folder(folder.into());
+                window.invoke_models_folder_edited();
+            }
+        }
         1 => {
             if let Some(program) = program() {
                 window.set_shot_command(format!("\"{program}\" {{file}}").into());
@@ -3347,6 +3359,7 @@ fn open_settings(ui: &MainWindow) {
         editors::connect_settings(&window);
         status::connect_settings(&window);
         plugins::connect_settings(&window);
+        models::connect_settings(&window);
         toolbar::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
     }
@@ -3737,6 +3750,7 @@ fn apply_settings_window(ui: &MainWindow) {
     ui.set_screenshot_area_enabled(crate::screenshot::area_available(kde));
 
     apply_language(language.as_deref());
+    plugins::offer(ui);
     ui.set_show_menubar(menubar);
     bars::refresh(ui);
     ui.set_show_hud_position(hud_position);

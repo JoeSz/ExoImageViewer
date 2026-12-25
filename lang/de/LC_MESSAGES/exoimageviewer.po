@@ -1989,8 +1989,8 @@ msgid "{} (as set for the printer)"
 msgstr "{} (Einstellung des Druckers)"
 
 # Task 39 extras: About, guide, file type of screenshots
-msgid "File type (quality: \"Saving\" tab)"
-msgstr "Dateityp (Qualität: Reiter „Speichern“)"
+msgid "File type (quality: page \"Saving\")"
+msgstr "Dateityp (Qualität: Seite „Speichern“)"
 
 msgid "PNG (lossless)"
 msgstr "PNG (verlustfrei)"
@@ -2697,17 +2697,77 @@ msgstr "Nicht verwendbar: {}"
 msgid "Library: runs inside the viewer. If it crashes, the viewer closes, too."
 msgstr "Bibliothek: läuft im Bildbetrachter. Stürzt sie ab, schließt sich auch der Bildbetrachter."
 
-msgid "Comes with the program. Plays videos with the mpv of the system, see the tab \"Status\"."
-msgstr "Gehört zum Programm. Spielt Videos mit dem mpv des Systems ab, siehe Reiter \"Status\"."
-
 msgid "The plugin \"Video player\" is switched off: Settings → Plugins."
-msgstr "Die Erweiterung \"Video player\" ist ausgeschaltet: Einstellungen → Erweiterungen."
+msgstr "Die Erweiterung \"Videoplayer\" ist ausgeschaltet: Einstellungen → Erweiterungen."
 
 msgid "The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it."
-msgstr "Die Erweiterung \"Video player\" fehlt. Ihr Ordner \"video-player\" gehört in den Ordner \"plugins\" neben dem Programm; der Download des Programms enthält ihn."
+msgstr "Die Erweiterung \"Videoplayer\" fehlt. Ihr Ordner \"video-player\" gehört in den Ordner \"plugins\" neben dem Programm; der Download des Programms enthält ihn."
 
 msgid "{} is a video. The plugin that plays videos is switched off or missing, see Settings → Plugins. \"Open with\" opens it in another program."
 msgstr "{} ist ein Video. Die Erweiterung zum Abspielen ist ausgeschaltet oder fehlt, siehe Einstellungen → Erweiterungen. Mit \"Öffnen mit\" öffnen Sie es in einem anderen Programm."
 
 msgid "A program of its own"
 msgstr "Ein eigenes Programm"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "More"
+msgstr "Weiteres"
+
+msgid "AI"
+msgstr "KI"
+
+msgid "Models…"
+msgstr "Modelle…"
+
+msgid "Comes with the program. Plays videos with the mpv of the system, see the page \"Status\"."
+msgstr "Kommt mit dem Programm. Spielt Videos mit dem mpv des Systems ab, siehe Seite „Status“."
+
+msgid "Comes with the program. Works on this computer only, with the models below: Image → AI."
+msgstr "Kommt mit dem Programm. Arbeitet nur auf diesem Computer, mit den Modellen unten: Bild → KI."
+
+msgid "Models, loaded from the internet only when you press the button:"
+msgstr "Modelle, werden nur auf Knopfdruck aus dem Internet geladen:"
+
+msgid "The models of this plugin cannot run on this kind of computer."
+msgstr "Die Modelle dieser Erweiterung laufen auf dieser Art von Computer nicht."
+
+msgid "here"
+msgstr "vorhanden"
+
+msgid "waiting"
+msgstr "wartet"
+
+msgid "Load down"
+msgstr "Laden"
+
+msgid "Not loaded: {}"
+msgstr "Nicht geladen: {}"
+
+msgid "Folder of the models"
+msgstr "Ordner der Modelle"
+
+msgid "Calculate with"
+msgstr "Rechnen mit"
+
+msgid "The graphics card, if possible"
+msgstr "Grafikkarte, wenn möglich"
+
+msgid "The processor"
+msgstr "Prozessor"
+
+msgid "{0}: {1} %, about {2} s left"
+msgstr "{0}: {1} %, noch etwa {2} s"
+
+msgid "{0}: {1} %, about {2} min left"
+msgstr "{0}: {1} %, noch etwa {2} min"
+
+msgid "Done: {0} (graphics card, {1} s)"
+msgstr "Fertig: {0} (Grafikkarte, {1} s)"
+
+msgid "Done: {0} (processor, {1} s)"
+msgstr "Fertig: {0} (Prozessor, {1} s)"
+
+msgid "Done: {0} (processor, {1} s; the graphics card did not work: {2})"
+msgstr "Fertig: {0} (Prozessor, {1} s; die Grafikkarte ging nicht: {2})"

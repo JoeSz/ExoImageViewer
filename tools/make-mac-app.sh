@@ -10,7 +10,7 @@ ARCH="$1"
 OUTPUT="${2:-dist/macos}"
 
 main() {
-    local version folder app
+    local version folder app plugin
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
     folder="$(mktemp -d)"
     # shellcheck disable=SC2064 # the value of now
@@ -19,8 +19,11 @@ main() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$OUTPUT"
     cp target/release/exoimageviewer "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
-    mkdir -p "$app/Contents/Resources/plugins/video-player"
-    cp target/release/video-player plugins/video-player/plugin.toml "$app/Contents/Resources/plugins/video-player/"
+    for plugin in video-player image-ai; do
+        mkdir -p "$app/Contents/Resources/plugins/$plugin"
+        cp "target/release/$plugin" "plugins/$plugin/plugin.toml" "$app/Contents/Resources/plugins/$plugin/"
+        codesign --force --sign - "$app/Contents/Resources/plugins/$plugin/$plugin"
+    done
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"
     for size in 16 32 128 256; do
@@ -45,7 +48,6 @@ main() {
 		</dict>
 		</plist>
 	PLIST
-    codesign --force --sign - "$app/Contents/Resources/plugins/video-player/video-player"
     codesign --force --deep --sign - "$app"
     ditto -c -k --keepParent "$app" "$OUTPUT/exoimageviewer-$version-macos-$ARCH.zip"
     ls -l "$OUTPUT"

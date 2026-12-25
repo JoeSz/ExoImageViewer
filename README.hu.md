@@ -42,6 +42,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF oldalanként
+- Nagyítás 2×-re és 4×-re AI-val, a saját gépeden (a modellt kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
 - Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
@@ -84,7 +85,7 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageViewer/releases/latest) 
 | Linux, minden egy fájlban | `exoimageviewer-VERZIÓ-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
 
-Windowson csomagold ki a `.zip`-et, és az `exoimageviewer.exe`-t indítsd; a külön letölthető `.exe` ugyanaz a program a videós bővítmény nélkül.
+Windowson csomagold ki a `.zip`-et, és az `exoimageviewer.exe`-t indítsd; a külön letölthető `.exe` ugyanaz a program a bővítmények (videó, AI) nélkül.
 Linuxon csomagold ki a `.tar.gz`-t, és az `exoimageviewer`-t indítsd; az `exoimageviewer.app` és a `plugins` mappa maradjon mellette. Az AppImage-et
 előbb futtathatóvá kell tenni (`chmod +x FÁJL`). A Linux-fájlokhoz glibc 2.41 vagy újabb kell. Ha a Qt 6 hiányzik, a
 program egy ablakban megmondja, mit kell telepíteni. A Mac- és a Windows-fájl nincs aláírva: a rendszer az első
@@ -119,7 +120,7 @@ Debian, Windows, macOS és az AppImage: `.github/workflows/build.yml`.
 - `ui/*.slint`: a felület leírása; `ui/tr.slint`: a Rust oldali, fordítandó szövegek.
 - `src/`: a program (`lib.rs` indulás, `app.rs` a felület bekötése, `settings.rs` beállítások; `main.rs` és `starter.rs`: a kattintható fájl).
 - `lang/<nyelv>/LC_MESSAGES/exoimageviewer.po`: fordítások (magyar, német); a programba fordítódnak.
-- `plugins/`: a videólejátszó bővítmény (`plugins/video-player`, a programmal együtt fordul) és két példa.
+- `plugins/`: a videólejátszó (`plugins/video-player`) és az AI-képjavító (`plugins/image-ai`), mindkettő a programmal együtt fordul, és két példa.
 - `ui/icons/papirus/`: Papirus ikonok, `ui/icons/own/`: saját ikonok.
 - Beállítások: a program mellett, `exoimageviewer-settings-linux.toml` (kilépéskor íródik); írásvédett mappánál
   `~/.config/exoimageviewer/settings.toml`. Próbához máshová: `EXOIMAGEVIEWER_SETTINGS=/út/fájl.toml`.

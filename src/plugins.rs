@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use image::DynamicImage;
 use serde::Deserialize;
 
+use crate::models::Model;
 use crate::shared_memory::SharedMemory;
 use crate::view::Selection;
 
@@ -56,10 +57,24 @@ pub enum Output {
     None,
 }
 
+/// Texts by language ("de", "hu").
+pub type Names = BTreeMap<String, String>;
+
+/// The one for this language, else the usual one.
+pub fn in_language<'a>(names: &'a Names, usual: &'a str, language: &str) -> &'a str {
+    names.get(language).map_or(usual, String::as_str)
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Action {
     pub id: String,
     pub label: String,
+    /// The label in other languages.
+    #[serde(default)]
+    pub labels: Names,
+    /// The models without which it cannot be done.
+    #[serde(default)]
+    pub needs: Vec<String>,
     #[serde(default)]
     pub input: Input,
     #[serde(default)]
@@ -114,6 +129,11 @@ pub struct Plugin {
     #[serde(default, rename = "action")]
     pub actions: Vec<Action>,
     pub player: Option<PlayerPart>,
+    /// The name in other languages.
+    #[serde(default)]
+    pub names: Names,
+    #[serde(default, rename = "model")]
+    pub models: Vec<Model>,
     /// The name of the folder; the settings hold it for those that are switched on.
     #[serde(skip)]
     pub id: String,
@@ -123,8 +143,10 @@ pub struct Plugin {
 
 /// The plugin for videos.
 pub const VIDEOS: &str = "video-player";
+/// The one for enlarging and the like with small models.
+pub const IMAGE_AI: &str = "image-ai";
 /// Those that come with the program: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 1] = [VIDEOS];
+const OWN: [&str; 2] = [VIDEOS, IMAGE_AI];
 
 /// What the user has switched, by the names of the folders.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -238,10 +260,23 @@ fn read(folder: &Path) -> Result<Plugin, String> {
     if plugin.player.is_some() && plugin.kind != Kind::Program {
         return Err("[player]: type = \"program\"".into());
     }
+    plugin.models.iter().try_for_each(Model::check)?;
     plugin.path().map(|_| plugin)
 }
 
 impl Plugin {
+    /// There is an engine for this kind of computer (or none is needed).
+    pub fn models_offered(&self) -> bool {
+        self.models.iter().filter(|model| model.engine).all(Model::is_offered)
+    }
+
+    /// The models that this action needs are in the folder.
+    pub fn is_ready(&self, action: &Action, folder: &Path) -> bool {
+        let there = |id: &String| self.models.iter().any(|model| model.id == *id && model.is_there(folder));
+        action.needs.iter().all(there)
+            && self.models.iter().filter(|model| model.engine).all(|model| model.is_there(folder))
+    }
+
     /// The program or library; it has to be inside the folder.
     pub fn path(&self) -> Result<PathBuf, String> {
         let file = Path::new(&self.file);
@@ -273,6 +308,8 @@ pub struct Job {
     pub part: Option<Selection>,
     /// "" for a picture that is not saved yet.
     pub path: PathBuf,
+    /// Told before the action: name and value.
+    pub set: Vec<(&'static str, Vec<u8>)>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -297,6 +334,15 @@ pub enum Problem {
 pub struct Progress {
     pub report: Box<dyn Fn(f32) + Send + Sync>,
     pub cancelled: Arc<AtomicBool>,
+    /// What the plugin says about how it was done.
+    pub used: Mutex<Option<Used>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Used {
+    pub graphics: bool,
+    /// Why not the graphics card.
+    pub why: String,
 }
 
 /// Runs an action and waits for its end: not on the thread of the window.
@@ -508,6 +554,9 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
         channels.as_bytes(),
         &path,
     ];
+    for (name, value) in &job.set {
+        running.input.write_all(&message(&[b"set", name.as_bytes(), value])).map_err(said)?;
+    }
     running.input.write_all(&message(&run)).map_err(said)?;
 
     let mut result: Option<(SharedMemory, u32, u32, u32)> = None;
@@ -540,6 +589,10 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
                 let memory = SharedMemory::create(length).map_err(said)?;
                 running.input.write_all(&message(&[b"memory", memory.name().as_bytes()])).map_err(said)?;
                 result = Some((memory, width, height, channels));
+            }
+            ["used", device, why] => {
+                let used = Used { graphics: *device == "graphics", why: why.to_string() };
+                *progress.used.lock().unwrap_or_else(PoisonError::into_inner) = Some(used);
             }
             ["text", value] => text = Some(value.to_string()),
             ["failed", why] => return Err(Problem::Said(why.to_string())),
@@ -777,6 +830,7 @@ label = "Mirror"
         let (user, program) = (dir.join("user"), dir.join("program"));
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/video-player/plugin.toml");
         let videos = std::fs::read_to_string(source).unwrap();
+        // (The other one that comes with the program is not in this folder.)
         for (folder, id, toml) in
             [(&program, VIDEOS, videos.as_str()), (&program, "example", PROGRAM), (&user, "example", PROGRAM)]
         {
@@ -855,12 +909,13 @@ label = "Mirror"
             let last = Arc::new(Mutex::new(0.0));
             let seen = Arc::clone(&last);
             let report = Box::new(move |part| *seen.lock().unwrap() = part);
-            let progress = Progress { report, cancelled: Arc::clone(&cancelled) };
+            let progress = Progress { report, cancelled: Arc::clone(&cancelled), used: Mutex::default() };
             let job = |action: &str, part| Job {
                 action: action.into(),
                 image: Some(Arc::clone(&image)),
                 part,
                 path: "/a\tb/photo.jpg".into(),
+                set: vec![("unknown", b"x".to_vec())],
             };
             // Twice: the second time the program is still there.
             for _ in 0..2 {
@@ -890,5 +945,65 @@ label = "Mirror"
         }
         end_kept(|_| false);
         assert!(kept().is_empty());
+    }
+
+    /// The description of the plugin for enlarging, and the plugin itself if the models are on this computer (the folder in
+    /// EXOIMAGEVIEWER_MODELS).
+    #[test]
+    fn enlarging() {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/image-ai/plugin.toml");
+        let folder =
+            plugin_in(&temp_dir("plugins-ai").join(IMAGE_AI), &std::fs::read_to_string(source).unwrap());
+        let name = format!("image-ai{}", std::env::consts::EXE_SUFFIX);
+        // (Built together with the program of the tests, in a folder above it.)
+        let tests = std::env::current_exe().unwrap();
+        let built = tests.ancestors().skip(1).map(|dir| dir.join(&name)).find(|file| file.is_file());
+        match &built {
+            Some(built) => std::fs::copy(built, folder.join(&name)).map(|_| ()).unwrap(),
+            None => std::fs::write(folder.join(&name), "x").unwrap(),
+        }
+        let plugin = read(&folder).unwrap();
+        assert_eq!(in_language(&plugin.names, &plugin.name, "hu"), "AI-képjavító");
+        assert_eq!(in_language(&plugin.names, &plugin.name, "en"), "AI image tools");
+        for action in &plugin.actions {
+            assert!(!plugin.is_ready(action, &folder), "nothing is loaded yet");
+            assert!(action.needs.iter().all(|id| plugin.models.iter().any(|model| model.id == *id)));
+        }
+        let Some(models) = std::env::var_os("EXOIMAGEVIEWER_MODELS").filter(|_| built.is_some()) else {
+            return;
+        };
+        let models = Path::new(&models).join(IMAGE_AI);
+        let image = image::RgbaImage::from_fn(90, 60, |x, y| {
+            image::Rgba([x as u8 * 2, y as u8 * 4, 90, 255 - x as u8])
+        });
+        let small = Arc::new(DynamicImage::ImageRgba8(image));
+        for (action, factor) in [("upscale-fast-2", 2), ("upscale-fast-4", 4)] {
+            let ready = plugin.actions.iter().find(|a| a.id == action).unwrap();
+            assert!(plugin.is_ready(ready, &models));
+            let last = Arc::new(Mutex::new(0.0));
+            let seen = Arc::clone(&last);
+            let report = Box::new(move |part| *seen.lock().unwrap() = part);
+            let progress = Progress { report, cancelled: Arc::default(), used: Mutex::default() };
+            let set = vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())];
+            let job = Job {
+                action: action.into(),
+                image: Some(Arc::clone(&small)),
+                part: None,
+                path: PathBuf::new(),
+                set,
+            };
+            let Ok(Answer::Image(large)) = run(&plugin, &job, &progress) else { panic!("{action}") };
+            assert_eq!((large.width(), large.height()), (90 * factor, 60 * factor));
+            // Still the same picture, only larger.
+            let (large, small) = (large.to_rgba8(), small.to_rgba8());
+            for (x, y) in [(5, 5), (45, 30), (84, 55)] {
+                let (a, b) = (small.get_pixel(x, y).0, large.get_pixel(x * factor, y * factor).0);
+                assert!((0..4).all(|c| a[c].abs_diff(b[c]) < 14), "{action} {x},{y}: {a:?} {b:?}");
+            }
+            assert_eq!(*last.lock().unwrap(), 1.0);
+            let used = progress.used.lock().unwrap().clone();
+            assert_eq!(used, Some(Used { graphics: false, why: String::new() }));
+        }
+        end_kept(|id| id != IMAGE_AI);
     }
 }

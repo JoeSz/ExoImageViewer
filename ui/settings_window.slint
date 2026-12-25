@@ -2,9 +2,10 @@
 // The values are filled in and read back by Rust (src/app.rs); OK saves them, Cancel / Esc / close drops them.
 // The system integration button acts at once (it is not a setting but two files).
 
-import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
 import { ToolList, ToolRow } from "toolbar.slint";
+import { Page, PageList } from "page_list.slint";
 
 // A label and its control in one line.
 component SettingRow inherits HorizontalLayout {
@@ -26,8 +27,13 @@ component BrowseField inherits HorizontalLayout {
     in-out property <string> text <=> field.text;
     in property <string> placeholder-text <=> field.placeholder-text;
     callback browse();
+    callback edited(string);
     spacing: 4px;
-    field := LineEdit { }
+    field := LineEdit {
+        edited(text) => {
+            root.edited(text);
+        }
+    }
 
     SignButton {
         text: "…";
@@ -148,6 +154,19 @@ export struct PluginRow {
     own: bool,
 }
 
+// A model of the chosen plugin. `state`: 0 it is not here, 1 here, 2 it is being loaded, 3 it waits for that. `offered`: the
+// plugin works on this kind of computer.
+export struct ModelRow {
+    name: string,
+    size: string,
+    license: string,
+    has-page: bool,
+    offered: bool,
+    state: int,
+    percent: int,
+    problem: string,
+}
+
 // A line of the "Status" tab: 0 it is there, 1 it is missing, 2 it is only said.
 export struct StatusRow {
     name: string,
@@ -166,8 +185,7 @@ export struct TypeRow {
 export component SettingsWindow inherits Window {
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    // (Twelve tabs beside each other, in German.)
-    preferred-width: 1040px;
+    preferred-width: 900px;
     forward-focus: keys;
 
     // 0 = system language, 1 English, 2 Magyar, 3 Deutsch.
@@ -216,6 +234,18 @@ export component SettingsWindow inherits Window {
     in property <string> plugin-folder;
     callback open-plugin-folder();
     callback look-for-plugins();
+    // The plugin whose models are shown, a row of `plugins`.
+    in-out property <int> chosen-plugin;
+    callback plugin-chosen();
+    in property <[ModelRow]> models;
+    in-out property <string> models-folder;
+    // 0 = the graphics card if possible, 1 = the processor.
+    in-out property <int> models-device;
+    callback models-folder-edited();
+    callback model-load(int);
+    callback model-stop(int);
+    callback model-remove(int);
+    callback model-page(int);
     in property <[StatusRow]> status-rows;
     // Windows: the library is put there by hand.
     in property <string> mpv-folder;
@@ -234,26 +264,32 @@ export component SettingsWindow inherits Window {
     callback remove-program(int);
     callback program-up(int);
     callback browse-program(int);
+    // (7 was the stand-by, now a part of "System".)
+    pure function page-title(page: int) -> string {
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Toolbar") : page == 3 ? @tr("File types")
+            : page == 4 ? @tr("Programs") : page == 5 ? @tr("Saving") : page == 6 ? @tr("Screenshot")
+            : page == 8 ? @tr("Favourite folders") : page == 9 ? @tr("System") : page == 10 ? @tr("Plugins") : @tr("Status")
+    }
     public function show-programs() {
-        tabs.current-index = 4;
+        list.page = 4;
     }
     public function show-types() {
-        tabs.current-index = 3;
+        list.page = 3;
     }
     public function show-plugins() {
-        tabs.current-index = 10;
+        list.page = 10;
     }
     public function show-status() {
-        tabs.current-index = 11;
+        list.page = 11;
     }
     public function show-screenshots() {
-        tabs.current-index = 6;
+        list.page = 6;
     }
     public function show-standby() {
-        tabs.current-index = 7;
+        list.page = 9;
     }
     public function show-tools() {
-        tabs.current-index = 2;
+        list.page = 2;
     }
     // Command of the image browser (Ctrl+Shift+B), started with the image's folder.
     in-out property <string> image-browser;
@@ -303,7 +339,7 @@ export component SettingsWindow inherits Window {
     callback favorite-edited(int, string);
     callback browse-favorite(int);
     callback toggle-integration();
-    // The system's dialog: 0 image browser, 1 screenshot command, 2 folder of the screenshots, 3 of the series.
+    // The system's dialog: 0 image browser, 1 screenshot command, 2 folder of the screenshots, 3 of the series, 4 of the models.
     callback browse(int);
     // Where these settings are kept.
     in property <string> settings-file;
@@ -322,803 +358,951 @@ export component SettingsWindow inherits Window {
             padding: 12px;
             spacing: 10px;
 
-            tabs := TabWidget {
-                Tab {
-                    title: @tr("General");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        SettingRow {
-                            label: @tr("Language");
-                            ChoiceBox {
-                                model: [@tr("System language"), "English", "Magyar", "Deutsch"];
-                                current-index <=> root.language-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Order of the images");
-                            ChoiceBox {
-                                model: [@tr("By name"), @tr("By modification time")];
-                                current-index <=> root.sort-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Mouse wheel");
-                            ChoiceBox {
-                                model: [@tr("Wheel: next image, Ctrl + wheel: zoom"), @tr("Wheel: zoom, Ctrl + wheel: next image")];
-                                current-index <=> root.wheel-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Memory for loading ahead (MB, from the next start)");
-                            SpinBox {
-                                minimum: 128;
-                                maximum: 16384;
-                                step-size: 128;
-                                value <=> root.prefetch-mb;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Image browser (Ctrl+Shift+B)");
-                            BrowseField {
-                                text <=> root.image-browser;
-                                browse => {
-                                    root.browse(0);
-                                }
-                                placeholder-text: "photo-browser";
-                            }
-                        }
-                        CheckBox {
-                            text: @tr("After the last image, start again with the first");
-                            checked <=> root.wrap-around;
-                        }
-                        CheckBox {
-                            text: @tr("Esc quits the program");
-                            checked <=> root.escape-quits;
-                        }
-                        CheckBox {
-                            text: @tr("Only one running program: a second start opens its image here (from the next start)");
-                            checked <=> root.single-instance;
-                        }
-                    }
+            HorizontalLayout {
+                spacing: 14px;
+                list := PageList {
+                    entries: [
+                        { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
+                        { title: root.page-title(1), page: 1 }, { title: root.page-title(2), page: 2 },
+                        { title: @tr("Files"), page: -1 }, { title: root.page-title(3), page: 3 },
+                        { title: root.page-title(5), page: 5 }, { title: root.page-title(8), page: 8 },
+                        { title: root.page-title(4), page: 4 }, { title: @tr("More"), page: -1 },
+                        { title: root.page-title(6), page: 6 }, { title: root.page-title(9), page: 9 },
+                        { title: root.page-title(10), page: 10 }, { title: root.page-title(11), page: 11 },
+                    ];
                 }
-
-                Tab {
-                    title: @tr("View");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        SettingRow {
-                            label: @tr("Window size");
-                            ChoiceBox {
-                                model: [@tr("Fits the image (at most the free screen)"), @tr("Stays as I set it")];
-                                current-index <=> root.window-mode-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Then the area for the image is at least");
-                            SpinBox {
-                                enabled: root.window-mode-index == 0;
-                                minimum: 480;
-                                maximum: 4000;
-                                step-size: 20;
-                                value <=> root.least-w;
-                            }
-                            Text {
-                                text: "×";
-                                color: Palette.foreground;
-                                vertical-alignment: center;
-                            }
-                            SpinBox {
-                                enabled: root.window-mode-index == 0;
-                                minimum: 100;
-                                maximum: 4000;
-                                step-size: 20;
-                                value <=> root.least-h;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Around the image");
-                            ChoiceBox {
-                                model: [@tr("As the program"), @tr("White"), @tr("Black"), @tr("Grey"), @tr("Own colour")];
-                                current-index <=> root.canvas-index;
-                            }
-                            LineEdit {
-                                width: 100px;
-                                enabled: root.canvas-index == 4;
-                                placeholder-text: "#404040";
-                                text <=> root.canvas-text;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Transparent areas");
-                            ChoiceBox {
-                                model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
-                                current-index <=> root.transparency-index;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Colours of the program");
-                            ChoiceBox {
-                                model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
-                                current-index <=> root.theme-index;
-                            }
-                        }
-                        if root.look-offered: SettingRow {
-                            label: @tr("Look of buttons and lists");
-                            ChoiceBox {
-                                model: root.looks;
-                                current-index <=> root.look-index;
-                            }
-                        }
-                        if root.look-offered: CheckBox {
-                            text: @tr("Slightly see-through menus");
-                            checked <=> root.see-through-menus;
-                        }
-                        SettingRow {
-                            label: @tr("Width of the magnifier (pixels)");
-                            SpinBox {
-                                minimum: 100;
-                                maximum: 800;
-                                step-size: 20;
-                                value <=> root.magnifier-size;
-                            }
-                        }
-                        CheckBox {
-                            text: @tr("Show the menu bar");
-                            checked <=> root.show-menubar;
-                        }
-                        CheckBox {
-                            text: @tr("Show the toolbar");
-                            checked <=> root.show-toolbar;
-                        }
-                        CheckBox {
-                            text: @tr("Show the status bar");
-                            checked <=> root.show-statusbar;
-                        }
-                        CheckBox {
-                            text: @tr("Show the thumbnail strip");
-                            checked <=> root.show-strip;
-                        }
-                        CheckBox {
-                            text: @tr("Type and position on the image");
-                            checked <=> root.hud-position;
-                        }
-                        CheckBox {
-                            text: @tr("File date on the image");
-                            checked <=> root.hud-date;
-                        }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        height: 26px;
+                        text: root.page-title(list.page);
+                        color: Palette.foreground;
+                        font-size: 17px;
+                        font-weight: 700;
                     }
-                }
-
-                Tab {
-                    title: @tr("Toolbar");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        CheckBox {
-                            text: @tr("Show the toolbar");
-                            checked <=> root.show-toolbar;
-                        }
-                        Text {
-                            text: @tr("Drag the rows to put them in order.");
-                            color: Palette.foreground.transparentize(0.3);
-                        }
-                        ToolList {
-                            vertical-stretch: 1;
-                            rows: root.tools;
-                            move(from, to) => {
-                                root.tool-move(from, to)
-                            }
-                            add-line(index) => {
-                                root.tool-line(index)
-                            }
-                            remove-line(index) => {
-                                root.tool-remove(index);
-                            }
-                            usual => {
-                                root.tools-usual();
-                            }
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("File types");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        Text {
-                            text: @tr("Only the chosen types are shown when you page through a folder. A file you open yourself is always shown.");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        ScrollView {
-                            vertical-stretch: 1;
-                            min-height: 240px;
+                    Rectangle {
+                        vertical-stretch: 1;
+                        Page {
+                            number: 0;
+                            shown: list.page;
                             VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
                                 alignment: start;
-                                spacing: 4px;
-                                for type in root.types: HorizontalLayout {
-                                    spacing: 8px;
-                                    CheckBox {
-                                        width: 180px;
-                                        text: type.name;
-                                        checked <=> type.on;
+                                SettingRow {
+                                    label: @tr("Language");
+                                    ChoiceBox {
+                                        model: [@tr("System language"), "English", "Magyar", "Deutsch"];
+                                        current-index <=> root.language-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Order of the images");
+                                    ChoiceBox {
+                                        model: [@tr("By name"), @tr("By modification time")];
+                                        current-index <=> root.sort-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Mouse wheel");
+                                    ChoiceBox {
+                                        model: [@tr("Wheel: next image, Ctrl + wheel: zoom"), @tr("Wheel: zoom, Ctrl + wheel: next image")];
+                                        current-index <=> root.wheel-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Memory for loading ahead (MB, from the next start)");
+                                    SpinBox {
+                                        minimum: 128;
+                                        maximum: 16384;
+                                        step-size: 128;
+                                        value <=> root.prefetch-mb;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Image browser (Ctrl+Shift+B)");
+                                    BrowseField {
+                                        text <=> root.image-browser;
+                                        browse => {
+                                            root.browse(0);
+                                        }
+                                        placeholder-text: "photo-browser";
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("After the last image, start again with the first");
+                                    checked <=> root.wrap-around;
+                                }
+                                CheckBox {
+                                    text: @tr("Esc quits the program");
+                                    checked <=> root.escape-quits;
+                                }
+                                CheckBox {
+                                    text: @tr("Only one running program: a second start opens its image here (from the next start)");
+                                    checked <=> root.single-instance;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 1;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                SettingRow {
+                                    label: @tr("Window size");
+                                    ChoiceBox {
+                                        model: [@tr("Fits the image (at most the free screen)"), @tr("Stays as I set it")];
+                                        current-index <=> root.window-mode-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Then the area for the image is at least");
+                                    SpinBox {
+                                        enabled: root.window-mode-index == 0;
+                                        minimum: 480;
+                                        maximum: 4000;
+                                        step-size: 20;
+                                        value <=> root.least-w;
                                     }
                                     Text {
-                                        text: type.types;
+                                        text: "×";
                                         color: Palette.foreground;
-                                        opacity: 0.7;
                                         vertical-alignment: center;
                                     }
+                                    SpinBox {
+                                        enabled: root.window-mode-index == 0;
+                                        minimum: 100;
+                                        maximum: 4000;
+                                        step-size: 20;
+                                        value <=> root.least-h;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Around the image");
+                                    ChoiceBox {
+                                        model: [@tr("As the program"), @tr("White"), @tr("Black"), @tr("Grey"), @tr("Own colour")];
+                                        current-index <=> root.canvas-index;
+                                    }
+                                    LineEdit {
+                                        width: 100px;
+                                        enabled: root.canvas-index == 4;
+                                        placeholder-text: "#404040";
+                                        text <=> root.canvas-text;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Transparent areas");
+                                    ChoiceBox {
+                                        model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
+                                        current-index <=> root.transparency-index;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Colours of the program");
+                                    ChoiceBox {
+                                        model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                        current-index <=> root.theme-index;
+                                    }
+                                }
+                                if root.look-offered: SettingRow {
+                                    label: @tr("Look of buttons and lists");
+                                    ChoiceBox {
+                                        model: root.looks;
+                                        current-index <=> root.look-index;
+                                    }
+                                }
+                                if root.look-offered: CheckBox {
+                                    text: @tr("Slightly see-through menus");
+                                    checked <=> root.see-through-menus;
+                                }
+                                SettingRow {
+                                    label: @tr("Width of the magnifier (pixels)");
+                                    SpinBox {
+                                        minimum: 100;
+                                        maximum: 800;
+                                        step-size: 20;
+                                        value <=> root.magnifier-size;
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("Show the menu bar");
+                                    checked <=> root.show-menubar;
+                                }
+                                CheckBox {
+                                    text: @tr("Show the toolbar");
+                                    checked <=> root.show-toolbar;
+                                }
+                                CheckBox {
+                                    text: @tr("Show the status bar");
+                                    checked <=> root.show-statusbar;
+                                }
+                                CheckBox {
+                                    text: @tr("Show the thumbnail strip");
+                                    checked <=> root.show-strip;
+                                }
+                                CheckBox {
+                                    text: @tr("Type and position on the image");
+                                    checked <=> root.hud-position;
+                                }
+                                CheckBox {
+                                    text: @tr("File date on the image");
+                                    checked <=> root.hud-date;
                                 }
                             }
                         }
-                        CheckBox {
-                            text: @tr("Videos: when you stay on one, run through it quickly without sound");
-                            checked <=> root.video-tour;
-                        }
-                    }
-                }
 
-                Tab {
-                    title: @tr("Programs");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 6px;
-                        Text {
-                            text: @tr("The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file.");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            Text {
-                                text: @tr("Name");
-                                width: 110px;
-                                color: Palette.foreground;
-                                font-weight: 700;
-                            }
-                            Text {
-                                text: @tr("Command");
-                                horizontal-stretch: 1;
-                                color: Palette.foreground;
-                                font-weight: 700;
-                            }
-                            Text {
-                                text: @tr("File types (jpg png)");
-                                width: 246px;
-                                color: Palette.foreground;
-                                font-weight: 700;
-                            }
-                        }
-                        ScrollView {
-                            vertical-stretch: 1;
-                            min-height: 180px;
+                        Page {
+                            number: 2;
+                            shown: list.page;
                             VerticalLayout {
-                                alignment: start;
-                                spacing: 4px;
-                                for program[index] in root.programs: HorizontalLayout {
-                                    spacing: 6px;
-                                    LineEdit {
-                                        width: 110px;
-                                        placeholder-text: "GIMP";
-                                        text: program.name;
-                                        edited(text) => {
-                                            program.name = text;
-                                        }
+                                padding: 12px;
+                                spacing: 8px;
+                                CheckBox {
+                                    text: @tr("Show the toolbar");
+                                    checked <=> root.show-toolbar;
+                                }
+                                Text {
+                                    text: @tr("Drag the rows to put them in order.");
+                                    color: Palette.foreground.transparentize(0.3);
+                                }
+                                ToolList {
+                                    vertical-stretch: 1;
+                                    rows: root.tools;
+                                    move(from, to) => {
+                                        root.tool-move(from, to)
                                     }
-                                    LineEdit {
-                                        horizontal-stretch: 1;
-                                        placeholder-text: "gimp";
-                                        text: program.command;
-                                        edited(text) => {
-                                            program.command = text;
-                                        }
+                                    add-line(index) => {
+                                        root.tool-line(index)
                                     }
-                                    LineEdit {
-                                        width: 110px;
-                                        placeholder-text: @tr("all");
-                                        text: program.types;
-                                        edited(text) => {
-                                            program.types = text;
-                                        }
+                                    remove-line(index) => {
+                                        root.tool-remove(index);
                                     }
-                                    SignButton {
-                                        text: "…";
-                                        clicked => {
-                                            root.browse-program(index);
-                                        }
-                                    }
-                                    SignButton {
-                                        text: "↑";
-                                        enabled: index > 0;
-                                        clicked => {
-                                            root.program-up(index);
-                                        }
-                                    }
-                                    SignButton {
-                                        text: "×";
-                                        accessible-name: @tr("Remove");
-                                        clicked => {
-                                            root.remove-program(index);
-                                        }
+                                    usual => {
+                                        root.tools-usual();
                                     }
                                 }
                             }
                         }
-                        HorizontalLayout {
-                            alignment: start;
-                            Button {
-                                text: @tr("Add a program");
-                                clicked => {
-                                    root.add-program();
-                                }
-                            }
-                        }
-                    }
-                }
 
-                Tab {
-                    title: @tr("Saving");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        SettingRow {
-                            label: @tr("JPEG quality");
-                            SpinBox {
-                                minimum: 1;
-                                maximum: 100;
-                                value <=> root.jpeg-quality;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("PNG compression");
-                            ChoiceBox {
-                                model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
-                                current-index <=> root.png-index;
-                            }
-                        }
-                        CheckBox {
-                            text: @tr("WebP without quality loss");
-                            checked <=> root.webp-lossless;
-                        }
-                        SettingRow {
-                            label: @tr("WebP quality");
-                            SpinBox {
-                                enabled: !root.webp-lossless;
-                                minimum: 0;
-                                maximum: 100;
-                                value <=> root.webp-quality;
-                            }
-                        }
-                        CheckBox {
-                            text: @tr("Ask for these options at \"Save as\"");
-                            checked <=> root.ask-save-options;
-                        }
-                        Text {
-                            text: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
-                            color: Palette.foreground;
-                            opacity: 0.7;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("Screenshot");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        if root.shot-method-offered: SettingRow {
-                            label: @tr("Taken by");
-                            ChoiceBox {
-                                model: [@tr("Automatic (best for this desktop)"), @tr("KWin directly (KDE)"), "Spectacle", @tr("Desktop portal (GNOME, COSMIC …)"), @tr("Another program")];
-                                current-index <=> root.shot-method;
-                            }
-                        }
-                        if root.shot-method-offered && root.shot-method == 4: SettingRow {
-                            label: @tr("Its command");
-                            BrowseField {
-                                placeholder-text: "grim {file}";
-                                text <=> root.shot-command;
-                                browse => {
-                                    root.browse(1);
-                                }
-                            }
-                        }
-                        if root.shot-method-offered && root.shot-method == 4: Text {
-                            text: @tr("{{file}} = where to save, {{what}} = all, monitor, window or area");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        Text {
-                            text: @tr("After a screenshot:");
-                            color: Palette.foreground;
-                        }
-                        CheckBox {
-                            text: @tr("Show it here");
-                            checked <=> root.shot-open;
-                        }
-                        CheckBox {
-                            text: @tr("Copy it to the clipboard");
-                            checked <=> root.shot-clipboard;
-                        }
-                        CheckBox {
-                            text: @tr("Save it to a file");
-                            checked <=> root.shot-save;
-                        }
-                        CheckBox {
-                            text: @tr("With the mouse pointer");
-                            checked <=> root.shot-pointer;
-                        }
-                        SettingRow {
-                            label: @tr("Seconds to wait (when switched on in the menu)");
-                            SpinBox {
-                                minimum: 1;
-                                maximum: 3600;
-                                value <=> root.shot-delay;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("File type (quality: \"Saving\" tab)");
-                            ChoiceBox {
-                                model: [@tr("PNG (lossless)"), "JPEG", "WebP"];
-                                current-index <=> root.shot-format;
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Folder");
-                            BrowseField {
-                                text <=> root.shot-folder;
-                                browse => {
-                                    root.browse(2);
-                                }
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("File name (date with %Y %m %d %H %M %S)");
-                            LineEdit {
-                                text <=> root.shot-pattern;
-                            }
-                        }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: @tr("Fixed rectangle");
-                                color: Palette.foreground;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                                wrap: word-wrap;
-                            }
-                            PixelBox {
-                                label: "X";
-                                value <=> root.rect.x;
-                            }
-                            PixelBox {
-                                label: "Y";
-                                value <=> root.rect.y;
-                            }
-                            PixelBox {
-                                label: @tr("W");
-                                value <=> root.rect.w;
-                            }
-                            PixelBox {
-                                label: @tr("H");
-                                value <=> root.rect.h;
-                            }
-                        }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: root.no-selection ? @tr("There is no selection in the picture.") : @tr("In pixels, on the picture of all monitors: take one, select the part, and press the button.");
-                                color: Palette.foreground;
-                                opacity: root.no-selection ? 1 : 0.7;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                                wrap: word-wrap;
-                            }
-                            Button {
-                                text: @tr("From the selection");
-                                clicked => {
-                                    root.rect-from-selection();
-                                }
-                            }
-                        }
-                        Text {
-                            text: @tr("Series (--screenshot all --series, or timed from the menu):");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        SettingRow {
-                            label: @tr("Folder of the series");
-                            BrowseField {
-                                text <=> root.series-folder;
-                                browse => {
-                                    root.browse(3);
-                                }
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("File name (### = number)");
-                            LineEdit {
-                                text <=> root.series-name;
-                            }
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("Stand-by");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        Text {
-                            text: @tr("Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it.");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        for combination[index] in root.standby-keys: KeysRow {
-                            label: root.kinds[index];
-                            text: combination;
-                            typed(text) => {
-                                combination = text;
-                            }
-                            caught(text, ctrl, alt, shift, meta) => {
-                                root.keys-caught(text, ctrl, alt, shift, meta)
-                            }
-                        }
-                        Text {
-                            text: @tr("Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one.");
-                            color: Palette.foreground;
-                            opacity: 0.7;
-                            wrap: word-wrap;
-                        }
-                        CheckBox {
-                            text: @tr("Number the pictures in the folder of the series");
-                            checked <=> root.standby-into-series;
-                        }
-                        Text {
-                            text: @tr("The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…");
-                            color: Palette.foreground;
-                            opacity: 0.7;
-                            wrap: word-wrap;
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("Favourite folders");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 6px;
-                        alignment: start;
-                        Text {
-                            text: @tr("Favourite folders: Ctrl+number copies the image there, Alt+number moves it.");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        for folder[index] in root.favorites: HorizontalLayout {
-                            spacing: 6px;
-                            Text {
-                                text: index == 9 ? "0" : (index + 1);
-                                width: 16px;
-                                color: Palette.foreground;
-                                vertical-alignment: center;
-                            }
-                            LineEdit {
-                                text: folder;
-                                edited(text) => {
-                                    root.favorite-edited(index, text);
-                                }
-                            }
-                            Button {
-                                text: "…";
-                                clicked => {
-                                    root.browse-favorite(index);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("System");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        alignment: start;
-                        Text {
-                            text: root.integration-info;
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        if root.integration-available: Text {
-                            text: root.integration-status;
-                            color: root.integration-installed ? Palette.accent-background : Palette.foreground;
-                            font-weight: 700;
-                            wrap: word-wrap;
-                        }
-                        if root.integration-available: HorizontalLayout {
-                            alignment: start;
-                            Button {
-                                text: root.integration-installed ? @tr("Remove integration") : @tr("Integrate into the system");
-                                clicked => {
-                                    root.toggle-integration();
-                                }
-                            }
-                        }
-                        Text {
-                            text: @tr("These settings are kept in this file:");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            LineEdit {
-                                read-only: true;
-                                horizontal-stretch: 1;
-                                text: root.settings-file;
-                            }
-                            Button {
-                                text: @tr("Open folder");
-                                clicked => {
-                                    root.open-settings-folder();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Tab {
-                    title: @tr("Plugins");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 10px;
-                        Text {
-                            text: @tr("Plugins add functions to Tools → Plugins or open further files. Each one is a folder with a plugin.toml inside this folder:");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            LineEdit {
-                                read-only: true;
-                                horizontal-stretch: 1;
-                                text: root.plugin-folder;
-                            }
-                            Button {
-                                text: @tr("Open folder");
-                                clicked => {
-                                    root.open-plugin-folder();
-                                }
-                            }
-                            Button {
-                                text: @tr("Check again");
-                                clicked => {
-                                    root.look-for-plugins();
-                                }
-                            }
-                        }
-                        Text {
-                            text: @tr("A plugin can do everything that any other program can: switch on only what you trust.");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        ScrollView {
-                            vertical-stretch: 1;
-                            min-height: 180px;
+                        Page {
+                            number: 3;
+                            shown: list.page;
                             VerticalLayout {
-                                alignment: start;
+                                padding: 12px;
+                                spacing: 8px;
+                                Text {
+                                    text: @tr("Only the chosen types are shown when you page through a folder. A file you open yourself is always shown.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    min-height: 240px;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        spacing: 4px;
+                                        for type in root.types: HorizontalLayout {
+                                            spacing: 8px;
+                                            CheckBox {
+                                                width: 180px;
+                                                text: type.name;
+                                                checked <=> type.on;
+                                            }
+                                            Text {
+                                                horizontal-stretch: 1;
+                                                text: type.types;
+                                                color: Palette.foreground;
+                                                opacity: 0.7;
+                                                vertical-alignment: center;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("Videos: when you stay on one, run through it quickly without sound");
+                                    checked <=> root.video-tour;
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 4;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
                                 spacing: 6px;
-                                if root.plugins.length == 0: Text {
-                                    text: @tr("There is no plugin yet.");
+                                Text {
+                                    text: @tr("The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: @tr("Name");
+                                        width: 110px;
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: @tr("Command");
+                                        horizontal-stretch: 1;
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: @tr("File types (jpg png)");
+                                        width: 246px;
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                    }
+                                }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    min-height: 180px;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        spacing: 4px;
+                                        for program[index] in root.programs: HorizontalLayout {
+                                            spacing: 6px;
+                                            LineEdit {
+                                                width: 110px;
+                                                placeholder-text: "GIMP";
+                                                text: program.name;
+                                                edited(text) => {
+                                                    program.name = text;
+                                                }
+                                            }
+                                            LineEdit {
+                                                horizontal-stretch: 1;
+                                                placeholder-text: "gimp";
+                                                text: program.command;
+                                                edited(text) => {
+                                                    program.command = text;
+                                                }
+                                            }
+                                            LineEdit {
+                                                width: 110px;
+                                                placeholder-text: @tr("all");
+                                                text: program.types;
+                                                edited(text) => {
+                                                    program.types = text;
+                                                }
+                                            }
+                                            SignButton {
+                                                text: "…";
+                                                clicked => {
+                                                    root.browse-program(index);
+                                                }
+                                            }
+                                            SignButton {
+                                                text: "↑";
+                                                enabled: index > 0;
+                                                clicked => {
+                                                    root.program-up(index);
+                                                }
+                                            }
+                                            SignButton {
+                                                text: "×";
+                                                accessible-name: @tr("Remove");
+                                                clicked => {
+                                                    root.remove-program(index);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Button {
+                                        text: @tr("Add a program");
+                                        clicked => {
+                                            root.add-program();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 5;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                SettingRow {
+                                    label: @tr("JPEG quality");
+                                    SpinBox {
+                                        minimum: 1;
+                                        maximum: 100;
+                                        value <=> root.jpeg-quality;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("PNG compression");
+                                    ChoiceBox {
+                                        model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
+                                        current-index <=> root.png-index;
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("WebP without quality loss");
+                                    checked <=> root.webp-lossless;
+                                }
+                                SettingRow {
+                                    label: @tr("WebP quality");
+                                    SpinBox {
+                                        enabled: !root.webp-lossless;
+                                        minimum: 0;
+                                        maximum: 100;
+                                        value <=> root.webp-quality;
+                                    }
+                                }
+                                CheckBox {
+                                    text: @tr("Ask for these options at \"Save as\"");
+                                    checked <=> root.ask-save-options;
+                                }
+                                Text {
+                                    text: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
                                     color: Palette.foreground;
                                     opacity: 0.7;
+                                    wrap: word-wrap;
                                 }
-                                for plugin in root.plugins: HorizontalLayout {
+                            }
+                        }
+
+                        Page {
+                            number: 6;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 8px;
+                                alignment: start;
+                                if root.shot-method-offered: SettingRow {
+                                    label: @tr("Taken by");
+                                    ChoiceBox {
+                                        model: [@tr("Automatic (best for this desktop)"), @tr("KWin directly (KDE)"), "Spectacle", @tr("Desktop portal (GNOME, COSMIC …)"), @tr("Another program")];
+                                        current-index <=> root.shot-method;
+                                    }
+                                }
+                                if root.shot-method-offered && root.shot-method == 4: SettingRow {
+                                    label: @tr("Its command");
+                                    BrowseField {
+                                        placeholder-text: "grim {file}";
+                                        text <=> root.shot-command;
+                                        browse => {
+                                            root.browse(1);
+                                        }
+                                    }
+                                }
+                                if root.shot-method-offered && root.shot-method == 4: Text {
+                                    text: @tr("{{file}} = where to save, {{what}} = all, monitor, window or area");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: @tr("After a screenshot:");
+                                    color: Palette.foreground;
+                                }
+                                CheckBox {
+                                    text: @tr("Show it here");
+                                    checked <=> root.shot-open;
+                                }
+                                CheckBox {
+                                    text: @tr("Copy it to the clipboard");
+                                    checked <=> root.shot-clipboard;
+                                }
+                                CheckBox {
+                                    text: @tr("Save it to a file");
+                                    checked <=> root.shot-save;
+                                }
+                                CheckBox {
+                                    text: @tr("With the mouse pointer");
+                                    checked <=> root.shot-pointer;
+                                }
+                                SettingRow {
+                                    label: @tr("Seconds to wait (when switched on in the menu)");
+                                    SpinBox {
+                                        minimum: 1;
+                                        maximum: 3600;
+                                        value <=> root.shot-delay;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("File type (quality: page \"Saving\")");
+                                    ChoiceBox {
+                                        model: [@tr("PNG (lossless)"), "JPEG", "WebP"];
+                                        current-index <=> root.shot-format;
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("Folder");
+                                    BrowseField {
+                                        text <=> root.shot-folder;
+                                        browse => {
+                                            root.browse(2);
+                                        }
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("File name (date with %Y %m %d %H %M %S)");
+                                    LineEdit {
+                                        text <=> root.shot-pattern;
+                                    }
+                                }
+                                HorizontalLayout {
                                     spacing: 8px;
-                                    CheckBox {
-                                        width: 260px;
-                                        text: plugin.version == "" ? plugin.name : plugin.name + " " + plugin.version;
-                                        enabled: plugin.problem == "" || plugin.on;
-                                        checked <=> plugin.on;
+                                    Text {
+                                        text: @tr("Fixed rectangle");
+                                        color: Palette.foreground;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                        wrap: word-wrap;
+                                    }
+                                    PixelBox {
+                                        label: "X";
+                                        value <=> root.rect.x;
+                                    }
+                                    PixelBox {
+                                        label: "Y";
+                                        value <=> root.rect.y;
+                                    }
+                                    PixelBox {
+                                        label: @tr("W");
+                                        value <=> root.rect.w;
+                                    }
+                                    PixelBox {
+                                        label: @tr("H");
+                                        value <=> root.rect.h;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: root.no-selection ? @tr("There is no selection in the picture.") : @tr("In pixels, on the picture of all monitors: take one, select the part, and press the button.");
+                                        color: Palette.foreground;
+                                        opacity: root.no-selection ? 1 : 0.7;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                        wrap: word-wrap;
+                                    }
+                                    Button {
+                                        text: @tr("From the selection");
+                                        clicked => {
+                                            root.rect-from-selection();
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Series (--screenshot all --series, or timed from the menu):");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                SettingRow {
+                                    label: @tr("Folder of the series");
+                                    BrowseField {
+                                        text <=> root.series-folder;
+                                        browse => {
+                                            root.browse(3);
+                                        }
+                                    }
+                                }
+                                SettingRow {
+                                    label: @tr("File name (### = number)");
+                                    LineEdit {
+                                        text <=> root.series-name;
+                                    }
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 8;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 6px;
+                                alignment: start;
+                                Text {
+                                    text: @tr("Favourite folders: Ctrl+number copies the image there, Alt+number moves it.");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                for folder[index] in root.favorites: HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: index == 9 ? "0" : (index + 1);
+                                        width: 16px;
+                                        color: Palette.foreground;
+                                        vertical-alignment: center;
+                                    }
+                                    LineEdit {
+                                        text: folder;
+                                        edited(text) => {
+                                            root.favorite-edited(index, text);
+                                        }
+                                    }
+                                    Button {
+                                        text: "…";
+                                        clicked => {
+                                            root.browse-favorite(index);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Page {
+                            number: 9;
+                            shown: list.page;
+                            ScrollView {
+                                min-height: 420px;
+                                VerticalLayout {
+                                    padding: 12px;
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Text {
+                                        text: root.integration-info;
+                                        color: Palette.foreground;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.integration-available: Text {
+                                        text: root.integration-status;
+                                        color: root.integration-installed ? Palette.accent-background : Palette.foreground;
+                                        font-weight: 700;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.integration-available: HorizontalLayout {
+                                        alignment: start;
+                                        Button {
+                                            text: root.integration-installed ? @tr("Remove integration") : @tr("Integrate into the system");
+                                            clicked => {
+                                                root.toggle-integration();
+                                            }
+                                        }
                                     }
                                     Text {
-                                        horizontal-stretch: 1;
-                                        text: plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
-                                            : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
-                                            : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system, see the tab \"Status\".")
-                                            : @tr("A program of its own");
-                                        color: plugin.problem != "" ? #d43c3c : Palette.foreground;
-                                        vertical-alignment: center;
+                                        text: @tr("These settings are kept in this file:");
+                                        color: Palette.foreground;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        LineEdit {
+                                            read-only: true;
+                                            horizontal-stretch: 1;
+                                            text: root.settings-file;
+                                        }
+                                        Button {
+                                            text: @tr("Open folder");
+                                            clicked => {
+                                                root.open-settings-folder();
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: @tr("Stand-by");
+                                        color: Palette.foreground;
+                                        font-size: 15px;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: @tr("Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it.");
+                                        color: Palette.foreground;
+                                        wrap: word-wrap;
+                                    }
+                                    for combination[index] in root.standby-keys: KeysRow {
+                                        label: root.kinds[index];
+                                        text: combination;
+                                        typed(text) => {
+                                            combination = text;
+                                        }
+                                        caught(text, ctrl, alt, shift, meta) => {
+                                            root.keys-caught(text, ctrl, alt, shift, meta)
+                                        }
+                                    }
+                                    Text {
+                                        text: @tr("Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one.");
+                                        color: Palette.foreground;
+                                        opacity: 0.7;
+                                        wrap: word-wrap;
+                                    }
+                                    CheckBox {
+                                        text: @tr("Number the pictures in the folder of the series");
+                                        checked <=> root.standby-into-series;
+                                    }
+                                    Text {
+                                        text: @tr("The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…");
+                                        color: Palette.foreground;
+                                        opacity: 0.7;
                                         wrap: word-wrap;
                                     }
                                 }
                             }
                         }
-                    }
-                }
 
-                Tab {
-                    title: @tr("Status");
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 10px;
-                        alignment: start;
-                        Text {
-                            text: @tr("What the program uses from the system, and whether it is there:");
-                            color: Palette.foreground;
-                            wrap: word-wrap;
-                        }
-                        for row in root.status-rows: HorizontalLayout {
-                            spacing: 10px;
-                            Text {
-                                width: 16px;
-                                text: row.state == 0 ? "✓" : row.state == 1 ? "✗" : "";
-                                color: row.state == 0 ? #2e9e44 : #d43c3c;
-                                font-weight: 700;
-                            }
-                            Text {
-                                width: 190px;
-                                text: row.name;
-                                color: Palette.foreground;
-                                font-weight: 700;
-                                wrap: word-wrap;
-                            }
+                        Page {
+                            number: 10;
+                            shown: list.page;
                             VerticalLayout {
-                                spacing: 4px;
+                                padding: 12px;
+                                spacing: 10px;
                                 Text {
-                                    text: row.text;
+                                    text: @tr("Plugins add functions to Tools → Plugins or open further files. Each one is a folder with a plugin.toml inside this folder:");
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
-                                if row.help != "": Text {
-                                    text: row.help;
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    LineEdit {
+                                        read-only: true;
+                                        horizontal-stretch: 1;
+                                        text: root.plugin-folder;
+                                    }
+                                    Button {
+                                        text: @tr("Open folder");
+                                        clicked => {
+                                            root.open-plugin-folder();
+                                        }
+                                    }
+                                    Button {
+                                        text: @tr("Check again");
+                                        clicked => {
+                                            root.look-for-plugins();
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: @tr("A plugin can do everything that any other program can: switch on only what you trust.");
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    max-height: root.models.length > 0 ? 128px : 10000px;
+                                    min-height: 96px;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        spacing: 6px;
+                                        if root.plugins.length == 0: Text {
+                                            text: @tr("There is no plugin yet.");
+                                            color: Palette.foreground;
+                                            opacity: 0.7;
+                                        }
+                                        for plugin[index] in root.plugins: Rectangle {
+                                            background: index == root.chosen-plugin && root.plugins.length > 1 ? Palette.border.transparentize(0.5) : transparent;
+                                            border-radius: 3px;
+                                            TouchArea {
+                                                clicked => {
+                                                    root.chosen-plugin = index;
+                                                    root.plugin-chosen();
+                                                }
+                                            }
+
+                                            HorizontalLayout {
+                                                padding: 4px;
+                                                spacing: 8px;
+                                                CheckBox {
+                                                    width: 250px;
+                                                    text: plugin.version == "" ? plugin.name : plugin.name + " " + plugin.version;
+                                                    enabled: plugin.problem == "" || plugin.on;
+                                                    checked <=> plugin.on;
+                                                    toggled => {
+                                                        root.chosen-plugin = index;
+                                                        root.plugin-chosen();
+                                                    }
+                                                }
+                                                Text {
+                                                    horizontal-stretch: 1;
+                                                    text: plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
+                                                        : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
+                                                        : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system, see the page \"Status\".")
+                                                        : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with the models below: Image → AI.")
+                                                        : @tr("A program of its own");
+                                                    color: plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                                    vertical-alignment: center;
+                                                    wrap: word-wrap;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.models.length > 0: VerticalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: root.models[0].offered ? @tr("Models, loaded from the internet only when you press the button:") : @tr("The models of this plugin cannot run on this kind of computer.");
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                        wrap: word-wrap;
+                                    }
+                                    for model[index] in root.models: VerticalLayout {
+                                        HorizontalLayout {
+                                            spacing: 10px;
+                                            Text {
+                                                horizontal-stretch: 1;
+                                                text: model.name;
+                                                color: Palette.foreground;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                width: 70px;
+                                                text: model.size;
+                                                color: Palette.foreground;
+                                                horizontal-alignment: right;
+                                                vertical-alignment: center;
+                                            }
+                                            license := TouchArea {
+                                                width: 110px;
+                                                enabled: model.has-page;
+                                                mouse-cursor: model.has-page ? pointer : default;
+                                                clicked => {
+                                                    root.model-page(index);
+                                                }
+                                                Text {
+                                                    width: 100%;
+                                                    height: 100%;
+                                                    text: model.license;
+                                                    color: model.has-page ? Palette.accent-background : Palette.foreground;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                            Text {
+                                                width: 90px;
+                                                text: model.state == 1 ? "✓ " + @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
+                                                color: model.state == 1 ? #2e9e44 : Palette.foreground;
+                                                vertical-alignment: center;
+                                            }
+                                            Button {
+                                                width: 110px;
+                                                enabled: model.offered;
+                                                text: model.state == 0 ? @tr("Load down") : model.state == 1 ? @tr("Remove") : @tr("Stop");
+                                                clicked => {
+                                                    if (model.state == 0) {
+                                                        root.model-load(index);
+                                                    } else if (model.state == 1) {
+                                                        root.model-remove(index);
+                                                    } else {
+                                                        root.model-stop(index);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if model.problem != "": Text {
+                                            text: @tr("Not loaded: {}", model.problem);
+                                            color: #d43c3c;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Folder of the models");
+                                        BrowseField {
+                                            width: 420px;
+                                            text <=> root.models-folder;
+                                            edited => {
+                                                root.models-folder-edited();
+                                            }
+                                            browse => {
+                                                root.browse(4);
+                                            }
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Calculate with");
+                                        ChoiceBox {
+                                            model: [@tr("The graphics card, if possible"), @tr("The processor")];
+                                            current-index <=> root.models-device;
+                                        }
+                                    }
+                                }
+                                if root.models.length > 0: Rectangle {
+                                    vertical-stretch: 1;
+                                }
                             }
                         }
-                        if root.mpv-folder != "": HorizontalLayout {
-                            spacing: 6px;
-                            LineEdit {
-                                read-only: true;
-                                horizontal-stretch: 1;
-                                text: root.mpv-folder;
-                            }
-                            Button {
-                                text: @tr("Open folder");
-                                clicked => {
-                                    root.open-mpv-folder();
+
+                        Page {
+                            number: 11;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 10px;
+                                alignment: start;
+                                Text {
+                                    text: @tr("What the program uses from the system, and whether it is there:");
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
                                 }
-                            }
-                            Button {
-                                text: @tr("Page of mpv");
-                                clicked => {
-                                    root.open-mpv-page();
+                                for row in root.status-rows: HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        width: 16px;
+                                        text: row.state == 0 ? "✓" : row.state == 1 ? "✗" : "";
+                                        color: row.state == 0 ? #2e9e44 : #d43c3c;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        width: 190px;
+                                        text: row.name;
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                        wrap: word-wrap;
+                                    }
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        Text {
+                                            text: row.text;
+                                            color: Palette.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                        if row.help != "": Text {
+                                            text: row.help;
+                                            color: Palette.foreground;
+                                            wrap: word-wrap;
+                                        }
+                                    }
                                 }
-                            }
-                        }
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 6px;
-                            Button {
-                                text: @tr("Check again");
-                                clicked => {
-                                    root.status-check();
+                                if root.mpv-folder != "": HorizontalLayout {
+                                    spacing: 6px;
+                                    LineEdit {
+                                        read-only: true;
+                                        horizontal-stretch: 1;
+                                        text: root.mpv-folder;
+                                    }
+                                    Button {
+                                        text: @tr("Open folder");
+                                        clicked => {
+                                            root.open-mpv-folder();
+                                        }
+                                    }
+                                    Button {
+                                        text: @tr("Page of mpv");
+                                        clicked => {
+                                            root.open-mpv-page();
+                                        }
+                                    }
                                 }
-                            }
-                            Button {
-                                text: @tr("Copy");
-                                clicked => {
-                                    root.status-copy();
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 6px;
+                                    Button {
+                                        text: @tr("Check again");
+                                        clicked => {
+                                            root.status-check();
+                                        }
+                                    }
+                                    Button {
+                                        text: @tr("Copy");
+                                        clicked => {
+                                            root.status-copy();
+                                        }
+                                    }
                                 }
                             }
                         }

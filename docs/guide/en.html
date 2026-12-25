@@ -18,6 +18,7 @@
 <li><a href="#editing">Editing</a></li>
 <li><a href="#animations-pdf-and-raw">Animations, PDF and RAW</a></li>
 <li><a href="#videos">Videos</a></li>
+<li><a href="#enlarging-with-ai">Enlarging with AI</a></li>
 <li><a href="#printing">Printing</a></li>
 <li><a href="#batch-processing">Batch processing</a></li>
 <li><a href="#screenshots">Screenshots</a></li>
@@ -72,7 +73,7 @@
 <tr><td><strong>Esc</strong></td><td>close what is open; with nothing open: quit (can be switched off in the settings)</td></tr>
 </tbody></table></div>
 <p>The mouse: the wheel goes to the next picture, <strong>Ctrl</strong> + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. The slider at its right end zooms, too: its middle is 100%. If it is not clear what a part of the status bar shows, rest the mouse on it. A plain right click opens a menu with the most used actions and the <strong>Open with</strong> list.</p>
-<p>At the end of a folder the program says that this is the last picture. To go on with the first one: <strong>Settings → General → After the last image, start again with the first</strong>. The <strong>Settings → File types</strong> tab switches off the types you do not want to see when paging.</p>
+<p>At the end of a folder the program says that this is the last picture. To go on with the first one: <strong>Settings → General → After the last image, start again with the first</strong>. The <strong>Settings → File types</strong> page switches off the types you do not want to see when paging.</p>
 <p>The buttons of the toolbar can be chosen: right-click on it → <strong>Choose the buttons…</strong>, or <strong>Settings → Toolbar</strong>. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with <strong>Up</strong> and <strong>Down</strong>). In a narrow window the buttons that do not fit are in the list behind <strong>»</strong>.</p>
 <p>To see nothing but the picture: the button <strong>Only the picture</strong> (also in the <strong>View</strong> menu) hides the menu bar, the toolbar, the status bar, the properties panel and the thumbnail strip with one click. To get them back, right-click on the picture; <strong>Show the bars again</strong> is at the top. Exactly those come back that were there before, even if you closed the program in between.</p>
 <p><strong>Thumbnail strip (G):</strong> one row with the pictures of the folder at the bottom, as wide as the window (button in the toolbar, or <strong>View → Thumbnail strip</strong>). Click a picture to see it; the wheel or the bar below the pictures moves the row. Drag the upper edge of the strip to make the pictures larger or smaller; a double click on it brings back the usual size.</p>
@@ -105,6 +106,19 @@
 <li><strong>↑</strong> and <strong>↓</strong> go 5 seconds on or back (with <strong>Shift</strong> a minute). <strong>Shift</strong> with <strong>←</strong>, <strong>→</strong> or the wheel jumps 10 seconds, <strong>Ctrl</strong> with them a minute. <strong>,</strong> and <strong>.</strong> go to single frames, <strong>M</strong> switches the sound off and on. <strong>←</strong>, <strong>→</strong> and the wheel alone go to the next file as always.</li>
 <li>The <strong>right mouse button</strong> opens the menu of the video: play, stop, sound track, subtitles, this frame in a new window, open with another program.</li>
 <li>The <strong>camera</strong> opens the frame you see as a picture, with everything you can do with one. The button beside it opens it <strong>in a new window</strong>: the video stays where it is, so you can take the next frame. <strong>Ctrl+C</strong> copies the frame, <strong>Save as</strong> saves it.</li>
+</ul>
+<h2 id="enlarging-with-ai">Enlarging with AI</h2>
+<p><strong>Image → AI</strong> enlarges with small neural networks that fill in the missing details. Everything happens on your computer, the picture goes nowhere.</p>
+<ol>
+<li>Open <strong>Image → AI → Models…</strong> and press <strong>Load down</strong>. The program loads nothing by itself. The engine that runs the models comes with the first one (about 20 MB).</li>
+<li>The menu then shows what this model can do.</li>
+</ol>
+<ul>
+<li><strong>Fast</strong> (5 MB): the right choice for most pictures.</li>
+<li><strong>Detailed</strong> (67 MB): draws finer details, but is much slower. Without a graphics card a large photo can take many minutes; the time left is shown over the picture, and <strong>Esc</strong> stops it.</li>
+<li><strong>2×</strong> and <strong>4×</strong>: the width and the height both become that many times larger. The result is one step, <strong>Ctrl+Z</strong> takes it back.</li>
+<li>The model <strong>makes up</strong> the details. That is fine for a nice picture, but an unreadable number plate or a tiny face does not become a true one.</li>
+<li>With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page <strong>Settings → Plugins</strong> you can choose the processor, and the folder of the models.</li>
 </ul>
 <h2 id="printing">Printing</h2>
 <p><strong>Ctrl+P</strong> opens a window with a preview of the paper. Choose there:</p>
@@ -141,11 +155,11 @@
 <h3 id="which-files-can-it-open">Which files can it open?</h3>
 <p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> or <code>.jfif</code>, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and <strong>Batch processing (B)</strong> turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).</p>
 <h3 id="what-are-plugins">What are plugins?</h3>
-<p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player comes with the program and is switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
+<p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player and the AI image tools come with the program and are switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
 <h3 id="what-is-really-in-a-file">What is really in a file?</h3>
 <p><strong>Tools → Bytes of the file (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (<code>FF D8</code>), go to an address, and select with the mouse and copy. Nothing in the file can be changed here.</p>
 <h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>
-<p>No, not by itself. Two things use the network, and only when you press their button: the map of a photo (OpenStreetMap), and looking for and loading a newer version (GitHub).</p>
+<p>No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures never leave your computer.</p>
 <h3 id="it-does-not-start-on-linux">It does not start on Linux</h3>
 <p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
 <h3 id="normal-program-or-appimage">Normal program or AppImage?</h3>
