@@ -6,7 +6,8 @@ use crate::resample::{blur, shrink, Enlarged, Plane};
 use crate::tiles::{byte, Picture};
 use crate::{say, Stop, Talk};
 
-const MODEL: Network = Network { file: "birefnet_lite_webgpu_fp16.onnx", memory: 4_500_000_000 };
+const MODEL: Network =
+    Network { file: "birefnet_lite_webgpu_fp16.onnx", memory: 4_500_000_000, graphics: true };
 const SIDE: usize = 1024;
 /// The colours it was trained with: their mean and how far they spread.
 const MEAN: [f32; 3] = [0.485, 0.456, 0.406];

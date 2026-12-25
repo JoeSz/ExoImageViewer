@@ -450,7 +450,8 @@ pub struct Settings {
     pub plugins: Vec<String>,
     /// Those that came with the program and are switched off.
     pub plugins_off: Vec<String>,
-    /// Where the models of the plugins are; "": the usual folder (src/models.rs).
+    /// Where the models of the plugins are, relative to the folder of the program if it is in there; "": the usual one beside
+    /// the program (src/models.rs).
     pub models_folder: String,
     /// The models are run on the processor, also if there is a graphics card.
     pub models_on_processor: bool,

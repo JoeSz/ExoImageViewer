@@ -2792,3 +2792,9 @@ msgstr "Ecset"
 
 msgid "Remove it"
 msgstr "Eltüntetés"
+
+msgid "Beside the program"
+msgstr "A program mellé"
+
+msgid "{}: no text was found."
+msgstr "{}: nincs benne szöveg."

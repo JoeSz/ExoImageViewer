@@ -2792,3 +2792,9 @@ msgstr "Pinsel"
 
 msgid "Remove it"
 msgstr "Entfernen"
+
+msgid "Beside the program"
+msgstr "Neben das Programm"
+
+msgid "{}: no text was found."
+msgstr "{}: Es wurde kein Text gefunden."

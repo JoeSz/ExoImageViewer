@@ -267,6 +267,9 @@ fn done(ui: &MainWindow, title: &str, before: Option<Arc<image::DynamicImage>>, 
                 video::in_new_window(ui, picture.into_rgba8());
             }
         }
+        Ok((Answer::Text(text), _)) if text.trim().is_empty() => {
+            ui.set_info_note(t.invoke_plugin_no_text(title.into()));
+        }
         Ok((Answer::Text(text), _)) => show_text(ui, title, &text),
         Ok((Answer::Nothing, _)) => ui.set_info_note(t.invoke_plugin_done(title.into())),
         Err(problem) => tell(ui, title, problem),

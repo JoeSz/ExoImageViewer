@@ -128,16 +128,53 @@ impl Model {
     }
 }
 
-/// The folder for all models: the one of the settings, else the usual one. Not beside the program: that may be a folder that
-/// is copied to other computers.
+/// The folder for all models: the one of the settings, else "models" beside the program (or where the settings are, if nothing
+/// can be written there). A relative one belongs to the folder of the program: so all of it can be carried to another computer.
 pub fn folder(setting: &str) -> PathBuf {
-    if !setting.trim().is_empty() {
-        return crate::settings::expand_home(setting);
+    folder_in(setting, &home(), earlier())
+}
+
+fn folder_in(setting: &str, home: &Path, earlier: Option<PathBuf>) -> PathBuf {
+    if setting.trim().is_empty() {
+        let usual = home.join("models");
+        // Versions 0.16 to 0.19 had another usual folder: what was loaded there is still used.
+        let filled =
+            |folder: &PathBuf| std::fs::read_dir(folder).is_ok_and(|mut files| files.next().is_some());
+        return earlier.filter(|folder| filled(folder) && !filled(&usual)).unwrap_or(usual);
     }
+    // (An absolute one stays as it is.)
+    home.join(crate::settings::expand_home(setting))
+}
+
+fn home() -> PathBuf {
+    crate::settings::Settings::path().parent().map(Path::to_path_buf).unwrap_or_default()
+}
+
+fn earlier() -> Option<PathBuf> {
     let name = if cfg!(target_os = "linux") { "exoimageviewer" } else { "ExoImageViewer" };
-    match directories::BaseDirs::new() {
-        Some(dirs) => dirs.data_local_dir().join(name).join("models"),
-        None => crate::settings::Settings::path().with_file_name("models"),
+    Some(directories::BaseDirs::new()?.data_local_dir().join(name).join("models"))
+}
+
+/// The one beside the program.
+pub fn beside_the_program() -> PathBuf {
+    home().join("models")
+}
+
+/// What the settings keep for this folder: only the last part if it is inside the folder of the program.
+pub fn setting_for(folder: &str) -> String {
+    setting_in(folder, &home())
+}
+
+fn setting_in(folder: &str, home: &Path) -> String {
+    let folder = folder.trim();
+    let inside = crate::settings::expand_home(folder);
+    match inside.strip_prefix(home) {
+        Ok(rest) if !home.as_os_str().is_empty() && rest.components().next().is_some() => {
+            // (Written with "/" on every system: the same settings may be read on another one.)
+            let parts = rest.components().map(|part| part.as_os_str().to_string_lossy().into_owned());
+            parts.collect::<Vec<_>>().join("/")
+        }
+        _ => folder.to_string(),
     }
 }
 
@@ -374,5 +411,26 @@ mod tests {
         ] {
             assert!(model(vec![bad]).check().is_err());
         }
+    }
+
+    #[test]
+    fn the_folder_can_be_carried_along() {
+        let home = temp_dir("models-home");
+        let earlier = home.join("earlier");
+        // Nothing chosen: beside the program, unless an earlier version has put something elsewhere.
+        assert_eq!(folder_in(" ", &home, Some(earlier.clone())), home.join("models"));
+        std::fs::create_dir_all(earlier.join("image-ai")).unwrap();
+        assert_eq!(folder_in("", &home, Some(earlier.clone())), earlier);
+        assert_eq!(folder_in("models", &home, Some(earlier.clone())), home.join("models"));
+        std::fs::create_dir_all(home.join("models/image-ai")).unwrap();
+        assert_eq!(folder_in("", &home, Some(earlier)), home.join("models"));
+        let beside = home.join("data").join("models");
+        assert_eq!(setting_in(&beside.display().to_string(), &home), "data/models");
+        assert_eq!(folder_in("data/models", &home, None), beside);
+        // Somewhere else it stays as it was typed, and the folder of the program itself is no folder for models.
+        let other = std::env::temp_dir().join("models-elsewhere").display().to_string();
+        assert_eq!(setting_in(&other, &home), other);
+        assert_eq!(folder_in(&other, &home, None), PathBuf::from(&other));
+        assert_eq!(setting_in(&home.display().to_string(), &home), home.display().to_string());
     }
 }
