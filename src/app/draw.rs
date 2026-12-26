@@ -36,7 +36,7 @@ thread_local! {
 fn size_range(tool: Tool) -> (f32, f32) {
     match tool {
         Tool::Marker => (6.0, 80.0),
-        Tool::Text | Tool::Number => (10.0, 160.0),
+        Tool::Text | Tool::Number | Tool::Bubble => (10.0, 160.0),
         Tool::Eraser => (4.0, 200.0),
         Tool::Fill => (0.0, 100.0),
         _ => (1.0, 40.0),
@@ -55,7 +55,7 @@ fn style_of(settings: &DrawSettings, tool: Tool) -> ToolStyle {
     style
 }
 
-/// Number of the tool in the panel; 0: none, 12: a picture (it has no button to draw with).
+/// Number of the tool in the panel; 0: none, 13: a picture (it has no button to draw with).
 fn tool_index(tool: Option<Tool>) -> i32 {
     if tool == Some(Tool::Picture) {
         return Tool::ALL.len() as i32 + 1;
@@ -563,7 +563,7 @@ pub fn pressed(st: &mut AppState, point: (f64, f64)) {
 pub fn after_press(ui: &MainWindow) {
     refresh(ui);
     let text = with_state(|st| {
-        st.draw.as_ref().and_then(|d| d.board.selected()).is_some_and(|item| item.tool == Tool::Text)
+        st.draw.as_ref().and_then(|d| d.board.selected()).is_some_and(|item| item.tool.has_text())
     });
     // (Away from the field of another element first.)
     ui.invoke_focus_canvas();

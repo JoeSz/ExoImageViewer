@@ -1,6 +1,7 @@
 // The drawing while it is being made (round 3, task 28): what the mouse and the keys do with the elements until OK.
 // Without any window code, so all of it is tested here. Places are image pixels.
 
+use super::bubble::usual_place;
 use super::drawing::{regular, straight, Item, Point, Tool, ToolStyle, TURNING_HANDLE};
 
 /// What the pressed mouse button is doing.
@@ -178,7 +179,9 @@ impl Board {
         let hit = self.topmost(p, slack);
         let movable = match self.tool {
             None => hit.is_some(),
-            Some(tool @ (Tool::Text | Tool::Number)) => hit.is_some_and(|i| self.items[i].tool == tool),
+            Some(tool @ (Tool::Text | Tool::Number | Tool::Bubble)) => {
+                hit.is_some_and(|i| self.items[i].tool == tool)
+            }
             Some(tool) => !tool.is_freehand() && hit.is_some() && hit == self.selected,
         };
         if movable {
@@ -218,7 +221,9 @@ impl Board {
                 }
                 hit
             }
-            Some(tool @ (Tool::Text | Tool::Number)) => hit.filter(|i| self.items[*i].tool == tool),
+            Some(tool @ (Tool::Text | Tool::Number | Tool::Bubble)) => {
+                hit.filter(|i| self.items[*i].tool == tool)
+            }
             Some(tool) if tool.is_freehand() => None,
             Some(_) => hit.filter(|i| Some(*i) == self.selected),
         };
@@ -270,6 +275,7 @@ impl Board {
                         }
                         item.points.push(p);
                     }
+                    Tool::Bubble => item.points[1] = p,
                     Tool::Arrow | Tool::Line => item.points[1] = if shift { straight(first, p) } else { p },
                     _ => item.points[1] = if shift { regular(first, p) } else { p },
                 }
@@ -282,11 +288,20 @@ impl Board {
     pub fn release(&mut self, smallest: f64) {
         let action = std::mem::replace(&mut self.action, Action::Nothing);
         self.last_change = None;
+        if let (Action::New { .. }, Some(item)) = (&action, self.selected.and_then(|i| self.items.get_mut(i)))
+        {
+            // A click: its box still needs a place.
+            if let (Tool::Bubble, [tip, middle]) = (item.tool, &mut item.points[..]) {
+                if (middle.0 - tip.0).hypot(middle.1 - tip.1) < smallest {
+                    *middle = usual_place(*tip, item.size);
+                }
+            }
+        }
         if let (Action::New { under }, Some(item)) = (&action, self.selected()) {
             let (l, t, r, b) = item.bounds();
             let tool = item.tool;
             // (A click with the pen or the eraser is a dot.)
-            if (r - l).max(b - t) < smallest && !matches!(tool, Tool::Pen | Tool::Eraser) {
+            if (r - l).max(b - t) < smallest && !matches!(tool, Tool::Pen | Tool::Eraser | Tool::Bubble) {
                 self.items.pop();
                 self.selected = *under;
             } else if tool.is_freehand() {
@@ -372,7 +387,7 @@ fn seen(items: &[Item]) -> Vec<Item> {
 }
 
 fn is_visible(item: &Item) -> bool {
-    item.tool != Tool::Text || !item.text.trim().is_empty()
+    !item.tool.has_text() || !item.text.trim().is_empty()
 }
 
 #[cfg(test)]
@@ -425,6 +440,23 @@ mod tests {
         b.undo();
         assert!(b.is_empty());
         b.redo();
+        assert_eq!(b.finish().len(), 1);
+    }
+
+    #[test]
+    fn a_bubble_is_pulled_away_from_its_place() {
+        let mut b = board(Some(Tool::Bubble));
+        drag(&mut b, (100.0, 200.0), (300.0, 100.0));
+        assert_eq!(b.selected().unwrap().points, [(100.0, 200.0), (300.0, 100.0)]);
+        b.change(Change::Text, |item| item.text = "Hello".into());
+        // Pulled at its box: the tip stays.
+        drag(&mut b, (300.0, 100.0), (320.0, 90.0));
+        assert_eq!(b.items()[0].points, [(100.0, 200.0), (320.0, 90.0)]);
+        // Only a click: the box gets a place beside it. Without a text it goes away again.
+        b.press((100.0, 400.0), 3.0, style());
+        b.release(3.0);
+        assert_eq!(b.selected().unwrap().points, [(100.0, 400.0), (108.0, 389.6)]);
+        b.deselect();
         assert_eq!(b.finish().len(), 1);
     }
 

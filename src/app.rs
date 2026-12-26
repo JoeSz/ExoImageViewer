@@ -114,6 +114,13 @@ enum FitMode {
     Free,
 }
 
+/// What a panel under the picture finds, see `panel_toggled`.
+struct BeforePanel {
+    fit_mode: FitMode,
+    window: slint::PhysicalSize,
+    image: Option<(u32, u32)>,
+}
+
 /// What the pressed mouse button is doing.
 #[derive(Clone, Copy)]
 enum Gesture {
@@ -166,6 +173,8 @@ struct AppState {
     shown: Option<Arc<Prepared>>,
     view: Option<ViewState>,
     fit_mode: FitMode,
+    /// How it was when the open panel (drawing, effects ...) came.
+    before_panel: Option<BeforePanel>,
     /// The image the user asked for and is waiting for (None when it is shown).
     waiting: Option<PathBuf>,
     /// The padded picture shown while panning (see `pan_redraw`).
@@ -411,6 +420,7 @@ pub fn run(
             shown: None,
             view: None,
             fit_mode: FitMode::Window,
+            before_panel: None,
             waiting: None,
             pan_buffer: None,
             draw_after_resize: false,
@@ -873,6 +883,12 @@ fn connect_callbacks(ui: &MainWindow) {
             lens::refresh(ui, st);
         })
     }));
+    let panel_weak = ui.as_weak();
+    ui.on_panel_toggled(move |open| {
+        if let Some(ui) = panel_weak.upgrade() {
+            panel_toggled(&ui, open);
+        }
+    });
     ui.on_canvas_resized(move || {
         let Some(ui) = weak.upgrade() else { return };
         let ui = &ui;
@@ -3887,6 +3903,41 @@ fn fit_all(ui: &MainWindow) {
     with_state(|st| fit_window_to_image(ui, st));
 }
 
+/// A panel under the picture came or went. Zooming while it is open is only for the work with it: a picture that filled
+/// the window before does so again afterwards, however the panel was closed.
+fn panel_toggled(ui: &MainWindow, open: bool) {
+    let size = |st: &AppState| st.current_image().map(|image| (image.width(), image.height()));
+    let before = with_state(|st| {
+        if open {
+            let (fit_mode, window) = (st.fit_mode, ui.window().size());
+            st.before_panel = Some(BeforePanel { fit_mode, window, image: size(st) });
+            return None;
+        }
+        st.before_panel.take()
+    });
+    let Some(before) = before else { return };
+    let fit: Option<fn(&mut ViewState)> = match before.fit_mode {
+        FitMode::Window => Some(ViewState::fit_window),
+        FitMode::Width => Some(ViewState::fit_width),
+        FitMode::Free => None,
+    };
+    if let (Some(fit), true) = (fit, with_state(|st| st.fit_mode == FitMode::Free)) {
+        change_view(ui, before.fit_mode, fit);
+    }
+    // Where the window follows the image: a panel can make it wider, and a new size of the image was counted with the
+    // panel. Once that has slid away.
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(260), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        with_state(|st| {
+            let changed = ui.window().size() != before.window || size(st) != before.image;
+            if changed && st.before_panel.is_none() && st.fit_mode == FitMode::Window {
+                fit_window_to_image(&ui, st);
+            }
+        });
+    });
+}
+
 fn change_view(ui: &MainWindow, mode: FitMode, f: impl FnOnce(&mut ViewState)) {
     with_state(|st| {
         if let Some(view) = st.view.as_mut() {
@@ -4076,8 +4127,12 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
         let Some(view) = st.view.as_mut() else { return };
         match gesture {
             Gesture::Pan { last } => {
+                let before = (view.offset_x, view.offset_y);
                 view.pan_by(point.0 - last.0, point.1 - last.1);
-                st.fit_mode = FitMode::Free;
+                // (An image that is seen whole does not move, and goes on following the window.)
+                if (view.offset_x - before.0).abs().max((view.offset_y - before.1).abs()) > 1e-6 {
+                    st.fit_mode = FitMode::Free;
+                }
                 if let Some(press) = st.press.as_mut() {
                     press.gesture = Gesture::Pan { last: point };
                 }

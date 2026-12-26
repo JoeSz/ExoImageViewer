@@ -84,8 +84,9 @@ export component DrawPanel inherits Rectangle {
     in property <bool> area;
     callback area-toggled();
     property <int> look: root.area ? -1 : root.kind;
-    // 0 select, 1 arrow, 2 line, 3 rectangle, 4 ellipse, 5 highlighter, 6 pen, 7 text, 8 number, 9 redact, 10 eraser, 11 fill
-    // (as `kind` also 12: a picture)
+    property <bool> writes: root.look == 7 || root.look == 12;
+    // 0 select, 1 arrow, 2 line, 3 rectangle, 4 ellipse, 5 highlighter, 6 pen, 7 text, 8 number, 9 redact, 10 eraser, 11 fill,
+    // 12 speech bubble (as `kind` also 13: a picture)
     in property <int> tool;
     // Whose look is shown: the selected element, or the next one of the tool. 0 = none.
     in property <int> kind;
@@ -135,25 +136,26 @@ export component DrawPanel inherits Rectangle {
         spacing: 6px;
         HorizontalLayout {
             spacing: 0px;
-            for entry[index] in [
-                { icon: @image-url("icons/draw/select.svg"), hint: @tr("Select and move") },
-                { icon: @image-url("icons/draw/arrow.svg"), hint: @tr("Arrow") },
-                { icon: @image-url("icons/draw/line.svg"), hint: @tr("Line") },
-                { icon: @image-url("icons/draw/rect.svg"), hint: @tr("Rectangle") },
-                { icon: @image-url("icons/draw/ellipse.svg"), hint: @tr("Ellipse") },
-                { icon: @image-url("icons/draw/marker.svg"), hint: @tr("Highlighter") },
-                { icon: @image-url("icons/draw/pen.svg"), hint: @tr("Freehand") },
-                { icon: @image-url("icons/draw/text.svg"), hint: @tr("Text") },
-                { icon: @image-url("icons/draw/number.svg"), hint: @tr("Number (counts itself)") },
-                { icon: @image-url("icons/draw/redact.svg"), hint: @tr("Redact (solid colour)") },
-                { icon: @image-url("icons/draw/eraser.svg"), hint: @tr("Eraser (makes transparent)") },
-                { icon: @image-url("icons/draw/fill.svg"), hint: @tr("Fill an area") },
+            for entry in [
+                { number: 0, icon: @image-url("icons/draw/select.svg"), hint: @tr("Select and move") },
+                { number: 1, icon: @image-url("icons/draw/arrow.svg"), hint: @tr("Arrow") },
+                { number: 2, icon: @image-url("icons/draw/line.svg"), hint: @tr("Line") },
+                { number: 3, icon: @image-url("icons/draw/rect.svg"), hint: @tr("Rectangle") },
+                { number: 4, icon: @image-url("icons/draw/ellipse.svg"), hint: @tr("Ellipse") },
+                { number: 5, icon: @image-url("icons/draw/marker.svg"), hint: @tr("Highlighter") },
+                { number: 6, icon: @image-url("icons/draw/pen.svg"), hint: @tr("Freehand") },
+                { number: 7, icon: @image-url("icons/draw/text.svg"), hint: @tr("Text") },
+                { number: 12, icon: @image-url("icons/draw/bubble.svg"), hint: @tr("Speech bubble") },
+                { number: 8, icon: @image-url("icons/draw/number.svg"), hint: @tr("Number (counts itself)") },
+                { number: 9, icon: @image-url("icons/draw/redact.svg"), hint: @tr("Redact (solid colour)") },
+                { number: 10, icon: @image-url("icons/draw/eraser.svg"), hint: @tr("Eraser (makes transparent)") },
+                { number: 11, icon: @image-url("icons/draw/fill.svg"), hint: @tr("Fill an area") },
             ]: PanelButton {
                 icon: entry.icon;
                 hint: entry.hint;
-                checked: index == root.tool && !root.area;
+                checked: entry.number == root.tool && !root.area;
                 clicked => {
-                    root.tool-chosen(index);
+                    root.tool-chosen(entry.number);
                 }
             }
             PanelButton {
@@ -242,13 +244,13 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.look == 12: Text {
+            if root.look == 13: Text {
                 text: @tr("Drag the picture or its corners (Shift: without keeping its proportions). The round handle turns it.");
                 color: Palette.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.look > 0 && root.look != 10 && root.look != 12: HorizontalLayout {
+            if root.look > 0 && root.look != 10 && root.look != 13: HorizontalLayout {
                 spacing: 3px;
                 for swatch in [
                     #e53935, #fb8c00, #ffeb3b, #43a047, #1e88e5, #8e24aa, #000000, #ffffff,
@@ -270,19 +272,19 @@ export component DrawPanel inherits Rectangle {
                     }
                 }
             }
-            if root.look > 0 && root.look != 10 && root.look != 12: LineEdit {
+            if root.look > 0 && root.look != 10 && root.look != 13: LineEdit {
                 width: 86px;
                 text <=> root.color-text;
                 edited => {
                     root.color-typed(self.text);
                 }
             }
-            if root.look > 0 && root.look != 9 && root.look != 12: Text {
-                text: root.look == 7 || root.look == 8 ? @tr("Size:") : root.look == 11 ? @tr("Tolerance:") : @tr("Thickness:");
+            if root.look > 0 && root.look != 9 && root.look != 13: Text {
+                text: root.writes || root.look == 8 ? @tr("Size:") : root.look == 11 ? @tr("Tolerance:") : @tr("Thickness:");
                 color: Palette.foreground;
                 vertical-alignment: center;
             }
-            if root.look > 0 && root.look != 9 && root.look != 12: Slider {
+            if root.look > 0 && root.look != 9 && root.look != 13: Slider {
                 min-width: 90px;
                 max-width: 220px;
                 minimum: root.size-min;
@@ -292,7 +294,7 @@ export component DrawPanel inherits Rectangle {
                     root.size-changed();
                 }
             }
-            if root.look > 0 && root.look != 9 && root.look != 12: Text {
+            if root.look > 0 && root.look != 9 && root.look != 13: Text {
                 text: round(root.size) + (root.look == 11 ? "%" : "");
                 width: root.look == 11 ? 36px : 26px;
                 color: Palette.foreground;
@@ -310,7 +312,7 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.look == 7 && root.has-selected: LineEdit {
+            if root.writes && root.has-selected: LineEdit {
                 property <int> wish: root.text-focus;
                 min-width: 120px;
                 horizontal-stretch: 1;
@@ -335,7 +337,13 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
             }
-            if root.look != 7: Rectangle {
+            if root.look == 12 && !root.has-selected: Text {
+                text: @tr("Press on what you explain, and pull away.");
+                color: Palette.foreground;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if !root.writes: Rectangle {
                 horizontal-stretch: 1;
             }
         }
@@ -360,15 +368,15 @@ export component DrawPanel inherits Rectangle {
                     root.head-changed();
                 }
             }
-            // Rectangle and ellipse.
-            if root.look == 3 || root.look == 4: CheckBox {
+            // Rectangle, ellipse and speech bubble.
+            if root.look == 3 || root.look == 4 || root.look == 12: CheckBox {
                 text: @tr("Filled");
                 checked <=> root.fill;
                 toggled => {
                     root.fill-changed();
                 }
             }
-            if root.look > 0 && root.look != 5 && (root.look < 9 || root.look == 12): CheckBox {
+            if root.look > 0 && root.look != 5 && (root.look < 9 || root.look >= 12): CheckBox {
                 text: @tr("Shadow");
                 checked <=> root.shadow;
                 toggled => {

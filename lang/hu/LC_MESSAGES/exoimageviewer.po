@@ -1315,6 +1315,9 @@ msgstr "Szövegkiemelő"
 msgid "Freehand"
 msgstr "Szabadkézi rajz"
 
+msgid "Speech bubble"
+msgstr "Szövegbuborék"
+
 msgid "Number (counts itself)"
 msgstr "Számozott kör (magától számol)"
 
@@ -1341,6 +1344,9 @@ msgstr "Ide írd a szöveget"
 
 msgid "Click on the image where the text should be."
 msgstr "Kattints a képen oda, ahová a szöveg kerüljön."
+
+msgid "Press on what you explain, and pull away."
+msgstr "Nyomj arra, amit magyarázol, és húzd arrébb."
 
 msgid "What shall happen to the drawing?"
 msgstr "Mi legyen a rajzzal?"

@@ -682,6 +682,13 @@ export component MainWindow inherits Window {
         || root.series-open || root.straighten-open
         || root.compare-open || root.pdf-password-open || root.pdf-save-open
         || root.develop-open || root.redeye-open || root.clear-open || root.about-open;
+    // One that lies under the picture (or beside it), so there is less room for it.
+    property <bool> panel-open: root.draw-open || root.effect-open || root.straighten-open || root.clear-open
+        || root.redeye-open || root.develop-open || root.rotate-open || root.overlay-open;
+    callback panel-toggled(bool);
+    changed panel-open => {
+        root.panel-toggled(root.panel-open);
+    }
     out property <bool> locked: root.other-open || root.info-text != "";
     // Drawing: the left button selects an area.
     in-out property <bool> draw-area;

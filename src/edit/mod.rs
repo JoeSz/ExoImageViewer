@@ -2,6 +2,7 @@
 
 mod adjust;
 mod board;
+mod bubble;
 pub mod document;
 mod drawing;
 mod effect;

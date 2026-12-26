@@ -1315,6 +1315,9 @@ msgstr "Textmarker"
 msgid "Freehand"
 msgstr "Freihand"
 
+msgid "Speech bubble"
+msgstr "Sprechblase"
+
 msgid "Number (counts itself)"
 msgstr "Nummer (zählt selbst weiter)"
 
@@ -1341,6 +1344,9 @@ msgstr "Text hier eingeben"
 
 msgid "Click on the image where the text should be."
 msgstr "Klicken Sie im Bild auf die Stelle, an der der Text stehen soll."
+
+msgid "Press on what you explain, and pull away."
+msgstr "Auf die Stelle drücken und davon wegziehen."
 
 msgid "What shall happen to the drawing?"
 msgstr "Was soll mit der Zeichnung geschehen?"

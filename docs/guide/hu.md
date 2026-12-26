@@ -64,7 +64,8 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 
 ![Rajzolás a képre](pictures/draw-hu.webp)
 
-- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. A kijelölt elemet a fölötte lévő **kerek fogóponttal** forgathatod (**Shift**: 15 fokonként), vagy beírhatod a szögét; ez a nyílra, a képre és a szövegre is igaz. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, szövegbuborék, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. A kijelölt elemet a fölötte lévő **kerek fogóponttal** forgathatod (**Shift**: 15 fokonként), vagy beírhatod a szögét; ez a nyílra, a képre és a szövegre is igaz. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
+- **Szövegbuborék:** nyomd meg az egeret azon, amit magyarázol, húzd arrébb a buborékot, és írd be a szöveget. A hosszú szöveg magától több sorba törik. A dobozt húzva a buborék hegye a helyén marad; a hegyét a saját fogópontjával viheted máshová. A **Kitöltve** nélkül fehér lesz, színes kerettel.
 - **Radír:** átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.
 - **Kitöltés:** kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A **Tűrés** csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.
 - **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.

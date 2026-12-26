@@ -13,6 +13,7 @@ use tiny_skia::{
     PixmapPaint, PixmapRef, Rect, SpreadMode, Stroke, Transform,
 };
 
+use super::bubble;
 use super::filters::par_rows;
 use super::overlay::same_kind;
 use super::picture::Picture;
@@ -41,13 +42,15 @@ pub enum Tool {
     Eraser,
     /// The area of about the same colour around the click (its `size` is the tolerance in percent).
     Fill,
+    /// A box with text and a tail that points at what it is about.
+    Bubble,
     /// Another picture, pasted or from a file. (No tool to draw with, so it is not in `ALL`.)
     Picture,
 }
 
 impl Tool {
-    /// Those the user draws with, in the order of the buttons.
-    pub const ALL: [Tool; 11] = [
+    /// Those the user draws with, in the order of their numbers in the panel.
+    pub const ALL: [Tool; 12] = [
         Tool::Arrow,
         Tool::Line,
         Tool::Rect,
@@ -59,10 +62,16 @@ impl Tool {
         Tool::Redact,
         Tool::Eraser,
         Tool::Fill,
+        Tool::Bubble,
     ];
 
     pub fn is_freehand(self) -> bool {
         matches!(self, Tool::Marker | Tool::Pen | Tool::Eraser)
+    }
+
+    /// Its text is typed in the panel.
+    pub fn has_text(self) -> bool {
+        matches!(self, Tool::Text | Tool::Bubble)
     }
 
     pub fn has_shadow(self) -> bool {
@@ -71,7 +80,7 @@ impl Tool {
 
     /// Has an inside that can be filled.
     pub fn has_fill(self) -> bool {
-        matches!(self, Tool::Rect | Tool::Ellipse)
+        matches!(self, Tool::Rect | Tool::Ellipse | Tool::Bubble)
     }
 
     /// Can be see-through. What hides something never is.
@@ -92,7 +101,7 @@ pub struct ToolStyle {
     /// Size of the arrow's head in percent of the usual one.
     #[serde(default = "usual_head")]
     pub head: u16,
-    /// Rectangle and ellipse: filled, not only the line.
+    /// Rectangle and ellipse: filled, not only the line. Bubble: in its colour, not white.
     #[serde(default)]
     pub fill: bool,
 }
@@ -105,7 +114,7 @@ impl ToolStyle {
     pub fn default_for(tool: Tool) -> ToolStyle {
         let (color, size) = match tool {
             Tool::Marker => ([255, 235, 59], 20.0),
-            Tool::Text | Tool::Number => ([229, 57, 53], 36.0),
+            Tool::Text | Tool::Number | Tool::Bubble => ([229, 57, 53], 36.0),
             Tool::Redact => ([0, 0, 0], 4.0),
             Tool::Eraser => ([0, 0, 0], 30.0),
             Tool::Fill => ([229, 57, 53], 12.0),
@@ -113,7 +122,7 @@ impl ToolStyle {
         };
         let opacity = if tool == Tool::Marker { 49 } else { 100 };
         let shadow = tool.has_shadow() && tool != Tool::Picture;
-        ToolStyle { color, size, shadow, opacity, head: usual_head(), fill: false }
+        ToolStyle { color, size, shadow, opacity, head: usual_head(), fill: tool == Tool::Bubble }
     }
 }
 
@@ -135,7 +144,8 @@ impl Default for DrawSettings {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub tool: Tool,
-    /// Text: the top left corner. Number: the middle. Freehand: the whole way. The others: two ends or corners.
+    /// Text: the top left corner. Number: the middle. Bubble: the tip of its tail and the middle of its box. Freehand:
+    /// the whole way. The others: two ends or corners.
     pub points: Vec<Point>,
     pub text: String,
     pub color: [u8; 3],
@@ -222,7 +232,7 @@ impl Item {
         }
     }
 
-    /// Left, top, right, bottom of the element without the thickness of its line, before it is turned.
+    /// Left, top, right, bottom of the element without the thickness of its line, before it is turned. Bubble: its box.
     pub fn bounds(&self) -> (f64, f64, f64, f64) {
         let first = self.points.first().copied().unwrap_or_default();
         match self.tool {
@@ -234,6 +244,12 @@ impl Item {
                 let r = circle_radius(self.size);
                 (first.0 - r, first.1 - r, first.0 + r, first.1 + r)
             }
+            Tool::Bubble => {
+                let middle = self.points.last().copied().unwrap_or_default();
+                let layout = bubble::layout(&self.text, self.size);
+                let (w, h) = (f64::from(layout.width) / 2.0, f64::from(layout.height) / 2.0);
+                (middle.0 - w, middle.1 - h, middle.0 + w, middle.1 + h)
+            }
             _ => self.points.iter().fold((first.0, first.1, first.0, first.1), |(l, t, r, b), p| {
                 (l.min(p.0), t.min(p.1), r.max(p.0), b.max(p.1))
             }),
@@ -243,6 +259,9 @@ impl Item {
     /// The part of the image it is on, as `bounds`, but turned.
     fn area(&self) -> (f64, f64, f64, f64) {
         let (l, t, r, b) = self.bounds();
+        if let (Tool::Bubble, Some(tip)) = (self.tool, self.points.first()) {
+            return (l.min(tip.0), t.min(tip.1), r.max(tip.0), b.max(tip.1));
+        }
         if self.angle == 0.0 {
             return (l, t, r, b);
         }
@@ -262,10 +281,11 @@ impl Item {
         matches!(self.tool, Tool::Arrow | Tool::Line)
     }
 
-    /// Can be turned: not a circle with a number (it looks the same) and not a filled area (it belongs to its place).
+    /// Can be turned: not a circle with a number (it looks the same), not a filled area (it belongs to its place) and
+    /// not a bubble (its tail is pulled).
     pub fn is_turnable(&self) -> bool {
         match self.tool {
-            Tool::Number | Tool::Fill => false,
+            Tool::Number | Tool::Fill | Tool::Bubble => false,
             Tool::Text => !self.points.is_empty(),
             _ => self.points.len() > 1,
         }
@@ -348,16 +368,21 @@ impl Item {
             Tool::Fill => Vec::new(),
             Tool::Text | Tool::Number => vec![(r, b)],
             _ if self.points.len() < 2 => Vec::new(),
+            Tool::Bubble => vec![(r, b), self.points[0]],
             Tool::Arrow | Tool::Line => self.points.clone(),
             _ => vec![(l, t), (r, t), (r, b), (l, b)],
         }
     }
 
+    /// A bubble keeps pointing at its place: only its box moves (its tail has a handle).
     pub fn moved(&self, dx: f64, dy: f64) -> Item {
         let mut item = self.clone();
-        if self.tool != Tool::Fill {
-            item.points.iter_mut().for_each(|p| *p = (p.0 + dx, p.1 + dy));
-        }
+        let staying = match self.tool {
+            Tool::Fill => self.points.len(),
+            Tool::Bubble => 1,
+            _ => 0,
+        };
+        item.points.iter_mut().skip(staying).for_each(|p| *p = (p.0 + dx, p.1 + dy));
         item
     }
 
@@ -383,9 +408,10 @@ impl Item {
                 let other = self.points[1 - index.min(1)];
                 item.points[index] = if shift { straight(other, to) } else { to };
             }
-            Tool::Text | Tool::Number => {
-                // Text grows from its top left corner, a circle from its middle.
-                let fixed = self.points[0];
+            Tool::Bubble if index == 1 => item.points[0] = to,
+            Tool::Text | Tool::Number | Tool::Bubble => {
+                // Text grows from its top left corner, a circle and a bubble from the middle.
+                let fixed = if self.tool == Tool::Bubble { self.points[1] } else { self.points[0] };
                 let before = distance(fixed, handle).max(1e-6);
                 let along = ((to.0 - fixed.0) * (handle.0 - fixed.0)
                     + (to.1 - fixed.1) * (handle.1 - fixed.1))
@@ -444,7 +470,12 @@ impl Item {
         let (l, t, r, b) = self.bounds();
         let p = turn(p, -self.angle, self.middle());
         match self.tool {
-            Tool::Text | Tool::Number | Tool::Redact | Tool::Picture => {
+            Tool::Bubble
+                if self.points.len() > 1 && distance_to_line(p, self.points[0], self.points[1]) <= slack =>
+            {
+                true
+            }
+            Tool::Text | Tool::Number | Tool::Redact | Tool::Picture | Tool::Bubble => {
                 p.0 >= l - slack && p.0 <= r + slack && p.1 >= t - slack && p.1 <= b + slack
             }
             Tool::Fill => self.picture.as_ref().is_some_and(|picture| {
@@ -483,6 +514,18 @@ fn text_size(text: &str, size: f32) -> (f32, f32) {
         Some((_, w, h)) => (w, h),
         None => (size * 0.5, size),
     }
+}
+
+/// Only the width, much quicker.
+pub(super) fn text_width(text: &str, size: f32) -> f32 {
+    let Some(loaded) = load_font(plain_font(), true, false) else { return size * 0.5 };
+    let scaled = loaded.font.as_scaled(PxScale::from(size));
+    let mut previous = None;
+    text.chars().fold(0.0, |width, ch| {
+        let id = scaled.glyph_id(ch);
+        let closer = previous.replace(id).map_or(0.0, |previous| scaled.kern(previous, id));
+        width + closer + scaled.h_advance(id)
+    })
 }
 
 /// The letters as one outline, the top left corner at `at`; with the width and height of the text.
@@ -670,9 +713,9 @@ fn reach_over(item: &Item) -> f64 {
 fn draw_item(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, origin: Point) {
     let opacity = if item.tool.has_opacity() { item.opacity.min(100) } else { 100 };
     let shadow = item.shadow && item.tool.has_shadow();
-    // One shape alone is simply painted paler. With a shadow or a number under or over it, the parts would shine
+    // One shape alone is simply painted paler. With a shadow, a number or a text under or over it, the parts would shine
     // through each other: the finished element is laid on as a whole.
-    if opacity == 100 || !(shadow || item.tool == Tool::Number) {
+    if opacity == 100 || !(shadow || matches!(item.tool, Tool::Number | Tool::Bubble)) {
         return draw_parts(canvas, item, number, zoom, origin, opacity);
     }
     let (l, t, r, b) = item.area();
@@ -734,6 +777,10 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
         Tool::Rect => Shape::line(rect().map(PathBuilder::from_rect), size),
         Tool::Ellipse => Shape::line(rect().and_then(PathBuilder::from_oval), size),
         Tool::Number => Shape::filled(rect().and_then(PathBuilder::from_oval)),
+        Tool::Bubble => {
+            let ((l, t), (r, b)) = (to((l, t)), to((r, b)));
+            Shape::filled(bubble::outline((l, t, r, b), to(first), size))
+        }
         Tool::Text => Shape::filled(text_path(&item.text, size, to(first)).map(|(path, ..)| path)),
         // Turned, its edge goes through the image pixels: wider, so that each of them is covered completely.
         Tool::Redact if item.angle != 0.0 => {
@@ -756,6 +803,9 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
     if item.shadow && item.tool.has_shadow() {
         draw_shadow(canvas, &shape, item, zoom as f32, (cap, join));
     }
+    if item.tool == Tool::Bubble {
+        return draw_bubble(canvas, &shape.path, item, size, to(last));
+    }
     let color = paint(item.color, (f32::from(opacity) * 2.55).round() as u8);
     match shape.width {
         Some(width) => {
@@ -771,7 +821,7 @@ fn draw_parts(canvas: &mut PixmapMut, item: &Item, number: usize, zoom: f64, ori
 /// How far the shadow reaches, in image pixels.
 fn shadow_reach(item: &Item) -> f32 {
     let soft = match item.tool {
-        Tool::Text | Tool::Number => item.size * 0.07,
+        Tool::Text | Tool::Number | Tool::Bubble => item.size * 0.07,
         _ => item.size * 0.6,
     };
     soft.clamp(1.5, 30.0)
@@ -800,15 +850,44 @@ fn draw_shadow(
     }
 }
 
-/// The number in the middle of its circle, white or black, whichever is easier to read.
+/// White or black, whichever is easier to read on this colour.
+fn ink_on(color: [u8; 3]) -> [u8; 3] {
+    let [r, g, b] = color.map(f32::from);
+    if 0.299 * r + 0.587 * g + 0.114 * b > 160.0 {
+        [0; 3]
+    } else {
+        [255; 3]
+    }
+}
+
+/// The box with its tail and the lines in its middle: in its colour, or white with an edge of its colour.
+fn draw_bubble(canvas: &mut PixmapMut, outline: &Path, item: &Item, size: f32, middle: (f32, f32)) {
+    let (inside, ink) = if item.fill { (item.color, ink_on(item.color)) } else { ([255; 3], [0; 3]) };
+    let place = Transform::identity();
+    canvas.fill_path(outline, &paint(inside, 255), FillRule::Winding, place, None);
+    if !item.fill {
+        let edge = stroke((size * 0.09).max(1.0), LineCap::Round, LineJoin::Round);
+        canvas.stroke_path(outline, &paint(item.color, 255), &edge, place, None);
+    }
+    // (Broken in image pixels: the same lines at every zoom.)
+    let lines = bubble::layout(&item.text, item.size).lines;
+    let step = size * bubble::LINE_STEP;
+    let top = middle.1 - (step * (lines.len() as f32 - 1.0) + size) / 2.0;
+    for (index, line) in lines.iter().enumerate() {
+        let at = (middle.0 - text_width(line, size) / 2.0, top + step * index as f32);
+        if let Some((letters, ..)) = text_path(line, size, at) {
+            canvas.fill_path(&letters, &paint(ink, 255), FillRule::Winding, place, None);
+        }
+    }
+}
+
+/// The number in the middle of its circle.
 fn draw_number(canvas: &mut PixmapMut, number: usize, circle: [u8; 3], size: f32, middle: (f32, f32)) {
     let text = number.to_string();
     let letters = size * [1.05, 0.9, 0.65][text.len().clamp(1, 3) - 1];
     let Some((path, ..)) = text_path(&text, letters, (0.0, 0.0)) else { return };
     let ink = path.bounds();
-    let [r, g, b] = circle.map(f32::from);
-    let light = 0.299 * r + 0.587 * g + 0.114 * b > 160.0;
-    let color = paint(if light { [0; 3] } else { [255; 3] }, 255);
+    let color = paint(ink_on(circle), 255);
     let place = Transform::from_translate(
         middle.0 - (ink.left() + ink.right()) / 2.0,
         middle.1 - (ink.top() + ink.bottom()) / 2.0,
@@ -985,6 +1064,35 @@ mod tests {
         assert_eq!(out.get_pixel(30, 18).0, [255, 0, 0]);
         assert_eq!(out.get_pixel(30, 26).0, [255; 3]);
         assert_eq!(out.get_pixel(3, 20).0, [255; 3]);
+    }
+
+    #[test]
+    fn a_bubble_points_at_its_place() {
+        let mut bubble = item(Tool::Bubble, &[(20.0, 180.0), (200.0, 60.0)], 20.0);
+        bubble.text = "Ide kattints".into();
+        let (l, t, r, b) = bubble.bounds();
+        assert!(l > 100.0 && r < 300.0 && t > 30.0 && b < 90.0, "{l} {t} {r} {b}");
+        let at = |bubble: &Item, x: u32, y: u32| {
+            apply_drawing(&white(300, 200), std::slice::from_ref(bubble)).to_rgb8().get_pixel(x, y).0
+        };
+        // White inside with a red edge, or filled; the tail goes to the tip.
+        let left = l as u32 + 4;
+        assert_eq!(at(&bubble, left, 60), [255; 3]);
+        assert_eq!(at(&bubble, l as u32, 60)[0], 255);
+        assert!(at(&bubble, l as u32, 60)[1] < 200);
+        bubble.fill = true;
+        assert_eq!(at(&bubble, left, 60), [255, 0, 0]);
+        assert_eq!(at(&bubble, 80, 140), [255, 0, 0]);
+        assert_eq!(at(&bubble, 10, 100), [255; 3]);
+        // Its box moves, the tip stays; the tip has a handle; the corner makes the letters larger.
+        let moved = bubble.moved(10.0, 5.0);
+        assert_eq!(moved.points, [(20.0, 180.0), (210.0, 65.0)]);
+        assert_eq!(bubble.handles(), [(r, b), (20.0, 180.0)]);
+        assert_eq!(bubble.pulled(1, (30.0, 10.0), false).points, [(30.0, 10.0), (200.0, 60.0)]);
+        let larger = bubble.pulled(0, (200.0 + (r - 200.0) * 2.0, 60.0 + (b - 60.0) * 2.0), false);
+        assert!((larger.size - 40.0).abs() < 0.1, "{}", larger.size);
+        assert!(bubble.is_hit((200.0, 60.0), 3.0) && bubble.is_hit((60.0, 153.0), 3.0));
+        assert!(!bubble.is_hit((60.0, 60.0), 3.0) && !bubble.is_turnable());
     }
 
     #[test]
