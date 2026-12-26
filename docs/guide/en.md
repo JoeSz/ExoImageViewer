@@ -35,6 +35,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **C** | compare two pictures |
 | **B** | batch processing |
 | **G** | thumbnail strip |
+| **F9** | folder tree on the left |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | crop to the selection, resize |
 | **Ctrl+U**, **Ctrl+Shift+U** | fine rotation, straighten a document |
 | **A** | what is seen behind transparent areas |
@@ -59,6 +60,8 @@ The buttons of the toolbar can be chosen: right-click on it → **Choose the but
 **Buttons of your own:** **Settings → Toolbar → Add a button…** puts any program on the toolbar. Choose the program; its name and icon are taken from it (or choose a picture of your own). In the arguments `{file}` stands for the shown file and `{folder}` for its folder; without them the program starts without a file. The new button comes to the end of the list: drag it to its place. The pencil changes it, the bin removes it.
 
 To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar, the sidebar and the thumbnail strip with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
+
+**Folder tree:** **F9**, **View → Folder tree** or the button in the toolbar shows the folders of the computer on the left. Your favourite folders come first (**Settings → Favourite folders**), then your own folder and the drives. Click a folder to see its pictures; the triangle or a double click opens it. The tree always marks the folder whose pictures you see. Drag its edge to make it wider. New folders appear after **F5**.
 
 **Thumbnail strip (G):** one row with the pictures of the folder at the bottom, as wide as the window (button in the toolbar, or **View → Thumbnail strip**). Click a picture to see it; the wheel or the bar below the pictures moves the row. Drag the upper edge of the strip to make the pictures larger or smaller; a double click on it brings back the usual size.
 
@@ -183,7 +186,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG X
 
 ### What are plugins?
 
-Additional functions, in **Tools → Plugins**, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. **Text documents** can be loaded with a button on the page "Manage", and removed there; its files go into the folder `plugins/downloaded`. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
+Additional functions, in **Tools → Plugins**, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. **Text documents** can be loaded with a button on the page "Manage", and removed there; the loaded file goes into the folder `plugins/text-documents/downloaded`. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ### What is really in a file?
 

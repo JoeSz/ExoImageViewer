@@ -24,6 +24,9 @@ main() {
         cp "target/release/$plugin" "plugins/$plugin/plugin.toml" "$app/Contents/Resources/plugins/$plugin/"
         codesign --force --sign - "$app/Contents/Resources/plugins/$plugin/$plugin"
     done
+    # This one is loaded down on request: only its description comes with the program (src/downloads.rs).
+    mkdir -p "$app/Contents/Resources/plugins/text-documents"
+    cp plugins/text-documents/plugin.toml "$app/Contents/Resources/plugins/text-documents/"
     # The biggest picture of the Windows icon; sips and iconutil are part of macOS.
     mkdir "$folder/icon.iconset"
     for size in 16 32 128 256; do

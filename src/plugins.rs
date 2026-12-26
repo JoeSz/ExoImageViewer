@@ -173,10 +173,8 @@ pub struct Switched {
 /// A folder that is there, and what is wrong with it if it cannot be used.
 pub struct Found {
     pub id: String,
-    /// It came with the program, or was loaded down by it.
+    /// It came with the program.
     pub own: bool,
-    /// The folder that it is in.
-    pub folder: PathBuf,
     pub plugin: Result<Plugin, String>,
 }
 
@@ -200,8 +198,7 @@ pub fn own_folder() -> Option<PathBuf> {
     Some(crate::settings::Settings::path().parent()?.join("plugins"))
 }
 
-/// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files), and what
-/// the program has loaded down itself.
+/// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files).
 fn program_folders() -> Vec<PathBuf> {
     let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
     let beside = |file: &Path| Some(file.parent()?.join("plugins"));
@@ -211,7 +208,6 @@ fn program_folders() -> Vec<PathBuf> {
             running.parent().and_then(Path::parent).map(|contents| contents.join("Resources/plugins")),
         );
     }
-    folders.extend(crate::downloads::folder());
     folders
 }
 
@@ -241,10 +237,15 @@ fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
         let folder = entry.path();
         let id = entry.file_name().to_string_lossy().into_owned();
         if folder.join("plugin.toml").is_file() && !found.contains_key(&id) {
-            found.insert(id.clone(), (came_with_the_program(&id, &folder, program), read(&folder), folder));
+            found.insert(id.clone(), (came_with_the_program(&id, &folder, program), read(&folder)));
         }
     }
-    found.into_iter().map(|(id, (own, plugin, folder))| Found { id, own, folder, plugin }).collect()
+    found
+        .into_iter()
+        .map(|(id, (own, plugin))| Found { id, own, plugin })
+        // (Not loaded yet: the settings offer it, see src/downloads.rs.)
+        .filter(|found| !(found.own && found.id == TEXTS && found.plugin.is_err()))
+        .collect()
 }
 
 /// Only the files of those that are switched on are read.
@@ -306,13 +307,19 @@ impl Plugin {
             Kind::Program => std::env::consts::EXE_SUFFIX,
             Kind::Library => std::env::consts::DLL_SUFFIX,
         };
-        let plain = self.folder.join(file);
-        let mut full = plain.clone().into_os_string();
-        full.push(ending);
-        let full = PathBuf::from(full);
-        // (With the name as it stands: a script on Linux, for example.)
-        [full.clone(), plain]
+        let in_folder = |folder: &Path| {
+            let plain = folder.join(file);
+            let mut full = plain.clone().into_os_string();
+            full.push(ending);
+            // (With the name as it stands: a script on Linux, for example.)
+            [PathBuf::from(full), plain]
+        };
+        let full = in_folder(&self.folder)[0].clone();
+        let loaded = crate::downloads::folders_of(&self.folder, &self.id);
+        let loaded = loaded.iter().filter(|_| self.id == TEXTS).flat_map(|folder| in_folder(folder));
+        in_folder(&self.folder)
             .into_iter()
+            .chain(loaded)
             .find(|path| path.is_file())
             .ok_or_else(|| format!("{}: not found", full.display()))
     }

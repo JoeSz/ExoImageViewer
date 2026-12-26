@@ -36,6 +36,7 @@ shows the times on your own computer.
 **Viewing**
 
 - Next and previous picture with the arrows, PageUp and PageDown, the mouse wheel or a click in the thumbnail strip
+- Folder tree on the left, with your favourite folders on top
 - Thumbnail strip along the bottom of the window; drag its edge to make the pictures larger
 - Fit to the window, fit to the width, actual size, 100 to 900 % with the keys 1 to 9, magnifier at the mouse
 - Full screen, or only the picture without any bars

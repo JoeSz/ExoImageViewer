@@ -6,7 +6,7 @@
 #   cargo build --release
 #
 # Usage: plugin-zip.sh PLUGIN SYSTEM PROGRAM OUTPUT_FOLDER     in the project folder. Needs zip or bsdtar.
-#   OUTPUT_FOLDER/PLUGIN-SYSTEM.zip   the program and its plugin.toml; can also be unpacked by hand into plugins/PLUGIN/
+#   OUTPUT_FOLDER/PLUGIN-SYSTEM.zip   the program and its plugin.toml; can also be unpacked by hand into plugins/
 # Prints: the name of the archive, where the packed program begins in it, its packed size, its size, its SHA-256.
 
 set -euo pipefail

@@ -124,6 +124,9 @@ export global ToolInfo {
         if (key == "menu-bar") {
             return @image-url("icons/color/show-menubar.svg");
         }
+        if (key == "folders") {
+            return @image-url("icons/color/folder-tree.svg");
+        }
         if (key == "thumbnails") {
             return @image-url("icons/color/thumbnail-strip.svg");
         }
@@ -228,6 +231,9 @@ export global ToolInfo {
         }
         if (key == "menu-bar") {
             return @tr("Menu bar");
+        }
+        if (key == "folders") {
+            return @tr("Folder tree (F9)");
         }
         if (key == "thumbnails") {
             return @tr("Thumbnail strip (G)");

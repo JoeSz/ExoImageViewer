@@ -396,6 +396,9 @@ pub struct Settings {
     /// The small pictures of the folder at the bottom, and how large they are (logical pixels).
     pub show_strip: bool,
     pub strip_side: u32,
+    /// The folder tree on the left, and its width (logical pixels).
+    pub show_tree: bool,
+    pub tree_width: u32,
     /// A video while paging: the silent tour through it after a second.
     pub video_tour: bool,
     /// 0..=100
@@ -521,6 +524,8 @@ impl Default for Settings {
             show_sidebar: false,
             show_strip: false,
             strip_side: 84,
+            show_tree: false,
+            tree_width: 240,
             video_tour: true,
             video_volume: 100,
             video_muted: false,
@@ -884,6 +889,8 @@ mod tests {
             show_sidebar: true,
             show_strip: true,
             strip_side: 140,
+            show_tree: true,
+            tree_width: 300,
             video_tour: false,
             video_volume: 35,
             video_muted: true,

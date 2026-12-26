@@ -48,6 +48,8 @@ pub enum AfterAsk {
     Open(PathBuf),
     /// Another file of the same folder.
     Pick(PathBuf),
+    /// A folder of the tree, and the beginning of the tree that it was reached through.
+    Folder(usize, PathBuf),
     Close,
     /// Show the clipboard image (Ctrl+V).
     Paste,

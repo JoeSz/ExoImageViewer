@@ -2924,3 +2924,12 @@ msgstr "Frissítés"
 
 msgid "Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet."
 msgstr "Szövegfájlokat, weboldalakat, Word-, Excel-, PowerPoint-, OpenDocument-fájlokat és e-könyveket mutat oldalanként. Semmit nem futtat le bennük, és semmit nem tölt le az internetről."
+
+msgid "Folder tree"
+msgstr "Mappafa"
+
+msgid "Folder tree (F9)"
+msgstr "Mappafa (F9)"
+
+msgid "Folders"
+msgstr "Mappák"

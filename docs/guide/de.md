@@ -35,6 +35,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **C** | zwei Bilder vergleichen |
 | **B** | Stapelverarbeitung |
 | **G** | Bilderleiste |
+| **F9** | Ordnerbaum links |
 | **Strg+Umschalt+X**, **Strg+Umschalt+R** | auf die Auswahl zuschneiden, Größe ändern |
 | **Strg+U**, **Strg+Umschalt+U** | Feindrehung, Dokument geraderichten |
 | **A** | was hinter durchsichtigen Stellen zu sehen ist |
@@ -59,6 +60,8 @@ Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick da
 **Eigene Schaltflächen:** **Einstellungen → Werkzeugleiste → Schaltfläche hinzufügen…** bringt jedes Programm in die Werkzeugleiste. Wählen Sie das Programm; Name und Symbol werden übernommen (oder Sie wählen ein eigenes Bild). In den Parametern steht `{file}` für die angezeigte Datei und `{folder}` für ihren Ordner; ohne sie startet das Programm ohne Datei. Die neue Schaltfläche kommt ans Ende der Liste: Ziehen Sie sie an ihren Platz. Mit dem Stift ändern, mit dem Papierkorb entfernen Sie sie.
 
 Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste, Seitenleiste und Bilderleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
+
+**Ordnerbaum:** **F9**, **Ansicht → Ordnerbaum** oder die Schaltfläche in der Symbolleiste zeigt links die Ordner des Computers. Oben stehen Ihre bevorzugten Ordner (**Einstellungen → Lieblingsordner**), darunter Ihr eigener Ordner und die Laufwerke. Ein Klick auf einen Ordner zeigt seine Bilder; das Dreieck oder ein Doppelklick klappt ihn auf. Der Baum markiert immer den Ordner, dessen Bilder Sie sehen. Am Rand ziehen Sie ihn breiter. Neue Ordner erscheinen nach **F5**.
 
 **Bilderleiste (G):** unten in einer Reihe die Bilder des Ordners, so breit wie das Fenster (Schaltfläche in der Werkzeugleiste oder **Ansicht → Bilderleiste**). Ein Klick auf ein Bild zeigt es an; das Mausrad oder der Balken unter den Bildern bewegt die Reihe. Ziehen Sie den oberen Rand der Leiste, um die Bilder größer oder kleiner zu machen; ein Doppelklick darauf stellt die übliche Größe wieder her.
 
@@ -183,7 +186,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG X
 
 ### Was sind Erweiterungen?
 
-Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Dateiarten. Der Videoplayer, die KI-Bildwerkzeuge und die Erweiterung für PDF und DjVu gehören zum Programm und sind eingeschaltet. **Textdokumente** laden Sie auf der Seite „Verwalten“ mit einer Schaltfläche, und dort entfernen Sie sie auch wieder; die Dateien liegen im Ordner `plugins/downloaded`. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
+Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Dateiarten. Der Videoplayer, die KI-Bildwerkzeuge und die Erweiterung für PDF und DjVu gehören zum Programm und sind eingeschaltet. **Textdokumente** laden Sie auf der Seite „Verwalten“ mit einer Schaltfläche, und dort entfernen Sie sie auch wieder; die geladene Datei liegt im Ordner `plugins/text-documents/downloaded`. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
 
 ### Was steht wirklich in einer Datei?
 

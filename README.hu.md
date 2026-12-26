@@ -36,6 +36,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 **Nézegetés**
 
 - Következő és előző kép a nyilakkal, a PageUp és PageDown billentyűvel, az egérgörgővel vagy a képsávra kattintva
+- Mappafa a bal oldalon, felül a kedvenc mappáiddal
 - Képsáv az ablak alján; a szélét húzva nagyobbak lesznek a képek
 - Ablakhoz igazítás, szélességhez igazítás, valódi méret, 100-900% az 1-9 billentyűkkel, nagyító az egérnél
 - Teljes képernyő, vagy csak a kép, sávok nélkül

@@ -59,6 +59,7 @@ mod test_fixtures;
 mod theme;
 mod thumbs;
 mod toolbar;
+mod tree;
 mod update;
 mod video;
 #[allow(unused)]

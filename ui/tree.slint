@@ -1,0 +1,170 @@
+// The left sidebar: the folders of the computer as a tree. Rust gives the rows that are open (src/app/tree.rs).
+
+import { ListView, Palette } from "std-widgets.slint";
+
+export struct TreeRow {
+    name: string,
+    // The whole path, for the status bar.
+    path: string,
+    level: int,
+    // 0 a folder, 1 a favourite, 2 the user's own folder, 3 pictures, 4 a drive.
+    kind: int,
+    // 0 nothing in it to open, 1 closed, 2 open.
+    state: int,
+    // Its pictures are shown.
+    chosen: bool,
+    // A thin line above it.
+    line: bool,
+}
+
+export component FolderTree inherits Rectangle {
+    in property <[TreeRow]> rows;
+    in property <length> least: 140px;
+    in property <length> most: 600px;
+    // The edge towards the image is being dragged: how wide it would be now.
+    callback dragged(length);
+    callback drag-ended();
+    // The triangle, and the folder itself.
+    callback opened(int);
+    callback chosen(int);
+    callback hovered(string);
+
+    property <length> row-height: 26px;
+
+    // Brings a row into view, only as far as needed. The list knows its new height only after it was drawn: so it is tried
+    // again until the row is there.
+    property <int> goal: -1;
+    property <int> tries;
+    public function show-row(index: int) {
+        root.goal = index;
+        root.tries = 0;
+    }
+    pure function in-view(index: int) -> bool {
+        index * root.row-height + list.content-y >= 0px
+            && (index + 1) * root.row-height + list.content-y <= list.visible-height
+    }
+    Timer {
+        interval: 40ms;
+        running: root.goal >= 0;
+        triggered => {
+            if (!root.in-view(root.goal)) {
+                list.content-y = -max(0px, root.goal * root.row-height - list.visible-height / 2);
+            }
+            root.tries += 1;
+            if (root.in-view(root.goal) || root.tries > 25) {
+                root.goal = -1;
+            }
+        }
+    }
+
+    background: Palette.background;
+    clip: true;
+    accessible-role: tree;
+    accessible-label: @tr("Folders");
+
+    list := ListView {
+        x: 0;
+        y: 0;
+        width: parent.width - 6px;
+        height: parent.height;
+        horizontal-scrollbar-policy: always-off;
+        for row[index] in root.rows: Rectangle {
+            height: root.row-height;
+            border-radius: 3px;
+            background: row.chosen ? Palette.accent-background.transparentize(0.65)
+                : touch.has-hover || sign.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
+            property <length> left: 4px + row.level * 14px;
+            accessible-role: list-item;
+            accessible-label: row.name;
+            accessible-item-selected: row.chosen;
+            accessible-expandable: row.state > 0;
+            accessible-expanded: row.state == 2;
+            accessible-action-default => {
+                root.chosen(index);
+            }
+            accessible-action-expand => {
+                root.opened(index);
+            }
+            if row.line: Rectangle {
+                y: 0;
+                x: 6px;
+                width: parent.width - 12px;
+                height: 1px;
+                background: Palette.border;
+            }
+            touch := TouchArea {
+                clicked => {
+                    root.chosen(index);
+                }
+                double-clicked => {
+                    root.opened(index);
+                }
+                changed has-hover => {
+                    root.hovered(self.has-hover ? row.path : "");
+                }
+            }
+            if row.state > 0: Path {
+                x: parent.left + 4px;
+                y: (parent.height - self.height) / 2;
+                width: 8px;
+                height: 8px;
+                viewbox-width: 8;
+                viewbox-height: 8;
+                commands: row.state == 2 ? "M 0.5 2 L 4 6 L 7.5 2" : "M 2 0.5 L 6 4 L 2 7.5";
+                stroke: Palette.foreground;
+                stroke-width: 1.5px;
+            }
+            sign := TouchArea {
+                x: parent.left - 2px;
+                width: 20px;
+                enabled: row.state > 0;
+                clicked => {
+                    root.opened(index);
+                }
+            }
+            Image {
+                x: parent.left + 18px;
+                y: (parent.height - self.height) / 2;
+                width: 16px;
+                height: 16px;
+                source: row.kind == 1 ? @image-url("icons/color/folder-favorite.svg")
+                    : row.kind == 2 ? @image-url("icons/color/folder-home.svg")
+                    : row.kind == 3 ? @image-url("icons/color/folder-pictures.svg")
+                    : row.kind == 4 ? @image-url("icons/color/drive.svg")
+                    : @image-url("icons/color/folder.svg");
+            }
+            Text {
+                x: parent.left + 40px;
+                width: max(0px, parent.width - self.x - 4px);
+                height: 100%;
+                text: row.name;
+                color: Palette.foreground;
+                font-weight: row.chosen ? 600 : 400;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // The edge towards the image.
+    Rectangle {
+        x: parent.width - self.width;
+        width: edge.has-hover || edge.pressed ? 3px : 1px;
+        background: edge.has-hover || edge.pressed ? Palette.accent-background : Palette.border;
+    }
+    edge := TouchArea {
+        x: parent.width - self.width;
+        width: 6px;
+        mouse-cursor: ew-resize;
+        moved => {
+            if (self.pressed) {
+                root.dragged(min(root.most, max(root.least, root.width + self.mouse-x - self.pressed-x)));
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up) {
+                root.drag-ended();
+            }
+        }
+    }
+}

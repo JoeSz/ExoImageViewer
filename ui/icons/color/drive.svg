@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Drive (ExoImageViewer, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="3" y="9" width="26" height="16" rx="2.500" opacity=".2"/>
+ <rect x="3" y="8" width="26" height="16" rx="2.500" fill="#8a97a5"/>
+ <path d="M5.500 8A2.500 2.500 0 0 0 3 10.500V18h26v-7.500A2.500 2.500 0 0 0 26.500 8z" fill="#b8c2cc"/>
+ <circle cx="24.500" cy="21" r="1.500" fill="#7ee081"/><path d="M7 21h9" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</svg>

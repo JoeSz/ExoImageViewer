@@ -13,6 +13,7 @@ import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
 import { AnimationBar, AnimationSlider } from "animation_bar.slint";
 import { FilmStrip, StripPicture } from "strip.slint";
+import { FolderTree, TreeRow } from "tree.slint";
 import { EffectTab } from "effect_tab.slint";
 import { AnimationForm, AnimationRow, AnimationWindow } from "animation_window.slint";
 import { DrawPanel } from "draw_panel.slint";
@@ -382,7 +383,7 @@ export component MainWindow inherits Window {
             return false;
         }
         if (key == "open" || key == "screenshot" || key == "batch" || key == "settings" || key == "menu-bar"
-            || key == "only-picture" || key == "properties" || key == "full-screen" || key == "thumbnails") {
+            || key == "only-picture" || key == "properties" || key == "full-screen" || key == "thumbnails" || key == "folders") {
             return true;
         }
         if (key == "save") {
@@ -409,7 +410,7 @@ export component MainWindow inherits Window {
         (key == "magnifier" && root.magnifier-on) || (key == "draw" && root.draw-open) || (key == "picker" && root.picker-mode)
             || (key == "only-picture" && root.only-picture)
             || (key == "menu-bar" && root.show-menubar) || (key == "properties" && root.show-sidebar)
-            || (key == "thumbnails" && root.show-strip)
+            || (key == "thumbnails" && root.show-strip) || (key == "folders" && root.show-tree)
     }
     function run-tool(key: string) {
         if (key == "open") {
@@ -471,6 +472,9 @@ export component MainWindow inherits Window {
         } else if (key == "menu-bar") {
             root.show-menubar = !root.show-menubar;
             root.menubar-toggled();
+        } else if (key == "folders") {
+            root.show-tree = !root.show-tree;
+            root.tree-toggled();
         } else if (key == "thumbnails") {
             root.show-strip = !root.show-strip;
             root.strip-toggled();
@@ -628,7 +632,41 @@ export component MainWindow inherits Window {
         }
     }
     changed show-sidebar => {
+        root.fit-tree();
         root.numbers-gone();
+    }
+    // The folder tree on the left.
+    in-out property <bool> show-tree;
+    in-out property <bool> tree-slides-in;
+    in-out property <length> tree-width: 240px;
+    in property <[TreeRow]> tree-rows;
+    callback tree-toggled();
+    callback tree-width-chosen();
+    callback tree-opened(int);
+    callback tree-chosen(int);
+    public function tree-show-row(index: int) {
+        folder-tree.show-row(index);
+    }
+    Timer {
+        interval: 20ms;
+        running: root.tree-slides-in != root.show-tree;
+        triggered => {
+            root.tree-slides-in = root.show-tree;
+        }
+    }
+    // The image keeps some room in a small window. (Set, not bound: the width of the window depends on what is in it.)
+    property <length> tree-most: 600px;
+    property <length> window-width: root.width;
+    function fit-tree() {
+        root.tree-most = max(140px, min(600px, root.window-width - (root.show-sidebar ? 300px : 0px) - 240px));
+    }
+    changed window-width => {
+        root.fit-tree();
+    }
+    changed show-tree => {
+        root.fit-tree();
+        root.numbers-gone();
+        ToolbarHint.text = "";
     }
     property <int> numbers-left: NumberEditing.left;
     changed numbers-left => {
@@ -1608,6 +1646,15 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
+                title: @tr("Folder tree");
+                shortcut: root.menu-keys ? @keys(F9) : @keys();
+                checkable: true;
+                checked <=> root.show-tree;
+                activated => {
+                    root.tree-toggled();
+                }
+            }
+            MenuItem {
                 title: @tr("Thumbnail strip");
                 shortcut: root.text-keys ? @keys(G) : @keys();
                 checkable: true;
@@ -2333,6 +2380,11 @@ export component MainWindow inherits Window {
                     root.toggle-fullscreen();
                     return accept;
                 }
+                if (event.text == Key.F9) {
+                    root.show-tree = !root.show-tree;
+                    root.tree-toggled();
+                    return accept;
+                }
                 if (event.text == Key.F5) {
                     root.refresh();
                     return accept;
@@ -2593,9 +2645,45 @@ export component MainWindow inherits Window {
                 }
             }
 
-            // Image canvas, with the properties panel on its right.
+            // Image canvas, with the folder tree on its left and the properties panel on its right.
             HorizontalLayout {
             vertical-stretch: 1;
+            tree-place := Rectangle {
+                property <length> full: min(root.tree-width, root.tree-most);
+                property <bool> dragging;
+                width: root.tree-slides-in && !root.fullscreen ? self.full : 0px;
+                animate width {
+                    duration: root.started && !tree-place.dragging ? 200ms : 0ms;
+                    easing: ease-in-out;
+                }
+                clip: true;
+                visible: self.width > 0px;
+                // It stands at the right edge of its place: so it slides out to the left as a whole.
+                folder-tree := FolderTree {
+                    x: parent.width - self.width;
+                    width: tree-place.full;
+                    height: parent.height;
+                    most: root.tree-most;
+                    rows: root.tree-rows;
+                    dragged(width) => {
+                        tree-place.dragging = true;
+                        root.tree-width = width;
+                    }
+                    drag-ended => {
+                        tree-place.dragging = false;
+                        root.tree-width-chosen();
+                    }
+                    opened(index) => {
+                        root.tree-opened(index);
+                    }
+                    chosen(index) => {
+                        root.tree-chosen(index);
+                    }
+                    hovered(path) => {
+                        ToolbarHint.text = path;
+                    }
+                }
+            }
             VerticalLayout {
             horizontal-stretch: 1;
             canvas := Rectangle {
@@ -2885,6 +2973,14 @@ export component MainWindow inherits Window {
                                     checked <=> root.show-statusbar;
                                     activated => {
                                         root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Folder tree");
+                                    checkable: true;
+                                    checked <=> root.show-tree;
+                                    activated => {
+                                        root.tree-toggled();
                                     }
                                 }
                                 MenuItem {
@@ -3221,6 +3317,14 @@ export component MainWindow inherits Window {
                                     checked <=> root.show-statusbar;
                                     activated => {
                                         root.ui-toggled();
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Folder tree");
+                                    checkable: true;
+                                    checked <=> root.show-tree;
+                                    activated => {
+                                        root.tree-toggled();
                                     }
                                 }
                                 MenuItem {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Folder (ExoImageViewer, Papirus app style, GPL-3.0-or-later) -->
+ <path d="M2 8.500A2.500 2.500 0 0 1 4.500 6H12l3 3h12.500A2.500 2.500 0 0 1 30 11.500v13a2.500 2.500 0 0 1-2.500 2.500h-23A2.500 2.500 0 0 1 2 24.500z" fill="#4877b1"/>
+ <rect x="2" y="12" width="28" height="15" rx="2.500" fill="#5294e2"/>
+ <path d="M4.500 12A2.500 2.500 0 0 0 2 14.500v1A2.500 2.500 0 0 1 4.500 13h23a2.500 2.500 0 0 1 2.500 2.500v-1a2.500 2.500 0 0 0-2.500-2.500z" fill="#fff" opacity=".2"/>
+</svg>

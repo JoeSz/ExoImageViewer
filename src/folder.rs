@@ -62,6 +62,10 @@ impl FolderList {
         Ok(FolderList { dir: dir.to_path_buf(), sort, entries, index: 0 })
     }
 
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     /// Jumps to the first image (Home key).
     pub fn go_first(&mut self) -> Option<&Path> {
         self.index = 0;

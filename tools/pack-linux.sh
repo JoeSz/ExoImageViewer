@@ -17,6 +17,10 @@ PLUGINS=(video-player image-ai pdf-djvu)
 main() {
     local version folder archive plugin files
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+    if ! grep -aq "ExoImageViewer/$version " "$BUILT/libexoimageviewer_app.so"; then
+        printf '%s: the program was not built with version %s\n' "$0" "$version" >&2
+        exit 1
+    fi
     folder="$OUTPUT/exoimageviewer"
     archive="$OUTPUT/exoimageviewer-$version-linux-x86_64.tar.gz"
     mkdir -p "$folder"
@@ -34,6 +38,11 @@ main() {
         install -m 644 "plugins/$plugin/plugin.toml" "$folder/plugins/$plugin/"
         files+=("exoimageviewer/plugins/$plugin/plugin.toml" "exoimageviewer/plugins/$plugin/$plugin")
     done
+
+    # This one is loaded down on request: only its description comes with the program (src/downloads.rs).
+    mkdir -p "$folder/plugins/text-documents"
+    install -m 644 plugins/text-documents/plugin.toml "$folder/plugins/text-documents/"
+    files+=(exoimageviewer/plugins/text-documents/plugin.toml)
 
     tar --create --format=ustar --owner=0 --group=0 --numeric-owner -C "$OUTPUT" "${files[@]}" | gzip -9 > "$archive.new"
     mv -f "$archive.new" "$archive"

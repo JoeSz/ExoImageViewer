@@ -35,6 +35,7 @@ mod straighten;
 mod strip;
 mod tone;
 mod toolbar;
+mod tree;
 mod vector;
 mod video;
 
@@ -386,6 +387,7 @@ pub fn run(
     // (At the start it is simply there.)
     ui.set_sidebar_slides_in(settings.show_sidebar);
     strip::connect(&ui, &settings);
+    tree::connect(&ui, &settings);
     ui.set_show_hud_position(settings.hud_position);
     // Qt's wheel step in a scroll area is small compared with a web page.
     ui.set_sidebar_wheel_factor(if cfg!(target_os = "linux") { 3.75 } else { 1.0 });
@@ -1723,6 +1725,7 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
         AfterAsk::First => jump(ui, FolderList::go_first),
         AfterAsk::Last => jump(ui, FolderList::go_last),
         AfterAsk::Open(path) => open_path(ui, &path),
+        AfterAsk::Folder(root, path) => tree::go(ui, root, &path),
         AfterAsk::Pick(path) => {
             with_state(|st| st.folder.as_mut().is_some_and(|folder| folder.select(&path)));
             show_path(ui, path);
@@ -1750,7 +1753,10 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
         AfterAsk::Frame(step) => player::go(ui, step),
         AfterAsk::Rename => open_rename(ui),
         AfterAsk::MoveTo(slot) => favorite(ui, slot, CopyMode::Move),
-        AfterAsk::Refresh => refresh(ui),
+        AfterAsk::Refresh => {
+            tree::refresh(ui, false);
+            refresh(ui);
+        }
         AfterAsk::Reorder => {
             let current =
                 with_state(|st| st.folder.as_ref().and_then(|f| f.current()).map(Path::to_path_buf));
@@ -2594,7 +2600,11 @@ fn open_path(ui: &MainWindow, path: &Path) {
             with_state(|st| st.folder = Some(folder));
             match current {
                 Some(file) => show_path(ui, file),
-                None => show_without_image(ui, tr(ui).invoke_no_images_in_folder()),
+                None => {
+                    show_without_image(ui, tr(ui).invoke_no_images_in_folder());
+                    // Not the last image any more.
+                    set_status_message(ui, path.display().to_string().into());
+                }
             }
         }
         Err(err) => show_without_image(ui, tr(ui).invoke_cannot_open_folder(err.to_string().into())),
@@ -2657,7 +2667,10 @@ fn leave_image(ui: &MainWindow, st: &mut AppState) {
 /// Shows `path`: at once from the cache, or after loading (the old image stays until then). Also asks the
 /// prefetcher for the neighbours, so the next page is ready before the user gets there.
 fn show_path(ui: &MainWindow, path: PathBuf) {
-    with_state(|st| strip::follow(ui, st));
+    with_state(|st| {
+        strip::follow(ui, st);
+        tree::follow(ui, st);
+    });
     if crate::pdf::is_document(&path) {
         pdf::show(ui, path, pdf::Start::Top);
         return;
@@ -3755,6 +3768,7 @@ fn apply_settings_window(ui: &MainWindow) {
             .collect()
     });
 
+    let mut other_favorites = false;
     let (sort_changed, mode_now_fit, language) = with_state(|st| {
         let s = &mut st.settings;
         s.language = match language {
@@ -3806,6 +3820,7 @@ fn apply_settings_window(ui: &MainWindow) {
             s.programs = programs;
         }
         s.image_browser = (!browser.is_empty()).then_some(browser);
+        other_favorites = s.favorites[..] != favorites[..];
         for (slot, folder) in s.favorites.iter_mut().zip(favorites) {
             *slot = folder;
         }
@@ -3823,6 +3838,9 @@ fn apply_settings_window(ui: &MainWindow) {
 
     apply_language(language.as_deref());
     plugins::offer(ui);
+    if other_favorites {
+        tree::refresh(ui, true);
+    }
     ui.set_show_menubar(menubar);
     bars::refresh(ui);
     ui.set_show_hud_position(hud_position);
@@ -4828,6 +4846,7 @@ fn set_status_message(ui: &MainWindow, message: SharedString) {
 
 fn update_status(ui: &MainWindow, st: &AppState) {
     strip::follow(ui, st);
+    tree::follow(ui, st);
     if let Some(pdf) = &st.pdf {
         return pdf::show_status(ui, st, pdf);
     }

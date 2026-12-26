@@ -15,6 +15,10 @@ PLUGINS=(video-player image-ai pdf-djvu)
 main() {
     local version folder archive file plugin
     version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+    if ! grep -aq "ExoImageViewer/$version " "$BUILT/exoimageviewer.exe"; then
+        printf '%s: the program was not built with version %s\n' "$0" "$version" >&2
+        exit 1
+    fi
     mkdir -p "$OUTPUT"
     archive="$(realpath "$OUTPUT")/exoimageviewer-$version-windows-x86_64.zip"
     # Only libraries of Windows itself, none of MinGW.
@@ -35,6 +39,9 @@ main() {
             mkdir -p "$file/plugins/$plugin"
             cp "$BUILT/$plugin.exe" "plugins/$plugin/plugin.toml" "$file/plugins/$plugin/"
         done
+        # This one is loaded down on request: only its description comes with the program (src/downloads.rs).
+        mkdir -p "$file/plugins/text-documents"
+        cp plugins/text-documents/plugin.toml "$file/plugins/text-documents/"
     done
     rm -f "$archive"
     cd "$folder"

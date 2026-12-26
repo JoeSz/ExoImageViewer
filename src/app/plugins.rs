@@ -483,11 +483,12 @@ thread_local! {
 }
 
 /// What the rows say about loading: (the size if there is something to load, how far it is or -1, what went wrong).
-fn load_of(id: &str, version: Option<&str>) -> (String, i32, String) {
+/// `program`: the one that is there.
+fn load_of(id: &str, program: Option<&Path>) -> (String, i32, String) {
     let offer = crate::downloads::offers().into_iter().find(|offer| offer.id == id);
-    let newer =
-        offer.filter(|offer| version.is_none_or(|version| crate::downloads::is_newer(offer, version)));
-    let size = newer.map(|offer| models::format_size(offer.file.load_size())).unwrap_or_default();
+    let wanted =
+        offer.filter(|offer| program.is_none_or(|program| crate::downloads::is_other(offer, program)));
+    let size = wanted.map(|offer| models::format_size(offer.file.load_size())).unwrap_or_default();
     let percent =
         LOAD.with_borrow(|load| load.as_ref().filter(|load| load.id == id).map_or(-1, |load| load.percent));
     let problem =
@@ -497,9 +498,7 @@ fn load_of(id: &str, version: Option<&str>) -> (String, i32, String) {
 
 fn load_plugin(id: &str) {
     let offer = crate::downloads::offers().into_iter().find(|offer| offer.id == id);
-    let (Some(offer), Some(into), Some(ui)) = (offer, crate::downloads::folder(), editors::window()) else {
-        return;
-    };
+    let (Some(offer), Some(ui)) = (offer, editors::window()) else { return };
     if LOAD.with_borrow(Option::is_some) {
         return;
     }
@@ -520,7 +519,7 @@ fn load_plugin(id: &str) {
         };
         // (The one that is there may run.)
         crate::documents::stop(offer.id);
-        (offer.id, crate::downloads::load(&offer, &into, &report, &stop))
+        (offer.id, crate::downloads::load(&offer, &report, &stop))
     };
     in_thread(&ui, work, |ui, (id, result)| {
         LOAD.set(None);
@@ -530,9 +529,11 @@ fn load_plugin(id: &str) {
 }
 
 fn remove_plugin(id: &str) {
-    let Some(offer) = [crate::plugins::TEXTS].into_iter().find(|known| *known == id) else { return };
-    crate::documents::stop(offer);
-    NOT_LOADED.set(crate::downloads::remove(offer).err().map(|why| (offer, why)));
+    let known = crate::plugins::all().into_iter().find(|found| found.own && found.id == id);
+    let program = known.and_then(|found| found.plugin.ok()).and_then(|plugin| plugin.path().ok());
+    let (Some(program), true) = (program, id == crate::plugins::TEXTS) else { return };
+    crate::documents::stop(id);
+    NOT_LOADED.set(crate::downloads::remove(&program).err().map(|why| (crate::plugins::TEXTS, why)));
     if let Some(ui) = editors::window() {
         came_or_went(&ui);
     }
@@ -585,13 +586,13 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     let row = |found: crate::plugins::Found| {
         let (switched_on, own) = (found.is_on(switched), found.own);
         let id = SharedString::from(found.id.as_str());
-        let removable = own && found.folder.parent() == crate::downloads::folder().as_deref();
-        let version = found.plugin.as_ref().ok().map(|plugin| plugin.version.clone());
+        let program = found.plugin.as_ref().ok().and_then(|plugin| plugin.path().ok());
+        let program = program.filter(|program| own && crate::downloads::was_loaded(program));
+        let removable = program.is_some();
         // (One that came with the program gets newer together with it.)
-        let (size, percent, not_loaded) = if removable {
-            load_of(&found.id, version.as_deref())
-        } else {
-            (String::new(), -1, String::new())
+        let (size, percent, not_loaded) = match &program {
+            Some(program) => load_of(&found.id, Some(program)),
+            None => (String::new(), -1, String::new()),
         };
         let load = LoadRow { there: true, removable, size: size.into(), percent, problem: not_loaded.into() };
         match found.plugin {

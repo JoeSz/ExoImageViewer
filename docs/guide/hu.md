@@ -35,6 +35,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **C** | két kép összehasonlítása |
 | **B** | kötegelt feldolgozás |
 | **G** | képsáv |
+| **F9** | mappafa a bal oldalon |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | vágás a kijelölésre, átméretezés |
 | **Ctrl+U**, **Ctrl+Shift+U** | finom forgatás, dokumentum kiegyenesítése |
 | **A** | mi látszik az átlátszó részek mögött |
@@ -59,6 +60,8 @@ Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiv
 **Saját gombok:** a **Beállítások → Eszköztár → Gomb hozzáadása…** bármilyen programot az eszköztárra tesz. Válaszd ki a programot, a nevét és az ikonját a program magától átveszi (vagy adj meg egy saját képet). A paramétereknél a `{file}` a látható fájlt, a `{folder}` a mappáját jelenti; nélkülük a program fájl nélkül indul. Az új gomb a lista végére kerül, onnan húzd oda, ahová szeretnéd. A ceruzával módosítod, a kukával törlöd.
 
 Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort, az oldalsávot és a képsávot. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
+
+**Mappafa:** az **F9**, a **Nézet → Mappafa** vagy az eszköztár gombja bal oldalon megmutatja a gép mappáit. Felül a kedvenc mappáid vannak (**Beállítások → Kedvenc mappák**), alattuk a saját mappád és a meghajtók. Egy mappára kattintva annak a képei jönnek; a háromszög vagy a dupla kattintás kinyitja. A fa mindig azt a mappát jelöli, amelyiknek a képeit nézed. A szélét húzva szélesebb lesz. Új mappák az **F5** után jelennek meg.
 
 **Képsáv (G):** alul egy sorban a mappa képei, az ablak teljes szélességében (gomb az eszköztáron, vagy **Nézet → Képsáv**). Kattints egy képre, és az jelenik meg; a görgő vagy a képek alatti csík mozgatja a sort. A sáv felső szélét húzva a képek nagyobbak vagy kisebbek lesznek; dupla kattintásra visszaáll a szokásos méret.
 
@@ -184,7 +187,7 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL,
 
 ### Mik azok a bővítmények?
 
-További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a fájljai a `plugins/downloaded` mappába kerülnek. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a letöltött fájlja a `plugins/text-documents/downloaded` mappába kerül. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ### Mi van valójában egy fájlban?
 

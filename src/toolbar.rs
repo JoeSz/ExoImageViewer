@@ -5,7 +5,7 @@
 pub const LINE: &str = "-";
 
 /// Every button, in the order a hidden one is offered in: behind the one before it.
-pub const ALL: [&str; 34] = [
+pub const ALL: [&str; 35] = [
     "open",
     "save",
     "save-as",
@@ -38,12 +38,13 @@ pub const ALL: [&str; 34] = [
     "settings",
     "only-picture",
     "menu-bar",
+    "folders",
     "thumbnails",
     "properties",
 ];
 
 /// The toolbar as it comes with the program.
-const USUAL: [&str; 27] = [
+const USUAL: [&str; 28] = [
     "open",
     "save",
     "edit",
@@ -69,6 +70,7 @@ const USUAL: [&str; 27] = [
     "settings",
     "only-picture",
     "menu-bar",
+    "folders",
     "thumbnails",
     "properties",
 ];
