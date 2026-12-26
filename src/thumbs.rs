@@ -189,7 +189,7 @@ fn work(shared: &Shared, budget: usize, news: fn()) {
 
 /// The picture of a file, its longer side at most `side` pixels, upright.
 pub fn small_picture(path: &Path, side: u32) -> Option<RgbaImage> {
-    if crate::pdf::is_pdf(path) {
+    if crate::pdf::is_document(path) {
         return pdf_picture(path, side);
     }
     if crate::video::is_video(path) {

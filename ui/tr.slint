@@ -367,8 +367,20 @@ export global Tr {
     public pure function pdf-error(name: string, key: string) -> string {
         key == "password" ? @tr("{} is protected by a password.", name)
         : key == "encryption" ? @tr("{} is encrypted in a way this program does not know.", name)
-        : key == "too-large" ? @tr("{} is too large (more than 2 GB).", name)
-        : @tr("{} is damaged or is not a PDF file.", name)
+        : key == "too-large" ? @tr("{} is too large.", name)
+        : key == "no-plugin" ? @tr("{}: the plugin that shows this kind of document is switched off or missing: see Settings → Plugins → Manage, some are loaded there with a button. \"Open with\" starts another program.", name)
+        : @tr("{} is damaged, or not what its name says.", name)
+    }
+    // 0: the whole document
+    public pure function document-text(page: int) -> string {
+        page > 0 ? @tr("Text of page {}", page) : @tr("Text of the document")
+    }
+    // Before the text of each page.
+    public pure function document-page-mark(page: string) -> string {
+        @tr("--- Page {} ---", page)
+    }
+    public pure function document-no-text(pages: int) -> string {
+        @tr("Pages without a text of their own: {}. The AI image tools can read them from the picture: load \"Read text\" in Image → AI → Models…", pages)
     }
     public pure function pdf-page-failed(page: int) -> string {
         @tr("Page {} cannot be shown.", page)

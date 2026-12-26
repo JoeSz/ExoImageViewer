@@ -82,8 +82,8 @@ struct EditState {
     mips: MipChain,
 }
 use crate::{
-    ColorWindow, InfoRow, MainWindow, ModelRow, OverlayForm, PageEntry, PluginAction, PluginName, PluginRow,
-    SelNumbers, SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
+    ColorWindow, InfoRow, LoadRow, MainWindow, ModelRow, OverlayForm, PageEntry, PluginAction, PluginName,
+    PluginRow, SelNumbers, SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -509,7 +509,7 @@ pub fn run(
     connect_callbacks(&ui);
     bars::refresh(&ui);
     with_state(|st| {
-        filetypes::choose(&st.settings.types_off, &st.settings.types_more);
+        filetypes::choose(&st.settings.types_off, &st.settings.types_on, &st.settings.types_more);
         show_canvas_color(&ui, st.settings.canvas_color);
     });
     let (transparency, theme) = with_state(|st| (st.settings.transparency, st.settings.theme));
@@ -758,6 +758,8 @@ fn connect_callbacks(ui: &MainWindow) {
             save_as(ui);
         }
     }));
+    ui.on_document_text(action(ui, |ui| pdf::read_text(ui, pdf::Part::Page, false)));
+    ui.on_document_text_all(action(ui, |ui| pdf::read_text(ui, pdf::Part::Whole, false)));
     ui.on_copy_image(action(ui, |ui| {
         if ui.get_video_open() {
             video::copy_frame(ui);
@@ -1103,7 +1105,8 @@ fn connect_callbacks(ui: &MainWindow) {
 
 /// The endings for the open dialog.
 fn openable() -> Vec<String> {
-    let mut endings = filetypes::endings(&[Kind::Image, Kind::Raw, Kind::Pdf]);
+    let mut endings = filetypes::endings(&[Kind::Image, Kind::Raw]);
+    endings.extend(crate::documents::endings());
     endings.extend(crate::video::playable());
     endings
 }
@@ -2634,6 +2637,12 @@ fn in_thread<T: Send + 'static>(
     }
 }
 
+/// "Jpg": the ending of a file, for the text on the image.
+fn short_type(path: &Path) -> String {
+    let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
+    ending.chars().take(1).flat_map(char::to_uppercase).chain(ending.chars().skip(1)).collect()
+}
+
 /// No image is on the screen or on its way any more.
 fn leave_image(ui: &MainWindow, st: &mut AppState) {
     st.waiting = None;
@@ -2649,7 +2658,7 @@ fn leave_image(ui: &MainWindow, st: &mut AppState) {
 /// prefetcher for the neighbours, so the next page is ready before the user gets there.
 fn show_path(ui: &MainWindow, path: PathBuf) {
     with_state(|st| strip::follow(ui, st));
-    if crate::pdf::is_pdf(&path) {
+    if crate::pdf::is_document(&path) {
         pdf::show(ui, path, pdf::Start::Top);
         return;
     }
@@ -3510,7 +3519,7 @@ fn open_settings(ui: &MainWindow) {
                 name: of.name.into(),
                 types: of.endings.join(" ").into(),
                 more: settings.types_more.get(of.name).map(String::as_str).unwrap_or_default().into(),
-                on: !of.endings.iter().any(|ending| settings.types_off.iter().any(|off| off == ending)),
+                on: of.is_on(&settings.types_off, &settings.types_on),
             })
             .collect();
         window.set_types(ModelRc::new(VecModel::from(types)));
@@ -3598,11 +3607,13 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
             .map(|[r, g, b, _]| [r, g, b])
             .or(with_state(|st| st.settings.canvas_color)),
     };
-    let mut off = Vec::new();
+    let (mut off, mut on) = (Vec::new(), Vec::new());
     let mut more = BTreeMap::new();
     for (row, of) in window.get_types().iter().zip(filetypes::FILE_TYPES) {
-        if !row.on {
-            off.extend(of.endings.iter().map(|ending| ending.to_string()));
+        // (Only what is other than usual.)
+        if row.on == of.quiet {
+            let list = if row.on { &mut on } else { &mut off };
+            list.extend(of.endings.iter().map(|ending| ending.to_string()));
         }
         let added = filetypes::cleaned(&row.more);
         if !added.is_empty() {
@@ -3614,7 +3625,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     ui.set_show_strip(window.get_show_strip());
     crate::theme::see_through_menus(window.get_see_through_menus());
     show_canvas_color(ui, color);
-    filetypes::choose(&off, &more);
+    filetypes::choose(&off, &on, &more);
     let videos_changed = plugins::take_settings(ui, window);
     with_state(|st| {
         let s = &mut st.settings;
@@ -3627,8 +3638,8 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
         s.magnifier.size = window.get_magnifier_size().max(0) as u32;
         s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
         s.canvas_color = color;
-        let types_changed = s.types_off != off || s.types_more != more;
-        (s.types_off, s.types_more) = (off, more);
+        let types_changed = s.types_off != off || s.types_on != on || s.types_more != more;
+        (s.types_off, s.types_on, s.types_more) = (off, on, more);
         strip::follow(ui, st);
         types_changed || videos_changed
     })
@@ -4846,9 +4857,7 @@ fn update_status(ui: &MainWindow, st: &AppState) {
         set_status_parts(ui, left);
     }
     // On-image text: "Jpg 12/345" (type with a capital, position in the folder), the file date.
-    let ext = img.path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let mut kind: String = ext.chars().take(1).flat_map(char::to_uppercase).collect();
-    kind.push_str(ext.get(1..).unwrap_or_default());
+    let kind = short_type(&img.path);
     let position = st.folder.as_ref().map(|f| format!(" {}/{}", f.position(), f.len())).unwrap_or_default();
     ui.set_hud_position(format!("{kind}{position}").trim().into());
     ui.set_hud_date(format_minutes(img.modified).into());

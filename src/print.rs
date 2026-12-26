@@ -499,6 +499,63 @@ fn rgb_on_white(img: &RgbaImage, crop: (u32, u32, u32, u32)) -> (u32, u32, Vec<u
 }
 
 /// A one-page PDF with the image and its caption on it.
+/// A PDF whose pages (sizes in points) are pictures, for documents that the system cannot print itself.
+#[cfg(not(windows))]
+pub fn pages_as_pdf(
+    pages: &[(f64, f64)],
+    mut picture: impl FnMut(usize) -> Option<RgbaImage>,
+) -> Result<Vec<u8>, String> {
+    let options = crate::image_io::SaveOptions {
+        format: image::ImageFormat::Jpeg,
+        jpeg_quality: 88,
+        png_compression: crate::settings::PngLevel::Fast,
+        webp_lossless: true,
+        webp_quality: 100.0,
+        background: [255; 3],
+    };
+    // Object 1 is the start, 2 the list of the pages; then three for each page.
+    let mut pdf: Vec<u8> = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
+    let mut places = Vec::new();
+    let mut object = |body: &[&[u8]]| {
+        places.push(pdf.len());
+        pdf.extend(format!("{} 0 obj\n", places.len()).bytes());
+        body.iter().for_each(|part| pdf.extend_from_slice(part));
+        pdf.extend(b"\nendobj\n");
+    };
+    object(&[b"<< /Type /Catalog /Pages 2 0 R >>"]);
+    let kids: String = (0..pages.len()).map(|page| format!("{} 0 R ", 3 + page * 3)).collect();
+    object(&[format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()).as_bytes()]);
+    for (page, (w, h)) in pages.iter().enumerate() {
+        let number = 3 + page * 3;
+        // (A page that cannot be drawn stays white.)
+        let picture = picture(page).unwrap_or_else(|| RgbaImage::from_pixel(8, 8, image::Rgba([255; 4])));
+        let (width, height) = picture.dimensions();
+        let picture = image::DynamicImage::ImageRgb8(image::DynamicImage::ImageRgba8(picture).to_rgb8());
+        let data = crate::image_io::encode(&picture, &options).map_err(|err| err.to_string())?;
+        let content = format!("q {w:.3} 0 0 {h:.3} 0 0 cm /Im0 Do Q");
+        let head = format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w:.3} {h:.3}] /Resources << /XObject << /Im0 {} 0 R >> >> \
+             /Contents {} 0 R >>",
+            number + 2,
+            number + 1
+        );
+        object(&[head.as_bytes()]);
+        object(&[format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()).as_bytes()]);
+        let head = format!(
+            "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceRGB \
+             /BitsPerComponent 8 /Filter /DCTDecode /Length {} >>\nstream\n",
+            data.len()
+        );
+        object(&[head.as_bytes(), &data, b"\nendstream"]);
+    }
+    let xref = pdf.len();
+    pdf.extend(format!("xref\n0 {}\n0000000000 65535 f \n", places.len() + 1).bytes());
+    places.iter().for_each(|place| pdf.extend(format!("{place:010} 00000 n \n").bytes()));
+    let end = format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", places.len() + 1);
+    pdf.extend(end.bytes());
+    Ok(pdf)
+}
+
 pub fn make_pdf(
     img: &RgbaImage,
     caption: Option<&RgbaImage>,
@@ -1105,6 +1162,28 @@ mod tests {
 
     fn image_rect_on_page(w: u32, h: u32, dpi: f64, page: &PageSetup, fit: PrintFit) -> Placement {
         Layout { dpi, fit, ..Layout::default() }.arrange((w, h), None, page).picture
+    }
+
+    #[test]
+    #[cfg(not(windows))]
+    fn pages_become_a_pdf_that_can_be_opened() {
+        crate::documents::tests::use_built_plugin();
+        let red = |page| (page == 0).then(|| RgbaImage::from_pixel(100, 150, image::Rgba([250, 0, 0, 255])));
+        let pdf = pages_as_pdf(&[(200.0, 300.0), (300.0, 200.0)], red).unwrap();
+        let folder = crate::test_fixtures::temp_dir("print-pages");
+        let file = folder.join("pages.pdf");
+        std::fs::write(&file, pdf).unwrap();
+        let document = crate::pdf::open(&file, "").unwrap();
+        assert_eq!(document.info().pages, [(200.0, 300.0), (300.0, 200.0)]);
+        let pixel =
+            |page| crate::pdf::page_picture(document.as_ref(), page, 36.0).unwrap().get_pixel(50, 50).0;
+        assert!(
+            pixel(0)[0] > 240 && pixel(0)[1] < 15 && pixel(1) == [255; 4],
+            "{:?} {:?}",
+            pixel(0),
+            pixel(1)
+        );
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

@@ -1,0 +1,32 @@
+# Text files, web pages, office files and e-books: a plugin that the viewer loads down on request (it is 20 MB). Built together
+# with it (see [workspace] in the Cargo.toml above).
+[package]
+name = "text-documents"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageViewer: shows text files, web pages, office files and e-books page by page"
+publish = false
+
+[[bin]]
+name = "text-documents"
+path = "main.rs"
+
+[dependencies]
+document-host = { path = "../document-host" }
+# HTML and CSS, laid out and drawn (pure Rust). No scripts, and nothing is fetched from anywhere.
+blitz-html = { version = "=0.3.0-beta.8", default-features = false }
+blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = ["svg", "system-fonts", "floats"] }
+blitz-traits = "=0.3.0-beta.8"
+blitz-paint = { version = "=0.3.0-beta.8", default-features = false, features = ["svg"] }
+anyrender = "0.16"
+anyrender_vello_cpu = "0.20"
+# Word, Excel and PowerPoint, also the old ones, as HTML.
+office_oxide = "=0.1.17"
+# EPUB and OpenDocument are archives with XML in them.
+zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+# Text files that are not UTF-8.
+encoding_rs = "0.8"
+base64 = "0.23"

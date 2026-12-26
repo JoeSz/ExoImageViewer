@@ -2,7 +2,8 @@
 
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
-the user switches it on; only the video player and the AI image tools, which come with the program, are on from the start.
+the user switches it on; only those of this project are on from the start: the video player, the AI image tools, PDF and DjVu, and the text documents,
+which the program loads into `plugins/downloaded` when the user presses the button.
 
 There are two kinds:
 
@@ -162,3 +163,35 @@ Lines as above, with tabs between the fields:
 | `frame` number place | a picture is drawn |
 | `grabbed` 1 or 0 | |
 | `error` reason | it cannot go on |
+
+## A document
+
+A program can show files page by page. It has a part `[document]`:
+
+```toml
+[document]
+types = ["pdf", "djvu"]     # endings of file names; the viewer has to know the type (src/filetypes.rs)
+```
+
+The library [plugins/document-host](../plugins/document-host) does the whole talk below: a plugin in Rust only gives it a function that opens a file and
+answers with the sizes of the pages, pieces of a page as pixels, and the text of a page. [plugins/pdf-djvu](../plugins/pdf-djvu) and
+[plugins/text-documents](../plugins/text-documents) are made with it.
+
+The viewer starts the program once, without arguments, and opens all files in it. Lines as above, with tabs between the fields. `id` is a number that the viewer gives to an open file:
+
+| From the viewer | |
+|---|---|
+| `open` id file password | the password is empty at first |
+| `draw` id memory length page page-w page-h x y w h | the page is page-w × page-h pixels large: draw the piece w × h that starts at x, y into this memory, 4 bytes per pixel, on white |
+| `text` id page | |
+| `close` id | |
+
+| From the program | |
+|---|---|
+| `opened` id title author sizes | the sizes of all pages in points: `595 842;595 842` |
+| `refused` id reason detail | `password`, `encryption`, `too-large`, `damaged`, or `io` with the message |
+| `drawn` id 1 or 0 | |
+| `text` id 1 text, or `text` id 0 | 0: the page has no text of its own |
+
+Pages count from 0. The files are independent of each other: a long one must not keep another one waiting. The program ends by itself when it has had nothing to do for
+some minutes; the viewer starts it again.

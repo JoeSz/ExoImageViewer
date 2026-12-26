@@ -9,7 +9,7 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 
 - **Gyors.** Rustban készült, nincs benne böngésző. A következő képeket előre betölti, így lapozáskor nem kell várni. [Megmértük](#mennyire-gyors)
 - **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
-- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW fotók és mások; videók egy bővítménnyel és a rendszer mpv lejátszójával.
+- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, DjVu, RAW fotók és mások; Word, Excel, e-könyvek és szövegek egy gombbal letölthető bővítménnyel; videók a rendszer mpv lejátszójával.
 - **Több rendszeren fut.** Ugyanaz a program Linuxon, Windowson és macOS-en, a rendszer kinézetével. Magyarul, németül és angolul.
 - **Szabad és nyílt forrású.** GPL-3.0, nincs reklám, nincs fiók, nincs adatgyűjtés. A hálózatot csak akkor használja, ha olyan gombot nyomsz meg, amihez kell.
 
@@ -41,7 +41,8 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Teljes képernyő, vagy csak a kép, sávok nélkül
 - A képeket előre betölti, az általad megadott memóriakereten belül
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
-- PDF oldalanként
+- PDF és DjVu oldalanként, a szövegük is kiolvasható
+- Word, Excel, PowerPoint, OpenDocument, EPUB, HTML és szövegfájlok (9 MB-os bővítmény, kérésre töltődik le)
 - Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése, szöveg kiolvasása AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
 - Oldalsáv: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés

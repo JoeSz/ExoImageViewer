@@ -142,7 +142,17 @@ export struct ProgramRow {
     types: string,
 }
 
-// A plugin that is there. `library`: it runs inside this program. `problem`: why it cannot be used.
+// Loading a plugin down. `there`: it can be used already. `size`: what is to be loaded, "" = nothing. `percent`: -1 = not now.
+export struct LoadRow {
+    there: bool,
+    // It was loaded, and can be removed again.
+    removable: bool,
+    size: string,
+    percent: int,
+    problem: string,
+}
+
+// A plugin that is there or can be loaded. `library`: it runs inside this program. `problem`: why it cannot be used.
 export struct PluginRow {
     id: string,
     name: string,
@@ -156,6 +166,7 @@ export struct PluginRow {
     offers: string,
     // Not found by what is typed into the search field.
     hidden: bool,
+    load: LoadRow,
 }
 
 // A model of the chosen plugin. `state`: 0 it is not here, 1 here, 2 it is being loaded, 3 it waits for that. `offered`: the
@@ -181,7 +192,7 @@ export struct StatusRow {
 
 // File types of one kind ("JPEG", "jpg jpeg"), paged through or left out.
 export struct TypeRow {
-    // 0 images, 1 RAW, 2 videos, 3 PDF
+    // 0 images, 1 RAW, 2 videos, 3 documents
     tab: int,
     name: string,
     types: string,
@@ -468,6 +479,9 @@ export component SettingsWindow inherits Window {
     in property <string> plugin-folder;
     callback open-plugin-folder();
     callback look-for-plugins();
+    callback plugin-load(string);
+    callback plugin-stop();
+    callback plugin-remove(string);
     // The plugin whose models are shown, a row of `plugins`.
     in-out property <int> chosen-plugin;
     callback plugin-chosen();
@@ -491,6 +505,8 @@ export component SettingsWindow inherits Window {
         plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
             : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
             : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system.")
+            : plugin.id == "pdf-djvu" && plugin.own ? @tr("Comes with the program. Shows PDF and DjVu files page by page.")
+            : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
             : @tr("A program of its own")
     }
@@ -1033,7 +1049,7 @@ export component SettingsWindow inherits Window {
                                         }
                                     }
                                     Tab {
-                                        title: "PDF";
+                                        title: @tr("Documents");
                                         TypeTab {
                                             rows <=> root.types;
                                             tab: 3;
@@ -1559,7 +1575,14 @@ export component SettingsWindow inherits Window {
                                             line := HorizontalLayout {
                                                 padding: 4px;
                                                 spacing: 8px;
-                                                CheckBox {
+                                                if !plugin.load.there: Text {
+                                                    width: 220px;
+                                                    text: plugin.name;
+                                                    color: Palette.foreground;
+                                                    vertical-alignment: center;
+                                                    wrap: word-wrap;
+                                                }
+                                                if plugin.load.there: CheckBox {
                                                     width: 220px;
                                                     text: plugin.version == "" ? plugin.name : plugin.name + " " + plugin.version;
                                                     enabled: plugin.problem == "" || plugin.on;
@@ -1568,16 +1591,44 @@ export component SettingsWindow inherits Window {
                                                         root.plugins-switched();
                                                     }
                                                 }
-                                                Text {
+                                                VerticalLayout {
                                                     horizontal-stretch: 1;
-                                                    text: root.about-plugin(plugin);
-                                                    color: plugin.problem != "" ? #d43c3c : Palette.foreground;
-                                                    vertical-alignment: center;
-                                                    wrap: word-wrap;
+                                                    alignment: center;
+                                                    spacing: 2px;
+                                                    Text {
+                                                        text: root.about-plugin(plugin);
+                                                        color: plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                                        wrap: word-wrap;
+                                                    }
+                                                    if plugin.load.problem != "": Text {
+                                                        text: @tr("Not loaded: {}", plugin.load.problem);
+                                                        color: #d43c3c;
+                                                        wrap: word-wrap;
+                                                    }
                                                 }
                                                 VerticalLayout {
                                                     alignment: center;
-                                                    Button {
+                                                    spacing: 4px;
+                                                    if plugin.load.percent >= 0: Button {
+                                                        text: @tr("Stop") + " (" + plugin.load.percent + " %)";
+                                                        clicked => {
+                                                            root.plugin-stop();
+                                                        }
+                                                    }
+                                                    if plugin.load.size != "" && plugin.load.percent < 0: Button {
+                                                        primary: !plugin.load.there;
+                                                        text: (plugin.load.there ? @tr("Update") : @tr("Load down")) + " (" + plugin.load.size + ")";
+                                                        clicked => {
+                                                            root.plugin-load(plugin.id);
+                                                        }
+                                                    }
+                                                    if plugin.load.removable && plugin.load.percent < 0: Button {
+                                                        text: @tr("Remove");
+                                                        clicked => {
+                                                            root.plugin-remove(plugin.id);
+                                                        }
+                                                    }
+                                                    if plugin.load.there: Button {
                                                         enabled: plugin.on && plugin.problem == "";
                                                         text: @tr("Settings");
                                                         clicked => {

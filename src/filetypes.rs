@@ -11,7 +11,8 @@ pub enum Kind {
     Image,
     Raw,
     Video,
-    Pdf,
+    /// Shown page by page, by a plugin.
+    Document,
 }
 
 pub struct FileType {
@@ -19,10 +20,16 @@ pub struct FileType {
     pub name: &'static str,
     /// In lower case, the usual one first.
     pub endings: &'static [&'static str],
+    /// Left out of a folder until the user switches it on: such files lie everywhere beside others.
+    pub quiet: bool,
 }
 
 const fn of(kind: Kind, name: &'static str, endings: &'static [&'static str]) -> FileType {
-    FileType { kind, name, endings }
+    FileType { kind, name, endings, quiet: false }
+}
+
+const fn quiet(name: &'static str, endings: &'static [&'static str]) -> FileType {
+    FileType { kind: Kind::Document, name, endings, quiet: true }
 }
 
 pub const FILE_TYPES: &[FileType] = &[
@@ -64,7 +71,25 @@ pub const FILE_TYPES: &[FileType] = &[
     of(Kind::Video, "Ogg", &["ogv", "ogm"]),
     of(Kind::Video, "Flash", &["flv", "f4v"]),
     of(Kind::Video, "MXF", &["mxf"]),
-    of(Kind::Pdf, "PDF", &["pdf"]),
+    of(Kind::Document, "PDF", &["pdf"]),
+    of(Kind::Document, "DjVu", &["djvu", "djv"]),
+    of(Kind::Document, "Word", &["docx", "doc"]),
+    of(Kind::Document, "Excel", &["xlsx", "xls"]),
+    of(Kind::Document, "PowerPoint", &["pptx", "ppt"]),
+    of(Kind::Document, "OpenDocument", &["odt", "ods", "odp"]),
+    of(Kind::Document, "RTF", &["rtf"]),
+    of(Kind::Document, "EPUB", &["epub"]),
+    of(Kind::Document, "FictionBook", &["fb2"]),
+    of(Kind::Document, "Mobipocket", &["mobi", "azw"]),
+    quiet("HTML", &["html", "htm", "xhtml"]),
+    quiet("Markdown", &["md", "markdown"]),
+    quiet("CSV", &["csv", "tsv"]),
+    quiet("TXT", &["txt", "log"]),
+    quiet("XML", &["xml"]),
+    quiet("JSON", &["json"]),
+    quiet("INI", &["ini", "conf", "cfg"]),
+    quiet("YAML", &["yaml", "yml"]),
+    quiet("TOML", &["toml"]),
 ];
 
 /// What the settings say, both in lower case.
@@ -75,6 +100,7 @@ struct Chosen {
     more: Vec<(String, &'static FileType)>,
 }
 
+/// (Filled by `choose` at the start.)
 static CHOSEN: RwLock<Chosen> = RwLock::new(Chosen { off: Vec::new(), more: Vec::new() });
 
 /// The endings in a text ("jps, .MPO"), in lower case, each only once.
@@ -105,8 +131,22 @@ pub fn cleaned(text: &str) -> String {
     endings_in(text).into_iter().filter(|ending| built_in(ending).is_none()).collect::<Vec<_>>().join(" ")
 }
 
-/// Takes the settings over. `off`: endings; `more`: for the name of a type the endings that the user has added.
-pub fn choose(off: &[String], more: &BTreeMap<String, String>) {
+impl FileType {
+    /// Paged through, as the settings say: `off` and `on` hold endings; `on` counts only for those that are left out usually.
+    pub fn is_on(&self, off: &[String], on: &[String]) -> bool {
+        let has =
+            |list: &[String]| self.endings.iter().any(|ending| list.iter().any(|other| other == ending));
+        if self.quiet {
+            has(on)
+        } else {
+            !has(off)
+        }
+    }
+}
+
+/// Takes the settings over. `off`, `on`: endings, see `FileType::is_on`; `more`: for the name of a type the endings that the
+/// user has added.
+pub fn choose(off: &[String], on: &[String], more: &BTreeMap<String, String>) {
     let mut added: Vec<(String, &'static FileType)> = Vec::new();
     for of in FILE_TYPES {
         for ending in more.get(of.name).map(|text| endings_in(text)).unwrap_or_default() {
@@ -117,6 +157,8 @@ pub fn choose(off: &[String], more: &BTreeMap<String, String>) {
         }
     }
     let mut off: Vec<String> = off.iter().map(|ending| ending.to_lowercase()).collect();
+    let quiet = FILE_TYPES.iter().filter(|of| of.quiet && !of.is_on(&[], on));
+    off.extend(quiet.flat_map(|of| of.endings).map(|ending| ending.to_string()));
     // An added ending goes with its type.
     let gone = |of: &FileType| of.endings.iter().all(|ending| off.iter().any(|off| off == ending));
     let more_off: Vec<String> =
@@ -178,9 +220,9 @@ pub fn while_chosen<R>(off: &[&str], more: &[(&str, &str)], work: impl FnOnce() 
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let off: Vec<String> = off.iter().map(|ending| ending.to_string()).collect();
     let more = more.iter().map(|(name, text)| (name.to_string(), text.to_string())).collect();
-    choose(&off, &more);
+    choose(&off, &[], &more);
     let result = work();
-    choose(&[], &BTreeMap::new());
+    choose(&[], &[], &BTreeMap::new());
     result
 }
 
@@ -217,5 +259,19 @@ mod tests {
             assert!(!endings(&[Kind::Image]).contains(&"ts".to_string()));
         });
         assert_eq!(kind_of(photo), None);
+    }
+
+    #[test]
+    fn plain_text_is_left_out_until_it_is_switched_on() {
+        while_chosen(&["docx"], &[("TXT", "nfo")], || {
+            for (name, off) in
+                [("a.txt", true), ("a.nfo", true), ("a.docx", true), ("a.doc", false), ("a.pdf", false)]
+            {
+                assert_eq!(is_switched_off(Path::new(name)), off, "{name}");
+            }
+            assert_eq!(kind_of(Path::new("a.TXT")), Some(Kind::Document), "but it can be opened");
+        });
+        let text = type_of(Path::new("a.txt")).unwrap();
+        assert!(text.is_on(&[], &["log".into()]) && !text.is_on(&[], &["xml".into()]));
     }
 }

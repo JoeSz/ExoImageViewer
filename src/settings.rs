@@ -414,6 +414,8 @@ pub struct Settings {
     pub canvas_color: Option<[u8; 3]>,
     /// File types left out when paging through a folder ("cr2", "pdf"); a file opened by itself is always shown.
     pub types_off: Vec<String>,
+    /// The same for types that are left out usually, because they lie everywhere ("txt"): these are paged through.
+    pub types_on: Vec<String>,
     /// Further endings that the user has added to a type ("JPEG": "jps mpo").
     pub types_more: BTreeMap<String, String>,
     pub transparency: Transparency,
@@ -529,6 +531,7 @@ impl Default for Settings {
             least_canvas: [480, 320],
             canvas_color: None,
             types_off: Vec::new(),
+            types_on: Vec::new(),
             types_more: BTreeMap::new(),
             transparency: Transparency::Checker,
             theme: ThemeChoice::System,

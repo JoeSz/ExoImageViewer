@@ -1728,11 +1728,8 @@ msgstr "Oldalméret"
 msgid "{} is encrypted in a way this program does not know."
 msgstr "A(z) {} titkosítását ez a program nem ismeri."
 
-msgid "{} is too large (more than 2 GB)."
-msgstr "A(z) {} túl nagy (több mint 2 GB)."
-
-msgid "{} is damaged or is not a PDF file."
-msgstr "A(z) {} sérült, vagy nem PDF-fájl."
+msgid "{} is too large."
+msgstr "A(z) {} túl nagy."
 
 msgid "Page {} cannot be shown."
 msgstr "A(z) {}. oldal nem jeleníthető meg."
@@ -2888,3 +2885,42 @@ msgstr "Hozzáadás"
 
 msgid "Take over"
 msgstr "Átvétel"
+
+msgid "Documents"
+msgstr "Dokumentumok"
+
+msgid "{}: the plugin that shows this kind of document is switched off or missing: see Settings → Plugins → Manage, some are loaded there with a button. \"Open with\" starts another program."
+msgstr "{}: az ilyen dokumentumot mutató bővítmény ki van kapcsolva vagy hiányzik: lásd Beállítások → Bővítmények → Kezelés, van, amelyik ott egy gombbal tölthető le. A „Megnyitás ezzel” másik programot indít."
+
+msgid "{} is damaged, or not what its name says."
+msgstr "{} sérült, vagy nem az, aminek a neve mondja."
+
+msgid "Comes with the program. Shows PDF and DjVu files page by page."
+msgstr "A programmal együtt jön. PDF- és DjVu-fájlokat mutat oldalanként."
+
+msgid "Text of the page…"
+msgstr "Az oldal szövege…"
+
+msgid "Text of the whole document…"
+msgstr "Az egész dokumentum szövege…"
+
+msgid "Text of page {}"
+msgstr "A(z) {}. oldal szövege"
+
+msgid "Text of the document"
+msgstr "A dokumentum szövege"
+
+msgid "--- Page {} ---"
+msgstr "--- {}. oldal ---"
+
+msgid "Pages without a text of their own: {}. The AI image tools can read them from the picture: load \"Read text\" in Image → AI → Models…"
+msgstr "Saját szöveg nélküli oldalak: {}. Az AI-képjavító a képről is el tudja olvasni: töltsd le a „Szöveg kiolvasása” modellt a Kép → AI → Modellek… oldalon."
+
+msgid "Only the beginning is shown. \"Copy\" and \"Save as…\" take all of it."
+msgstr "Csak az eleje látszik. A „Másolás” és a „Mentés másként…” az egészet viszi."
+
+msgid "Update"
+msgstr "Frissítés"
+
+msgid "Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet."
+msgstr "Szövegfájlokat, weboldalakat, Word-, Excel-, PowerPoint-, OpenDocument-fájlokat és e-könyveket mutat oldalanként. Semmit nem futtat le bennük, és semmit nem tölt le az internetről."

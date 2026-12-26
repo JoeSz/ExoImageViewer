@@ -12,7 +12,7 @@ set -euo pipefail
 
 BUILT="${CARGO_TARGET_DIR:-target}/release"
 OUTPUT="${1:-dist/linux}"
-PLUGINS=(video-player image-ai)
+PLUGINS=(video-player image-ai pdf-djvu)
 
 main() {
     local version folder archive plugin files

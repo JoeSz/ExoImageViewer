@@ -1,0 +1,15 @@
+api = 1
+type = "program"
+name = "Text documents"
+names = { de = "Textdokumente", hu = "Szöveges dokumentumok" }
+version = "1.0.0"
+file = "text-documents"
+
+# It shows documents, page by page (docs/plugins.md, "A document").
+[document]
+types = [
+    "txt", "md", "markdown", "log", "csv", "tsv", "xml", "json", "ini", "conf", "cfg", "yaml", "yml", "toml",
+    "html", "htm", "xhtml",
+    "docx", "doc", "odt", "rtf", "xlsx", "xls", "ods", "pptx", "ppt", "odp",
+    "epub", "fb2", "mobi", "azw",
+]

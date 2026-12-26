@@ -6,6 +6,8 @@ import { Button, HorizontalBox, Palette, TextEdit, VerticalBox } from "std-widge
 export struct PluginAction {
     title: string,
     file: bool,
+    // It reads text, also from the page of a document.
+    reads: bool,
     index: int,
 }
 
@@ -59,7 +61,10 @@ export component PluginNote inherits Rectangle {
 export component TextWindow inherits Window {
     in property <string> heading;
     in-out property <string> text;
+    // It is too long: only the beginning is here.
+    in property <bool> cut;
     callback copy();
+    callback save();
     callback closed();
     title: root.heading;
     icon: @image-url("icons/own/exoimageviewer.svg");
@@ -82,9 +87,20 @@ export component TextWindow inherits Window {
             wrap: word-wrap;
             text: root.text;
         }
+        if root.cut: Text {
+            text: @tr("Only the beginning is shown. \"Copy\" and \"Save as…\" take all of it.");
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
         HorizontalBox {
             padding: 0px;
             alignment: end;
+            Button {
+                text: @tr("Save as…");
+                clicked => {
+                    root.save();
+                }
+            }
             Button {
                 text: @tr("Copy");
                 clicked => {

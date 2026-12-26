@@ -60,8 +60,12 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # The tests start the plugins.
       - name: Tests
-        run: bash tools/ci-run.sh cargo test --release --no-fail-fast --features "$FEATURES"
+        run: |
+          bash tools/ci-run.sh cargo build --release --features "$FEATURES"
+          bash tools/ci-run.sh cargo test --release --no-fail-fast --features "$FEATURES"
+          bash tools/ci-run.sh cargo test --release --no-fail-fast -p document-host -p text-documents
 
       # The programs are built even if a test fails, so that there is something to try. A release needs all of it.
       - name: Linux program
@@ -71,6 +75,11 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # The plugin that is loaded down on request: the program gets to know its sum (tools/plugin-zip.sh).
+          CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 bash tools/ci-run.sh cargo build --release -p text-documents
+          mkdir -p out
+          EXOIMAGEVIEWER_TEXT_DOCUMENTS="$(bash tools/plugin-zip.sh text-documents linux-x86_64 target/release/text-documents out)"
+          export EXOIMAGEVIEWER_TEXT_DOCUMENTS
           bash tools/ci-run.sh cargo build --release --features "$FEATURES"
           bash tools/pack-linux.sh dist/linux
           dist/linux/exoimageviewer/exoimageviewer --version
@@ -100,9 +109,12 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 bash tools/ci-run.sh cargo build --release -p text-documents --target x86_64-pc-windows-gnu
+          mkdir -p out
+          EXOIMAGEVIEWER_TEXT_DOCUMENTS="$(bash tools/plugin-zip.sh text-documents windows-x86_64 target/x86_64-pc-windows-gnu/release/text-documents.exe out)"
+          export EXOIMAGEVIEWER_TEXT_DOCUMENTS
           bash tools/ci-run.sh cargo build --release --target x86_64-pc-windows-gnu
           bash tools/pack-windows.sh dist/windows
-          mkdir -p out
           mv "dist/windows/exoimageviewer-$VERSION-windows-x86_64.zip" out/
           # Also as a single file, without the plugins: versions up to 0.14 look for it when they update.
           cp dist/windows/exoimageviewer.exe "out/exoimageviewer-$VERSION-windows-x86_64.exe"
@@ -138,13 +150,19 @@ jobs:
 
       - name: Tests
         id: tests
-        run: bash tools/ci-run.sh cargo test --release --no-fail-fast
+        run: |
+          bash tools/ci-run.sh cargo build --release
+          bash tools/ci-run.sh cargo test --release --no-fail-fast
 
       # Built even if a test fails, so that there is something to try. A release needs all of it.
       - name: App
         id: app
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         run: |
+          CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 bash tools/ci-run.sh cargo build --release -p text-documents
+          codesign --force --sign - target/release/text-documents
+          EXOIMAGEVIEWER_TEXT_DOCUMENTS="$(bash tools/plugin-zip.sh text-documents "macos-${{ matrix.name }}" target/release/text-documents out)"
+          export EXOIMAGEVIEWER_TEXT_DOCUMENTS
           bash tools/ci-run.sh cargo build --release
           bash tools/make-mac-app.sh "${{ matrix.name }}" out
 
@@ -174,7 +192,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd files
-          sha256sum exoimageviewer-* > SHA256SUMS.txt
+          sha256sum exoimageviewer-* text-documents-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*

@@ -97,6 +97,7 @@ mod tests {
 
     #[test]
     fn opens_draws_and_ends() {
+        crate::documents::tests::use_built_plugin();
         let folder = crate::test_fixtures::temp_dir("pdf-worker");
         let file = folder.join("two.pdf");
         std::fs::write(&file, sample(&[(100, 100), (50, 60)])).unwrap();
@@ -125,6 +126,7 @@ mod tests {
 
     #[test]
     fn says_why_a_file_does_not_open() {
+        crate::documents::tests::use_built_plugin();
         let (sender, events) = mpsc::channel();
         let report = move |event| {
             let _ = sender.send(event);

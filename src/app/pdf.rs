@@ -8,6 +8,11 @@ use crate::pdf::{page_picture, with_dpi, Event, Fit, Layout, PdfError, PdfFile, 
 
 /// Resolution of a page on the clipboard.
 const COPY_DPI: f64 = 150.0;
+/// For reading the letters of a page from its picture.
+const READ_DPI: f64 = 200.0;
+/// Pages of a document that the system cannot print itself.
+#[cfg(not(windows))]
+const PRINT_PICTURE_DPI: f64 = 200.0;
 /// Of a page printed as a picture (Windows).
 #[cfg(windows)]
 const PRINT_DPI: f64 = 300.0;
@@ -262,7 +267,8 @@ fn error_key(err: &PdfError) -> &'static str {
         PdfError::Password => "password",
         PdfError::Encryption => "encryption",
         PdfError::TooLarge => "too-large",
-        PdfError::Damaged | PdfError::Io(_) => "damaged",
+        PdfError::NoPlugin => "no-plugin",
+        PdfError::Damaged | PdfError::Io(_) | PdfError::Gone => "damaged",
     }
 }
 
@@ -536,7 +542,8 @@ pub fn show_status(ui: &MainWindow, st: &AppState, pdf: &PdfView) {
     left.push(("date", format_time(pdf.modified)));
     set_status_parts(ui, left);
     ui.set_status_right(SharedString::new());
-    ui.set_hud_position(format!("Pdf {}", place.unwrap_or_default()).trim().into());
+    let kind = short_type(pdf.path());
+    ui.set_hud_position(format!("{kind} {}", place.unwrap_or_default()).trim().into());
     ui.set_hud_date(format_minutes(pdf.modified).into());
     ui.set_hud_edited(false);
     ui.set_is_dirty(false);
@@ -559,7 +566,7 @@ pub fn info_lines(pdf: &PdfView) -> Vec<InfoLine> {
         line("folder", path.parent().map(|p| p.display().to_string()).unwrap_or_default()),
         line("size", human_size(pdf.file_size)),
         line("modified", format_time(pdf.modified)),
-        line("format", "PDF".into()),
+        line("format", crate::filetypes::type_of(path).map_or("PDF", |of| of.name).into()),
     ];
     if let Some(first) = pdf.info.pages.first() {
         lines.push(line("pages", pdf.info.pages.len().to_string()));
@@ -602,6 +609,79 @@ pub fn copy_page(ui: &MainWindow) {
             }
         },
     );
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Part {
+    Page,
+    Whole,
+}
+
+/// The text of the page, or of the whole document: what the file has itself; pages without a text are read by the plugin for
+/// images, if it can. `look`: read it from the picture in any case.
+pub fn read_text(ui: &MainWindow, part: Part, look: bool) {
+    let Some((file, page)) = with_state(|st| current_page(st)) else { return };
+    let title = tr(ui).invoke_document_text(if part == Part::Page { page as i32 + 1 } else { 0 });
+    let reader = plugins::text_reader();
+    let can_read = reader.is_some();
+    let heading = tr(ui).invoke_document_page_mark("{}".into()).to_string();
+    let work = move |progress: &Arc<crate::plugins::Progress>| {
+        use crate::plugins::{Problem, Progress};
+        let document = file.open().map_err(|_| Problem::Ended)?;
+        let pages = match part {
+            Part::Page => page..page + 1,
+            Part::Whole => 0..document.info().pages.len(),
+        };
+        let (first, count) = (pages.start, pages.len() as f32);
+        let mut texts = Vec::new();
+        let mut empty = 0;
+        for page in pages {
+            if progress.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(Problem::Cancelled);
+            }
+            let before = (page - first) as f32 / count;
+            (progress.report)(before);
+            let own = if look { None } else { document.text(page) };
+            let text = match (own, &reader) {
+                (Some(text), _) => text,
+                (None, Some(reader)) => {
+                    let Some(picture) = page_picture(document.as_ref(), page, READ_DPI) else { continue };
+                    let whole = Arc::clone(progress);
+                    let inside = Progress {
+                        report: Box::new(move |part| (whole.report)(before + part / count)),
+                        cancelled: Arc::clone(&progress.cancelled),
+                        used: Default::default(),
+                    };
+                    reader(picture, &inside)?
+                }
+                (None, None) => String::new(),
+            };
+            if text.trim().is_empty() {
+                empty += 1;
+            } else if part == Part::Whole {
+                texts.push(format!("{}\n\n{}", heading.replace("{}", &(page + 1).to_string()), text.trim()));
+            } else {
+                texts.push(text.trim().to_string());
+            }
+        }
+        Ok((texts.join("\n\n"), empty))
+    };
+    plugins::in_background(ui, &title, work, move |ui, title, result| match result {
+        Ok((text, 0)) => plugins::show_text(ui, title, &text),
+        Ok((text, empty)) => {
+            if !text.is_empty() {
+                plugins::show_text(ui, title, &text);
+            }
+            let t = tr(ui);
+            // Nothing in the file, and nobody who could read the picture: say how that is changed.
+            ui.set_info_note(if can_read {
+                t.invoke_plugin_no_text(title.into())
+            } else {
+                t.invoke_document_no_text(empty)
+            });
+        }
+        Err(problem) => plugins::tell(ui, title, problem),
+    });
 }
 
 /// The small dialog before the system's: format and resolution.
@@ -685,7 +765,27 @@ pub fn print(ui: &MainWindow) {
             #[cfg(not(windows))]
             {
                 let _ = page;
-                crate::print::print_pdf(&file.path, pages.first().is_some_and(|(w, h)| w > h), &title)
+                let landscape = pages.first().is_some_and(|(w, h)| w > h);
+                let mut start = [0; 5];
+                let is_pdf = std::fs::File::open(&file.path)
+                    .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut start))
+                    .is_ok_and(|()| &start == b"%PDF-");
+                if is_pdf {
+                    return crate::print::print_pdf(&file.path, landscape, &title);
+                }
+                // Another kind of document: its pages as pictures.
+                let document = file.open().map_err(|_| title.clone())?;
+                let picture = |page| page_picture(document.as_ref(), page, PRINT_PICTURE_DPI);
+                let made = crate::print::pages_as_pdf(&pages, picture)?;
+                let path =
+                    std::env::temp_dir().join(format!("exoimageviewer-pages-{}.pdf", std::process::id()));
+                std::fs::write(&path, made).map_err(|err| err.to_string())?;
+                let result = crate::print::print_pdf(&path, landscape, &title);
+                // (Preview of macOS still needs it.)
+                if cfg!(target_os = "linux") {
+                    let _ = std::fs::remove_file(&path);
+                }
+                result
             }
         },
         |ui, result| {

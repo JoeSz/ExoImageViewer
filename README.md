@@ -9,7 +9,7 @@ one program, without installing anything.
 
 - **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
 - **Configurable.** Choose the buttons of the toolbar and their order, light or dark, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
-- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, RAW photos and more; videos with a plugin and the mpv of your system.
+- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, DjVu, RAW photos and more; Word, Excel, e-books and texts with a plugin that is loaded on request; videos with the mpv of your system.
 - **Cross-platform.** The same program on Linux, Windows and macOS, with the look of the system. English, German and Hungarian.
 - **Free and open source.** GPL-3.0, no advertising, no account, no data collection. It uses the network only when you press a button that needs it.
 
@@ -41,7 +41,8 @@ shows the times on your own computer.
 - Full screen, or only the picture without any bars
 - Pictures are loaded ahead, within a memory limit you set
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
-- PDF page by page
+- PDF and DjVu page by page, and their text
+- Word, Excel, PowerPoint, OpenDocument, EPUB, HTML and text files (a plugin of 9 MB, loaded on request)
 - Enlarging 2× and 4×, removing the background, objects and noise, and reading text with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating

@@ -2,7 +2,7 @@
 
 Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
 
-Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és PDF-eket mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
+Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és dokumentumokat mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
 
 ![A főablak az oldalsávval](pictures/main-hu.webp)
 
@@ -86,11 +86,23 @@ A menüpont, az ikon vagy a billentyű, amivel egy szerkesztőpanelt megnyitott�
 
 A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül mentődik. Jelszó vagy név elrejtésére a tömör takarócsíkot használd, ne a homályosítást vagy a pixelesítést: azokat néha vissza lehet fejteni.
 
-## Animáció, PDF és RAW
+## Animáció, dokumentumok és RAW
 
 A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállítja őket, a **,** és a **.** kockánként léptet. Ha az egér a kép fölött mozog, a kép alsó szélén megjelenik egy csík: a kerek gombot húzva bármelyik képkockához odamehetsz, előre és vissza. Az **Eszközök → Animáció készítése…** képekből készít újat, vagy meglévőt módosít.
 
-A PDF oldalanként látszik; a **Ctrl+G** egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.
+A PDF és a DjVu oldalanként látszik. Lapozni az ablak alján lehet, vagy **Shift + görgővel**; a **Ctrl+G** egy megadott oldalra ugrik. A görgő magában itt is a következő fájlra lép. Egy oldal képként is elmenthető, és nyomtatható.
+
+**A dokumentum szövege:** a **Szerkesztés → Az oldal szövege…** és **Az egész dokumentum szövege…** ablakba írja a szöveget, onnan másolható vagy menthető. Ha egy oldalnak nincs saját szövege (beszkennelt lap), az **AI-képjavító** olvassa ki a képből; ehhez a „Szöveg kiolvasása” modell kell.
+
+**Szövegek, Office-fájlok, e-könyvek:** a **Szöveges dokumentumok** bővítmény egy gombnyomásra töltődik le: **Beállítások → Bővítmények → Kezelés**. Ezeket mutatja:
+
+- Word, Excel, PowerPoint (a régieket is), OpenDocument (LibreOffice), RTF
+- EPUB, FB2 és másolásvédelem nélküli MOBI
+- HTML, Markdown, CSV, TXT, XML, JSON, INI, YAML, TOML
+
+Ez belepillantásra való: a szöveg, a táblázatok és a képek látszanak, de a tördelés eltérhet az eredetitől, a PowerPoint-diák elrendezése is. Hosszú táblázatból az első 20 000 sor látszik. Nem futtat le semmit, és semmit nem tölt le az internetről.
+
+A TXT, HTML, XML és a többi egyszerű szöveg lapozáskor kimarad, hogy ne zavarjon a képek között. A **Beállítások → Fájltípusok → Dokumentumok** fülön egyenként bekapcsolhatók. Közvetlenül megnyitva mindig látszanak.
 
 A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a **Kép** menüből lehet őket.
 
@@ -168,11 +180,11 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF, DjVu és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
 
 ### Mik azok a bővítmények?
 
-További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó és az AI-képjavító a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a fájljai a `plugins/downloaded` mappába kerülnek. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
 ### Mi van valójában egy fájlban?
 

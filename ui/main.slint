@@ -1009,6 +1009,9 @@ export component MainWindow inherits Window {
     callback save-options-answer(bool);
     // File operations and clipboard (task 9).
     callback copy-image();
+    // Of the page of a document that is shown, and of all its pages.
+    callback document-text();
+    callback document-text-all();
     callback paste-image();
     callback trash-current();
     callback open-rename();
@@ -1201,6 +1204,20 @@ export component MainWindow inherits Window {
                 enabled: root.has-image;
                 activated => {
                     root.copy-image();
+                }
+            }
+            if root.pdf-open: MenuItem {
+                title: @tr("Text of the page…");
+                enabled: root.plugin-note == "" && !root.modal;
+                activated => {
+                    root.document-text();
+                }
+            }
+            if root.pdf-open: MenuItem {
+                title: @tr("Text of the whole document…");
+                enabled: root.plugin-note == "" && !root.modal;
+                activated => {
+                    root.document-text-all();
                 }
             }
             MenuItem {
@@ -1706,7 +1723,7 @@ export component MainWindow inherits Window {
                 title: @tr("AI");
                 for action in root.ai-actions: MenuItem {
                     title: action.title;
-                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture);
+                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture || (root.pdf-open && action.reads));
                     activated => {
                         root.run-plugin(action.index);
                     }
@@ -1906,7 +1923,7 @@ export component MainWindow inherits Window {
                 title: @tr("Plugins");
                 for action in root.plugin-actions: MenuItem {
                     title: action.title;
-                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture);
+                    enabled: root.plugin-note == "" && !root.modal && (action.file ? root.has-image : root.is-picture || (root.pdf-open && action.reads));
                     activated => {
                         root.run-plugin(action.index);
                     }

@@ -2,7 +2,7 @@
 
 Sprachen: [English](en.md) · [Magyar](hu.md) · Deutsch
 
-ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und PDF-Dateien, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.
+ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und Dokumente, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.
 
 ![Das Hauptfenster mit der Seitenleiste](pictures/main-de.webp)
 
@@ -85,11 +85,23 @@ Der Menüpunkt, das Symbol oder die Taste, mit der Sie ein Bearbeitungsfeld geö
 
 JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne Qualitätsverlust gespeichert. Um Passwörter oder Namen zu verbergen, nehmen Sie den deckenden Balken und nicht Weichzeichnen oder Verpixeln: Beides lässt sich manchmal zurückrechnen.
 
-## Animationen, PDF und RAW
+## Animationen, Dokumente und RAW
 
 Animationen (GIF, WebP, APNG) laufen von selbst. Die **Leertaste** hält sie an, **,** und **.** gehen Bild für Bild weiter. Bewegt sich die Maus über dem Bild, erscheint an dessen unterem Rand eine Linie: Mit dem runden Knopf kommen Sie zu jedem Einzelbild, vor und zurück. **Werkzeuge → Animation erstellen…** macht eine neue aus Bildern oder ändert eine vorhandene.
 
-PDF-Dateien werden Seite für Seite gezeigt; **Strg+G** springt zu einer Seite. Eine Seite kann als Bild gespeichert oder gedruckt werden.
+PDF- und DjVu-Dateien werden Seite für Seite gezeigt. Blättern Sie unten im Fenster oder mit **Umschalt + Mausrad**; **Strg+G** springt zu einer Seite. Das Mausrad allein geht wie überall zur nächsten Datei. Eine Seite kann als Bild gespeichert oder gedruckt werden.
+
+**Der Text eines Dokuments:** **Bearbeiten → Text der Seite…** und **Text des ganzen Dokuments…** zeigen den Text in einem Fenster, dort können Sie ihn kopieren oder speichern. Hat eine Seite keinen eigenen Text (ein Scan), lesen ihn die **KI-Bildwerkzeuge** aus dem Bild; dafür brauchen sie das Modell „Text auslesen“.
+
+**Texte, Office-Dateien, E-Books:** Die Erweiterung **Textdokumente** laden Sie mit einer Schaltfläche: **Einstellungen → Erweiterungen → Verwalten**. Sie zeigt:
+
+- Word, Excel, PowerPoint (auch die alten), OpenDocument (LibreOffice), RTF
+- EPUB, FB2 und MOBI ohne Kopierschutz
+- HTML, Markdown, CSV, TXT, XML, JSON, INI, YAML, TOML
+
+Das ist für einen schnellen Blick gedacht: Text, Tabellen und Bilder sind zu sehen, die Aufteilung kann aber vom Original abweichen, auch die der PowerPoint-Folien. Von einer langen Tabelle sehen Sie die ersten 20.000 Zeilen. Nichts in den Dateien wird ausgeführt, und nichts wird aus dem Internet geladen.
+
+TXT, HTML, XML und die anderen einfachen Texte werden beim Blättern ausgelassen, damit sie nicht zwischen den Bildern stehen. Unter **Einstellungen → Dateitypen → Dokumente** schalten Sie sie einzeln ein. Eine Datei, die Sie direkt öffnen, wird immer gezeigt.
 
 RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü **Bild** entwickeln.
 
@@ -167,11 +179,11 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF, DjVu und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
 
 ### Was sind Erweiterungen?
 
-Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Dateiarten. Der Videoplayer und die KI-Bildwerkzeuge gehören zum Programm und sind eingeschaltet. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
+Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Dateiarten. Der Videoplayer, die KI-Bildwerkzeuge und die Erweiterung für PDF und DjVu gehören zum Programm und sind eingeschaltet. **Textdokumente** laden Sie auf der Seite „Verwalten“ mit einer Schaltfläche, und dort entfernen Sie sie auch wieder; die Dateien liegen im Ordner `plugins/downloaded`. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter **Einstellungen → Erweiterungen** gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (Englisch).
 
 ### Was steht wirklich in einer Datei?
 

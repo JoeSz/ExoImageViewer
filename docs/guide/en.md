@@ -2,7 +2,7 @@
 
 Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
 
-ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and PDF files, crops, improves and converts them, draws on them, and takes screenshots of all monitors.
+ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and documents, crops, improves and converts them, draws on them, and takes screenshots of all monitors.
 
 ![The main window with the sidebar](pictures/main-en.webp)
 
@@ -85,11 +85,23 @@ The menu entry, icon or key that opened an editing panel closes it again as long
 
 JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.
 
-## Animations, PDF and RAW
+## Animations, documents and RAW
 
 GIF, WebP and APNG animations play by themselves. **Space** stops them, **,** and **.** go frame by frame. When the mouse moves over the picture, a line appears at its lower edge: drag the round knob to go to any frame, back and forth. **Tools → Make an animation…** builds one from pictures or changes an existing one.
 
-PDF files are shown page by page; **Ctrl+G** goes to a page. A page can be saved as a picture or printed.
+PDF and DjVu files are shown page by page. Change the page at the bottom of the window or with **Shift + wheel**; **Ctrl+G** goes to a page. The wheel alone goes to the next file, as everywhere. A page can be saved as a picture or printed.
+
+**The text of a document:** **Edit → Text of the page…** and **Text of the whole document…** put the text into a window, where you can copy or save it. If a page has no text of its own (a scan), the **AI image tools** read it from the picture; they need the model "Read the text" for that.
+
+**Texts, office files, e-books:** the plugin **Text documents** is loaded with one button: **Settings → Plugins → Manage**. It shows:
+
+- Word, Excel, PowerPoint (also the old ones), OpenDocument (LibreOffice), RTF
+- EPUB, FB2, and MOBI without copy protection
+- HTML, Markdown, CSV, TXT, XML, JSON, INI, YAML, TOML
+
+This is for a quick look: you see the text, the tables and the pictures, but the layout may differ from the original, also that of PowerPoint slides. Of a long table the first 20,000 rows are shown. Nothing in the files is run, and nothing is loaded from the internet.
+
+TXT, HTML, XML and the other plain texts are left out when paging, so that they do not come between the pictures. Switch them on one by one in **Settings → File types → Documents**. A file that you open directly is always shown.
 
 RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu **Image**.
 
@@ -167,11 +179,11 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
 
 ### What are plugins?
 
-Additional functions, in **Tools → Plugins**, or further kinds of files. The video player and the AI image tools come with the program and are switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
+Additional functions, in **Tools → Plugins**, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. **Text documents** can be loaded with a button on the page "Manage", and removed there; its files go into the folder `plugins/downloaded`. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
 ### What is really in a file?
 

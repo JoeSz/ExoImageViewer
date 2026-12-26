@@ -1,0 +1,18 @@
+# What the plugins for documents have in common: the talk with the viewer (docs/plugins.md, "A document"). No plugin itself.
+[package]
+name = "document-host"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "The common part of ExoImageViewer's plugins that show documents"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+# Memory that two programs see at the same time (src/shared_memory.rs of the viewer).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory"] }

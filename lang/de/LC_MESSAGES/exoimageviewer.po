@@ -1728,11 +1728,8 @@ msgstr "Seitengröße"
 msgid "{} is encrypted in a way this program does not know."
 msgstr "{} ist auf eine Weise verschlüsselt, die dieses Programm nicht kennt."
 
-msgid "{} is too large (more than 2 GB)."
-msgstr "{} ist zu groß (mehr als 2 GB)."
-
-msgid "{} is damaged or is not a PDF file."
-msgstr "{} ist beschädigt oder keine PDF-Datei."
+msgid "{} is too large."
+msgstr "{} ist zu groß."
 
 msgid "Page {} cannot be shown."
 msgstr "Seite {} kann nicht angezeigt werden."
@@ -2888,3 +2885,42 @@ msgstr "Hinzufügen"
 
 msgid "Take over"
 msgstr "Übernehmen"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "{}: the plugin that shows this kind of document is switched off or missing: see Settings → Plugins → Manage, some are loaded there with a button. \"Open with\" starts another program."
+msgstr "{}: Die Erweiterung für solche Dokumente ist ausgeschaltet oder fehlt: siehe Einstellungen → Erweiterungen → Verwalten, manche werden dort mit einer Schaltfläche geladen. „Öffnen mit“ startet ein anderes Programm."
+
+msgid "{} is damaged, or not what its name says."
+msgstr "{} ist beschädigt oder nicht das, was der Name sagt."
+
+msgid "Comes with the program. Shows PDF and DjVu files page by page."
+msgstr "Gehört zum Programm. Zeigt PDF- und DjVu-Dateien Seite für Seite."
+
+msgid "Text of the page…"
+msgstr "Text der Seite…"
+
+msgid "Text of the whole document…"
+msgstr "Text des ganzen Dokuments…"
+
+msgid "Text of page {}"
+msgstr "Text von Seite {}"
+
+msgid "Text of the document"
+msgstr "Text des Dokuments"
+
+msgid "--- Page {} ---"
+msgstr "--- Seite {} ---"
+
+msgid "Pages without a text of their own: {}. The AI image tools can read them from the picture: load \"Read text\" in Image → AI → Models…"
+msgstr "Seiten ohne eigenen Text: {}. Die KI-Bildwerkzeuge können sie vom Bild ablesen: Laden Sie „Text auslesen“ unter Bild → KI → Modelle…"
+
+msgid "Only the beginning is shown. \"Copy\" and \"Save as…\" take all of it."
+msgstr "Nur der Anfang wird gezeigt. „Kopieren“ und „Speichern unter…“ nehmen den ganzen Text."
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet."
+msgstr "Zeigt Textdateien, Webseiten, Word, Excel, PowerPoint, OpenDocument und E-Books Seite für Seite. Nichts darin wird ausgeführt, und nichts wird aus dem Internet geladen."

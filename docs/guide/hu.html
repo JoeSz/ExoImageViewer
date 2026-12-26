@@ -16,7 +16,7 @@
 <li><a href="#első-lépések">Első lépések</a></li>
 <li><a href="#billentyűk-és-egér">Billentyűk és egér</a></li>
 <li><a href="#szerkesztés">Szerkesztés</a></li>
-<li><a href="#animáció-pdf-és-raw">Animáció, PDF és RAW</a></li>
+<li><a href="#animáció-dokumentumok-és-raw">Animáció, dokumentumok és RAW</a></li>
 <li><a href="#videók">Videók</a></li>
 <li><a href="#képek-javítása-ai-val">Képek javítása AI-val</a></li>
 <li><a href="#nyomtatás">Nyomtatás</a></li>
@@ -29,7 +29,7 @@
 <main>
 <h1 id="exoimageviewer-használati-útmutató">ExoImageViewer: használati útmutató</h1>
 <p>Nyelvek: <a href="en.html">English</a> · Magyar · <a href="de.html">Deutsch</a></p>
-<p>Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és PDF-eket mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.</p>
+<p>Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és dokumentumokat mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.</p>
 <p><img src="pictures/main-hu.webp" alt="A főablak az oldalsávval"></p>
 <h2 id="első-lépések">Első lépések</h2>
 <p>Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, az üres ablak szaggatott mezőjére kattintva vagy a <strong>Ctrl+O</strong> billentyűkkel (ekkor fájlt választasz), vagy így indítva: <code>exoimageviewer kep.jpg</code>. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.</p>
@@ -97,9 +97,18 @@
 <p><img src="pictures/adjust-hu.webp" alt="Fények és színek az oldalsó panelen"></p>
 <p><img src="pictures/notes-hu.webp" alt="A leírás, a címkék és az értékelés szerkesztése"></p>
 <p>A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül mentődik. Jelszó vagy név elrejtésére a tömör takarócsíkot használd, ne a homályosítást vagy a pixelesítést: azokat néha vissza lehet fejteni.</p>
-<h2 id="animáció-pdf-és-raw">Animáció, PDF és RAW</h2>
+<h2 id="animáció-dokumentumok-és-raw">Animáció, dokumentumok és RAW</h2>
 <p>A GIF, WebP és APNG animációk maguktól elindulnak. A <strong>szóköz</strong> megállítja őket, a <strong>,</strong> és a <strong>.</strong> kockánként léptet. Ha az egér a kép fölött mozog, a kép alsó szélén megjelenik egy csík: a kerek gombot húzva bármelyik képkockához odamehetsz, előre és vissza. Az <strong>Eszközök → Animáció készítése…</strong> képekből készít újat, vagy meglévőt módosít.</p>
-<p>A PDF oldalanként látszik; a <strong>Ctrl+G</strong> egy megadott oldalra ugrik. Egy oldal képként is elmenthető, és nyomtatható.</p>
+<p>A PDF és a DjVu oldalanként látszik. Lapozni az ablak alján lehet, vagy <strong>Shift + görgővel</strong>; a <strong>Ctrl+G</strong> egy megadott oldalra ugrik. A görgő magában itt is a következő fájlra lép. Egy oldal képként is elmenthető, és nyomtatható.</p>
+<p><strong>A dokumentum szövege:</strong> a <strong>Szerkesztés → Az oldal szövege…</strong> és <strong>Az egész dokumentum szövege…</strong> ablakba írja a szöveget, onnan másolható vagy menthető. Ha egy oldalnak nincs saját szövege (beszkennelt lap), az <strong>AI-képjavító</strong> olvassa ki a képből; ehhez a „Szöveg kiolvasása” modell kell.</p>
+<p><strong>Szövegek, Office-fájlok, e-könyvek:</strong> a <strong>Szöveges dokumentumok</strong> bővítmény egy gombnyomásra töltődik le: <strong>Beállítások → Bővítmények → Kezelés</strong>. Ezeket mutatja:</p>
+<ul>
+<li>Word, Excel, PowerPoint (a régieket is), OpenDocument (LibreOffice), RTF</li>
+<li>EPUB, FB2 és másolásvédelem nélküli MOBI</li>
+<li>HTML, Markdown, CSV, TXT, XML, JSON, INI, YAML, TOML</li>
+</ul>
+<p>Ez belepillantásra való: a szöveg, a táblázatok és a képek látszanak, de a tördelés eltérhet az eredetitől, a PowerPoint-diák elrendezése is. Hosszú táblázatból az első 20 000 sor látszik. Nem futtat le semmit, és semmit nem tölt le az internetről.</p>
+<p>A TXT, HTML, XML és a többi egyszerű szöveg lapozáskor kimarad, hogy ne zavarjon a képek között. A <strong>Beállítások → Fájltípusok → Dokumentumok</strong> fülön egyenként bekapcsolhatók. Közvetlenül megnyitva mindig látszanak.</p>
 <p>A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a <strong>Kép</strong> menüből lehet őket.</p>
 <h2 id="videók">Videók</h2>
 <p>A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A <strong>Videólejátszó</strong> bővítmény játssza le őket: a programmal együtt jön, és a rendszered <strong>mpv</strong> lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A <strong>Beállítások → Állapot</strong> oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. Windowson ott egy gomb le is tölti (55 MB). A bővítményt a <strong>Beállítások → Bővítmények</strong> oldalon kapcsolhatod ki.</p>
@@ -160,9 +169,9 @@
 </tbody></table></div>
 <h2 id="kérdések-és-válaszok">Kérdések és válaszok</h2>
 <h3 id="milyen-fájlokat-nyit-meg">Milyen fájlokat nyit meg?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> és <code>.jfif</code> néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a <strong>Kötegelt feldolgozás (B)</strong> pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF, DjVu és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> és <code>.jfif</code> néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a <strong>Kötegelt feldolgozás (B)</strong> pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).</p>
 <h3 id="mik-azok-a-bővítmények">Mik azok a bővítmények?</h3>
-<p>További funkciók az <strong>Eszközök → Bővítmények</strong> menüben, vagy további fájlfajták. A videólejátszó és az AI-képjavító a programmal együtt jön, és be van kapcsolva. A többit mások készítik, egy ilyen bővítmény egy mappa: a <strong>Beállítások → Bővítmények</strong> oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (angolul).</p>
+<p>További funkciók az <strong>Eszközök → Bővítmények</strong> menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A <strong>Szöveges dokumentumok</strong> a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a fájljai a <code>plugins/downloaded</code> mappába kerülnek. A többit mások készítik, egy ilyen bővítmény egy mappa: a <strong>Beállítások → Bővítmények</strong> oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (angolul).</p>
 <h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
 <p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>

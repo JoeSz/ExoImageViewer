@@ -19,12 +19,12 @@ pub fn is_supported_image(path: &Path) -> bool {
 
 /// Not one of the images that are loaded ahead and compared.
 fn is_no_image(path: &Path) -> bool {
-    is_pdf_name(path) || crate::video::is_video(path)
+    is_document_name(path) || crate::video::is_video(path)
 }
 
 /// By the name only.
-fn is_pdf_name(path: &Path) -> bool {
-    filetypes::kind_of(path) == Some(Kind::Pdf)
+fn is_document_name(path: &Path) -> bool {
+    filetypes::kind_of(path) == Some(Kind::Document)
 }
 
 pub struct FolderList {
@@ -130,7 +130,7 @@ impl FolderList {
     /// The next (or previous) existing PDF from `path` on; nothing at the end of the list.
     pub fn next_pdf(&self, path: &Path, forward: bool) -> Option<PathBuf> {
         let start = self.entries.iter().position(|entry| entry == path)?;
-        let fits = |entry: &&PathBuf| is_pdf_name(entry) && entry.exists();
+        let fits = |entry: &&PathBuf| is_document_name(entry) && entry.exists();
         if forward {
             self.entries[start + 1..].iter().find(fits).cloned()
         } else {
@@ -257,7 +257,7 @@ const MOST_LOOKED_INTO: usize = 1000;
 
 fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
     let mut looked_into = 0;
-    // Without the plugin, or without mpv, the videos are left out.
+    // Without the plugin (or without mpv) videos are left out, and so are documents.
     let videos = crate::video::is_available();
     let mut entries = Vec::new();
     for entry in fs::read_dir(dir)? {
@@ -265,7 +265,8 @@ fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
         let video = videos && crate::video::is_playable(&path);
-        if is_supported_image(&path) || is_pdf_name(&path) || video {
+        let document = is_document_name(&path) && crate::documents::can_be_shown(&path);
+        if is_supported_image(&path) || document || video {
             if !filetypes::is_switched_off(&path) && path.is_file() {
                 entries.push(path);
             }
@@ -337,6 +338,7 @@ mod tests {
 
     #[test]
     fn pdfs_are_in_the_list_but_no_images() {
+        crate::documents::tests::use_built_plugin();
         let dir = crate::test_fixtures::temp_dir("folder-pdf");
         let files = ["a.PDF", "b.png", "c.pdf", "d.png", "e.txt"].map(|name| dir.join(name));
         files.iter().for_each(|file| crate::test_fixtures::touch(file));

@@ -1,0 +1,19 @@
+# PDF and DjVu, a plugin that comes with the viewer. Built together with it (see [workspace] in the Cargo.toml above).
+[package]
+name = "pdf-djvu"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageViewer: shows PDF and DjVu files, and gives their text"
+publish = false
+
+[[bin]]
+name = "pdf-djvu"
+path = "main.rs"
+
+[dependencies]
+document-host = { path = "../document-host" }
+# PDF (pure Rust).
+hayro = "0.10"
+# DjVu (pure Rust). 1.0 is not finished yet.
+djvu-rs = { version = "=0.46.0", default-features = false, features = ["std"] }

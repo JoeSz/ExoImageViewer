@@ -1,0 +1,10 @@
+api = 1
+type = "program"
+name = "PDF and DjVu"
+names = { de = "PDF und DjVu", hu = "PDF és DjVu" }
+version = "1.0.0"
+file = "pdf-djvu"
+
+# It shows documents, page by page (docs/plugins.md, "A document").
+[document]
+types = ["pdf", "djvu", "djv"]

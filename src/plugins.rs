@@ -91,6 +91,13 @@ pub struct PlayerPart {
     pub library: Option<Needed>,
 }
 
+/// `[document]`: the program shows files page by page (PDF ...); the talk with it: src/documents.rs.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DocumentPart {
+    /// Endings of file names in lower case.
+    pub types: Vec<String>,
+}
+
 /// A library of the system without which a plugin does nothing: the viewer looks for it and tells the plugin the place.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Needed {
@@ -131,6 +138,7 @@ pub struct Plugin {
     #[serde(default, rename = "action")]
     pub actions: Vec<Action>,
     pub player: Option<PlayerPart>,
+    pub document: Option<DocumentPart>,
     /// The name in other languages.
     #[serde(default)]
     pub names: Names,
@@ -147,8 +155,12 @@ pub struct Plugin {
 pub const VIDEOS: &str = "video-player";
 /// The one for enlarging and the like with small models.
 pub const IMAGE_AI: &str = "image-ai";
-/// Those that come with the program: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 2] = [VIDEOS, IMAGE_AI];
+/// The one for PDF and DjVu.
+pub const DOCUMENTS: &str = "pdf-djvu";
+/// The one for text files, office files and books; it is loaded down on request (src/downloads.rs).
+pub const TEXTS: &str = "text-documents";
+/// Those of this project: on until the user switches them off. All others are off until they are switched on.
+const OWN: [&str; 4] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS];
 
 /// What the user has switched, by the names of the folders.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -161,8 +173,10 @@ pub struct Switched {
 /// A folder that is there, and what is wrong with it if it cannot be used.
 pub struct Found {
     pub id: String,
-    /// It came with the program.
+    /// It came with the program, or was loaded down by it.
     pub own: bool,
+    /// The folder that it is in.
+    pub folder: PathBuf,
     pub plugin: Result<Plugin, String>,
 }
 
@@ -186,7 +200,8 @@ pub fn own_folder() -> Option<PathBuf> {
     Some(crate::settings::Settings::path().parent()?.join("plugins"))
 }
 
-/// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files).
+/// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files), and what
+/// the program has loaded down itself.
 fn program_folders() -> Vec<PathBuf> {
     let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
     let beside = |file: &Path| Some(file.parent()?.join("plugins"));
@@ -196,6 +211,7 @@ fn program_folders() -> Vec<PathBuf> {
             running.parent().and_then(Path::parent).map(|contents| contents.join("Resources/plugins")),
         );
     }
+    folders.extend(crate::downloads::folder());
     folders
 }
 
@@ -225,10 +241,10 @@ fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
         let folder = entry.path();
         let id = entry.file_name().to_string_lossy().into_owned();
         if folder.join("plugin.toml").is_file() && !found.contains_key(&id) {
-            found.insert(id.clone(), (came_with_the_program(&id, &folder, program), read(&folder)));
+            found.insert(id.clone(), (came_with_the_program(&id, &folder, program), read(&folder), folder));
         }
     }
-    found.into_iter().map(|(id, (own, plugin))| Found { id, own, plugin }).collect()
+    found.into_iter().map(|(id, (own, plugin, folder))| Found { id, own, folder, plugin }).collect()
 }
 
 /// Only the files of those that are switched on are read.
@@ -248,7 +264,7 @@ fn switched_on_in(switched: &Switched, folders: &[PathBuf], program: &[PathBuf])
     ids.into_iter().filter_map(find).collect()
 }
 
-fn read(folder: &Path) -> Result<Plugin, String> {
+pub fn read(folder: &Path) -> Result<Plugin, String> {
     let text = std::fs::read_to_string(folder.join("plugin.toml")).map_err(|err| err.to_string())?;
     let mut plugin: Plugin = toml::from_str(&text).map_err(|err| err.message().to_string())?;
     plugin.id = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -256,11 +272,12 @@ fn read(folder: &Path) -> Result<Plugin, String> {
     if plugin.api != API {
         return Err(format!("api = {} (this program: {API})", plugin.api));
     }
-    if plugin.actions.is_empty() && plugin.player.is_none() {
+    let shows_files = plugin.player.is_some() || plugin.document.is_some();
+    if plugin.actions.is_empty() && !shows_files {
         return Err("no [[action]]".into());
     }
-    if plugin.player.is_some() && plugin.kind != Kind::Program {
-        return Err("[player]: type = \"program\"".into());
+    if shows_files && plugin.kind != Kind::Program {
+        return Err("[player], [document]: type = \"program\"".into());
     }
     plugin.models.iter().try_for_each(Model::check)?;
     plugin.path().map(|_| plugin)

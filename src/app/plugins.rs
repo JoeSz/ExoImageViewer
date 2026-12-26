@@ -8,7 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// The reason that the plugin for images gives if there is no graphics card (plugins/image-ai/engine.rs).
 const NO_CARD: &str = "no graphics card found";
 
+/// The action of the plugin for images that reads text.
+const READ_TEXT: &str = "read-text";
+/// More of a text is not put into its window (it can be copied and saved whole).
+const LONGEST_SHOWN: usize = 200_000;
+
 thread_local! {
+    /// The whole text of the text window.
+    static TEXT: RefCell<String> = const { RefCell::new(String::new()) };
     /// The actions of the menu: the plugin and the place of the action in it.
     static ACTIONS: RefCell<Vec<(Arc<Plugin>, usize)>> = const { RefCell::new(Vec::new()) };
     /// The one that runs; true: it shall stop.
@@ -22,6 +29,10 @@ pub fn connect(ui: &MainWindow) {
     ui.on_run_plugin(move |index| {
         let Some(ui) = weak.upgrade().filter(|ui| !is_saving() && !ui.get_modal()) else { return };
         if let Some((plugin, action)) = ACTIONS.with(|all| all.borrow().get(index as usize).cloned()) {
+            // In a document it reads the page (also if that has a text of its own, which may be a bad one).
+            if ui.get_pdf_open() && plugin.actions[action].id == READ_TEXT {
+                return pdf::read_text(&ui, pdf::Part::Page, true);
+            }
             match plugin.actions[action].input {
                 Input::Marked => clear::open(&ui, &plugin, action),
                 _ => run(&ui, &plugin, action),
@@ -65,9 +76,12 @@ pub fn switched(settings: &Settings) -> Switched {
 /// library has come or gone.
 pub fn offer(ui: &MainWindow) -> bool {
     let on = crate::plugins::switched_on(&with_state(|st| switched(&st.settings)));
-    let other = crate::video::use_plugin(on.iter().find(|plugin| plugin.player.is_some()));
-    if other {
+    let other_videos = crate::video::use_plugin(on.iter().find(|plugin| plugin.player.is_some()));
+    if other_videos {
         with_state(video::forget_player);
+    }
+    let other = crate::documents::use_plugins(&on) || other_videos;
+    if other {
         strip::forget_all();
     }
     ui.set_video_available(crate::video::is_available());
@@ -92,6 +106,7 @@ pub fn offer(ui: &MainWindow) -> bool {
             let row = PluginAction {
                 title: crate::plugins::in_language(&action.labels, &action.label, &language).into(),
                 file: action.input == Input::Path,
+                reads: action.id == READ_TEXT,
                 index: actions.len() as i32,
             };
             if plugin.models.is_empty() { &mut rows } else { &mut with_models }.push(row);
@@ -117,7 +132,9 @@ pub fn cancel() -> bool {
 pub fn end() {
     cancel();
     models::end();
+    stop_loading();
     crate::plugins::end_kept(|_| false);
+    crate::documents::end();
 }
 
 pub fn shown_image(st: &AppState) -> Option<Arc<image::DynamicImage>> {
@@ -163,19 +180,9 @@ pub fn start(
     image: Option<Arc<image::DynamicImage>>,
     then: impl FnOnce(&MainWindow, &str, Outcome) + Send + 'static,
 ) -> bool {
-    if RUNNING.with(|running| running.borrow().is_some()) {
-        ui.set_info_note(tr(ui).invoke_plugin_one_at_a_time());
-        return false;
-    }
     let action = plugin.actions[place].clone();
-    let mut set = Vec::new();
-    if !plugin.models.is_empty() {
-        set.push(("models", crate::video::bytes_of(&models::folder_of(plugin))));
-        let processor = with_state(|st| st.settings.models_on_processor);
-        set.push(("device", if processor { b"processor".to_vec() } else { b"graphics".to_vec() }));
-    }
     let job = with_state(|st| Job {
-        set,
+        set: told_first(plugin, st),
         action: action.id.clone(),
         image,
         part: st.selection.filter(|_| action.input == Input::Selection),
@@ -184,11 +191,51 @@ pub fn start(
     if job.image.is_none() && job.path.as_os_str().is_empty() {
         return false;
     }
-    let stop = Arc::new(AtomicBool::new(false));
-    RUNNING.with(|running| *running.borrow_mut() = Some(Arc::clone(&stop)));
     // ("Remove an object…": without the sign that a panel opens.)
     let title = crate::plugins::in_language(&action.labels, &action.label, &shown_language());
-    let title = title.trim_end_matches('…').to_string();
+    let started = std::time::Instant::now();
+    let plugin = Arc::clone(plugin);
+    let work = move |progress: &Arc<Progress>| {
+        let answer = crate::plugins::run(&plugin, &job, progress)?;
+        let used = progress.used.lock().ok().and_then(|mut used| used.take());
+        let answer = match (answer, &job.image, job.part) {
+            // The changed part goes back to its place.
+            (Answer::Image(new), Some(image), Some(part))
+                if (new.width(), new.height()) == (part.w, part.h) =>
+            {
+                Answer::Image(crate::plugins::put_back(image, part, &new))
+            }
+            (answer, ..) => answer,
+        };
+        Ok((answer, used.map(|used| (used, started.elapsed().as_secs_f32()))))
+    };
+    in_background(ui, title.trim_end_matches('…'), work, then)
+}
+
+/// What a plugin is told before an action: where its models are, and what calculates.
+fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, Vec<u8>)> {
+    if plugin.models.is_empty() {
+        return Vec::new();
+    }
+    let folder = crate::models::folder(&st.settings.models_folder).join(&plugin.id);
+    let device = if st.settings.models_on_processor { "processor" } else { "graphics" };
+    vec![("models", crate::video::bytes_of(&folder)), ("device", device.into())]
+}
+
+/// Longer work with a note over the image that says how far it is and can stop it; one at a time. False: it was not started.
+pub fn in_background<T: Send + 'static>(
+    ui: &MainWindow,
+    title: &str,
+    work: impl FnOnce(&Arc<Progress>) -> Result<T, Problem> + Send + 'static,
+    then: impl FnOnce(&MainWindow, &str, Result<T, Problem>) + Send + 'static,
+) -> bool {
+    if RUNNING.with(|running| running.borrow().is_some()) {
+        ui.set_info_note(tr(ui).invoke_plugin_one_at_a_time());
+        return false;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    RUNNING.with(|running| *running.borrow_mut() = Some(Arc::clone(&stop)));
+    let title = title.to_string();
     show_progress(ui, &title, 0, 0);
     let started = std::time::Instant::now();
     let percent = std::sync::atomic::AtomicI32::new(0);
@@ -206,24 +253,10 @@ pub fn start(
             });
         }
     };
-    let progress = Progress { report: Box::new(report), cancelled: stop, used: Default::default() };
-    let plugin = Arc::clone(plugin);
+    let progress = Arc::new(Progress { report: Box::new(report), cancelled: stop, used: Default::default() });
     in_thread(
         ui,
-        move || {
-            let answer = crate::plugins::run(&plugin, &job, &progress)?;
-            let used = progress.used.into_inner().unwrap_or_default();
-            let answer = match (answer, &job.image, job.part) {
-                // The changed part goes back to its place.
-                (Answer::Image(new), Some(image), Some(part))
-                    if (new.width(), new.height()) == (part.w, part.h) =>
-                {
-                    Answer::Image(crate::plugins::put_back(image, part, &new))
-                }
-                (answer, ..) => answer,
-            };
-            Ok((answer, used.map(|used| (used, started.elapsed().as_secs_f32()))))
-        },
+        move || work(&progress),
         move |ui, result| {
             RUNNING.with(|running| *running.borrow_mut() = None);
             ui.set_plugin_note(SharedString::new());
@@ -231,6 +264,28 @@ pub fn start(
         },
     );
     true
+}
+
+/// Reads the text of a picture; not on the UI thread.
+pub type Reader = Box<dyn Fn(image::RgbaImage, &Progress) -> Result<String, Problem> + Send>;
+
+/// The action that reads text, if its plugin is switched on and its model is here.
+pub fn text_reader() -> Option<Reader> {
+    let is_reader = |(plugin, place): &&(Arc<Plugin>, usize)| plugin.actions[*place].id == READ_TEXT;
+    let (plugin, _) = ACTIONS.with(|all| all.borrow().iter().find(is_reader).cloned())?;
+    let set = with_state(|st| told_first(&plugin, st));
+    Some(Box::new(move |picture, progress| {
+        let image = Some(Arc::new(image::DynamicImage::ImageRgba8(picture)));
+        let (set, action) = (set.clone(), READ_TEXT.to_string());
+        match crate::plugins::run(
+            &plugin,
+            &Job { set, action, image, part: None, path: PathBuf::new() },
+            progress,
+        )? {
+            Answer::Text(text) => Ok(text),
+            _ => Ok(String::new()),
+        }
+    }))
 }
 
 /// From how long the first part took; 0: not known yet, or soon.
@@ -307,7 +362,7 @@ pub fn tell(ui: &MainWindow, title: &str, problem: Problem) {
 }
 
 /// A window with a text to read and copy.
-fn show_text(ui: &MainWindow, title: &str, text: &str) {
+pub fn show_text(ui: &MainWindow, title: &str, text: &str) {
     if TEXT_WINDOW.with(|cell| cell.borrow().is_none()) {
         match TextWindow::new() {
             Ok(window) => {
@@ -315,10 +370,11 @@ fn show_text(ui: &MainWindow, title: &str, text: &str) {
                 theme_new_window(&window.global::<Theme>());
                 let weak = window.as_weak();
                 window.on_copy(move || {
-                    if let Some(window) = weak.upgrade() {
-                        let _ = with_state(|st| st.clipboard.copy_text(&window.get_text()));
+                    if weak.upgrade().is_some() {
+                        let _ = TEXT.with_borrow(|text| with_state(|st| st.clipboard.copy_text(text)));
                     }
                 });
+                window.on_save(save_text);
                 let weak = window.as_weak();
                 window.on_closed(move || {
                     if let Some(window) = weak.upgrade() {
@@ -333,10 +389,36 @@ fn show_text(ui: &MainWindow, title: &str, text: &str) {
     TEXT_WINDOW.with(|cell| {
         if let Some(window) = cell.borrow().as_ref() {
             window.set_heading(title.into());
-            window.set_text(text.into());
+            let end = text.char_indices().nth(LONGEST_SHOWN).map(|(place, _)| place);
+            window.set_text(text[..end.unwrap_or(text.len())].into());
+            window.set_cut(end.is_some());
+            TEXT.set(text.to_string());
             dialogs::show_centred(ui, window, (560.0, 360.0));
         }
     });
+}
+
+/// "Save as…" in the text window: beside the file it is from.
+fn save_text() {
+    let Some(ui) = editors::window() else { return };
+    let mut dialog =
+        dialogs::file_dialog().set_title(tr(&ui).invoke_save_as_title().as_str()).add_filter("TXT", &["txt"]);
+    if let Some(file) = with_state(|st| current_file(st)) {
+        let name = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        dialog = dialog.set_file_name(format!("{name}.txt"));
+        if let Some(folder) = file.parent() {
+            dialog = dialog.set_directory(folder);
+        }
+    }
+    let Some(mut target) = dialog.save_file() else { return };
+    if target.extension().is_none() {
+        target.set_extension("txt");
+    }
+    let shown: SharedString = file_name(&target).into();
+    match TEXT.with_borrow(|text| crate::image_io::write_atomic(&target, text.as_bytes())) {
+        Ok(()) => ui.set_info_note(tr(&ui).invoke_saved_note(shown, false)),
+        Err(err) => ui.set_info_text(tr(&ui).invoke_save_failed(shown, err.to_string().into())),
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -358,6 +440,9 @@ pub fn connect_settings(window: &SettingsWindow) {
             fill_settings(&window, &switched);
         }
     });
+    window.on_plugin_load(|id| load_plugin(&id));
+    window.on_plugin_stop(stop_loading);
+    window.on_plugin_remove(|id| remove_plugin(&id));
     let weak = window.as_weak();
     window.on_plugins_switched(move || {
         if let Some(window) = weak.upgrade() {
@@ -381,6 +466,106 @@ pub fn connect_settings(window: &SettingsWindow) {
     });
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Plugins that are loaded down on request (src/downloads.rs)
+
+#[derive(Clone)]
+struct Load {
+    id: &'static str,
+    percent: i32,
+    stop: Arc<AtomicBool>,
+}
+
+thread_local! {
+    static LOAD: RefCell<Option<Load>> = const { RefCell::new(None) };
+    /// What went wrong the last time.
+    static NOT_LOADED: RefCell<Option<(&'static str, String)>> = const { RefCell::new(None) };
+}
+
+/// What the rows say about loading: (the size if there is something to load, how far it is or -1, what went wrong).
+fn load_of(id: &str, version: Option<&str>) -> (String, i32, String) {
+    let offer = crate::downloads::offers().into_iter().find(|offer| offer.id == id);
+    let newer =
+        offer.filter(|offer| version.is_none_or(|version| crate::downloads::is_newer(offer, version)));
+    let size = newer.map(|offer| models::format_size(offer.file.load_size())).unwrap_or_default();
+    let percent =
+        LOAD.with_borrow(|load| load.as_ref().filter(|load| load.id == id).map_or(-1, |load| load.percent));
+    let problem =
+        NOT_LOADED.with_borrow(|last| last.iter().find(|(last, _)| *last == id).map(|(_, why)| why.clone()));
+    (size, percent, problem.unwrap_or_default())
+}
+
+fn load_plugin(id: &str) {
+    let offer = crate::downloads::offers().into_iter().find(|offer| offer.id == id);
+    let (Some(offer), Some(into), Some(ui)) = (offer, crate::downloads::folder(), editors::window()) else {
+        return;
+    };
+    if LOAD.with_borrow(Option::is_some) {
+        return;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    LOAD.set(Some(Load { id: offer.id, percent: 0, stop: Arc::clone(&stop) }));
+    NOT_LOADED.set(None);
+    refill();
+    let work = move || {
+        let shown = std::cell::Cell::new(0);
+        let report = |loaded: u64| {
+            let percent = (loaded * 100 / offer.file.load_size().max(1)) as i32;
+            if shown.replace(percent) != percent {
+                let _ = slint::invoke_from_event_loop(move || {
+                    LOAD.with_borrow_mut(|load| load.iter_mut().for_each(|load| load.percent = percent));
+                    refill();
+                });
+            }
+        };
+        // (The one that is there may run.)
+        crate::documents::stop(offer.id);
+        (offer.id, crate::downloads::load(&offer, &into, &report, &stop))
+    };
+    in_thread(&ui, work, |ui, (id, result)| {
+        LOAD.set(None);
+        NOT_LOADED.set(result.err().filter(|why| why != crate::models::STOPPED).map(|why| (id, why)));
+        came_or_went(ui);
+    });
+}
+
+fn remove_plugin(id: &str) {
+    let Some(offer) = [crate::plugins::TEXTS].into_iter().find(|known| *known == id) else { return };
+    crate::documents::stop(offer);
+    NOT_LOADED.set(crate::downloads::remove(offer).err().map(|why| (offer, why)));
+    if let Some(ui) = editors::window() {
+        came_or_went(&ui);
+    }
+}
+
+/// Other files can be opened now: they come into the folder, or go.
+fn came_or_went(ui: &MainWindow) {
+    if offer(ui) {
+        with_state(|st| {
+            if let Some(folder) = st.folder.as_mut() {
+                let _ = folder.refresh();
+            }
+            strip::follow(ui, st);
+        });
+    }
+    refill();
+}
+
+/// The settings show how it stands now, if they are open; what was switched there stays.
+fn refill() {
+    SETTINGS_WINDOW.with(|cell| {
+        if let Some(window) = cell.borrow().as_ref() {
+            let switched = chosen(window);
+            fill_settings(window, &switched);
+        }
+    });
+}
+
+/// At the end of the program.
+pub fn stop_loading() {
+    LOAD.with_borrow(|load| load.iter().for_each(|load| load.stop.store(true, Ordering::Relaxed)));
+}
+
 /// A page for every plugin that is switched on; the one that is open stays, also when it was just switched off.
 fn show_pages(window: &SettingsWindow) {
     let page = window.get_page();
@@ -400,6 +585,15 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     let row = |found: crate::plugins::Found| {
         let (switched_on, own) = (found.is_on(switched), found.own);
         let id = SharedString::from(found.id.as_str());
+        let removable = own && found.folder.parent() == crate::downloads::folder().as_deref();
+        let version = found.plugin.as_ref().ok().map(|plugin| plugin.version.clone());
+        // (One that came with the program gets newer together with it.)
+        let (size, percent, not_loaded) = if removable {
+            load_of(&found.id, version.as_deref())
+        } else {
+            (String::new(), -1, String::new())
+        };
+        let load = LoadRow { there: true, removable, size: size.into(), percent, problem: not_loaded.into() };
         match found.plugin {
             Ok(plugin) => PluginRow {
                 id,
@@ -417,6 +611,7 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                     .join(", ")
                     .into(),
                 hidden: false,
+                load,
             },
             Err(problem) => PluginRow {
                 name: id.clone(),
@@ -428,10 +623,32 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 own,
                 offers: SharedString::new(),
                 hidden: false,
+                load,
             },
         }
     };
-    let rows: Vec<PluginRow> = crate::plugins::all().into_iter().map(row).collect();
+    let mut rows: Vec<PluginRow> = crate::plugins::all().into_iter().map(row).collect();
+    // Those that can be loaded come last: the others keep their places.
+    for offer in crate::downloads::offers() {
+        if rows.iter().any(|row| row.id == offer.id) {
+            continue;
+        }
+        let Some(plugin) = crate::downloads::described(&offer) else { continue };
+        let (size, percent, problem) = load_of(offer.id, None);
+        rows.push(PluginRow {
+            id: offer.id.into(),
+            name: crate::plugins::in_language(&plugin.names, &plugin.name, &language).into(),
+            own: true,
+            load: LoadRow {
+                there: false,
+                removable: false,
+                size: size.into(),
+                percent,
+                problem: problem.into(),
+            },
+            ..PluginRow::default()
+        });
+    }
     let chosen = window.get_chosen_plugin().clamp(0, rows.len().max(1) as i32 - 1);
     window.set_plugins(ModelRc::new(VecModel::from(rows)));
     window.set_chosen_plugin(chosen);
@@ -451,7 +668,10 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
 fn chosen(window: &SettingsWindow) -> Switched {
     let rows: Vec<PluginRow> = window.get_plugins().iter().collect();
     let ids = |own: bool, on: bool| {
-        rows.iter().filter(|row| row.own == own && row.on == on).map(|row| row.id.to_string()).collect()
+        rows.iter()
+            .filter(|row| row.load.there && row.own == own && row.on == on)
+            .map(|row| row.id.to_string())
+            .collect()
     };
     Switched { on: ids(false, true), off: ids(true, false) }
 }

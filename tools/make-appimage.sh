@@ -81,7 +81,7 @@ main() {
     cp "$STARTER" "$app/usr/bin/exoimageviewer"
     cp "$PROGRAM" "$libraries/"
     # The plugins that come with the program; the mpv for videos is the one of the system, the models are loaded later.
-    for plugin in video-player image-ai; do
+    for plugin in video-player image-ai pdf-djvu; do
         install -D -m 755 "$BUILT/$plugin" "$app/usr/bin/plugins/$plugin/$plugin"
         install -m 644 "plugins/$plugin/plugin.toml" "$app/usr/bin/plugins/$plugin/"
     done
@@ -131,7 +131,7 @@ main() {
     (cd "$OUTPUT" && sha256sum "$image" > SHA256SUMS.txt)
 
     printf '%s/%s\n' "$OUTPUT" "$image"
-    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer -o -name video-player -o -name image-ai \) -print0 |
+    printf 'needs glibc %s or newer\n' "$(find "$app" -type f \( -name '*.so*' -o -name exoimageviewer -o -name video-player -o -name image-ai -o -name pdf-djvu \) -print0 |
         xargs -0 objdump -T 2> /dev/null | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1 | cut -d_ -f2)"
 }
 

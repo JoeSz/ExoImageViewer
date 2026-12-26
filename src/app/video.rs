@@ -887,8 +887,7 @@ pub fn show_status(ui: &MainWindow, st: &AppState, view: &VideoView) {
     left.push(("date", format_time(view.modified)));
     set_status_parts(ui, left);
     ui.set_status_right(SharedString::new());
-    let ext = view.path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let kind: String = ext.chars().take(1).flat_map(char::to_uppercase).chain(ext.chars().skip(1)).collect();
+    let kind = short_type(&view.path);
     ui.set_hud_position(format!("{kind} {}", place.unwrap_or_default()).trim().into());
     ui.set_hud_date(format_minutes(view.modified).into());
     ui.set_hud_edited(false);

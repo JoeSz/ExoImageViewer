@@ -294,12 +294,12 @@ fn fetch(file: &ModelFile, target: &Path, report: &dyn Fn(u64), stop: &AtomicBoo
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::test_fixtures::temp_dir;
 
     /// A small server that knows parts, or not.
-    fn serve(content: Vec<u8>, parts: bool) -> String {
+    pub(crate) fn serve(content: Vec<u8>, parts: bool) -> String {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}/file", listener.local_addr().unwrap());
         std::thread::spawn(move || {

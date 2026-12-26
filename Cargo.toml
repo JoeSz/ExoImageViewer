@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.22.0"
+version = "0.23.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -11,8 +11,8 @@ default-run = "exoimageviewer"
 
 # The plugins that come with the program are built with it.
 [workspace]
-members = ["plugins/video-player", "plugins/image-ai"]
-default-members = [".", "plugins/video-player", "plugins/image-ai"]
+members = ["plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents"]
+default-members = [".", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]
@@ -78,8 +78,6 @@ tiny-skia = { version = "0.12", default-features = false, features = ["std", "si
 resvg = { version = "0.49", default-features = false, features = ["text", "raster-images"] }
 # JPEG XL, only reading (task 33; pure Rust), with colour management for embedded profiles.
 jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
-# Draws the pages of PDF files (task 35; pure Rust, brings the standard fonts with it).
-hayro = "0.10"
 # The user guide: Markdown to a web page (already used by Slint).
 pulldown-cmark = { version = "0.13", default-features = false }
 # Natural sort order: img2 before img10.

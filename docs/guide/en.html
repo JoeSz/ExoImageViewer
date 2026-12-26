@@ -16,7 +16,7 @@
 <li><a href="#first-steps">First steps</a></li>
 <li><a href="#keys-and-mouse">Keys and mouse</a></li>
 <li><a href="#editing">Editing</a></li>
-<li><a href="#animations-pdf-and-raw">Animations, PDF and RAW</a></li>
+<li><a href="#animations-documents-and-raw">Animations, documents and RAW</a></li>
 <li><a href="#videos">Videos</a></li>
 <li><a href="#improving-pictures-with-ai">Improving pictures with AI</a></li>
 <li><a href="#printing">Printing</a></li>
@@ -29,7 +29,7 @@
 <main>
 <h1 id="exoimageviewer-user-guide">ExoImageViewer: user guide</h1>
 <p>Languages: English · <a href="hu.html">Magyar</a> · <a href="de.html">Deutsch</a></p>
-<p>ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and PDF files, crops, improves and converts them, draws on them, and takes screenshots of all monitors.</p>
+<p>ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and documents, crops, improves and converts them, draws on them, and takes screenshots of all monitors.</p>
 <p><img src="pictures/main-en.webp" alt="The main window with the sidebar"></p>
 <h2 id="first-steps">First steps</h2>
 <p>Open a picture in one of these ways: double click it in the file manager, drag it into the window, click the dashed field of the empty window or press <strong>Ctrl+O</strong> to choose a file, or start <code>exoimageviewer picture.jpg</code>. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.</p>
@@ -96,9 +96,18 @@
 <p><img src="pictures/adjust-en.webp" alt="Light and colours in the side panel"></p>
 <p><img src="pictures/notes-en.webp" alt="Editing the description, tags and rating"></p>
 <p>JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.</p>
-<h2 id="animations-pdf-and-raw">Animations, PDF and RAW</h2>
+<h2 id="animations-documents-and-raw">Animations, documents and RAW</h2>
 <p>GIF, WebP and APNG animations play by themselves. <strong>Space</strong> stops them, <strong>,</strong> and <strong>.</strong> go frame by frame. When the mouse moves over the picture, a line appears at its lower edge: drag the round knob to go to any frame, back and forth. <strong>Tools → Make an animation…</strong> builds one from pictures or changes an existing one.</p>
-<p>PDF files are shown page by page; <strong>Ctrl+G</strong> goes to a page. A page can be saved as a picture or printed.</p>
+<p>PDF and DjVu files are shown page by page. Change the page at the bottom of the window or with <strong>Shift + wheel</strong>; <strong>Ctrl+G</strong> goes to a page. The wheel alone goes to the next file, as everywhere. A page can be saved as a picture or printed.</p>
+<p><strong>The text of a document:</strong> <strong>Edit → Text of the page…</strong> and <strong>Text of the whole document…</strong> put the text into a window, where you can copy or save it. If a page has no text of its own (a scan), the <strong>AI image tools</strong> read it from the picture; they need the model &quot;Read the text&quot; for that.</p>
+<p><strong>Texts, office files, e-books:</strong> the plugin <strong>Text documents</strong> is loaded with one button: <strong>Settings → Plugins → Manage</strong>. It shows:</p>
+<ul>
+<li>Word, Excel, PowerPoint (also the old ones), OpenDocument (LibreOffice), RTF</li>
+<li>EPUB, FB2, and MOBI without copy protection</li>
+<li>HTML, Markdown, CSV, TXT, XML, JSON, INI, YAML, TOML</li>
+</ul>
+<p>This is for a quick look: you see the text, the tables and the pictures, but the layout may differ from the original, also that of PowerPoint slides. Of a long table the first 20,000 rows are shown. Nothing in the files is run, and nothing is loaded from the internet.</p>
+<p>TXT, HTML, XML and the other plain texts are left out when paging, so that they do not come between the pictures. Switch them on one by one in <strong>Settings → File types → Documents</strong>. A file that you open directly is always shown.</p>
 <p>RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu <strong>Image</strong>.</p>
 <h2 id="videos">Videos</h2>
 <p>Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin <strong>Video player</strong> plays them; it comes with the program and uses <strong>mpv</strong> of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. <strong>Settings → Status</strong> shows whether both were found and how to get mpv (on Windows a button there loads it, 55 MB), <strong>Settings → Plugins</strong> switches the plugin off.</p>
@@ -159,9 +168,9 @@
 </tbody></table></div>
 <h2 id="questions-and-answers">Questions and answers</h2>
 <h3 id="which-files-can-it-open">Which files can it open?</h3>
-<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> or <code>.jfif</code>, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and <strong>Batch processing (B)</strong> turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).</p>
+<p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> or <code>.jfif</code>, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and <strong>Batch processing (B)</strong> turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).</p>
 <h3 id="what-are-plugins">What are plugins?</h3>
-<p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player and the AI image tools come with the program and are switched on. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
+<p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. <strong>Text documents</strong> can be loaded with a button on the page &quot;Manage&quot;, and removed there; its files go into the folder <code>plugins/downloaded</code>. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
 <h3 id="what-is-really-in-a-file">What is really in a file?</h3>
 <p><strong>Tools → Bytes of the file (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (<code>FF D8</code>), go to an address, and select with the mouse and copy. Nothing in the file can be changed here.</p>
 <h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>

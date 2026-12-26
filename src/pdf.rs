@@ -1,7 +1,7 @@
-// PDF files (round 3, task 35): only looking, printing and saving pages as pictures; nothing changes a PDF here.
+// Documents that are shown page by page (PDF, DjVu ...): only looking, printing and saving pages as pictures; nothing changes
+// a document here. (The name is that of the first kind there was.)
 //
-// Everything outside this file sees a `Document`: another engine only has to provide that. The engine is `hayro`
-// (pure Rust). It has no way to stop in the middle of a page, so all drawing happens in threads of its own.
+// Everything outside this file sees a `Document`: what draws the pages is a plugin, see documents.rs.
 
 mod layout;
 mod worker;
@@ -11,24 +11,13 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
-use hayro::hayro_interpret::util::TransformExt;
-use hayro::hayro_interpret::InterpreterSettings;
-use hayro::hayro_syntax::{DecryptionError, LoadPdfError, Pdf};
-use hayro::kurbo::Affine;
-use hayro::vello_cpu::color::palette::css::WHITE;
-use hayro::vello_cpu::{Pixmap, RasterizerSettings, RenderContext, Resources, TargetInit};
-use hayro::{RenderCache, RenderSettings};
 use image::{ImageFormat, RgbaImage};
 
 pub use layout::{Fit, Layout};
 pub use worker::{Event, Worker};
 
-/// Larger files are not read into the memory.
-const MAX_FILE: u64 = 2 << 30;
 /// Side of the pieces a large picture of a page is drawn in, pixels.
 const PIECE: u32 = 4096;
-/// After so many pieces the engine's cache (which only grows) starts anew.
-const CACHE_FOR: usize = 200;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PdfError {
@@ -40,6 +29,10 @@ pub enum PdfError {
     /// Damaged, or no PDF at all.
     Damaged,
     TooLarge,
+    /// The plugin for it is switched off, or not there.
+    NoPlugin,
+    /// The program of the plugin has ended.
+    Gone,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -68,31 +61,24 @@ pub trait Document {
     /// Draws what `next` asks for (on white, no transparency) until it answers None. `done` gets no picture if the
     /// page cannot be drawn.
     fn draw(&self, next: &mut dyn FnMut() -> Option<Tile>, done: &mut dyn FnMut(Tile, Option<RgbaImage>));
+
+    /// The text that the file has for this page; None: it has none (a scan, for example).
+    fn text(&self, page: usize) -> Option<String>;
 }
 
-/// By the name; for a file without a known extension by its first bytes.
-pub fn is_pdf(path: &Path) -> bool {
-    if crate::filetypes::kind_of(path) == Some(crate::filetypes::Kind::Pdf) {
-        return true;
+/// By the name; a PDF without a known ending by its first bytes.
+pub fn is_document(path: &Path) -> bool {
+    match crate::filetypes::kind_of(path) {
+        Some(kind) => kind == crate::filetypes::Kind::Document,
+        None => {
+            let mut start = [0; 5];
+            fs::File::open(path).and_then(|mut file| file.read_exact(&mut start)).is_ok()
+                && &start == b"%PDF-"
+        }
     }
-    if crate::folder::is_supported_image(path) {
-        return false;
-    }
-    let mut start = [0; 5];
-    fs::File::open(path).and_then(|mut file| file.read_exact(&mut start)).is_ok() && &start == b"%PDF-"
 }
 
-pub fn open(path: &Path, password: &str) -> Result<Box<dyn Document>, PdfError> {
-    let io = |err: std::io::Error| PdfError::Io(err.to_string());
-    if fs::metadata(path).map_err(io)?.len() > MAX_FILE {
-        return Err(PdfError::TooLarge);
-    }
-    let data = fs::read(path).map_err(io)?;
-    // A damaged file may trip the engine up.
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| Hayro::open(data, password)))
-        .unwrap_or(Err(PdfError::Damaged))
-        .map(|document| Box::new(document) as Box<dyn Document>)
-}
+pub use crate::documents::open;
 
 /// A page as a picture. None if it cannot be drawn or would be too large.
 pub fn page_picture(document: &dyn Document, page: usize, dpi: f64) -> Option<RgbaImage> {
@@ -158,100 +144,6 @@ fn crc32(data: &[u8]) -> u32 {
     })
 }
 
-struct Hayro {
-    pdf: Pdf,
-    info: PdfInfo,
-}
-
-impl Hayro {
-    fn open(data: Vec<u8>, password: &str) -> Result<Hayro, PdfError> {
-        let pdf = Pdf::new_with_password(data, password).map_err(|err| match err {
-            LoadPdfError::Decryption(DecryptionError::PasswordProtected) => PdfError::Password,
-            LoadPdfError::Decryption(_) => PdfError::Encryption,
-            LoadPdfError::Invalid => PdfError::Damaged,
-        })?;
-        let pages: Vec<(f64, f64)> = pdf
-            .pages()
-            .iter()
-            .map(|page| {
-                let (w, h) = page.render_dimensions();
-                let usable = |v: f32| v.is_finite() && (1.0..=1_000_000.0).contains(&v);
-                // Nonsense in the file: A4.
-                if usable(w) && usable(h) {
-                    (f64::from(w), f64::from(h))
-                } else {
-                    (595.0, 842.0)
-                }
-            })
-            .collect();
-        if pages.is_empty() {
-            return Err(PdfError::Damaged);
-        }
-        let text = |value: &Option<Box<[u8]>>| value.as_deref().map(pdf_text).unwrap_or_default();
-        let metadata = pdf.metadata();
-        let info = PdfInfo { pages, title: text(&metadata.title), author: text(&metadata.author) };
-        Ok(Hayro { pdf, info })
-    }
-}
-
-impl Document for Hayro {
-    fn info(&self) -> &PdfInfo {
-        &self.info
-    }
-
-    fn draw(&self, next: &mut dyn FnMut() -> Option<Tile>, done: &mut dyn FnMut(Tile, Option<RgbaImage>)) {
-        let settings = InterpreterSettings::default();
-        let render_settings = RenderSettings::default();
-        let mut resources = Resources::default();
-        let mut cache = RenderCache::new();
-        let mut drawn = 0;
-        while let Some(tile) = next() {
-            if drawn == CACHE_FOR {
-                (cache, drawn) = (RenderCache::new(), 0);
-            }
-            drawn += 1;
-            let piece = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let page = self.pdf.pages().get(tile.page)?;
-                let (w, h) = (u16::try_from(tile.w).ok()?, u16::try_from(tile.h).ok()?);
-                let (points_w, points_h) = page.render_dimensions();
-                let transform = Affine::translate((-f64::from(tile.x), -f64::from(tile.y)))
-                    * Affine::scale_non_uniform(
-                        f64::from(tile.page_w) / f64::from(points_w).max(1.0),
-                        f64::from(tile.page_h) / f64::from(points_h).max(1.0),
-                    )
-                    * page.initial_transform(true).to_kurbo();
-                let mut context = RenderContext::new(w, h);
-                hayro::render_into(page, &cache, &settings, &render_settings, &mut context, transform);
-                context.flush();
-                let mut pixels = Pixmap::new(w, h);
-                let raster =
-                    RasterizerSettings { target_init: TargetInit::Clear(WHITE), ..Default::default() };
-                context.render_with(&mut pixels, &mut resources, raster);
-                RgbaImage::from_raw(tile.w, tile.h, pixels.data_as_u8_slice().to_vec())
-            }));
-            if piece.is_err() {
-                // What was left half done may not be used again.
-                (cache, drawn, resources) = (RenderCache::new(), 0, Resources::default());
-            }
-            done(tile, piece.ok().flatten());
-        }
-    }
-}
-
-/// A text of the file: UTF-16 or UTF-8 with a mark at the start, otherwise (nearly) Latin-1.
-fn pdf_text(bytes: &[u8]) -> String {
-    let text = match bytes {
-        [0xFE, 0xFF, rest @ ..] => {
-            let units: Vec<u16> =
-                rest.as_chunks::<2>().0.iter().map(|pair| u16::from_be_bytes(*pair)).collect();
-            String::from_utf16_lossy(&units)
-        }
-        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        _ => bytes.iter().map(|byte| char::from(*byte)).collect(),
-    };
-    text.chars().filter(|c| !c.is_control()).collect::<String>().trim().to_string()
-}
-
 /// Shared by the threads that open the same file again (printing, saving a page).
 #[derive(Debug, Clone)]
 pub struct PdfFile {
@@ -303,36 +195,66 @@ pub(crate) mod tests {
         file
     }
 
+    /// Times with a real file. Not part of the normal run:
+    /// `PDF_FILE=... cargo test --release --lib -- --ignored --nocapture time_of_a_file`
     #[test]
-    fn pages_and_texts_are_read() {
-        let document = Hayro::open(sample(&[(200, 300), (400, 100)]), "").unwrap();
-        assert_eq!(document.info().pages, [(200.0, 300.0), (400.0, 100.0)]);
-        assert_eq!(document.info().title, "Próba");
-        assert_eq!(document.info().author, "Joe");
+    #[ignore]
+    fn time_of_a_file() {
+        let Some(file) = std::env::var_os("PDF_FILE") else { return };
+        let ms = |since: std::time::Instant| since.elapsed().as_secs_f64() * 1000.0;
+        for round in 1..=3 {
+            let start = std::time::Instant::now();
+            crate::documents::tests::use_built_plugin();
+            let document = open(Path::new(&file), "").unwrap();
+            let opened = ms(start);
+            let pages = document.info().pages.len();
+            let draw = |pages: std::ops::Range<usize>| {
+                let mut tiles =
+                    pages.flat_map(|page| tiles_of(page, 1240, 1754, 512)).collect::<Vec<_>>().into_iter();
+                let mut good = 0;
+                document.draw(&mut || tiles.next(), &mut |_, piece| good += usize::from(piece.is_some()));
+                good
+            };
+            let good = draw(0..1);
+            let first = ms(start);
+            let good = good + draw(1..pages.min(30));
+            // Tiny pieces: nearly only the way to the plugin and back.
+            let start_tiny = std::time::Instant::now();
+            let mut tiny =
+                (0..200).map(|x| Tile { page: 0, page_w: 1240, page_h: 1754, x, y: 0, w: 1, h: 1 });
+            document.draw(&mut || tiny.next(), &mut |_, _| {});
+            println!("{round}: a tiny piece {:.2} ms", ms(start_tiny) / 200.0);
+            println!("{round}: {pages} pages, open {opened:.1} ms, first page {first:.1} ms, 30 pages {:.0} ms, {good} pieces", ms(start));
+        }
+    }
+
+    fn opened(name: &str, data: &[u8]) -> Result<Box<dyn Document>, PdfError> {
+        crate::documents::tests::use_built_plugin();
+        let folder = crate::test_fixtures::temp_dir(name);
+        let file = folder.join("a.pdf");
+        fs::write(&file, data).unwrap();
+        let document = open(&file, "");
+        fs::remove_dir_all(folder).unwrap();
+        document
     }
 
     #[test]
     fn a_page_becomes_a_picture_in_the_resolution_asked_for() {
-        let document = Hayro::open(sample(&[(200, 300)]), "").unwrap();
-        let picture = page_picture(&document, 0, 144.0).unwrap();
+        let document = opened("pdf-picture", &sample(&[(200, 300), (400, 100)])).unwrap();
+        assert_eq!(document.info().pages, [(200.0, 300.0), (400.0, 100.0)]);
+        assert_eq!((document.info().title.as_str(), document.info().author.as_str()), ("Próba", "Joe"));
+        let picture = page_picture(document.as_ref(), 0, 144.0).unwrap();
         assert_eq!(picture.dimensions(), (400, 600));
         assert_eq!(picture.get_pixel(10, 10).0, [0, 0, 0, 255]);
         assert_eq!(picture.get_pixel(60, 10).0, [255; 4]);
-        assert_eq!(picture.get_pixel(10, 60).0, [255; 4]);
-        assert!(page_picture(&document, 1, 144.0).is_none(), "no such page");
-        assert!(page_picture(&document, 0, 1e6).is_none(), "too large");
-    }
-
-    #[test]
-    fn pieces_together_are_the_whole_page() {
-        let document = Hayro::open(sample(&[(200, 300)]), "").unwrap();
-        let whole = page_picture(&document, 0, 72.0).unwrap();
+        assert!(page_picture(document.as_ref(), 2, 144.0).is_none(), "no such page");
+        assert!(page_picture(document.as_ref(), 0, 1e6).is_none(), "too large");
+        // The pieces together are the whole page.
+        let whole = page_picture(document.as_ref(), 0, 72.0).unwrap();
         let mut joined = RgbaImage::new(200, 300);
         let mut pieces = tiles_of(0, 200, 300, 15).into_iter();
         document.draw(&mut || pieces.next(), &mut |tile, piece| {
-            let piece = piece.unwrap();
-            assert_eq!(piece.dimensions(), (tile.w, tile.h));
-            image::imageops::replace(&mut joined, &piece, tile.x.into(), tile.y.into());
+            image::imageops::replace(&mut joined, &piece.unwrap(), tile.x.into(), tile.y.into());
         });
         assert_eq!(whole, joined);
     }
@@ -340,7 +262,7 @@ pub(crate) mod tests {
     #[test]
     fn damaged_files_are_refused() {
         for data in [&b""[..], b"%PDF-1.4", b"no pdf at all", &sample(&[]), &sample(&[(9, 9)])[..60]] {
-            assert_eq!(Hayro::open(data.to_vec(), "").err(), Some(PdfError::Damaged));
+            assert_eq!(opened("pdf-damaged", data).err(), Some(PdfError::Damaged));
         }
     }
 

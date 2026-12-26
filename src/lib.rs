@@ -31,6 +31,8 @@ mod screenshot;
 mod edit;
 // Some functions are only used by later tasks (prefetch, file operations); until then they count as unused.
 #[allow(unused)]
+mod documents;
+mod downloads;
 mod filetypes;
 mod folder;
 #[allow(unused)]
