@@ -137,6 +137,18 @@
 <li><strong>Read the text</strong> (82 MB): finds and reads the text in the picture, also at an angle or upright, and shows it in a window from which it can be copied. Columns come one after the other, tables row by row. With a selection only that part is read. It is meant for languages with Latin letters, not for handwriting, and important numbers should always be checked.</li>
 <li>With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page <strong>Settings → Plugins → AI image tools</strong> you can choose the processor, and the <strong>folder of the models</strong>. Normally it is <code>models</code> beside the program: carry the whole folder to another computer, and the models are there, too.</li>
 </ul>
+<h3 id="title-description-and-tags-from-a-language-model">Title, description and tags from a language model</h3>
+<p>If <strong>Ollama</strong>, <strong>LM Studio</strong> or <strong>Lemonade</strong> runs on your computer with a model that understands pictures, it writes the title, the description and the tags of a picture. The viewer brings no such model itself.</p>
+<ol>
+<li>Press <strong>Describe with AI</strong> in the <strong>Description</strong> card of the sidebar (or <strong>Image → AI → Write a description…</strong>). The first time the program looks for a running server and chooses a model.</li>
+<li>The card shows how far it is: loading, describing in English, then translating, each with its time. From earlier runs it also knows how long this usually takes. You can go to other pictures meanwhile, and <strong>Stop</strong> ends it at any time.</li>
+<li>The text comes into the fields for editing. <strong>What you have written stays:</strong> the words of the AI appear below it, and <strong>Swap</strong> exchanges them. Correct it, then <strong>Save</strong>. Without saving nothing goes into the file.</li>
+</ol>
+<ul>
+<li><strong>Where does the model run?</strong> A sign in the card shows it: a green house = this computer, blue = your own network. Models that run in the internet (such as the cloud models of Ollama) are not used.</li>
+<li><strong>Settings → Plugins → AI assistant:</strong> the model that looks at the picture and the one that translates, the language, the size of the picture and what the model is asked. A larger picture gives a more exact description, but takes longer.</li>
+<li>A description can be wrong. Read it before you save it.</li>
+</ul>
 <h2 id="printing">Printing</h2>
 <p><strong>Ctrl+P</strong> opens a window with a preview of the paper. Choose there:</p>
 <ul>
@@ -176,7 +188,7 @@
 <h3 id="what-is-really-in-a-file">What is really in a file?</h3>
 <p><strong>Tools → Bytes of the file (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (<code>FF D8</code>), go to an address, and select with the mouse and copy. Nothing in the file can be changed here.</p>
 <h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>
-<p>No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures never leave your computer.</p>
+<p>No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures do not leave your computer. There is one possible exception: if you switch off “Only models on this computer” for the AI assistant, a picture may go to another computer in your own network to be described.</p>
 <h3 id="it-does-not-start-on-linux">It does not start on Linux</h3>
 <p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
 <h3 id="normal-program-or-appimage">Normal program or AppImage?</h3>

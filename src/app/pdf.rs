@@ -651,6 +651,7 @@ pub fn read_text(ui: &MainWindow, part: Part, look: bool) {
                         report: Box::new(move |part| (whole.report)(before + part / count)),
                         cancelled: Arc::clone(&progress.cancelled),
                         used: Default::default(),
+                        other: None,
                     };
                     reader(picture, &inside)?
                 }

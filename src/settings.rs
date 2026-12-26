@@ -470,6 +470,8 @@ pub struct Settings {
     pub effect: crate::edit::EffectSettings,
     /// The last shape and look of a straightened paper.
     pub straighten: crate::edit::document::StraightenSettings,
+    /// Descriptions from a language model.
+    pub assistant: crate::assistant::AssistantSettings,
     /// Drawing: the last tool, and colour, thickness and shadow of every tool.
     pub drawing: crate::edit::DrawSettings,
     /// The watermark saved with "Save as default" (task 16; the batch run uses it too).
@@ -560,6 +562,7 @@ impl Default for Settings {
             enhance: crate::edit::Enhance::default(),
             effect: crate::edit::EffectSettings::default(),
             straighten: Default::default(),
+            assistant: Default::default(),
             drawing: crate::edit::DrawSettings::default(),
             watermark: None,
             batch: crate::batch::BatchSettings::default(),

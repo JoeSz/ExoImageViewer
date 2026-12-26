@@ -159,8 +159,10 @@ pub const IMAGE_AI: &str = "image-ai";
 pub const DOCUMENTS: &str = "pdf-djvu";
 /// The one for text files, office files and books; it is loaded down on request (src/downloads.rs).
 pub const TEXTS: &str = "text-documents";
+/// The one that writes texts about a picture with a language model (src/assistant.rs).
+pub const ASSISTANT: &str = "ai-assistant";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 4] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS];
+const OWN: [&str; 5] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT];
 
 /// What the user has switched, by the names of the folders.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -364,7 +366,11 @@ pub struct Progress {
     pub cancelled: Arc<AtomicBool>,
     /// What the plugin says about how it was done.
     pub used: Mutex<Option<Used>>,
+    /// Gets what a plugin says beyond the lines that all know.
+    pub other: Option<Other>,
 }
+
+pub type Other = Box<dyn Fn(&[&str]) + Send + Sync>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Used {
@@ -627,8 +633,8 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
             ["failed", why] => return Err(Problem::Said(why.to_string())),
             ["cancelled"] => return Err(Problem::Cancelled),
             ["done"] => break,
-            // What a later version may say.
-            _ => {}
+            // What only one plugin says, or a later version.
+            other => progress.other.iter().for_each(|tell| tell(other)),
         }
     }
     drop(given);
@@ -938,7 +944,8 @@ label = "Mirror"
             let last = Arc::new(Mutex::new(0.0));
             let seen = Arc::clone(&last);
             let report = Box::new(move |part| *seen.lock().unwrap() = part);
-            let progress = Progress { report, cancelled: Arc::clone(&cancelled), used: Mutex::default() };
+            let progress =
+                Progress { report, cancelled: Arc::clone(&cancelled), used: Mutex::default(), other: None };
             let job = |action: &str, part| Job {
                 action: action.into(),
                 image: Some(Arc::clone(&image)),
@@ -978,6 +985,108 @@ label = "Mirror"
 
     /// The description of the plugin for images, and the plugin itself if the models are on this computer (the folder in
     /// EXOIMAGEVIEWER_MODELS).
+    /// A server that speaks as Ollama does, for one picture.
+    fn small_ollama() -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let (mut asked, mut block) = (Vec::new(), [0; 65536]);
+                loop {
+                    let count = stream.read(&mut block).unwrap_or(0);
+                    asked.extend_from_slice(&block[..count]);
+                    let text = String::from_utf8_lossy(&asked);
+                    if count == 0 || text.starts_with("GET") || text.ends_with('}') {
+                        break;
+                    }
+                }
+                let asked = String::from_utf8_lossy(&asked);
+                let said = |title: &str| {
+                    let notes = serde_json::json!({ "title": title, "description": "a\nb", "tags": ["x"] });
+                    serde_json::json!({ "message": { "content": notes.to_string() }, "done": true })
+                        .to_string()
+                };
+                let answer = if asked.starts_with("GET") {
+                    r#"{"models":[{"name":"eyes","capabilities":["vision"]},{"name":"words","capabilities":[]}]}"#.into()
+                } else if asked.contains("\"images\"") {
+                    said("Red")
+                } else {
+                    said("Piros")
+                };
+                let head = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    answer.len()
+                );
+                let _ = stream.write_all((head + &answer).as_bytes());
+            }
+        });
+        url
+    }
+
+    #[test]
+    fn the_assistant_describes_and_translates() {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/ai-assistant/plugin.toml");
+        let folder = plugin_in(
+            &temp_dir("plugins-assistant").join(ASSISTANT),
+            &std::fs::read_to_string(source).unwrap(),
+        );
+        let name = format!("ai-assistant{}", std::env::consts::EXE_SUFFIX);
+        let tests = std::env::current_exe().unwrap();
+        let built = tests.ancestors().skip(1).map(|dir| dir.join(&name)).find(|file| file.is_file());
+        // (Only a build of the whole workspace has it.)
+        let Some(built) = built else { return };
+        std::fs::copy(built, folder.join(&name)).unwrap();
+        let plugin = read(&folder).unwrap();
+        let ask = |server: &str| {
+            let chosen = crate::assistant::AssistantSettings {
+                server: server.into(),
+                model: "eyes".into(),
+                translator: "words".into(),
+                ..Default::default()
+            };
+            let job = Job {
+                action: "describe".into(),
+                image: Some(Arc::new(DynamicImage::ImageRgb8(image::RgbImage::new(50, 40)))),
+                part: None,
+                path: PathBuf::new(),
+                set: chosen.told("hu"),
+            };
+            let steps = Arc::new(Mutex::new(Vec::new()));
+            let seen = Arc::clone(&steps);
+            let progress = Progress {
+                report: Box::new(|_| ()),
+                cancelled: Arc::default(),
+                used: Mutex::default(),
+                other: Some(Box::new(move |line| {
+                    if line[0] != "piece" {
+                        seen.lock().unwrap().push(line[..2].join(" "));
+                    }
+                })),
+            };
+            let answer = run(&plugin, &job, &progress);
+            let steps = steps.lock().unwrap().clone();
+            (answer, steps)
+        };
+        let (answer, steps) = ask(&small_ollama());
+        let Ok(Answer::Text(json)) = answer else { panic!("{answer:?}") };
+        let written = crate::assistant::Written::read(&json).unwrap();
+        assert_eq!((written.title.as_str(), written.description.as_str()), ("Piros", "a\nb"));
+        let names: Vec<_> =
+            steps.iter().filter(|step| !step.starts_with("notes")).map(String::as_str).collect();
+        assert_eq!(
+            names,
+            ["step picture", "place here", "step load", "step describe", "step load", "step translate"]
+        );
+        // Nobody there; and outside of what is allowed (an address for documentation).
+        assert!(
+            matches!(ask("http://127.0.0.1:9").0, Err(Problem::Said(why)) if why.starts_with("no answer: "))
+        );
+        assert!(
+            matches!(ask("http://203.0.113.7").0, Err(Problem::Said(why)) if why.starts_with("not allowed: "))
+        );
+    }
+
     #[test]
     fn the_plugin_for_images() {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/image-ai/plugin.toml");
@@ -1012,7 +1121,8 @@ label = "Mirror"
             let last = Arc::new(Mutex::new(0.0));
             let seen = Arc::clone(&last);
             let report = Box::new(move |part| *seen.lock().unwrap() = part);
-            let progress = Progress { report, cancelled: Arc::default(), used: Mutex::default() };
+            let progress =
+                Progress { report, cancelled: Arc::default(), used: Mutex::default(), other: None };
             let set = vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())];
             let job = Job {
                 action: action.into(),
@@ -1052,8 +1162,12 @@ label = "Mirror"
             path: PathBuf::new(),
             set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
         };
-        let progress =
-            Progress { report: Box::new(|_| ()), cancelled: Arc::default(), used: Mutex::default() };
+        let progress = Progress {
+            report: Box::new(|_| ()),
+            cancelled: Arc::default(),
+            used: Mutex::default(),
+            other: None,
+        };
         let Ok(Answer::Image(flat)) = run(&plugin, &job, &progress) else { panic!("flatten-page") };
         let flat = flat.to_rgb8();
         assert!(
@@ -1076,8 +1190,12 @@ label = "Mirror"
             path: PathBuf::new(),
             set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
         };
-        let progress =
-            Progress { report: Box::new(|_| {}), cancelled: Arc::default(), used: Mutex::default() };
+        let progress = Progress {
+            report: Box::new(|_| {}),
+            cancelled: Arc::default(),
+            used: Mutex::default(),
+            other: None,
+        };
         match run(&plugin, &job, &progress) {
             Ok(Answer::Image(cut)) => {
                 let cut = cut.to_rgba8();

@@ -138,6 +138,18 @@
 <li><strong>Szöveg kiolvasása</strong> (82 MB): megkeresi és kiolvassa a képen lévő szöveget, a ferdét és a függőlegest is, és egy ablakban adja, ahonnan másolható. A hasábokat egymás után, a táblázatokat soronként. Ha kijelölsz egy részt, csak azt olvassa. Latin betűs nyelvekhez való, a magyar ő és ű betűknél szótár is segít. Kézírásra nem való, és fontos számokat mindig ellenőrizz.</li>
 <li>Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A <strong>Beállítások → Bővítmények → AI-képjavító</strong> oldalon a processzor is kiválasztható, és ott állítható a <strong>modellek mappája</strong> is. Alapból a program melletti <code>models</code> mappa: ha az egész mappát átviszed másik gépre, a modellek is ott lesznek.</li>
 </ul>
+<h3 id="cím-leírás-és-címkék-nyelvi-modellel">Cím, leírás és címkék nyelvi modellel</h3>
+<p>Ha fut nálad <strong>Ollama</strong>, <strong>LM Studio</strong> vagy <strong>Lemonade</strong> egy képet értő modellel, az megírja a kép címét, leírását és címkéit. A néző maga nem hoz modellt.</p>
+<ol>
+<li>Az oldalsáv <strong>Leírás</strong> kártyáján nyomd meg a <strong>Leírás AI-val</strong> gombot (vagy <strong>Kép → AI → Leírás készítése…</strong>). Első alkalommal a program megkeresi a futó kiszolgálót, és választ egy modellt.</li>
+<li>A kártyán látod, hol tart: betöltés, leírás angolul, majd fordítás, mindegyik mellett az idővel. A korábbi futásokból azt is tudja, mennyi szokott lenni. Közben lapozhatsz, a <strong>Leállítás</strong> bármikor megszakítja.</li>
+<li>A szöveg a szerkesztő mezőkbe kerül. <strong>Amit te írtál, azt nem írja felül:</strong> az AI szövege alatta jelenik meg, a <strong>Csere</strong> gombbal válthatsz. Javítsd át, és <strong>Mentés</strong>. Mentés nélkül semmi nem kerül a fájlba.</li>
+</ol>
+<ul>
+<li><strong>Hol fut a modell?</strong> A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Az interneten futó modelleket (például az Ollama felhős modelljeit) a program nem használja.</li>
+<li><strong>Beállítások → Bővítmények → AI-asszisztens:</strong> a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.</li>
+<li>A leírás tévedhet. Olvasd el, mielőtt mented.</li>
+</ul>
 <h2 id="nyomtatás">Nyomtatás</h2>
 <p>A <strong>Ctrl+P</strong> ablaka előnézetben mutatja a papírt. Itt állíthatod be:</p>
 <ul>
@@ -177,7 +189,7 @@
 <h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
 <p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
-<p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid soha nem mennek el a gépedről.</p>
+<p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet: ha az AI-asszisztensnél kikapcsolod a „Csak ezen a gépen futó modell” beállítást, a leíráshoz a kép a saját hálózatod egy másik gépére mehet.</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
 <p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
 <h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>

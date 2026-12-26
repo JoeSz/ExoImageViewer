@@ -31,12 +31,13 @@ import { NumberBox, NumberEditing } from "number_box.slint";
 import { StatusPart, StatusParts } from "status_parts.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
+import { AssistantStep, AssistantView } from "assistant.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -536,6 +537,12 @@ export component MainWindow inherits Window {
     callback notes-cancel();
     callback notes-add-tag(string);
     callback notes-remove-tag(int);
+    in property <AssistantView> assistant;
+    in property <[AssistantStep]> assistant-steps;
+    callback assistant-start();
+    callback assistant-look();
+    callback assistant-stop();
+    callback assistant-settings();
     in property <string> info-gps;
     // The map of the place card: empty until "Load map" was clicked.
     in property <image> map-image;
@@ -4076,6 +4083,20 @@ export component MainWindow inherits Window {
                                 }
                                 remove-tag(index) => {
                                     root.notes-remove-tag(index);
+                                }
+                                assistant: root.assistant;
+                                assistant-steps: root.assistant-steps;
+                                assistant-start => {
+                                    root.assistant-start();
+                                }
+                                assistant-look => {
+                                    root.assistant-look();
+                                }
+                                assistant-stop => {
+                                    root.assistant-stop();
+                                }
+                                assistant-settings => {
+                                    root.assistant-settings();
                                 }
                             }
                             if root.info-gps != "": InfoCard {

@@ -31,6 +31,9 @@ pub fn connect(ui: &MainWindow) {
     ui.on_run_plugin(move |index| {
         let Some(ui) = weak.upgrade().filter(|ui| !is_saving() && !ui.get_modal()) else { return };
         if let Some((plugin, action)) = ACTIONS.with(|all| all.borrow().get(index as usize).cloned()) {
+            if plugin.id == crate::plugins::ASSISTANT {
+                return assistant::start(&ui);
+            }
             // In a document it reads the page (also if that has a text of its own, which may be a bad one).
             if ui.get_pdf_open() && plugin.actions[action].id == READ_TEXT {
                 return pdf::read_text(&ui, pdf::Part::Page, true);
@@ -58,7 +61,7 @@ pub fn connect(ui: &MainWindow) {
 }
 
 /// The settings with the page of this plugin.
-fn show_settings(ui: &MainWindow, id: &str) {
+pub fn show_settings(ui: &MainWindow, id: &str) {
     open_settings(ui);
     SETTINGS_WINDOW.with(|w| {
         if let Some(window) = w.borrow().as_ref() {
@@ -88,7 +91,8 @@ pub fn offer(ui: &MainWindow) -> bool {
     }
     ui.set_video_available(crate::video::is_available());
     // Those with models have a menu of their own under "Image"; there only what can be done with the models that are here.
-    ui.set_ai_offered(on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered()));
+    let with_models_on = on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered());
+    ui.set_ai_offered(with_models_on || on.iter().any(|plugin| plugin.id == crate::plugins::ASSISTANT));
     let language = shown_language();
     let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
     let names: Vec<PluginName> = on
@@ -111,15 +115,18 @@ pub fn offer(ui: &MainWindow) -> bool {
                 reads: action.id == READ_TEXT,
                 index: actions.len() as i32,
             };
-            if plugin.models.is_empty() { &mut rows } else { &mut with_models }.push(row);
+            let ai = !plugin.models.is_empty() || plugin.id == crate::plugins::ASSISTANT;
+            if ai { &mut with_models } else { &mut rows }.push(row);
             actions.push((Arc::clone(&plugin), place));
         }
     }
     ACTIONS.with(|all| *all.borrow_mut() = actions);
     ui.set_plugin_actions(ModelRc::new(VecModel::from(rows)));
     ui.set_ai_actions(ModelRc::new(VecModel::from(with_models)));
-    ui.set_straighten_flatten_offered(ui.get_ai_offered());
+    ui.set_straighten_flatten_offered(with_models_on);
     ui.set_straighten_flatten_ready(flattener().is_some());
+    // (Later: this may be called while the state is in use.)
+    let _ = slint::invoke_from_event_loop(|| editors::window().iter().for_each(assistant::show));
     other
 }
 
@@ -135,6 +142,7 @@ pub fn cancel() -> bool {
 /// At the end of the program.
 pub fn end() {
     cancel();
+    assistant::stop();
     models::end();
     stop_loading();
     crate::plugins::end_kept(|_| false);
@@ -262,7 +270,12 @@ pub fn in_background<T: Send + 'static>(
             });
         }
     };
-    let progress = Arc::new(Progress { report: Box::new(report), cancelled: stop, used: Default::default() });
+    let progress = Arc::new(Progress {
+        report: Box::new(report),
+        cancelled: stop,
+        used: Default::default(),
+        other: None,
+    });
     in_thread(
         ui,
         move || work(&progress),
@@ -279,6 +292,12 @@ pub fn in_background<T: Send + 'static>(
 pub fn flattener() -> Option<(Arc<Plugin>, usize)> {
     let is_it = |(plugin, place): &&(Arc<Plugin>, usize)| plugin.actions[*place].id == FLATTEN;
     ACTIONS.with(|all| all.borrow().iter().find(is_it).cloned())
+}
+
+/// The plugin that writes descriptions, if it is switched on.
+pub fn assistant() -> Option<Arc<Plugin>> {
+    let is_it = |(plugin, _): &&(Arc<Plugin>, usize)| plugin.id == crate::plugins::ASSISTANT;
+    ACTIONS.with(|all| all.borrow().iter().find(is_it).map(|(plugin, _)| Arc::clone(plugin)))
 }
 
 /// Reads the text of a picture; not on the UI thread.
@@ -697,6 +716,7 @@ pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     let Switched { on, off } = chosen(window);
     crate::plugins::end_kept(|id| on.iter().any(|on| on == id));
     models::take_folder(window);
+    assistant::take(window);
     with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
     offer(ui)
 }

@@ -7,6 +7,7 @@
 
 mod about;
 mod animation_window;
+mod assistant;
 mod bars;
 mod batch_window;
 mod clear;
@@ -730,6 +731,7 @@ fn connect_callbacks(ui: &MainWindow) {
     series::connect(ui);
     standby::connect(ui);
     notes::connect(ui);
+    assistant::connect(ui);
     about::connect(ui);
     hex_window::connect(ui);
     editors::connect(ui);
@@ -3429,6 +3431,7 @@ fn open_settings(ui: &MainWindow) {
         status::connect_settings(&window);
         plugins::connect_settings(&window);
         models::connect_settings(&window);
+        assistant::connect_settings(&window);
         toolbar::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
     }
@@ -3539,6 +3542,7 @@ fn open_settings(ui: &MainWindow) {
         window.set_types_round(window.get_types_round().wrapping_add(1));
         window.set_own_open(false);
         window.set_video_tour(settings.video_tour);
+        assistant::fill(window);
         plugins::fill_settings(window, &plugins::switched(&settings));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
         dialogs::show_centred(ui, window, (680.0, 640.0));

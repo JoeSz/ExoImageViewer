@@ -136,6 +136,18 @@ A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben 
 - **Szöveg kiolvasása** (82 MB): megkeresi és kiolvassa a képen lévő szöveget, a ferdét és a függőlegest is, és egy ablakban adja, ahonnan másolható. A hasábokat egymás után, a táblázatokat soronként. Ha kijelölsz egy részt, csak azt olvassa. Latin betűs nyelvekhez való, a magyar ő és ű betűknél szótár is segít. Kézírásra nem való, és fontos számokat mindig ellenőrizz.
 - Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények → AI-képjavító** oldalon a processzor is kiválasztható, és ott állítható a **modellek mappája** is. Alapból a program melletti `models` mappa: ha az egész mappát átviszed másik gépre, a modellek is ott lesznek.
 
+### Cím, leírás és címkék nyelvi modellel
+
+Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő modellel, az megírja a kép címét, leírását és címkéit. A néző maga nem hoz modellt.
+
+1. Az oldalsáv **Leírás** kártyáján nyomd meg a **Leírás AI-val** gombot (vagy **Kép → AI → Leírás készítése…**). Első alkalommal a program megkeresi a futó kiszolgálót, és választ egy modellt.
+2. A kártyán látod, hol tart: betöltés, leírás angolul, majd fordítás, mindegyik mellett az idővel. A korábbi futásokból azt is tudja, mennyi szokott lenni. Közben lapozhatsz, a **Leállítás** bármikor megszakítja.
+3. A szöveg a szerkesztő mezőkbe kerül. **Amit te írtál, azt nem írja felül:** az AI szövege alatta jelenik meg, a **Csere** gombbal válthatsz. Javítsd át, és **Mentés**. Mentés nélkül semmi nem kerül a fájlba.
+
+- **Hol fut a modell?** A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Az interneten futó modelleket (például az Ollama felhős modelljeit) a program nem használja.
+- **Beállítások → Bővítmények → AI-asszisztens:** a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.
+- A leírás tévedhet. Olvasd el, mielőtt mented.
+
 ## Nyomtatás
 
 A **Ctrl+P** ablaka előnézetben mutatja a papírt. Itt állíthatod be:
@@ -195,7 +207,7 @@ Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott 
 
 ### Küld valamit az internetre?
 
-Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid soha nem mennek el a gépedről.
+Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet: ha az AI-asszisztensnél kikapcsolod a „Csak ezen a gépen futó modell” beállítást, a leíráshoz a kép a saját hálózatod egy másik gépére mehet.
 
 ### Linuxon nem indul el
 

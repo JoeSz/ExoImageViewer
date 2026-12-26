@@ -2942,3 +2942,147 @@ msgstr "Gewölbte Seite glätten (KI)…"
 
 msgid "The page is flat. Drag the corners if something at the edge is to go, and choose the look."
 msgstr "Die Seite ist geglättet. Ziehen Sie an den Ecken, wenn am Rand etwas wegfallen soll, und wählen Sie das Aussehen."
+
+msgid "Swap"
+msgstr "Tauschen"
+
+msgid "What the AI wrote…"
+msgstr "Text der KI…"
+
+msgid "Again with AI"
+msgstr "Nochmals mit KI"
+
+msgid "Describe with AI"
+msgstr "Mit KI beschreiben"
+
+msgid "This computer"
+msgstr "Dieser Computer"
+
+msgid "Own network: {}"
+msgstr "Eigenes Netz: {}"
+
+msgid "Internet: {}"
+msgstr "Internet: {}"
+
+msgid "Looking for models"
+msgstr "Modelle werden gesucht"
+
+msgid "Preparing the picture"
+msgstr "Bild wird vorbereitet"
+
+msgid "Loading the model"
+msgstr "Modell wird geladen"
+
+msgid "Describing"
+msgstr "Beschreibung"
+
+msgid "Translating"
+msgstr "Übersetzung"
+
+msgid "usually {}"
+msgstr "meist {}"
+
+msgid "{0} of about {1}"
+msgstr "{0} von etwa {1}"
+
+msgid "About {} left"
+msgstr "Noch etwa {}"
+
+msgid "Settings of the AI assistant…"
+msgstr "Einstellungen des KI-Assistenten…"
+
+msgid "The AI is still working on another picture."
+msgstr "Die KI arbeitet noch an einem anderen Bild."
+
+msgid "A description cannot be saved for this file."
+msgstr "Für diese Datei kann keine Beschreibung gespeichert werden."
+
+msgid "No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again."
+msgstr "Kein Modell gefunden, das Bilder versteht. Starten Sie Ollama, LM Studio oder Lemonade und versuchen Sie es erneut."
+
+msgid "Not sent: this model does not run on this computer. In the settings you can allow your own network."
+msgstr "Nicht gesendet: Dieses Modell läuft nicht auf diesem Computer. Ihr eigenes Netz können Sie in den Einstellungen erlauben."
+
+msgid "The model {} is not there any more. Choose another one in the settings."
+msgstr "Das Modell {} ist nicht mehr da. Wählen Sie in den Einstellungen ein anderes."
+
+msgid "No description: {}"
+msgstr "Keine Beschreibung: {}"
+
+msgid "Stopped before the translation: the description is in English."
+msgstr "Vor der Übersetzung angehalten: Die Beschreibung ist auf Englisch."
+
+msgid "The description is in English, the translation did not work: {}"
+msgstr "Die Beschreibung ist auf Englisch, die Übersetzung ist fehlgeschlagen: {}"
+
+msgid "Description stopped."
+msgstr "Beschreibung angehalten."
+
+msgid "The description of {} is ready: look at it in the sidebar."
+msgstr "Die Beschreibung von {} ist fertig: Sie finden sie in der Seitenleiste."
+
+msgid "The same model"
+msgstr "Dasselbe Modell"
+
+msgid "None: the first model writes in the language itself"
+msgstr "Keine: Das erste Modell schreibt gleich in dieser Sprache"
+
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
+msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit einem Sprachmodell von Ollama, LM Studio oder Lemonade: in der Karte \"Beschreibung\" und unter Bild → KI."
+
+msgid "Looking for Ollama, LM Studio and Lemonade…"
+msgstr "Ollama, LM Studio und Lemonade werden gesucht…"
+
+msgid "Neither Ollama nor LM Studio nor Lemonade runs on this computer. Start one of them, then look again."
+msgstr "Auf diesem Computer läuft weder Ollama noch LM Studio noch Lemonade. Starten Sie eines davon und suchen Sie erneut."
+
+msgid "Program with the models"
+msgstr "Programm mit den Modellen"
+
+msgid "Looks at the picture"
+msgstr "Sieht sich das Bild an"
+
+msgid "It has no model that understands pictures. A good one for Ollama: qwen3.5:9b"
+msgstr "Es hat kein Modell, das Bilder versteht. Gut für Ollama: qwen3.5:9b"
+
+msgid "Translates from English"
+msgstr "Übersetzt aus dem Englischen"
+
+msgid "Not in the lists, because they run in the internet: {}"
+msgstr "Nicht in den Listen, weil sie im Internet laufen: {}"
+
+msgid "Language of the description"
+msgstr "Sprache der Beschreibung"
+
+msgid "Size of the picture for the model (longer side)"
+msgstr "Bildgröße für das Modell (längere Seite)"
+
+msgid "1024 pixels: fast"
+msgstr "1024 Pixel: schnell"
+
+msgid "2048 pixels"
+msgstr "2048 Pixel"
+
+msgid "4096 pixels"
+msgstr "4096 Pixel"
+
+msgid "As it is: slow, needs much memory"
+msgstr "Original: langsam, braucht viel Speicher"
+
+msgid "Only models on this computer"
+msgstr "Nur Modelle auf diesem Computer"
+
+msgid "The picture may go to a computer in your own network, never into the internet."
+msgstr "Das Bild darf zu einem Computer in Ihrem eigenen Netz gehen, nie ins Internet."
+
+msgid "Its address"
+msgstr "Seine Adresse"
+
+msgid "Look again"
+msgstr "Erneut suchen"
+
+msgid "What the model is asked (the words in curly brackets are filled in):"
+msgstr "Das wird das Modell gefragt (die Wörter in geschweiften Klammern füllt das Programm aus):"
+
+msgid "The usual text"
+msgstr "Der übliche Text"

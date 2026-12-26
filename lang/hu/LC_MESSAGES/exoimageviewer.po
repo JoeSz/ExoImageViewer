@@ -2942,3 +2942,147 @@ msgstr "Görbe lap kisimítása (AI)…"
 
 msgid "The page is flat. Drag the corners if something at the edge is to go, and choose the look."
 msgstr "A lap kisimítva. Ha a széléből le kell vágni, húzd a sarkokat, és válassz megjelenést."
+
+msgid "Swap"
+msgstr "Csere"
+
+msgid "What the AI wrote…"
+msgstr "Amit az AI írt…"
+
+msgid "Again with AI"
+msgstr "Újra AI-val"
+
+msgid "Describe with AI"
+msgstr "Leírás AI-val"
+
+msgid "This computer"
+msgstr "Ez a gép"
+
+msgid "Own network: {}"
+msgstr "Saját hálózat: {}"
+
+msgid "Internet: {}"
+msgstr "Internet: {}"
+
+msgid "Looking for models"
+msgstr "Modellek keresése"
+
+msgid "Preparing the picture"
+msgstr "Kép előkészítése"
+
+msgid "Loading the model"
+msgstr "Modell betöltése"
+
+msgid "Describing"
+msgstr "Leírás"
+
+msgid "Translating"
+msgstr "Fordítás"
+
+msgid "usually {}"
+msgstr "általában {}"
+
+msgid "{0} of about {1}"
+msgstr "{0}, általában {1}"
+
+msgid "About {} left"
+msgstr "Még kb. {}"
+
+msgid "Settings of the AI assistant…"
+msgstr "Az AI-asszisztens beállításai…"
+
+msgid "The AI is still working on another picture."
+msgstr "Az AI még egy másik képen dolgozik."
+
+msgid "A description cannot be saved for this file."
+msgstr "Ehhez a fájlhoz nem menthető leírás."
+
+msgid "No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again."
+msgstr "Nem találtam képet értő modellt. Indítsd el az Ollamát, az LM Studiót vagy a Lemonade-et, aztán próbáld újra."
+
+msgid "Not sent: this model does not run on this computer. In the settings you can allow your own network."
+msgstr "Nem küldtem el: ez a modell nem ezen a gépen fut. A saját hálózatodat a beállításokban engedélyezheted."
+
+msgid "The model {} is not there any more. Choose another one in the settings."
+msgstr "A(z) {} modell már nincs meg. Válassz másikat a beállításokban."
+
+msgid "No description: {}"
+msgstr "Nincs leírás: {}"
+
+msgid "Stopped before the translation: the description is in English."
+msgstr "A fordítás előtt leállítva: a leírás angolul van."
+
+msgid "The description is in English, the translation did not work: {}"
+msgstr "A leírás angolul van, a fordítás nem sikerült: {}"
+
+msgid "Description stopped."
+msgstr "Leírás leállítva."
+
+msgid "The description of {} is ready: look at it in the sidebar."
+msgstr "Kész a leírás ehhez: {}. Az oldalsávban nézheted meg."
+
+msgid "The same model"
+msgstr "Ugyanaz a modell"
+
+msgid "None: the first model writes in the language itself"
+msgstr "Nem kell: az első modell írjon rögtön ezen a nyelven"
+
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
+msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollama, az LM Studio vagy a Lemonade modelljével: a \"Leírás\" kártyán és a Kép → AI menüben."
+
+msgid "Looking for Ollama, LM Studio and Lemonade…"
+msgstr "Ollama, LM Studio és Lemonade keresése…"
+
+msgid "Neither Ollama nor LM Studio nor Lemonade runs on this computer. Start one of them, then look again."
+msgstr "Sem az Ollama, sem az LM Studio, sem a Lemonade nem fut ezen a gépen. Indítsd el valamelyiket, aztán keresd újra."
+
+msgid "Program with the models"
+msgstr "A modellek programja"
+
+msgid "Looks at the picture"
+msgstr "A képet nézi"
+
+msgid "It has no model that understands pictures. A good one for Ollama: qwen3.5:9b"
+msgstr "Nincs benne képet értő modell. Az Ollamához jó: qwen3.5:9b"
+
+msgid "Translates from English"
+msgstr "Angolból fordít"
+
+msgid "Not in the lists, because they run in the internet: {}"
+msgstr "Nincs a listákban, mert az interneten fut: {}"
+
+msgid "Language of the description"
+msgstr "A leírás nyelve"
+
+msgid "Size of the picture for the model (longer side)"
+msgstr "Ekkora képet kap a modell (hosszabb oldal)"
+
+msgid "1024 pixels: fast"
+msgstr "1024 képpont: gyors"
+
+msgid "2048 pixels"
+msgstr "2048 képpont"
+
+msgid "4096 pixels"
+msgstr "4096 képpont"
+
+msgid "As it is: slow, needs much memory"
+msgstr "Eredeti: lassú, sok memória kell hozzá"
+
+msgid "Only models on this computer"
+msgstr "Csak ezen a gépen futó modell"
+
+msgid "The picture may go to a computer in your own network, never into the internet."
+msgstr "A kép a saját hálózatod egy másik gépére is mehet, az internetre soha."
+
+msgid "Its address"
+msgstr "A címe"
+
+msgid "Look again"
+msgstr "Keresés újra"
+
+msgid "What the model is asked (the words in curly brackets are filled in):"
+msgstr "Ezt kérjük a modelltől (a kapcsos zárójeles szavakat a program tölti ki):"
+
+msgid "The usual text"
+msgstr "Az alap szöveg"

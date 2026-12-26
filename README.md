@@ -44,6 +44,7 @@ shows the times on your own computer.
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF and DjVu page by page, and their text
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML and text files (a plugin of 9 MB, loaded on request)
+- Title, description and tags of a photo from a language model of your own (Ollama, LM Studio, Lemonade)
 - Enlarging 2× and 4×, removing the background, objects and noise, and reading text with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
@@ -116,7 +117,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: the video player (`plugins/video-player`) and the AI image tools (`plugins/image-ai`), both built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`) the AI image tools (`plugins/image-ai`) and the AI assistant (`plugins/ai-assistant`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

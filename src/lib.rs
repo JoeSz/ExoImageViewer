@@ -16,6 +16,7 @@ slint::include_modules!();
 
 mod animation;
 mod app;
+mod assistant;
 mod batch;
 mod clipboard;
 mod fileops;

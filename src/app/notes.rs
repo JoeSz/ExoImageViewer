@@ -59,6 +59,8 @@ pub fn show(ui: &MainWindow, file: Option<(&Path, &Notes)>) {
     ui.set_notes_editable(place != Place::Nowhere);
     ui.set_notes_beside(place == Place::Beside);
     ui.set_notes_shown(place != Place::Nowhere || *notes != Notes::default());
+    // (The place of the shown picture is told after this.)
+    let _ = slint::invoke_from_event_loop(|| editors::window().iter().for_each(assistant::show));
 }
 
 fn form(notes: &Notes) -> NotesForm {
@@ -70,6 +72,8 @@ fn form(notes: &Notes) -> NotesForm {
         artist: notes.artist.as_str().into(),
         copyright: notes.copyright.as_str().into(),
         new_tag: SharedString::new(),
+        other_title: SharedString::new(),
+        other_description: SharedString::new(),
     }
 }
 
@@ -88,6 +92,24 @@ fn edit(ui: &MainWindow) {
     let tags = old.tags.clone();
     EDITING.with(|editing| *editing.borrow_mut() = Some(Editing { path, old, tags }));
     ui.set_notes_editing(true);
+}
+
+/// Opens the fields with what a model has written: in the empty ones, and beside what the user has written.
+pub fn edit_with(ui: &MainWindow, written: &crate::assistant::Written) {
+    edit(ui);
+    let filled = EDITING.with(|editing| {
+        let mut editing = editing.borrow_mut();
+        let editing = editing.as_mut()?;
+        let (new, other) = written.beside(&editing.old);
+        editing.tags = new.tags.clone();
+        Some((new, other))
+    });
+    if let Some((new, [title, description])) = filled {
+        let mut fields = form(&new);
+        (fields.other_title, fields.other_description) = (title.into(), description.into());
+        ui.set_notes_form(fields);
+        ui.set_notes_form_tags(chips(&new.tags));
+    }
 }
 
 fn add_tags(ui: &MainWindow, typed: &str) {
@@ -142,6 +164,7 @@ fn save(ui: &MainWindow) {
             return;
         }
         ui.set_info_note(tr(ui).invoke_notes_saved(name));
+        assistant::saved(&path);
         // No change by another program; and coming back to it later must not find the old size.
         editors::saved(&path);
         with_state(|st| {

@@ -137,6 +137,18 @@
 <li><strong>Text auslesen</strong> (82 MB): findet und liest den Text im Bild, auch schräg oder senkrecht, und zeigt ihn in einem Fenster, aus dem Sie ihn kopieren können. Spalten kommen nacheinander, Tabellen Zeile für Zeile. Mit einer Auswahl wird nur dieser Teil gelesen. Gedacht für Sprachen mit lateinischen Buchstaben, nicht für Handschrift; wichtige Zahlen sollten Sie immer prüfen.</li>
 <li>Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite <strong>Einstellungen → Erweiterungen → KI-Bildwerkzeuge</strong> können Sie den Prozessor wählen und den <strong>Ordner der Modelle</strong> ändern. Üblich ist <code>models</code> neben dem Programm: Nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.</li>
 </ul>
+<h3 id="titel-beschreibung-und-schlagwörter-vom-sprachmodell">Titel, Beschreibung und Schlagwörter vom Sprachmodell</h3>
+<p>Wenn auf Ihrem Computer <strong>Ollama</strong>, <strong>LM Studio</strong> oder <strong>Lemonade</strong> mit einem Modell läuft, das Bilder versteht, schreibt es Titel, Beschreibung und Schlagwörter eines Bildes. Das Programm selbst bringt kein solches Modell mit.</p>
+<ol>
+<li>Drücken Sie in der Karte <strong>Beschreibung</strong> der Seitenleiste auf <strong>Mit KI beschreiben</strong> (oder <strong>Bild → KI → Beschreibung schreiben…</strong>). Beim ersten Mal sucht das Programm den laufenden Server und wählt ein Modell.</li>
+<li>Die Karte zeigt, wie weit es ist: laden, auf Englisch beschreiben, dann übersetzen, jeweils mit der Zeit. Aus früheren Läufen weiß es auch, wie lange das meist dauert. Sie können inzwischen andere Bilder ansehen, <strong>Anhalten</strong> beendet es jederzeit.</li>
+<li>Der Text kommt in die Felder zum Bearbeiten. <strong>Was Sie geschrieben haben, bleibt:</strong> Der Text der KI erscheint darunter, mit <strong>Tauschen</strong> wechseln Sie. Verbessern Sie ihn und drücken Sie auf <strong>Speichern</strong>. Ohne Speichern kommt nichts in die Datei.</li>
+</ol>
+<ul>
+<li><strong>Wo läuft das Modell?</strong> Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Modelle im Internet (etwa die Cloud-Modelle von Ollama) werden nicht benutzt.</li>
+<li><strong>Einstellungen → Erweiterungen → KI-Assistent:</strong> das Modell, das das Bild ansieht, und das zum Übersetzen, die Sprache, die Bildgröße und die Frage an das Modell. Ein größeres Bild gibt eine genauere Beschreibung, dauert aber länger.</li>
+<li>Eine Beschreibung kann falsch sein. Lesen Sie sie, bevor Sie speichern.</li>
+</ul>
 <h2 id="drucken">Drucken</h2>
 <p><strong>Strg+P</strong> öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:</p>
 <ul>
@@ -176,7 +188,7 @@
 <h3 id="was-steht-wirklich-in-einer-datei">Was steht wirklich in einer Datei?</h3>
 <p><strong>Werkzeuge → Bytes der Datei (HEX)…</strong> (<strong>Strg+Umschalt+H</strong>) zeigt jedes Byte des geöffneten Bildes und folgt Ihnen beim Blättern zum nächsten. Die Teile sind farbig: EXIF, Titel und Stichwörter, Farbprofil, kleine Vorschau, Bilddaten und was hinter dem Ende des Bildes steht (zum Beispiel der Film eines bewegten Fotos). Ein Klick auf einen Teil in der Liste springt dorthin. Sie können nach Text oder nach Bytes (<code>FF D8</code>) suchen, zu einer Adresse gehen, mit der Maus auswählen und kopieren. Ändern lässt sich die Datei hier nicht.</p>
 <h3 id="sendet-es-etwas-ins-internet">Sendet es etwas ins Internet?</h3>
-<p>Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nie.</p>
+<p>Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nicht. Eine Ausnahme ist möglich: Wenn Sie beim KI-Assistenten „Nur Modelle auf diesem Computer“ ausschalten, darf ein Bild für die Beschreibung zu einem anderen Computer in Ihrem eigenen Netz gehen.</p>
 <h3 id="unter-linux-startet-es-nicht">Unter Linux startet es nicht</h3>
 <p>Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: <code>chmod +x DATEI</code> oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6 und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.</p>
 <h3 id="normales-programm-oder-appimage">Normales Programm oder AppImage?</h3>

@@ -1,0 +1,185 @@
+// Descriptions from a language model in the "Description" card: where the model runs, what is done now and how long it takes
+// (src/app/assistant.rs).
+
+import { Palette } from "std-widgets.slint";
+import { LinkChip } from "info_card.slint";
+
+export struct AssistantStep {
+    // "search", "picture", "load", "describe", "translate"
+    name: string,
+    model: string,
+    // 0 = comes later, 1 = now, 2 = done.
+    state: int,
+    // "4 s"; "" = not known.
+    time: string,
+    usual: string,
+}
+
+export struct AssistantView {
+    // The plugin is switched on.
+    offered: bool,
+    // It works on this picture.
+    works: bool,
+    // It works on another one.
+    busy: bool,
+    // A text for this picture is there and not saved.
+    ready: bool,
+    // "here", "network", "internet"; "" = not known yet.
+    place: string,
+    server: string,
+    // What the model has written so far.
+    text: string,
+    // "20 s"; "" = not known.
+    left: string,
+    problem: string,
+}
+
+// Where the model runs: always colour, picture and word together.
+export component PlaceChip inherits Rectangle {
+    in property <string> place;
+    in property <string> server;
+    property <color> tone: root.place == "here" ? #2e9e44 : root.place == "network" ? #2f7fd6 : #d9730d;
+    horizontal-stretch: 0;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: root.tone;
+    background: root.tone.with-alpha(14%);
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 8px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: 12px;
+                height: 12px;
+                viewbox-width: 16;
+                viewbox-height: 16;
+                // A house, three computers, a cloud.
+                commands: root.place == "here" ? "M 1 8 L 8 1.5 L 15 8 L 13 8 L 13 14.5 L 3 14.5 L 3 8 Z"
+                    : root.place == "network" ? "M 5 1 L 11 1 L 11 6 L 5 6 Z M 0.5 10 L 6.5 10 L 6.5 15 L 0.5 15 Z M 9.5 10 L 15.5 10 L 15.5 15 L 9.5 15 Z M 7.4 6 L 8.6 6 L 8.6 8 L 13 8 L 13 10 L 11.8 10 L 11.8 9.2 L 4.2 9.2 L 4.2 10 L 3 10 L 3 8 L 7.4 8 Z"
+                    : "M 4 13.5 A 3.5 3.5 0 0 1 3.6 6.6 A 4.6 4.6 0 0 1 12.3 5.8 A 3.9 3.9 0 0 1 12 13.5 Z";
+                fill: root.tone;
+            }
+        }
+        Text {
+            text: root.place == "here" ? @tr("This computer") : root.place == "network" ? @tr("Own network: {}", root.server) : @tr("Internet: {}", root.server);
+            color: Palette.foreground;
+            font-size: 11px;
+            max-width: 210px;
+            overflow: elide;
+        }
+    }
+}
+
+component Line inherits Text {
+    color: Palette.foreground;
+    font-size: 11px;
+    wrap: word-wrap;
+}
+
+component StepLine inherits HorizontalLayout {
+    in property <AssistantStep> step;
+    spacing: 5px;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 2px;
+        Path {
+            width: 11px;
+            height: 11px;
+            viewbox-width: 12;
+            viewbox-height: 12;
+            commands: root.step.state == 2 ? "M 1.5 6.5 L 4.7 9.8 L 10.5 2.5" : root.step.state == 1 ? "M 3 1.5 L 10 6 L 3 10.5 Z" : "M 6 4.5 A 1.5 1.5 0 1 1 5.99 4.5 Z";
+            stroke: root.step.state == 2 ? #2e9e44 : root.step.state == 1 ? Palette.accent-background : Palette.foreground.with-alpha(45%);
+            stroke-width: root.step.state == 2 ? 2px : 1px;
+            fill: root.step.state == 1 ? Palette.accent-background : transparent;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        Line {
+            text: root.step.name == "search" ? @tr("Looking for models")
+                : root.step.name == "picture" ? @tr("Preparing the picture")
+                : root.step.name == "load" ? @tr("Loading the model")
+                : root.step.name == "describe" ? @tr("Describing")
+                : @tr("Translating");
+            font-weight: root.step.state == 1 ? 700 : 400;
+            opacity: root.step.state == 0 ? 0.6 : 1;
+        }
+        if root.step.model != "": Line {
+            text: root.step.model;
+            font-size: 10px;
+            opacity: 0.65;
+            wrap: no-wrap;
+            overflow: elide;
+        }
+    }
+    Line {
+        horizontal-stretch: 0;
+        wrap: no-wrap;
+        horizontal-alignment: right;
+        text: root.step.time == "" ? (root.step.usual == "" ? "" : @tr("usually {}", root.step.usual))
+            : root.step.state == 1 && root.step.usual != "" ? @tr("{0} of about {1}", root.step.time, root.step.usual)
+            : root.step.time;
+        opacity: root.step.state == 1 ? 1 : 0.65;
+    }
+}
+
+// What is done now, below the notes.
+export component AssistantPart inherits VerticalLayout {
+    in property <AssistantView> view;
+    in property <[AssistantStep]> steps;
+    callback stop();
+    callback settings();
+    spacing: 5px;
+    if root.view.works: HorizontalLayout {
+        alignment: start;
+        if root.view.place != "": PlaceChip {
+            place: root.view.place;
+            server: root.view.server;
+        }
+    }
+    for step in root.view.works ? root.steps : []: StepLine {
+        step: step;
+    }
+    if root.view.works && root.view.text != "": Rectangle {
+        background: Palette.background;
+        border-radius: 5px;
+        VerticalLayout {
+            padding: 6px;
+            Line {
+                text: root.view.text;
+                opacity: 0.85;
+            }
+        }
+    }
+    if root.view.works: HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        LinkChip {
+            text: @tr("Stop");
+            clicked => {
+                root.stop();
+            }
+        }
+        if root.view.left != "": Line {
+            text: @tr("About {} left", root.view.left);
+            vertical-alignment: center;
+        }
+    }
+    if !root.view.works && root.view.problem != "": Line {
+        text: root.view.problem;
+        color: #d43c3c;
+    }
+    if !root.view.works && root.view.problem != "": HorizontalLayout {
+        alignment: start;
+        LinkChip {
+            text: @tr("Settings of the AI assistant…");
+            clicked => {
+                root.settings();
+            }
+        }
+    }
+}

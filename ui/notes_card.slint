@@ -2,6 +2,7 @@
 // fields; nothing is written before "Save" (src/app/notes.rs).
 
 import { Button, LineEdit, Palette, TextEdit } from "std-widgets.slint";
+import { AssistantPart, AssistantStep, AssistantView } from "assistant.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { Tr } from "tr.slint";
 
@@ -15,6 +16,9 @@ export struct NotesForm {
     copyright: string,
     // Typed, but not a tag yet.
     new-tag: string,
+    // What a model has written where the user had already written something.
+    other-title: string,
+    other-description: string,
 }
 
 export struct TagChip {
@@ -92,6 +96,27 @@ component Tags inherits FlexboxLayout {
     }
 }
 
+// The words of a model beside those of the user.
+component Other inherits HorizontalLayout {
+    in property <string> text;
+    callback chosen();
+    spacing: 6px;
+    Small {
+        horizontal-stretch: 1;
+        text: "AI: " + root.text;
+        opacity: 0.8;
+    }
+    VerticalLayout {
+        alignment: start;
+        LinkChip {
+            text: @tr("Swap");
+            clicked => {
+                root.chosen();
+            }
+        }
+    }
+}
+
 component Stars inherits HorizontalLayout {
     in property <int> rating;
     in property <bool> enabled;
@@ -135,6 +160,12 @@ export component NotesCard inherits InfoCard {
     callback cancel();
     callback add-tag(string);
     callback remove-tag(int);
+    in property <AssistantView> assistant;
+    in property <[AssistantStep]> assistant-steps;
+    callback assistant-start();
+    callback assistant-look();
+    callback assistant-stop();
+    callback assistant-settings();
 
     property <bool> empty: root.notes.description == "" && root.notes.comment == "" && root.notes.rating == 0
         && root.notes.artist == "" && root.notes.copyright == "" && root.tags.length == 0;
@@ -165,13 +196,37 @@ export component NotesCard inherits InfoCard {
             text: @tr("No description, tags or rating yet.");
             opacity: 0.65;
         }
-        if root.editable: HorizontalLayout {
+        if root.editable && root.assistant.offered: AssistantPart {
+            view: root.assistant;
+            steps: root.assistant-steps;
+            stop => {
+                root.assistant-stop();
+            }
+            settings => {
+                root.assistant-settings();
+            }
+        }
+        // (Three of them do not fit into one row.)
+        if root.editable: FlexboxLayout {
             alignment: start;
+            spacing: 6px;
             LinkChip {
                 icon: @image-url("icons/color/document-edit.svg");
                 text: @tr("Edit");
                 clicked => {
                     root.edit();
+                }
+            }
+            if root.assistant.offered && root.assistant.ready: LinkChip {
+                text: @tr("What the AI wrote…");
+                clicked => {
+                    root.assistant-look();
+                }
+            }
+            if root.assistant.offered && !root.assistant.works && !root.assistant.busy: LinkChip {
+                text: root.assistant.ready ? @tr("Again with AI") : @tr("Describe with AI");
+                clicked => {
+                    root.assistant-start();
                 }
             }
         }
@@ -197,13 +252,29 @@ export component NotesCard inherits InfoCard {
                 text <=> root.form.title;
                 accessible-label: Tr.info-label("title");
             }
+            if !root.beside && root.form.other-title != "": Other {
+                text: root.form.other-title;
+                chosen => {
+                    let mine = root.form.title;
+                    root.form.title = root.form.other-title;
+                    root.form.other-title = mine;
+                }
+            }
             Small {
                 text: Tr.info-label("description");
             }
             TextEdit {
-                height: 92px;
+                height: root.form.description.character-count > 260 ? 190px : 92px;
                 text <=> root.form.description;
                 accessible-label: Tr.info-label("description");
+            }
+            if root.form.other-description != "": Other {
+                text: root.form.other-description;
+                chosen => {
+                    let mine = root.form.description;
+                    root.form.description = root.form.other-description;
+                    root.form.other-description = mine;
+                }
             }
             Small {
                 text: Tr.info-label("tags");

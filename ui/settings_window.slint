@@ -6,6 +6,7 @@ import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } f
 import { ChoiceBox, SignButton } from "fields.slint";
 import { ToolInfo, ToolList, ToolRow } from "toolbar.slint";
 import { Page, PageEntry, PageList } from "page_list.slint";
+import { AssistantSettings } from "assistant_settings.slint";
 
 // A label and its control in one line.
 component SettingRow inherits HorizontalLayout {
@@ -498,6 +499,9 @@ export component SettingsWindow inherits Window {
             root.chosen-plugin = root.page - 100;
             root.plugin-chosen();
             plugin-switch.checked = root.shown-plugin.on;
+            if (root.shown-plugin.id == "ai-assistant") {
+                root.assistant-look(false);
+            }
         }
         root.plugins-switched();
     }
@@ -508,6 +512,7 @@ export component SettingsWindow inherits Window {
             : plugin.id == "pdf-djvu" && plugin.own ? @tr("Comes with the program. Shows PDF and DjVu files page by page.")
             : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
+            : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI.")
             : @tr("A program of its own")
     }
     callback plugins-switched();
@@ -522,6 +527,28 @@ export component SettingsWindow inherits Window {
     callback model-stop(int);
     callback model-remove(int);
     callback model-page(int);
+    // The AI assistant (src/app/assistant.rs). 0 = not looked yet, 1 = looking, 2 = these are there, 3 = there is none.
+    in-out property <int> assistant-state;
+    in property <[string]> assistant-servers;
+    in-out property <int> assistant-server;
+    in property <string> assistant-server-url;
+    in property <string> assistant-place;
+    in property <[string]> assistant-models;
+    in-out property <int> assistant-model;
+    in property <[string]> assistant-translators;
+    in-out property <int> assistant-translator;
+    in-out property <int> assistant-language;
+    in-out property <int> assistant-side;
+    in-out property <bool> assistant-only-here;
+    in-out property <string> assistant-address;
+    in-out property <string> assistant-prompt;
+    in property <string> assistant-problem;
+    // So many models of the server run in the internet.
+    in property <int> assistant-in-cloud;
+    // true: also if it has already looked.
+    callback assistant-look(bool);
+    callback assistant-server-chosen();
+    callback assistant-usual-prompt();
     in property <[StatusRow]> status-rows;
     // Windows: the library is put there by hand.
     in property <string> mpv-folder;
@@ -1673,7 +1700,7 @@ export component SettingsWindow inherits Window {
                                     color: root.shown-plugin.problem != "" ? #d43c3c : Palette.foreground;
                                     wrap: word-wrap;
                                 }
-                                if root.shown-plugin.offers != "" && root.models.length == 0: Text {
+                                if root.shown-plugin.offers != "" && root.models.length == 0 && root.shown-plugin.id != "ai-assistant": Text {
                                     text: @tr("In the menu Tools → Plugins: {}", root.shown-plugin.offers);
                                     color: Palette.foreground;
                                     wrap: word-wrap;
@@ -1704,6 +1731,34 @@ export component SettingsWindow inherits Window {
                                         open-page => {
                                             root.open-mpv-page();
                                         }
+                                    }
+                                }
+                                if root.shown-plugin.id == "ai-assistant" && root.shown-plugin.own: AssistantSettings {
+                                    looking: root.assistant-state <= 1;
+                                    found: root.assistant-state == 2;
+                                    servers: root.assistant-servers;
+                                    server <=> root.assistant-server;
+                                    server-url: root.assistant-server-url;
+                                    place: root.assistant-place;
+                                    models: root.assistant-models;
+                                    model <=> root.assistant-model;
+                                    translators: root.assistant-translators;
+                                    translator <=> root.assistant-translator;
+                                    language <=> root.assistant-language;
+                                    side <=> root.assistant-side;
+                                    only-here <=> root.assistant-only-here;
+                                    address <=> root.assistant-address;
+                                    prompt <=> root.assistant-prompt;
+                                    problem: root.assistant-problem;
+                                    in-cloud: root.assistant-in-cloud;
+                                    look => {
+                                        root.assistant-look(true);
+                                    }
+                                    server-chosen => {
+                                        root.assistant-server-chosen();
+                                    }
+                                    usual-prompt => {
+                                        root.assistant-usual-prompt();
                                     }
                                 }
                                 if root.models.length > 0: VerticalLayout {

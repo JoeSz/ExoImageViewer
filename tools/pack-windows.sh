@@ -10,7 +10,7 @@ set -euo pipefail
 
 BUILT="${CARGO_TARGET_DIR:-target}/x86_64-pc-windows-gnu/release"
 OUTPUT="${1:-dist/windows}"
-PLUGINS=(video-player image-ai pdf-djvu)
+PLUGINS=(video-player image-ai pdf-djvu ai-assistant)
 
 main() {
     local version folder archive file plugin

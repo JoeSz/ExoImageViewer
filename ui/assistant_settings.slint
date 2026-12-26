@@ -1,0 +1,169 @@
+// The page of the AI assistant in the settings: which server and which models, how far it may go, what the model is asked
+// (src/app/assistant.rs).
+
+import { Button, CheckBox, LineEdit, Palette, TextEdit } from "std-widgets.slint";
+import { ChoiceBox } from "fields.slint";
+import { PlaceChip } from "assistant.slint";
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Palette.foreground;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+    }
+
+    @children
+}
+
+component Hint inherits Text {
+    color: Palette.foreground;
+    opacity: 0.75;
+    wrap: word-wrap;
+}
+
+export component AssistantSettings inherits VerticalLayout {
+    in property <bool> looking;
+    in property <bool> found;
+    in property <[string]> servers;
+    in-out property <int> server;
+    in property <string> server-url;
+    in property <string> place;
+    in property <[string]> models;
+    in-out property <int> model;
+    in property <[string]> translators;
+    in-out property <int> translator;
+    in-out property <int> language;
+    in-out property <int> side;
+    in-out property <bool> only-here;
+    in-out property <string> address;
+    in-out property <string> prompt;
+    in property <string> problem;
+    in property <int> in-cloud;
+    callback look();
+    callback server-chosen();
+    callback usual-prompt();
+    spacing: 8px;
+
+    if root.looking: Hint {
+        text: @tr("Looking for Ollama, LM Studio and Lemonade…");
+    }
+    if !root.looking && !root.found: Hint {
+        text: @tr("Neither Ollama nor LM Studio nor Lemonade runs on this computer. Start one of them, then look again.");
+    }
+    if root.found: Row {
+        label: @tr("Program with the models");
+        VerticalLayout {
+            alignment: center;
+            PlaceChip {
+                place: root.place;
+                server: root.server-url;
+            }
+        }
+        ChoiceBox {
+            width: 340px;
+            model: root.servers;
+            current-index <=> root.server;
+            selected => {
+                root.server-chosen();
+            }
+        }
+    }
+    if root.found: Row {
+        label: @tr("Looks at the picture");
+        ChoiceBox {
+            width: 340px;
+            model: root.models;
+            current-index <=> root.model;
+        }
+    }
+    if root.found && root.models.length == 0: Text {
+        text: @tr("It has no model that understands pictures. A good one for Ollama: qwen3.5:9b");
+        color: #d43c3c;
+        wrap: word-wrap;
+    }
+    if root.found: Row {
+        label: @tr("Translates from English");
+        ChoiceBox {
+            width: 340px;
+            model: root.translators;
+            current-index <=> root.translator;
+        }
+    }
+    if root.found && root.in-cloud > 0: Hint {
+        text: @tr("Not in the lists, because they run in the internet: {}", root.in-cloud);
+    }
+    Row {
+        label: @tr("Language of the description");
+        ChoiceBox {
+            width: 340px;
+            model: [@tr("As the program"), "Magyar", "Deutsch", "English"];
+            current-index <=> root.language;
+        }
+    }
+    Row {
+        label: @tr("Size of the picture for the model (longer side)");
+        ChoiceBox {
+            width: 340px;
+            model: [@tr("1024 pixels: fast"), @tr("2048 pixels"), @tr("4096 pixels"), @tr("As it is: slow, needs much memory")];
+            current-index <=> root.side;
+        }
+    }
+    CheckBox {
+        text: @tr("Only models on this computer");
+        checked <=> root.only-here;
+        toggled => {
+            root.look();
+        }
+    }
+    if !root.only-here: Hint {
+        text: @tr("The picture may go to a computer in your own network, never into the internet.");
+    }
+    if !root.only-here: Row {
+        label: @tr("Its address");
+        LineEdit {
+            width: 260px;
+            placeholder-text: "192.168.1.20:11434";
+            text <=> root.address;
+            accepted => {
+                root.look();
+            }
+        }
+    }
+    if root.problem != "": Text {
+        text: root.problem;
+        color: #d43c3c;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Look again");
+            enabled: !root.looking;
+            clicked => {
+                root.look();
+            }
+        }
+    }
+    Text {
+        text: @tr("What the model is asked (the words in curly brackets are filled in):");
+        color: Palette.foreground;
+        wrap: word-wrap;
+    }
+    TextEdit {
+        height: 130px;
+        text <=> root.prompt;
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("The usual text");
+            clicked => {
+                root.usual-prompt();
+            }
+        }
+    }
+}

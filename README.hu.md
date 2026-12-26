@@ -44,6 +44,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF és DjVu oldalanként, a szövegük is kiolvasható
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML és szövegfájlok (9 MB-os bővítmény, kérésre töltődik le)
+- Cím, leírás és címkék egy fotóhoz a saját nyelvi modelleddel (Ollama, LM Studio, Lemonade)
 - Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése, szöveg kiolvasása AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
 - Oldalsáv: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
@@ -123,7 +124,7 @@ Debian, Windows, macOS és az AppImage: `.github/workflows/build.yml`.
 - `ui/*.slint`: a felület leírása; `ui/tr.slint`: a Rust oldali, fordítandó szövegek.
 - `src/`: a program (`lib.rs` indulás, `app.rs` a felület bekötése, `settings.rs` beállítások; `main.rs` és `starter.rs`: a kattintható fájl).
 - `lang/<nyelv>/LC_MESSAGES/exoimageviewer.po`: fordítások (magyar, német); a programba fordítódnak.
-- `plugins/`: a videólejátszó (`plugins/video-player`) és az AI-képjavító (`plugins/image-ai`), mindkettő a programmal együtt fordul, és két példa.
+- `plugins/`: a videólejátszó (`plugins/video-player`) az AI-képjavító (`plugins/image-ai`) és az AI-asszisztens (`plugins/ai-assistant`), mind a programmal együtt fordul, és két példa.
 - `ui/icons/papirus/`: Papirus ikonok, `ui/icons/own/`: saját ikonok.
 - Beállítások: a program mellett, `exoimageviewer-settings-linux.toml` (kilépéskor íródik); írásvédett mappánál
   `~/.config/exoimageviewer/settings.toml`. Próbához máshová: `EXOIMAGEVIEWER_SETTINGS=/út/fájl.toml`.

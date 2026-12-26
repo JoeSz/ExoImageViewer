@@ -523,6 +523,41 @@ export global Tr {
     public pure function notes-failed(name: string, reason: string) -> string {
         @tr("The description of {} could not be saved: {}", name, reason)
     }
+    public pure function assistant-one-at-a-time() -> string {
+        @tr("The AI is still working on another picture.")
+    }
+    public pure function assistant-no-notes() -> string {
+        @tr("A description cannot be saved for this file.")
+    }
+    public pure function assistant-no-server() -> string {
+        @tr("No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again.")
+    }
+    public pure function assistant-too-far() -> string {
+        @tr("Not sent: this model does not run on this computer. In the settings you can allow your own network.")
+    }
+    public pure function assistant-no-model(name: string) -> string {
+        @tr("The model {} is not there any more. Choose another one in the settings.", name)
+    }
+    public pure function assistant-failed(reason: string) -> string {
+        @tr("No description: {}", reason)
+    }
+    // An empty reason: stopped by the user.
+    public pure function assistant-not-translated(reason: string) -> string {
+        reason == "" ? @tr("Stopped before the translation: the description is in English.")
+            : @tr("The description is in English, the translation did not work: {}", reason)
+    }
+    public pure function assistant-stopped() -> string {
+        @tr("Description stopped.")
+    }
+    public pure function assistant-ready(name: string) -> string {
+        @tr("The description of {} is ready: look at it in the sidebar.", name)
+    }
+    public pure function assistant-same-model() -> string {
+        @tr("The same model")
+    }
+    public pure function assistant-no-translator() -> string {
+        @tr("None: the first model writes in the language itself")
+    }
     public pure function newer-version(version: string) -> string {
         @tr("There is a newer version: {}", version)
     }

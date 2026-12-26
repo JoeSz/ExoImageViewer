@@ -135,6 +135,18 @@ Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines O
 - **Text auslesen** (82 MB): findet und liest den Text im Bild, auch schräg oder senkrecht, und zeigt ihn in einem Fenster, aus dem Sie ihn kopieren können. Spalten kommen nacheinander, Tabellen Zeile für Zeile. Mit einer Auswahl wird nur dieser Teil gelesen. Gedacht für Sprachen mit lateinischen Buchstaben, nicht für Handschrift; wichtige Zahlen sollten Sie immer prüfen.
 - Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen → KI-Bildwerkzeuge** können Sie den Prozessor wählen und den **Ordner der Modelle** ändern. Üblich ist `models` neben dem Programm: Nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.
 
+### Titel, Beschreibung und Schlagwörter vom Sprachmodell
+
+Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell läuft, das Bilder versteht, schreibt es Titel, Beschreibung und Schlagwörter eines Bildes. Das Programm selbst bringt kein solches Modell mit.
+
+1. Drücken Sie in der Karte **Beschreibung** der Seitenleiste auf **Mit KI beschreiben** (oder **Bild → KI → Beschreibung schreiben…**). Beim ersten Mal sucht das Programm den laufenden Server und wählt ein Modell.
+2. Die Karte zeigt, wie weit es ist: laden, auf Englisch beschreiben, dann übersetzen, jeweils mit der Zeit. Aus früheren Läufen weiß es auch, wie lange das meist dauert. Sie können inzwischen andere Bilder ansehen, **Anhalten** beendet es jederzeit.
+3. Der Text kommt in die Felder zum Bearbeiten. **Was Sie geschrieben haben, bleibt:** Der Text der KI erscheint darunter, mit **Tauschen** wechseln Sie. Verbessern Sie ihn und drücken Sie auf **Speichern**. Ohne Speichern kommt nichts in die Datei.
+
+- **Wo läuft das Modell?** Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Modelle im Internet (etwa die Cloud-Modelle von Ollama) werden nicht benutzt.
+- **Einstellungen → Erweiterungen → KI-Assistent:** das Modell, das das Bild ansieht, und das zum Übersetzen, die Sprache, die Bildgröße und die Frage an das Modell. Ein größeres Bild gibt eine genauere Beschreibung, dauert aber länger.
+- Eine Beschreibung kann falsch sein. Lesen Sie sie, bevor Sie speichern.
+
 ## Drucken
 
 **Strg+P** öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:
@@ -194,7 +206,7 @@ Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Datei
 
 ### Sendet es etwas ins Internet?
 
-Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nie.
+Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nicht. Eine Ausnahme ist möglich: Wenn Sie beim KI-Assistenten „Nur Modelle auf diesem Computer“ ausschalten, darf ein Bild für die Beschreibung zu einem anderen Computer in Ihrem eigenen Netz gehen.
 
 ### Unter Linux startet es nicht
 

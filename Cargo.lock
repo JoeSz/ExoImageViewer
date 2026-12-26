@@ -171,6 +171,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-assistant"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "image",
+ "libc",
+ "serde_json",
+ "ureq",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "aligned"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1937,7 +1949,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "ab_glyph",
  "anyhow",

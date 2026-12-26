@@ -135,6 +135,18 @@ Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder.
 - **Read the text** (82 MB): finds and reads the text in the picture, also at an angle or upright, and shows it in a window from which it can be copied. Columns come one after the other, tables row by row. With a selection only that part is read. It is meant for languages with Latin letters, not for handwriting, and important numbers should always be checked.
 - With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins → AI image tools** you can choose the processor, and the **folder of the models**. Normally it is `models` beside the program: carry the whole folder to another computer, and the models are there, too.
 
+### Title, description and tags from a language model
+
+If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model that understands pictures, it writes the title, the description and the tags of a picture. The viewer brings no such model itself.
+
+1. Press **Describe with AI** in the **Description** card of the sidebar (or **Image → AI → Write a description…**). The first time the program looks for a running server and chooses a model.
+2. The card shows how far it is: loading, describing in English, then translating, each with its time. From earlier runs it also knows how long this usually takes. You can go to other pictures meanwhile, and **Stop** ends it at any time.
+3. The text comes into the fields for editing. **What you have written stays:** the words of the AI appear below it, and **Swap** exchanges them. Correct it, then **Save**. Without saving nothing goes into the file.
+
+- **Where does the model run?** A sign in the card shows it: a green house = this computer, blue = your own network. Models that run in the internet (such as the cloud models of Ollama) are not used.
+- **Settings → Plugins → AI assistant:** the model that looks at the picture and the one that translates, the language, the size of the picture and what the model is asked. A larger picture gives a more exact description, but takes longer.
+- A description can be wrong. Read it before you save it.
+
 ## Printing
 
 **Ctrl+P** opens a window with a preview of the paper. Choose there:
@@ -194,7 +206,7 @@ Additional functions, in **Tools → Plugins**, or further kinds of files. The v
 
 ### Does it send anything to the internet?
 
-No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures never leave your computer.
+No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures do not leave your computer. There is one possible exception: if you switch off “Only models on this computer” for the AI assistant, a picture may go to another computer in your own network to be described.
 
 ### It does not start on Linux
 
