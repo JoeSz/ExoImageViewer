@@ -35,18 +35,26 @@ pub fn connect(ui: &MainWindow) {
         open_settings(ui);
         SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_plugins()));
     }));
-    ui.on_manage_models(action(ui, |ui| {
-        open_settings(ui);
-        SETTINGS_WINDOW.with(|w| {
-            use slint::Model;
-            if let Some(window) = w.borrow().as_ref() {
-                let ai = window.get_plugins().iter().position(|row| row.id == crate::plugins::IMAGE_AI);
-                window.set_chosen_plugin(ai.map_or(0, |place| place as i32));
-                models::fill(window);
-                window.invoke_show_plugins();
+    ui.on_manage_models(action(ui, |ui| show_settings(ui, crate::plugins::IMAGE_AI)));
+    let weak = ui.as_weak();
+    ui.on_plugin_settings(move |id| {
+        if let Some(ui) = weak.upgrade() {
+            show_settings(&ui, &id);
+        }
+    });
+}
+
+/// The settings with the page of this plugin.
+fn show_settings(ui: &MainWindow, id: &str) {
+    open_settings(ui);
+    SETTINGS_WINDOW.with(|w| {
+        if let Some(window) = w.borrow().as_ref() {
+            match window.get_plugins().iter().position(|row| row.id == id) {
+                Some(place) => window.invoke_show_plugin(place as i32),
+                None => window.invoke_show_plugins(),
             }
-        });
-    }));
+        }
+    });
 }
 
 pub fn switched(settings: &Settings) -> Switched {
@@ -67,6 +75,14 @@ pub fn offer(ui: &MainWindow) -> bool {
     ui.set_ai_offered(on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered()));
     let language = shown_language();
     let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
+    let names: Vec<PluginName> = on
+        .iter()
+        .map(|plugin| PluginName {
+            id: plugin.id.as_str().into(),
+            name: crate::plugins::in_language(&plugin.names, &plugin.name, &language).into(),
+        })
+        .collect();
+    ui.set_plugin_names(ModelRc::new(VecModel::from(names)));
     for plugin in on.into_iter().map(Arc::new) {
         let folder = models::folder_of(&plugin);
         for (place, action) in plugin.actions.iter().enumerate() {
@@ -342,6 +358,41 @@ pub fn connect_settings(window: &SettingsWindow) {
             fill_settings(&window, &switched);
         }
     });
+    let weak = window.as_weak();
+    window.on_plugins_switched(move || {
+        if let Some(window) = weak.upgrade() {
+            show_pages(&window);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_plugin_search(move |text| {
+        let Some(window) = weak.upgrade() else { return };
+        let (rows, text) = (window.get_plugins(), text.trim().to_lowercase());
+        for place in 0..rows.row_count() {
+            if let Some(mut row) = rows.row_data(place) {
+                let hidden =
+                    !format!("{} {} {}", row.name, row.id, row.offers).to_lowercase().contains(&text);
+                if row.hidden != hidden {
+                    row.hidden = hidden;
+                    rows.set_row_data(place, row);
+                }
+            }
+        }
+    });
+}
+
+/// A page for every plugin that is switched on; the one that is open stays, also when it was just switched off.
+fn show_pages(window: &SettingsWindow) {
+    let page = window.get_page();
+    let pages: Vec<PageEntry> = (100..)
+        .zip(window.get_plugins().iter())
+        .filter(|(number, row)| (row.on && row.problem.is_empty()) || *number == page)
+        .map(|(number, row)| PageEntry { title: row.name, page: number })
+        .collect();
+    // (Not anew if nothing has changed: the row under the mouse would be another one.)
+    if pages != window.get_plugin_pages().iter().collect::<Vec<_>>() {
+        window.set_plugin_pages(ModelRc::new(VecModel::from(pages)));
+    }
 }
 
 pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
@@ -358,6 +409,14 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 problem: SharedString::new(),
                 on: switched_on,
                 own,
+                offers: plugin
+                    .actions
+                    .iter()
+                    .map(|action| crate::plugins::in_language(&action.labels, &action.label, &language))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+                    .into(),
+                hidden: false,
             },
             Err(problem) => PluginRow {
                 name: id.clone(),
@@ -367,6 +426,8 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 problem: problem.into(),
                 on: switched_on,
                 own,
+                offers: SharedString::new(),
+                hidden: false,
             },
         }
     };
@@ -381,6 +442,10 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     window.set_models_folder(crate::models::folder(&setting).display().to_string().into());
     window.set_models_device(i32::from(processor));
     models::fill(window);
+    if window.get_page() >= 100 + window.get_plugins().row_count() as i32 {
+        window.invoke_show_plugins();
+    }
+    window.invoke_page_of_plugin();
 }
 
 fn chosen(window: &SettingsWindow) -> Switched {

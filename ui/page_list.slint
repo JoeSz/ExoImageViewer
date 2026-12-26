@@ -8,26 +8,94 @@ export struct PageEntry {
     page: int,
 }
 
+component PageRow inherits Rectangle {
+    in property <PageEntry> entry;
+    in property <bool> first;
+    in property <bool> chosen;
+    callback clicked();
+    callback came();
+
+    height: root.entry.page < 0 ? (root.first ? 22px : 32px) : 27px;
+    border-radius: 3px;
+    background: root.entry.page < 0 ? transparent : root.chosen ? Palette.selection-background
+        : touch.has-hover ? Palette.selection-background.transparentize(0.8) : transparent;
+    changed chosen => {
+        if (root.chosen) {
+            root.came();
+        }
+    }
+    init => {
+        if (root.chosen) {
+            root.came();
+        }
+    }
+    accessible-role: list-item;
+    accessible-label: root.entry.title;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => {
+        touch.clicked();
+    }
+    HorizontalLayout {
+        padding-left: root.entry.page < 0 ? 6px : 12px;
+        padding-right: 14px;
+        padding-bottom: root.entry.page < 0 ? 3px : 0px;
+        Text {
+            text: root.entry.title;
+            color: root.chosen ? Palette.selection-foreground : Palette.control-foreground;
+            opacity: root.entry.page < 0 ? 0.65 : 1;
+            font-size: root.entry.page < 0 ? 11px : 13px;
+            vertical-alignment: root.entry.page < 0 ? bottom : center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.entry.page >= 0;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component PageList inherits Rectangle {
     in property <[PageEntry]> entries;
+    // Under them, in the last group: the plugins that are switched on.
+    in property <[PageEntry]> more;
     in-out property <int> page;
     forward-focus: keys;
     background: Palette.control-background;
     border-width: 1px;
     border-color: keys.has-focus ? Palette.accent-background : Palette.border;
     border-radius: 4px;
+    min-width: max(150px, rows.preferred-width);
+    max-width: 230px;
+    clip: true;
 
+    property <int> count: root.entries.length + root.more.length;
+    pure function page-at(index: int) -> int {
+        index < root.entries.length ? root.entries[index].page : root.more[index - root.entries.length].page
+    }
     // The next page from here in this direction, or the same one at the end.
     pure function beside(index: int, step: int) -> int {
-        index + step < 0 || index + step >= root.entries.length ? root.page
-            : root.entries[index + step].page >= 0 ? root.entries[index + step].page
+        index + step < 0 || index + step >= root.count ? root.page
+            : root.page-at(index + step) >= 0 ? root.page-at(index + step)
             : root.beside-heading(index + step, step)
     }
     // (Two headings never follow each other.)
     pure function beside-heading(index: int, step: int) -> int {
-        index + step < 0 || index + step >= root.entries.length ? root.page : root.entries[index + step].page
+        index + step < 0 || index + step >= root.count ? root.page : root.page-at(index + step)
     }
     property <int> place;
+
+    // The chosen row is seen, also in a long list.
+    function came(index: int, y: length) {
+        root.place = index;
+        if (y + list.content-y < 0px) {
+            list.content-y = -y;
+        } else if (y + 33px + list.content-y > list.height) {
+            list.content-y = list.height - y - 33px;
+        }
+    }
 
     keys := FocusScope {
         key-pressed(event) => {
@@ -39,45 +107,34 @@ export component PageList inherits Rectangle {
         }
     }
 
-    VerticalLayout {
-        padding: 6px;
-        alignment: start;
-        for entry[index] in root.entries: row := Rectangle {
-            property <bool> chosen: entry.page == root.page;
-            height: entry.page < 0 ? (index == 0 ? 22px : 32px) : 27px;
-            border-radius: 3px;
-            background: entry.page < 0 ? transparent : self.chosen ? Palette.selection-background : touch.has-hover ? Palette.selection-background.transparentize(0.8) : transparent;
-            changed chosen => {
-                if (self.chosen) {
-                    root.place = index;
+    list := Flickable {
+        interactive: false;
+        content-width: self.width;
+        content-height: max(self.height, rows.preferred-height);
+        rows := VerticalLayout {
+            y: 0px;
+            width: list.width;
+            height: self.preferred-height;
+            padding: 6px;
+            alignment: start;
+            for entry[index] in root.entries: one := PageRow {
+                entry: entry;
+                first: index == 0;
+                chosen: entry.page == root.page;
+                came => {
+                    root.came(index, one.y);
+                }
+                clicked => {
+                    root.page = entry.page;
+                    keys.focus();
                 }
             }
-            init => {
-                if (self.chosen) {
-                    root.place = index;
+            for entry[index] in root.more: other := PageRow {
+                entry: entry;
+                chosen: entry.page == root.page;
+                came => {
+                    root.came(root.entries.length + index, other.y);
                 }
-            }
-            accessible-role: list-item;
-            accessible-label: entry.title;
-            accessible-item-selected: self.chosen;
-            accessible-action-default => {
-                touch.clicked();
-            }
-            HorizontalLayout {
-                padding-left: entry.page < 0 ? 6px : 12px;
-                padding-right: 14px;
-                padding-bottom: entry.page < 0 ? 3px : 0px;
-                Text {
-                    text: entry.title;
-                    color: row.chosen ? Palette.selection-foreground : Palette.control-foreground;
-                    opacity: entry.page < 0 ? 0.65 : 1;
-                    font-size: entry.page < 0 ? 11px : 13px;
-                    vertical-alignment: entry.page < 0 ? bottom : center;
-                }
-            }
-
-            touch := TouchArea {
-                enabled: entry.page >= 0;
                 clicked => {
                     root.page = entry.page;
                     keys.focus();

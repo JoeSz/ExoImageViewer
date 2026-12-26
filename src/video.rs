@@ -9,15 +9,9 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
+use crate::filetypes::{kind_of, usual_ending, Kind};
 use crate::plugins::{Needed, Plugin};
 use crate::shared_memory::SharedMemory;
-
-/// What counts as a video, also when nothing is there to play it; the plugin has its own list.
-/// (Not "ts": in most folders that is a program text.)
-pub const EXTENSIONS: &[&str] = &[
-    "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "asf", "flv", "f4v", "mpg", "mpeg", "m2v", "m2ts",
-    "mts", "vob", "3gp", "3g2", "ogv", "ogm", "divx", "mxf",
-];
 
 fn ending(path: &Path) -> Option<String> {
     Some(path.extension()?.to_str()?.to_ascii_lowercase())
@@ -25,9 +19,9 @@ fn ending(path: &Path) -> Option<String> {
 
 /// By the name only.
 pub fn is_video(path: &Path) -> bool {
-    ending(path).is_some_and(|ending| {
-        EXTENSIONS.contains(&ending.as_str()) || source().is_some_and(|source| source.types.contains(&ending))
-    })
+    // What counts as a video, also when nothing is there to play it; the plugin has its own list.
+    kind_of(path) == Some(Kind::Video)
+        || ending(path).is_some_and(|ending| source().is_some_and(|source| source.types.contains(&ending)))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -104,13 +98,22 @@ pub fn to_load() -> Option<crate::models::ModelFile> {
     })
 }
 
-/// The endings of the files that can be played now.
+/// The endings of the files that can be played now, with those that the user has added.
 pub fn playable() -> Vec<String> {
-    if is_available() {
-        source().map(|source| source.types.clone()).unwrap_or_default()
-    } else {
-        Vec::new()
-    }
+    let Some(source) = source().filter(|_| is_available()) else { return Vec::new() };
+    let mut types = source.types.clone();
+    types.extend(crate::filetypes::endings(&[Kind::Video]).into_iter().filter(|ending| {
+        let file = PathBuf::from(format!("a.{ending}"));
+        !source.types.contains(ending) && is_playable(&file)
+    }));
+    types
+}
+
+/// The plugin plays this file, by its name; for an ending of the user the usual one of its type counts.
+pub fn is_playable(path: &Path) -> bool {
+    let Some(source) = source().filter(|_| is_available()) else { return false };
+    let known = |ending: Option<String>| ending.is_some_and(|ending| source.types.contains(&ending));
+    known(ending(path)) || (kind_of(path) == Some(Kind::Video) && known(usual_ending(path)))
 }
 
 fn find(library: &Needed) -> Option<PathBuf> {

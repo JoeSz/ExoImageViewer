@@ -39,6 +39,7 @@ mod vector;
 mod video;
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
@@ -55,7 +56,8 @@ use crate::edit::{
     TextStyle, UnsavedGuard, Watermark, WatermarkSource,
 };
 use crate::fileops::{copy_or_move_to, transfer, unique_name, CopyMode, FileOpError};
-use crate::folder::{FolderList, IMAGE_EXTENSIONS};
+use crate::filetypes::{self, Kind};
+use crate::folder::FolderList;
 use crate::fonts::default_font;
 use crate::image_io::{
     align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata, read_notes,
@@ -80,8 +82,8 @@ struct EditState {
     mips: MipChain,
 }
 use crate::{
-    ColorWindow, InfoRow, MainWindow, ModelRow, OverlayForm, PluginAction, PluginRow, SelNumbers,
-    SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
+    ColorWindow, InfoRow, MainWindow, ModelRow, OverlayForm, PageEntry, PluginAction, PluginName, PluginRow,
+    SelNumbers, SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -377,7 +379,7 @@ pub fn run(
     apply_language(settings.language.as_deref());
     ui.set_show_menubar(settings.show_menubar);
     ui.set_show_toolbar(settings.show_toolbar);
-    toolbar::connect(&ui, &settings.toolbar);
+    toolbar::connect(&ui, &settings.toolbar, &settings.own_buttons);
     ui.set_show_statusbar(settings.show_statusbar);
     ui.set_show_image_border(settings.show_image_border);
     ui.set_show_sidebar(settings.show_sidebar);
@@ -507,7 +509,7 @@ pub fn run(
     connect_callbacks(&ui);
     bars::refresh(&ui);
     with_state(|st| {
-        crate::folder::set_types_off(&st.settings.types_off);
+        filetypes::choose(&st.settings.types_off, &st.settings.types_more);
         show_canvas_color(&ui, st.settings.canvas_color);
     });
     let (transparency, theme) = with_state(|st| (st.settings.transparency, st.settings.theme));
@@ -1101,8 +1103,14 @@ fn connect_callbacks(ui: &MainWindow) {
 
 /// The endings for the open dialog.
 fn openable() -> Vec<String> {
-    let own = IMAGE_EXTENSIONS.iter().chain(&["pdf"]).map(|ending| ending.to_string());
-    own.chain(crate::video::playable()).collect()
+    let mut endings = filetypes::endings(&[Kind::Image, Kind::Raw, Kind::Pdf]);
+    endings.extend(crate::video::playable());
+    endings
+}
+
+/// The same for the dialogs that take only images.
+fn image_endings() -> Vec<String> {
+    filetypes::endings(&[Kind::Image, Kind::Raw])
 }
 
 fn open_dialog(ui: &MainWindow) {
@@ -1734,6 +1742,7 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
             }
         }
         AfterAsk::EditWith(program) => editors::start_program(ui, program),
+        AfterAsk::OwnButton(id) => toolbar::start_own(ui, id),
         AfterAsk::Compare => compare::open(ui),
         AfterAsk::Frame(step) => player::go(ui, step),
         AfterAsk::Rename => open_rename(ui),
@@ -3316,6 +3325,23 @@ fn open_settings(ui: &MainWindow) {
                 }
             })
         });
+        let weak = window.as_weak();
+        window.on_types_all(move |tab, on| {
+            use slint::Model;
+            let Some(types) = weak.upgrade().map(|window| window.get_types()) else { return };
+            for place in 0..types.row_count() {
+                if let Some(mut row) = types.row_data(place).filter(|row| row.tab == tab) {
+                    row.on = on;
+                    types.set_row_data(place, row);
+                }
+            }
+        });
+        let weak = window.as_weak();
+        window.on_types_typed(move |text| {
+            if let Some(window) = weak.upgrade() {
+                window.set_types_known(filetypes::known_ones(&text).join(", ").into());
+            }
+        });
         // The ten favourite folders: one model shared by the window and this code.
         let model = std::rc::Rc::new(VecModel::from(vec![SharedString::new(); 10]));
         window.set_favorites(ModelRc::from(model.clone()));
@@ -3477,15 +3503,19 @@ fn open_settings(ui: &MainWindow) {
             Some(color) => CANVAS_COLORS.iter().position(|c| *c == color).map_or(4, |i| i as i32 + 1),
         });
         window.set_canvas_text(color_hex(own).into());
-        let types: Vec<TypeRow> = crate::folder::TYPE_GROUPS
+        let types: Vec<TypeRow> = filetypes::FILE_TYPES
             .iter()
-            .map(|(name, types)| TypeRow {
-                name: (*name).into(),
-                types: types.join(" ").into(),
-                on: !types.iter().any(|ext| settings.types_off.iter().any(|off| off == ext)),
+            .map(|of| TypeRow {
+                tab: of.kind as i32,
+                name: of.name.into(),
+                types: of.endings.join(" ").into(),
+                more: settings.types_more.get(of.name).map(String::as_str).unwrap_or_default().into(),
+                on: !of.endings.iter().any(|ending| settings.types_off.iter().any(|off| off == ending)),
             })
             .collect();
         window.set_types(ModelRc::new(VecModel::from(types)));
+        window.set_types_round(window.get_types_round().wrapping_add(1));
+        window.set_own_open(false);
         window.set_video_tour(settings.video_tour);
         plugins::fill_settings(window, &plugins::switched(&settings));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
@@ -3557,6 +3587,10 @@ const CANVAS_COLORS: [[u8; 3]; 3] = [[255, 255, 255], [0, 0, 0], [128, 128, 128]
 /// The "View" and "File types" tabs. True: the images of a folder are others now.
 fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     use slint::Model;
+    // "OK" with the form of a button still open: it counts, too.
+    if window.get_own_open() {
+        window.invoke_own_done();
+    }
     let color = match window.get_canvas_index() {
         0 => None,
         i @ 1..=3 => Some(CANVAS_COLORS[i as usize - 1]),
@@ -3565,9 +3599,14 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
             .or(with_state(|st| st.settings.canvas_color)),
     };
     let mut off = Vec::new();
-    for (row, (_, types)) in window.get_types().iter().zip(crate::folder::TYPE_GROUPS) {
+    let mut more = BTreeMap::new();
+    for (row, of) in window.get_types().iter().zip(filetypes::FILE_TYPES) {
         if !row.on {
-            off.extend(types.iter().map(|ext| ext.to_string()));
+            off.extend(of.endings.iter().map(|ending| ending.to_string()));
+        }
+        let added = filetypes::cleaned(&row.more);
+        if !added.is_empty() {
+            more.insert(of.name.to_string(), added);
         }
     }
     ui.set_show_toolbar(window.get_show_toolbar());
@@ -3575,7 +3614,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     ui.set_show_strip(window.get_show_strip());
     crate::theme::see_through_menus(window.get_see_through_menus());
     show_canvas_color(ui, color);
-    crate::folder::set_types_off(&off);
+    filetypes::choose(&off, &more);
     let videos_changed = plugins::take_settings(ui, window);
     with_state(|st| {
         let s = &mut st.settings;
@@ -3583,12 +3622,13 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
         s.video_tour = window.get_video_tour();
         s.see_through_menus = window.get_see_through_menus();
         s.show_toolbar = window.get_show_toolbar();
-        s.toolbar = toolbar::from_settings_window(ui);
+        (s.toolbar, s.own_buttons) = toolbar::from_settings_window(ui);
         s.show_statusbar = window.get_show_statusbar();
         s.magnifier.size = window.get_magnifier_size().max(0) as u32;
         s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
         s.canvas_color = color;
-        let types_changed = std::mem::replace(&mut s.types_off, off) != s.types_off;
+        let types_changed = s.types_off != off || s.types_more != more;
+        (s.types_off, s.types_more) = (off, more);
         strip::follow(ui, st);
         types_changed || videos_changed
     })

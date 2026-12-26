@@ -53,6 +53,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Vágás, átméretezés, forgatás, tükrözés, kiegyenesítés; a JPEG forgatása és vágása minőségromlás nélkül
 - Fény, kontraszt, színek, szintek, görbék, vagy javítás egy kattintással
 - Nyilak, vonalak, keretek, szöveg, szövegbuborékok, számok és más képek rárajzolása; végleges kitakarás tömör sávval
+- Bármely program saját gombként az eszköztárra tehető
 - Szűrők, vízjel, vörösszem-javítás, lefotózott dokumentum kiegyenesítése, RAW előhívása
 - Animáció készítése képekből, vagy meglévő módosítása
 - Leírás, címkék és értékelés beírása a fájlba

@@ -9,6 +9,11 @@ export struct PluginAction {
     index: int,
 }
 
+export struct PluginName {
+    id: string,
+    name: string,
+}
+
 export component PluginNote inherits Rectangle {
     in property <string> text;
     callback cancel();

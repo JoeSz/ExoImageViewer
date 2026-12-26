@@ -7,67 +7,14 @@ use std::cmp::Ordering;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
 use std::time::SystemTime;
 
+use crate::filetypes::{self, Kind};
 use crate::settings::SortOrder;
 
-/// File extensions the viewer can open (compared in lower case).
-pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "jpe", "jfif", "jif", "pjpeg", "pjp", "png", "apng", "webp", "gif", "bmp", "dib", "tif",
-    "tiff", "ico", "jxl", "heic", "heif", "hif", "avif", "tga", "qoi", "pnm", "pbm", "pgm", "ppm", "pam",
-    "dds", "exr", "hdr", "svg", "svgz", "psd", "psb", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng",
-];
-
-/// True if the file name has one of the supported image extensions. Does not look into the file.
+/// True if the file name has one of the endings of images. Does not look into the file.
 pub fn is_supported_image(path: &Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| IMAGE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
-        .unwrap_or(false)
-}
-
-/// The file types, as groups with one name, for the settings.
-pub const TYPE_GROUPS: &[(&str, &[&str])] = &[
-    ("JPEG", &["jpg", "jpeg", "jpe", "jfif", "jif", "pjpeg", "pjp"]),
-    ("PNG", &["png", "apng"]),
-    ("WebP", &["webp"]),
-    ("GIF", &["gif"]),
-    ("BMP", &["bmp", "dib"]),
-    ("TIFF", &["tif", "tiff"]),
-    ("ICO", &["ico"]),
-    ("JPEG XL", &["jxl"]),
-    ("HEIC", &["heic", "heif", "hif"]),
-    ("AVIF", &["avif"]),
-    ("SVG", &["svg", "svgz"]),
-    ("Photoshop", &["psd", "psb"]),
-    ("TGA", &["tga"]),
-    ("QOI", &["qoi"]),
-    ("PNM", &["pnm", "pbm", "pgm", "ppm", "pam"]),
-    ("DDS", &["dds"]),
-    ("OpenEXR", &["exr"]),
-    ("Radiance HDR", &["hdr"]),
-    ("PDF", &["pdf"]),
-    ("Video", crate::video::EXTENSIONS),
-    ("Canon RAW", &["cr2", "cr3"]),
-    ("Nikon RAW", &["nef"]),
-    ("Sony RAW", &["arw"]),
-    ("Fujifilm RAW", &["raf"]),
-    ("Olympus RAW", &["orf"]),
-    ("Panasonic RAW", &["rw2"]),
-    ("DNG", &["dng"]),
-];
-
-static TYPES_OFF: RwLock<Vec<String>> = RwLock::new(Vec::new());
-
-/// The types that are left out of a folder (settings), in lower case.
-pub fn set_types_off(types: &[String]) {
-    *TYPES_OFF.write().unwrap_or_else(std::sync::PoisonError::into_inner) =
-        types.iter().map(|ext| ext.to_lowercase()).collect();
-}
-
-fn is_switched_off(path: &Path, off: &[String]) -> bool {
-    path.extension().is_some_and(|ext| off.contains(&ext.to_string_lossy().to_lowercase()))
+    matches!(filetypes::kind_of(path), Some(Kind::Image | Kind::Raw))
 }
 
 /// Not one of the images that are loaded ahead and compared.
@@ -77,7 +24,7 @@ fn is_no_image(path: &Path) -> bool {
 
 /// By the name only.
 fn is_pdf_name(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
+    filetypes::kind_of(path) == Some(Kind::Pdf)
 }
 
 pub struct FolderList {
@@ -293,7 +240,7 @@ fn has_unclear_name(path: &Path) -> bool {
     let Some(ext) = path.extension() else { return true };
     let ext = ext.to_string_lossy().to_ascii_lowercase();
     let known = ext.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap_or_default();
-    known.len() < ext.len() && IMAGE_EXTENSIONS.contains(&known)
+    known.len() < ext.len() && is_supported_image(Path::new(&format!("a.{known}")))
 }
 
 /// By the first bytes of the file.
@@ -310,20 +257,16 @@ const MOST_LOOKED_INTO: usize = 1000;
 
 fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
     let mut looked_into = 0;
-    let off = TYPES_OFF.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-    let videos = crate::video::playable();
+    // Without the plugin, or without mpv, the videos are left out.
+    let videos = crate::video::is_available();
     let mut entries = Vec::new();
     for entry in fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
-        // Without the plugin, or without mpv, the videos are left out.
-        let video = path.extension().is_some_and(|ext| {
-            let ext = ext.to_string_lossy().to_lowercase();
-            videos.contains(&ext)
-        });
+        let video = videos && crate::video::is_playable(&path);
         if is_supported_image(&path) || is_pdf_name(&path) || video {
-            if !is_switched_off(&path, &off) && path.is_file() {
+            if !filetypes::is_switched_off(&path) && path.is_file() {
                 entries.push(path);
             }
         } else if looked_into < MOST_LOOKED_INTO && has_unclear_name(&path) && path.is_file() {
@@ -429,13 +372,20 @@ mod tests {
     }
 
     #[test]
-    fn every_type_is_in_one_group() {
-        let grouped: Vec<&str> = TYPE_GROUPS.iter().flat_map(|(_, types)| types.iter().copied()).collect();
-        assert!(IMAGE_EXTENSIONS.iter().all(|ext| grouped.iter().filter(|g| *g == ext).count() == 1));
-        assert_eq!(grouped.len(), IMAGE_EXTENSIONS.len() + 1 + crate::video::EXTENSIONS.len()); // and the PDF
-        let off = ["cr2".to_string()];
-        assert!(is_switched_off(Path::new("a.CR2"), &off) && !is_switched_off(Path::new("a.jpg"), &off));
-        assert!(!is_switched_off(Path::new("cr2"), &off));
+    fn files_with_an_ending_of_the_user_are_in_the_list() {
+        let dir = crate::test_fixtures::temp_dir("folder-own-ending");
+        crate::test_fixtures::write_image(&dir.join("a.jpg"), 8, 8);
+        fs::copy(dir.join("a.jpg"), dir.join("b.jps")).unwrap();
+        fs::copy(dir.join("a.jpg"), dir.join("c.qoi")).unwrap();
+        let list = || names(&FolderList::open_dir(&dir, SortOrder::Name).unwrap());
+        assert_eq!(list(), ["a.jpg", "c.qoi"]);
+        filetypes::while_chosen(&["qoi"], &[("JPEG", "jps")], || {
+            assert_eq!(list(), ["a.jpg", "b.jps"]);
+            let photo = dir.join("b.jps");
+            assert!(crate::image_io::load_image(&photo).is_ok());
+            assert_eq!(crate::image_io::format_for_path(&photo), Some(image::ImageFormat::Jpeg));
+        });
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

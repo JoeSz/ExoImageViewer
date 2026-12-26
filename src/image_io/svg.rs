@@ -47,7 +47,7 @@ pub struct SvgImage {
 /// SVG by its first bytes; those of a packed file only say something together with the name.
 pub fn is_svg(head: &[u8], path: &Path) -> bool {
     let named =
-        path.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg") || e.eq_ignore_ascii_case("svgz"));
+        crate::filetypes::usual_ending(path).is_some_and(|ending| ending == "svg" || ending == "svgz");
     if head.starts_with(&[0x1f, 0x8b]) {
         return named;
     }

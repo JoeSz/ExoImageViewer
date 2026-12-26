@@ -414,6 +414,8 @@ pub struct Settings {
     pub canvas_color: Option<[u8; 3]>,
     /// File types left out when paging through a folder ("cr2", "pdf"); a file opened by itself is always shown.
     pub types_off: Vec<String>,
+    /// Further endings that the user has added to a type ("JPEG": "jps mpo").
+    pub types_more: BTreeMap<String, String>,
     pub transparency: Transparency,
     pub theme: ThemeChoice,
     /// Linux: the style of buttons and lists, as Qt names it ("Breeze", "Fusion" …); "" = as the system.
@@ -446,6 +448,8 @@ pub struct Settings {
     pub magnifier: MagnifierSettings,
     /// For "Edit": the first one that opens the type of the file is started.
     pub programs: Vec<Program>,
+    /// The buttons that the user has added to the toolbar.
+    pub own_buttons: Vec<crate::own_buttons::OwnButton>,
     /// The plugins that are switched on, by the name of their folder.
     pub plugins: Vec<String>,
     /// Those that came with the program and are switched off.
@@ -525,6 +529,7 @@ impl Default for Settings {
             least_canvas: [480, 320],
             canvas_color: None,
             types_off: Vec::new(),
+            types_more: BTreeMap::new(),
             transparency: Transparency::Checker,
             theme: ThemeChoice::System,
             look: String::new(),
@@ -539,6 +544,7 @@ impl Default for Settings {
             standby: StandbySettings::default(),
             magnifier: MagnifierSettings::default(),
             programs: Vec::new(),
+            own_buttons: Vec::new(),
             plugins: Vec::new(),
             plugins_off: Vec::new(),
             models_folder: String::new(),
@@ -607,7 +613,8 @@ impl Settings {
         self.magnifier.size = self.magnifier.size.clamp(*sizes.start(), *sizes.end());
         let delays = ScreenshotSettings::DELAYS;
         self.screenshot.delay_s = self.screenshot.delay_s.clamp(*delays.start(), *delays.end());
-        self.toolbar = crate::toolbar::known(&self.toolbar);
+        let own: Vec<String> = self.own_buttons.iter().map(|button| button.key()).collect();
+        self.toolbar = crate::toolbar::known(&self.toolbar, &own);
         self.print.place = self.print.place.map(|step| step.min(2));
         for margin in &mut self.print.margins_mm {
             if !PrintSettings::MARGIN.contains(margin) {

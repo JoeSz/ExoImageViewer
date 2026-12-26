@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+ <!-- Any program (ExoImageViewer, Papirus app style, GPL-3.0-or-later) -->
+ <rect x="2" y="5" width="28" height="24" rx="2.500" opacity=".2"/>
+ <rect x="2" y="4" width="28" height="24" rx="2.500" fill="#4f5b62"/>
+ <path d="M4.500 4A2.500 2.500 0 0 0 2 6.500V10h28V6.500A2.500 2.500 0 0 0 27.500 4z" fill="#8fa3ad"/>
+ <path d="M8 15l5 4-5 4" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M16 23h8" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>
+</svg>

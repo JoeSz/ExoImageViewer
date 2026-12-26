@@ -2,10 +2,10 @@
 // The values are filled in and read back by Rust (src/app.rs); OK saves them, Cancel / Esc / close drops them.
 // The system integration button acts at once (it is not a setting but two files).
 
-import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
-import { ToolList, ToolRow } from "toolbar.slint";
-import { Page, PageList } from "page_list.slint";
+import { ToolInfo, ToolList, ToolRow } from "toolbar.slint";
+import { Page, PageEntry, PageList } from "page_list.slint";
 
 // A label and its control in one line.
 component SettingRow inherits HorizontalLayout {
@@ -152,6 +152,10 @@ export struct PluginRow {
     on: bool,
     // It came with the program.
     own: bool,
+    // The names of its actions.
+    offers: string,
+    // Not found by what is typed into the search field.
+    hidden: bool,
 }
 
 // A model of the chosen plugin. `state`: 0 it is not here, 1 here, 2 it is being loaded, 3 it waits for that. `offered`: the
@@ -177,9 +181,217 @@ export struct StatusRow {
 
 // File types of one kind ("JPEG", "jpg jpeg"), paged through or left out.
 export struct TypeRow {
+    // 0 images, 1 RAW, 2 videos, 3 PDF
+    tab: int,
     name: string,
     types: string,
+    // The endings that the user has added.
+    more: string,
     on: bool,
+}
+
+// Whether something of the system is there, and how to get it.
+component StatusLine inherits HorizontalLayout {
+    in property <StatusRow> entry;
+    spacing: 10px;
+    // (Pictures: the font of Windows does not have these signs.)
+    Rectangle {
+        width: 16px;
+        if root.entry.state < 2: Image {
+            y: 1px;
+            width: 16px;
+            height: 16px;
+            source: root.entry.state == 0 ? @image-url("icons/own/yes.svg") : @image-url("icons/own/no.svg");
+        }
+    }
+    Text {
+        width: 190px;
+        text: root.entry.name;
+        color: Palette.foreground;
+        font-weight: 700;
+        wrap: word-wrap;
+    }
+    VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: root.entry.text;
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+        if root.entry.help != "": Text {
+            text: root.entry.help;
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Windows: loading mpv, or the folder to put it into by hand.
+component MpvLoad inherits VerticalLayout {
+    in property <string> folder;
+    in property <string> size;
+    in property <int> percent;
+    in property <string> problem;
+    callback load();
+    callback stop();
+    callback open-folder();
+    callback open-page();
+    spacing: 10px;
+    if root.folder != "" && root.size != "": HorizontalLayout {
+        alignment: start;
+        spacing: 10px;
+        Button {
+            primary: root.percent < 0;
+            text: root.percent < 0 ? @tr("Load down") + " (" + root.size + ")" : @tr("Stop");
+            clicked => {
+                if (root.percent < 0) {
+                    root.load();
+                } else {
+                    root.stop();
+                }
+            }
+        }
+        if root.percent >= 0: Text {
+            text: root.percent + " %";
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+    }
+    if root.problem != "": Text {
+        text: @tr("Not loaded: {}", root.problem);
+        color: #d43c3c;
+        wrap: word-wrap;
+    }
+    if root.folder != "": HorizontalLayout {
+        spacing: 6px;
+        LineEdit {
+            read-only: true;
+            horizontal-stretch: 1;
+            text: root.folder;
+        }
+        Button {
+            text: @tr("Open folder");
+            clicked => {
+                root.open-folder();
+            }
+        }
+        Button {
+            text: @tr("Page of mpv");
+            clicked => {
+                root.open-page();
+            }
+        }
+    }
+}
+
+// The file types of one tab, with a field for further endings of the chosen one.
+component TypeTab inherits VerticalLayout {
+    in-out property <[TypeRow]> rows;
+    in property <int> tab;
+    // -1: none yet
+    property <int> chosen: -1;
+    // Endings that belong to a type already.
+    in property <string> known;
+    // Counts up when the rows are filled anew.
+    in property <int> round;
+    callback all(bool);
+    callback typed(string);
+    changed round => {
+        if (root.chosen >= 0) {
+            field.text = root.rows[root.chosen].more;
+        }
+    }
+
+    function choose(index: int) {
+        root.chosen = index;
+        field.text = root.rows[index].more;
+        root.typed(field.text);
+    }
+
+    padding: 10px;
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        Button {
+            text: @tr("All on");
+            clicked => {
+                root.all(true);
+            }
+        }
+        Button {
+            text: @tr("All off");
+            clicked => {
+                root.all(false);
+            }
+        }
+    }
+    ScrollView {
+        vertical-stretch: 1;
+        min-height: 200px;
+        VerticalLayout {
+            alignment: start;
+            for type[index] in root.rows: Rectangle {
+                property <bool> here: type.tab == root.tab;
+                visible: self.here;
+                height: self.here ? max(28px, line.preferred-height) : 0px;
+                border-radius: 3px;
+                background: index == root.chosen ? Palette.accent-background.transparentize(0.75)
+                    : area.has-hover ? Palette.accent-background.transparentize(0.9) : transparent;
+                area := TouchArea {
+                    clicked => {
+                        root.choose(index);
+                    }
+                }
+                line := HorizontalLayout {
+                    padding-left: 6px;
+                    spacing: 8px;
+                    CheckBox {
+                        width: 170px;
+                        text: type.name;
+                        checked <=> type.on;
+                        toggled => {
+                            root.choose(index);
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: type.more == "" ? type.types : type.types + "  +  " + type.more;
+                        color: Palette.foreground;
+                        opacity: 0.7;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: root.chosen < 0 ? @tr("Further endings:") : @tr("Further endings for {}:", root.rows[root.chosen].name);
+            color: Palette.foreground;
+            vertical-alignment: center;
+        }
+        field := LineEdit {
+            horizontal-stretch: 1;
+            enabled: root.chosen >= 0;
+            placeholder-text: root.chosen < 0 ? @tr("Click a type first") : "abc xyz";
+            edited(text) => {
+                root.rows[root.chosen].more = text;
+                root.typed(text);
+            }
+        }
+    }
+    Text {
+        text: root.chosen >= 0 && root.known != "" ? @tr("Already there: {}", root.known)
+            : @tr("Files with these endings are treated like the type itself.");
+        color: root.chosen >= 0 && root.known != "" ? #d43c3c : Palette.foreground;
+        opacity: root.chosen >= 0 && root.known != "" ? 1 : 0.7;
+        wrap: word-wrap;
+    }
+
+    @children
 }
 
 export component SettingsWindow inherits Window {
@@ -221,6 +433,23 @@ export component SettingsWindow inherits Window {
     callback tool-line(int) -> int;
     callback tool-remove(int);
     callback tools-usual();
+    // The form for a button of the user; `own-row`: its row, -1 = a new one.
+    in-out property <bool> own-open;
+    in-out property <int> own-row;
+    in-out property <string> own-name;
+    in-out property <string> own-program;
+    in-out property <string> own-arguments;
+    in-out property <string> own-icon;
+    in property <image> own-picture;
+    callback own-edit(int);
+    callback own-browse-program();
+    callback own-browse-icon();
+    // The program or the picture is another one.
+    callback own-changed();
+    callback own-done();
+    public function choose-tool(index: int) {
+        tool-list.choose(index);
+    }
     // The area for the image is at least this big when the window fits the image.
     in-out property <int> least-w: 480;
     in-out property <int> least-h: 320;
@@ -229,6 +458,11 @@ export component SettingsWindow inherits Window {
     in-out property <string> canvas-text;
     in-out property <int> magnifier-size: 260;
     in-out property <[TypeRow]> types;
+    in property <string> types-known;
+    in-out property <int> types-round;
+    // The tab, on or off.
+    callback types-all(int, bool);
+    callback types-typed(string);
     in-out property <bool> video-tour;
     in-out property <[PluginRow]> plugins;
     in property <string> plugin-folder;
@@ -237,6 +471,31 @@ export component SettingsWindow inherits Window {
     // The plugin whose models are shown, a row of `plugins`.
     in-out property <int> chosen-plugin;
     callback plugin-chosen();
+    // The pages of the plugins that are switched on: 100 + the row in `plugins`.
+    in property <[PageEntry]> plugin-pages;
+    out property <int> page: list.page;
+    changed page => {
+        root.page-of-plugin();
+    }
+    property <PluginRow> shown-plugin: root.plugins[max(0, root.page - 100)];
+    // Shows the state of the plugin whose page is open.
+    public function page-of-plugin() {
+        if (root.page >= 100) {
+            root.chosen-plugin = root.page - 100;
+            root.plugin-chosen();
+            plugin-switch.checked = root.shown-plugin.on;
+        }
+        root.plugins-switched();
+    }
+    pure function about-plugin(plugin: PluginRow) -> string {
+        plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
+            : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
+            : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system.")
+            : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
+            : @tr("A program of its own")
+    }
+    callback plugins-switched();
+    callback plugin-search(string);
     in property <[ModelRow]> models;
     in-out property <string> models-folder;
     // 0 = the graphics card if possible, 1 = the processor.
@@ -276,7 +535,8 @@ export component SettingsWindow inherits Window {
     pure function page-title(page: int) -> string {
         page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Toolbar") : page == 3 ? @tr("File types")
             : page == 4 ? @tr("Programs") : page == 5 ? @tr("Saving") : page == 6 ? @tr("Screenshot")
-            : page == 8 ? @tr("Favourite folders") : page == 9 ? @tr("System") : page == 10 ? @tr("Plugins") : @tr("Status")
+            : page == 8 ? @tr("Favourite folders") : page == 9 ? @tr("System") : page == 10 ? @tr("Plugins") : page < 100 ? @tr("Status")
+            : root.plugins[page - 100].name
     }
     public function show-programs() {
         list.page = 4;
@@ -286,6 +546,10 @@ export component SettingsWindow inherits Window {
     }
     public function show-plugins() {
         list.page = 10;
+    }
+    public function show-plugin(index: int) {
+        list.page = 100 + index;
+        root.page-of-plugin();
     }
     public function show-status() {
         list.page = 11;
@@ -376,8 +640,10 @@ export component SettingsWindow inherits Window {
                         { title: root.page-title(5), page: 5 }, { title: root.page-title(8), page: 8 },
                         { title: root.page-title(4), page: 4 }, { title: @tr("More"), page: -1 },
                         { title: root.page-title(6), page: 6 }, { title: root.page-title(9), page: 9 },
-                        { title: root.page-title(10), page: 10 }, { title: root.page-title(11), page: 11 },
+                        { title: root.page-title(11), page: 11 }, { title: @tr("Plugins"), page: -1 },
+                        { title: @tr("Manage"), page: 10 },
                     ];
+                    more: root.plugin-pages;
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;
@@ -573,12 +839,22 @@ export component SettingsWindow inherits Window {
                                     checked <=> root.show-toolbar;
                                 }
                                 Text {
+                                    visible: !root.own-open;
                                     text: @tr("Drag the rows to put them in order.");
                                     color: Palette.foreground.transparentize(0.3);
                                 }
-                                ToolList {
+                                Rectangle {
                                     vertical-stretch: 1;
+                                    min-height: tool-list.min-height;
+                                    min-width: max(tool-list.min-width, own-form.min-width);
+                                tool-list := ToolList {
+                                    width: 100%;
+                                    height: 100%;
+                                    visible: !root.own-open;
                                     rows: root.tools;
+                                    edit(index) => {
+                                        root.own-edit(index);
+                                    }
                                     move(from, to) => {
                                         root.tool-move(from, to)
                                     }
@@ -591,6 +867,105 @@ export component SettingsWindow inherits Window {
                                     usual => {
                                         root.tools-usual();
                                     }
+                                }
+                                own-form := VerticalLayout {
+                                    visible: root.own-open;
+                                    width: 100%;
+                                    height: 100%;
+                                    alignment: start;
+                                    spacing: 10px;
+                                    Text {
+                                        text: root.own-row < 0 ? @tr("A new button") : @tr("Change the button");
+                                        color: Palette.foreground;
+                                        font-weight: 700;
+                                    }
+                                    SettingRow {
+                                        label: @tr("Program");
+                                        BrowseField {
+                                            width: 400px;
+                                            text <=> root.own-program;
+                                            edited => {
+                                                root.own-changed();
+                                            }
+                                            browse => {
+                                                root.own-browse-program();
+                                            }
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Name");
+                                        LineEdit {
+                                            width: 400px;
+                                            text <=> root.own-name;
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Arguments");
+                                        LineEdit {
+                                            width: 400px;
+                                            text <=> root.own-arguments;
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: "";
+                                        Text {
+                                            width: 400px;
+                                            text: @tr("{} = the shown file, {} = its folder. Without them the program starts without a file.", "{file}", "{folder}");
+                                            color: Palette.foreground;
+                                            opacity: 0.7;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Icon");
+                                        HorizontalLayout {
+                                            width: 400px;
+                                            spacing: 8px;
+                                            Image {
+                                                width: 32px;
+                                                height: 32px;
+                                                source: ToolInfo.own-icon(root.own-picture);
+                                            }
+                                            Text {
+                                                horizontal-stretch: 1;
+                                                text: root.own-program == "" && root.own-icon == "" ? "" : root.own-icon != "" ? @tr("Own picture") : root.own-picture.width > 0 ? @tr("From the program") : @tr("The program has none");
+                                                color: Palette.foreground;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
+                                            if root.own-icon != "": Button {
+                                                text: @tr("From the program");
+                                                clicked => {
+                                                    root.own-icon = "";
+                                                    root.own-changed();
+                                                }
+                                            }
+                                            Button {
+                                                text: @tr("Choose a picture…");
+                                                clicked => {
+                                                    root.own-browse-icon();
+                                                }
+                                            }
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        alignment: end;
+                                        spacing: 8px;
+                                        Button {
+                                            text: @tr("Back");
+                                            clicked => {
+                                                root.own-open = false;
+                                            }
+                                        }
+                                        Button {
+                                            enabled: root.own-program != "";
+                                            text: root.own-row < 0 ? @tr("Add") : @tr("Take over");
+                                            clicked => {
+                                                root.own-done();
+                                            }
+                                        }
+                                    }
+                                }
                                 }
                             }
                         }
@@ -606,33 +981,72 @@ export component SettingsWindow inherits Window {
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
-                                ScrollView {
+                                TabWidget {
                                     vertical-stretch: 1;
-                                    min-height: 240px;
-                                    VerticalLayout {
-                                        alignment: start;
-                                        spacing: 4px;
-                                        for type in root.types: HorizontalLayout {
-                                            spacing: 8px;
-                                            CheckBox {
-                                                width: 180px;
-                                                text: type.name;
-                                                checked <=> type.on;
+                                    Tab {
+                                        title: @tr("Images");
+                                        TypeTab {
+                                            rows <=> root.types;
+                                            tab: 0;
+                                            known: root.types-known;
+                                            round: root.types-round;
+                                            all(on) => {
+                                                root.types-all(0, on);
                                             }
-                                            Text {
-                                                horizontal-stretch: 1;
-                                                text: type.types;
-                                                color: Palette.foreground;
-                                                opacity: 0.7;
-                                                vertical-alignment: center;
-                                                wrap: word-wrap;
+                                            typed(text) => {
+                                                root.types-typed(text);
                                             }
                                         }
                                     }
-                                }
-                                CheckBox {
-                                    text: @tr("Videos: when you stay on one, run through it quickly without sound");
-                                    checked <=> root.video-tour;
+                                    Tab {
+                                        title: "RAW";
+                                        TypeTab {
+                                            rows <=> root.types;
+                                            tab: 1;
+                                            known: root.types-known;
+                                            round: root.types-round;
+                                            all(on) => {
+                                                root.types-all(1, on);
+                                            }
+                                            typed(text) => {
+                                                root.types-typed(text);
+                                            }
+                                        }
+                                    }
+                                    Tab {
+                                        title: @tr("Videos");
+                                        TypeTab {
+                                            rows <=> root.types;
+                                            tab: 2;
+                                            known: root.types-known;
+                                            round: root.types-round;
+                                            all(on) => {
+                                                root.types-all(2, on);
+                                            }
+                                            typed(text) => {
+                                                root.types-typed(text);
+                                            }
+                                            CheckBox {
+                                                text: @tr("Videos: when you stay on one, run through it quickly without sound");
+                                                checked <=> root.video-tour;
+                                            }
+                                        }
+                                    }
+                                    Tab {
+                                        title: "PDF";
+                                        TypeTab {
+                                            rows <=> root.types;
+                                            tab: 3;
+                                            known: root.types-known;
+                                            round: root.types-round;
+                                            all(on) => {
+                                                root.types-all(3, on);
+                                            }
+                                            typed(text) => {
+                                                root.types-typed(text);
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -741,45 +1155,77 @@ export component SettingsWindow inherits Window {
                             shown: list.page;
                             VerticalLayout {
                                 padding: 12px;
-                                spacing: 8px;
-                                alignment: start;
-                                SettingRow {
-                                    label: @tr("JPEG quality");
-                                    SpinBox {
-                                        minimum: 1;
-                                        maximum: 100;
-                                        value <=> root.jpeg-quality;
+                                TabWidget {
+                                    Tab {
+                                        title: @tr("General");
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            spacing: 8px;
+                                            alignment: start;
+                                            CheckBox {
+                                                text: @tr("Ask for these options at \"Save as\"");
+                                                checked <=> root.ask-save-options;
+                                            }
+                                            Text {
+                                                text: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
+                                                color: Palette.foreground;
+                                                opacity: 0.7;
+                                                wrap: word-wrap;
+                                            }
+                                        }
                                     }
-                                }
-                                SettingRow {
-                                    label: @tr("PNG compression");
-                                    ChoiceBox {
-                                        model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
-                                        current-index <=> root.png-index;
+                                    Tab {
+                                        title: "JPEG";
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            spacing: 8px;
+                                            alignment: start;
+                                            SettingRow {
+                                                label: @tr("JPEG quality");
+                                                SpinBox {
+                                                    minimum: 1;
+                                                    maximum: 100;
+                                                    value <=> root.jpeg-quality;
+                                                }
+                                            }
+                                        }
                                     }
-                                }
-                                CheckBox {
-                                    text: @tr("WebP without quality loss");
-                                    checked <=> root.webp-lossless;
-                                }
-                                SettingRow {
-                                    label: @tr("WebP quality");
-                                    SpinBox {
-                                        enabled: !root.webp-lossless;
-                                        minimum: 0;
-                                        maximum: 100;
-                                        value <=> root.webp-quality;
+                                    Tab {
+                                        title: "PNG";
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            spacing: 8px;
+                                            alignment: start;
+                                            SettingRow {
+                                                label: @tr("PNG compression");
+                                                ChoiceBox {
+                                                    model: [@tr("Fast"), @tr("Normal"), @tr("Best (slow)")];
+                                                    current-index <=> root.png-index;
+                                                }
+                                            }
+                                        }
                                     }
-                                }
-                                CheckBox {
-                                    text: @tr("Ask for these options at \"Save as\"");
-                                    checked <=> root.ask-save-options;
-                                }
-                                Text {
-                                    text: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
-                                    color: Palette.foreground;
-                                    opacity: 0.7;
-                                    wrap: word-wrap;
+                                    Tab {
+                                        title: "WebP";
+                                        VerticalLayout {
+                                            padding: 12px;
+                                            spacing: 8px;
+                                            alignment: start;
+                                            CheckBox {
+                                                text: @tr("WebP without quality loss");
+                                                checked <=> root.webp-lossless;
+                                            }
+                                            SettingRow {
+                                                label: @tr("WebP quality");
+                                                SpinBox {
+                                                    enabled: !root.webp-lossless;
+                                                    minimum: 0;
+                                                    maximum: 100;
+                                                    value <=> root.webp-quality;
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1090,9 +1536,14 @@ export component SettingsWindow inherits Window {
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
+                                if root.plugins.length > 8: LineEdit {
+                                    placeholder-text: @tr("Search");
+                                    edited(text) => {
+                                        root.plugin-search(text);
+                                    }
+                                }
                                 ScrollView {
                                     vertical-stretch: 1;
-                                    max-height: root.models.length > 0 ? 112px : 10000px;
                                     min-height: 96px;
                                     VerticalLayout {
                                         alignment: start;
@@ -1103,40 +1554,104 @@ export component SettingsWindow inherits Window {
                                             opacity: 0.7;
                                         }
                                         for plugin[index] in root.plugins: Rectangle {
-                                            background: index == root.chosen-plugin && root.plugins.length > 1 ? Palette.border.transparentize(0.5) : transparent;
-                                            border-radius: 3px;
-                                            TouchArea {
-                                                clicked => {
-                                                    root.chosen-plugin = index;
-                                                    root.plugin-chosen();
-                                                }
-                                            }
-
-                                            HorizontalLayout {
+                                            visible: !plugin.hidden;
+                                            height: plugin.hidden ? 0px : line.preferred-height;
+                                            line := HorizontalLayout {
                                                 padding: 4px;
                                                 spacing: 8px;
                                                 CheckBox {
-                                                    width: 250px;
+                                                    width: 220px;
                                                     text: plugin.version == "" ? plugin.name : plugin.name + " " + plugin.version;
                                                     enabled: plugin.problem == "" || plugin.on;
                                                     checked <=> plugin.on;
                                                     toggled => {
-                                                        root.chosen-plugin = index;
-                                                        root.plugin-chosen();
+                                                        root.plugins-switched();
                                                     }
                                                 }
                                                 Text {
                                                     horizontal-stretch: 1;
-                                                    text: plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
-                                                        : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
-                                                        : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system, see the page \"Status\".")
-                                                        : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with the models below: Image → AI.")
-                                                        : @tr("A program of its own");
+                                                    text: root.about-plugin(plugin);
                                                     color: plugin.problem != "" ? #d43c3c : Palette.foreground;
                                                     vertical-alignment: center;
                                                     wrap: word-wrap;
                                                 }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Button {
+                                                        enabled: plugin.on && plugin.problem == "";
+                                                        text: @tr("Settings");
+                                                        clicked => {
+                                                            root.show-plugin(index);
+                                                        }
+                                                    }
+                                                }
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // The page of a plugin that is switched on.
+                        Page {
+                            number: 1;
+                            shown: list.page >= 100 ? 1 : 0;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 10px;
+                                alignment: start;
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 12px;
+                                    plugin-switch := CheckBox {
+                                        text: @tr("Switched on");
+                                        toggled => {
+                                            root.plugins[root.page - 100].on = self.checked;
+                                            root.plugins-switched();
+                                        }
+                                    }
+                                    Text {
+                                        text: root.shown-plugin.version == "" ? "" : @tr("Version {}", root.shown-plugin.version);
+                                        color: Palette.foreground;
+                                        opacity: 0.7;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Text {
+                                    text: root.about-plugin(root.shown-plugin);
+                                    color: root.shown-plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                if root.shown-plugin.offers != "" && root.models.length == 0: Text {
+                                    text: @tr("In the menu Tools → Plugins: {}", root.shown-plugin.offers);
+                                    color: Palette.foreground;
+                                    wrap: word-wrap;
+                                }
+                                if root.shown-plugin.id == "video-player" && root.shown-plugin.own: VerticalLayout {
+                                    spacing: 10px;
+                                    CheckBox {
+                                        text: @tr("Videos: when you stay on one, run through it quickly without sound");
+                                        checked <=> root.video-tour;
+                                    }
+                                    for row in [root.status-rows[0]]: StatusLine {
+                                        entry: row;
+                                    }
+                                    MpvLoad {
+                                        folder: root.mpv-folder;
+                                        size: root.mpv-size;
+                                        percent: root.mpv-percent;
+                                        problem: root.mpv-problem;
+                                        load => {
+                                            root.mpv-load();
+                                        }
+                                        stop => {
+                                            root.mpv-stop();
+                                        }
+                                        open-folder => {
+                                            root.open-mpv-folder();
+                                        }
+                                        open-page => {
+                                            root.open-mpv-page();
                                         }
                                     }
                                 }
@@ -1245,9 +1760,6 @@ export component SettingsWindow inherits Window {
                                         }
                                     }
                                 }
-                                if root.models.length > 0: Rectangle {
-                                    vertical-stretch: 1;
-                                }
                             }
                         }
 
@@ -1263,82 +1775,25 @@ export component SettingsWindow inherits Window {
                                     color: Palette.foreground;
                                     wrap: word-wrap;
                                 }
-                                for row in root.status-rows: HorizontalLayout {
-                                    spacing: 10px;
-                                    // (Pictures: the font of Windows does not have these signs.)
-                                    Rectangle {
-                                        width: 16px;
-                                        if row.state < 2: Image {
-                                            y: 1px;
-                                            width: 16px;
-                                            height: 16px;
-                                            source: row.state == 0 ? @image-url("icons/own/yes.svg") : @image-url("icons/own/no.svg");
-                                        }
-                                    }
-                                    Text {
-                                        width: 190px;
-                                        text: row.name;
-                                        color: Palette.foreground;
-                                        font-weight: 700;
-                                        wrap: word-wrap;
-                                    }
-                                    VerticalLayout {
-                                        spacing: 4px;
-                                        Text {
-                                            text: row.text;
-                                            color: Palette.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                        if row.help != "": Text {
-                                            text: row.help;
-                                            color: Palette.foreground;
-                                            wrap: word-wrap;
-                                        }
-                                    }
+                                for row in root.status-rows: StatusLine {
+                                    entry: row;
                                 }
-                                if root.mpv-folder != "" && root.mpv-size != "": HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 10px;
-                                    Button {
-                                        primary: root.mpv-percent < 0;
-                                        text: root.mpv-percent < 0 ? @tr("Load down") + " (" + root.mpv-size + ")" : @tr("Stop");
-                                        clicked => {
-                                            if (root.mpv-percent < 0) {
-                                                root.mpv-load();
-                                            } else {
-                                                root.mpv-stop();
-                                            }
-                                        }
+                                MpvLoad {
+                                    folder: root.mpv-folder;
+                                    size: root.mpv-size;
+                                    percent: root.mpv-percent;
+                                    problem: root.mpv-problem;
+                                    load => {
+                                        root.mpv-load();
                                     }
-                                    if root.mpv-percent >= 0: Text {
-                                        text: root.mpv-percent + " %";
-                                        color: Palette.foreground;
-                                        vertical-alignment: center;
+                                    stop => {
+                                        root.mpv-stop();
                                     }
-                                }
-                                if root.mpv-problem != "": Text {
-                                    text: @tr("Not loaded: {}", root.mpv-problem);
-                                    color: #d43c3c;
-                                    wrap: word-wrap;
-                                }
-                                if root.mpv-folder != "": HorizontalLayout {
-                                    spacing: 6px;
-                                    LineEdit {
-                                        read-only: true;
-                                        horizontal-stretch: 1;
-                                        text: root.mpv-folder;
+                                    open-folder => {
+                                        root.open-mpv-folder();
                                     }
-                                    Button {
-                                        text: @tr("Open folder");
-                                        clicked => {
-                                            root.open-mpv-folder();
-                                        }
-                                    }
-                                    Button {
-                                        text: @tr("Page of mpv");
-                                        clicked => {
-                                            root.open-mpv-page();
-                                        }
+                                    open-page => {
+                                        root.open-mpv-page();
                                     }
                                 }
                                 HorizontalLayout {

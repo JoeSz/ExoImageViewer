@@ -217,7 +217,7 @@ fn connect(window: &AnimationWindow) {
     window.on_add_files(|| {
         let Some(ui) = editors::window() else { return };
         let title = tr(&ui).invoke_images_filter();
-        let mut dialog = dialogs::file_dialog().add_filter(title.as_str(), IMAGE_EXTENSIONS);
+        let mut dialog = dialogs::file_dialog().add_filter(title.as_str(), &image_endings());
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }

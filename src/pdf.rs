@@ -72,7 +72,7 @@ pub trait Document {
 
 /// By the name; for a file without a known extension by its first bytes.
 pub fn is_pdf(path: &Path) -> bool {
-    if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("pdf")) {
+    if crate::filetypes::kind_of(path) == Some(crate::filetypes::Kind::Pdf) {
         return true;
     }
     if crate::folder::is_supported_image(path) {

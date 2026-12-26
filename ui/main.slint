@@ -7,6 +7,7 @@ import { SlidePanel } from "slide.slint";
 import { Pixels, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
 import { ModelRow, ProgramRow, RectField, PluginRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
+import { PageEntry } from "page_list.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -20,7 +21,7 @@ import { AboutDialog } from "about_dialog.slint";
 import { SeriesDialog } from "series_dialog.slint";
 import { ScreenshotTray } from "screenshot_tray.slint";
 import { ClearPanel, DevelopPanel, RedEyePanel } from "photo_panels.slint";
-import { PluginAction, PluginNote, TextWindow } from "plugins.slint";
+import { PluginAction, PluginNote, TextWindow, PluginName } from "plugins.slint";
 import { PlaySign, VideoBar, VideoTrack } from "video.slint";
 import { PdfBar, PdfPasswordDialog, PdfSaveDialog, PdfScrollBar } from "pdf.slint";
 import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
@@ -29,12 +30,12 @@ import { NumberBox, NumberEditing } from "number_box.slint";
 import { StatusPart, StatusParts } from "status_parts.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
-import { ToolInfo, ToolRow } from "toolbar.slint";
+import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ModelRow, PluginAction, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolRow }
+export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 // One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
 // by Tr.info-label, so Rust only sends keys and values.
@@ -359,13 +360,18 @@ export component MainWindow inherits Window {
     property <string> only-picture-name: root.only-picture ? @tr("Show the bars again") : @tr("Only the picture (hide the bars)");
     callback only-picture-toggled();
     // Its buttons ("-" = a line between groups), those the window is too narrow for, and its smallest width.
-    in property <[string]> tools;
-    in property <[string]> tools-more;
+    in property <[ToolEntry]> tools;
+    in property <[ToolEntry]> tools-more;
+    callback run-own(string);
     in property <length> toolbar-least;
     callback open-toolbar-settings();
     pure function tool-name(key: string) -> string {
         key == "edit" && root.editors.length > 0 ? @tr("Edit in {}", root.editors[0])
             : key == "only-picture" ? root.only-picture-name : ToolInfo.name(key)
+    }
+    // Those of the user: the program with the file, or without it.
+    pure function own-enabled(tool: ToolEntry) -> bool {
+        !tool.needs-file || (root.has-image && !root.modal)
     }
     pure function tool-enabled(key: string) -> bool {
         // While a panel or a question is open these do nothing: they must not look as if they did.
@@ -1010,6 +1016,9 @@ export component MainWindow inherits Window {
     callback open-external();
     // The actions of the plugins that are switched on, and what the running one says ("": none runs).
     in property <[PluginAction]> plugin-actions;
+    // The plugins that are switched on, for their settings.
+    in property <[PluginName]> plugin-names;
+    callback plugin-settings(string);
     // Those with models (Image → AI), and whether that menu is there at all.
     in property <[PluginAction]> ai-actions;
     in property <bool> ai-offered;
@@ -1915,6 +1924,13 @@ export component MainWindow inherits Window {
                         root.manage-plugins();
                     }
                 }
+                if root.plugin-names.length > 0: MenuSeparator { }
+                for plugin in root.plugin-names: MenuItem {
+                    title: @tr("Settings of {}…", plugin.name);
+                    activated => {
+                        root.plugin-settings(plugin.id);
+                    }
+                }
             }
             MenuItem {
                 title: @tr("Color picker");
@@ -2493,20 +2509,24 @@ export component MainWindow inherits Window {
                         padding: 3px;
                         spacing: 1px;
                         alignment: start;
-                        for key in root.tools: HorizontalLayout {
+                        for tool in root.tools: HorizontalLayout {
                             spacing: 1px;
-                            if key == "-": ToolSeparator { }
-                            if key != "-": ToolButton {
-                                icon: ToolInfo.icon(key);
-                                hint: root.tool-name(key);
-                                enabled: root.tool-enabled(key);
-                                checked: root.tool-checked(key);
+                            if tool.key == "-": ToolSeparator { }
+                            if tool.key != "-": ToolButton {
+                                icon: tool.own ? ToolInfo.own-icon(tool.picture) : ToolInfo.icon(tool.key);
+                                hint: tool.own ? tool.name : root.tool-name(tool.key);
+                                enabled: tool.own ? root.own-enabled(tool) : root.tool-enabled(tool.key);
+                                checked: root.tool-checked(tool.key);
                                 clicked => {
-                                    root.run-tool(key);
+                                    if (tool.own) {
+                                        root.run-own(tool.key);
+                                    } else {
+                                        root.run-tool(tool.key);
+                                    }
                                 }
                             }
                             // Several programs for this type: the arrow shows them.
-                            if key == "edit" && root.editors.length > 1: ToolArrow {
+                            if tool.key == "edit" && root.editors.length > 1: ToolArrow {
                                 editor-list := ContextMenuArea {
                                     enabled: false;
                                     Menu {
@@ -2532,13 +2552,17 @@ export component MainWindow inherits Window {
                             more-list := ContextMenuArea {
                                 enabled: false;
                                 Menu {
-                                    for key in root.tools-more: MenuItem {
-                                        title: root.tool-name(key);
-                                        enabled: root.tool-enabled(key);
-                                        checkable: root.tool-checked(key);
-                                        checked: root.tool-checked(key);
+                                    for tool in root.tools-more: MenuItem {
+                                        title: tool.own ? tool.name : root.tool-name(tool.key);
+                                        enabled: tool.own ? root.own-enabled(tool) : root.tool-enabled(tool.key);
+                                        checkable: root.tool-checked(tool.key);
+                                        checked: root.tool-checked(tool.key);
                                         activated => {
-                                            root.run-tool(key);
+                                            if (tool.own) {
+                                                root.run-own(tool.key);
+                                            } else {
+                                                root.run-tool(tool.key);
+                                            }
                                         }
                                     }
                                 }

@@ -53,6 +53,7 @@ shows the times on your own computer.
 - Crop, resize, rotate, flip, straighten; JPEG files are rotated and cropped without loss of quality
 - Light, contrast, colours, levels, curves, or improve with one click
 - Draw arrows, lines, frames, text, speech bubbles, numbers and other pictures; hide something for good with a solid bar
+- Put any program on the toolbar as a button of your own
 - Filters, watermark, red-eye removal, straightening a photographed document, developing RAW
 - Make an animation from pictures, or change one
 - Write description, tags and rating into the file

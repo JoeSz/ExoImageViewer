@@ -213,7 +213,7 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
         None => Box::new(io::BufReader::new(fs::File::open(path)?)),
     };
     let mut reader = ImageReader::new(source);
-    if let Ok(format) = ImageFormat::from_path(path) {
+    if let Some(format) = crate::filetypes::usual_ending(path).and_then(ImageFormat::from_extension) {
         reader.set_format(format);
     }
     let mut reader = reader.with_guessed_format()?;

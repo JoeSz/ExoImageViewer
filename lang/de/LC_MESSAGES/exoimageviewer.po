@@ -2804,3 +2804,87 @@ msgstr "Neben das Programm"
 
 msgid "{}: no text was found."
 msgstr "{}: Es wurde kein Text gefunden."
+
+msgid "Further endings:"
+msgstr "Weitere Endungen:"
+
+msgid "Further endings for {}:"
+msgstr "Weitere Endungen für {}:"
+
+msgid "Click a type first"
+msgstr "Klicken Sie zuerst auf einen Typ"
+
+msgid "Already there: {}"
+msgstr "Schon vorhanden: {}"
+
+msgid "Files with these endings are treated like the type itself."
+msgstr "Dateien mit diesen Endungen werden wie der Typ selbst behandelt."
+
+msgid "All on"
+msgstr "Alle an"
+
+msgid "All off"
+msgstr "Alle aus"
+
+msgid "Videos"
+msgstr "Videos"
+
+msgid "Images"
+msgstr "Bilder"
+
+msgid "Manage"
+msgstr "Verwalten"
+
+msgid "Switched on"
+msgstr "Eingeschaltet"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "In the menu Tools → Plugins: {}"
+msgstr "Im Menü Werkzeuge → Erweiterungen: {}"
+
+msgid "Settings of {}…"
+msgstr "Einstellungen von {}…"
+
+msgid "Comes with the program. Plays videos with the mpv of the system."
+msgstr "Gehört zum Programm. Spielt Videos mit dem mpv des Systems ab."
+
+msgid "Comes with the program. Works on this computer only, with models that you load once: Image → AI."
+msgstr "Gehört zum Programm. Arbeitet nur auf diesem Computer, mit einmal geladenen Modellen: Bild → KI."
+
+msgid "Add a button…"
+msgstr "Schaltfläche hinzufügen…"
+
+msgid "A new button"
+msgstr "Neue Schaltfläche"
+
+msgid "Change the button"
+msgstr "Schaltfläche ändern"
+
+msgid "Arguments"
+msgstr "Parameter"
+
+msgid "Icon"
+msgstr "Symbol"
+
+msgid "{} = the shown file, {} = its folder. Without them the program starts without a file."
+msgstr "{} = die angezeigte Datei, {} = ihr Ordner. Ohne sie startet das Programm ohne Datei."
+
+msgid "Own picture"
+msgstr "Eigenes Bild"
+
+msgid "From the program"
+msgstr "Aus dem Programm"
+
+msgid "The program has none"
+msgstr "Das Programm hat keins"
+
+msgid "Choose a picture…"
+msgstr "Bild auswählen…"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Take over"
+msgstr "Übernehmen"

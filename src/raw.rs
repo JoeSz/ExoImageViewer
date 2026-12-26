@@ -18,8 +18,6 @@ use rawler::RawImage;
 
 use crate::image_io::{LoadError, MAX_PIXELS};
 
-pub const RAW_EXTENSIONS: &[&str] = &["cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "dng"];
-
 /// An embedded picture smaller than this (longer side) is only a thumbnail: the file is developed at once.
 const THUMBNAIL: u32 = 800;
 
@@ -29,10 +27,7 @@ type Pixels = ImageBuffer<Rgb<u16>, Vec<u16>>;
 /// By the name, as most of these files look like a TIFF file inside; `head` is the start of the file.
 pub fn is_raw(head: &[u8], path: &Path) -> bool {
     let other = head.starts_with(&[0xff, 0xd8, 0xff]) || head.starts_with(b"\x89PNG");
-    let named = path
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| RAW_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()));
+    let named = crate::filetypes::kind_of(path) == Some(crate::filetypes::Kind::Raw);
     named && !other && !head.is_empty()
 }
 

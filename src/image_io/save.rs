@@ -39,7 +39,7 @@ pub enum SaveError {
 
 /// The format for a file name (by extension).
 pub fn format_for_path(path: &Path) -> Option<ImageFormat> {
-    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    let ext = crate::filetypes::usual_ending(path)?;
     match ext.as_str() {
         "jpg" | "jpeg" | "jpe" | "jfif" | "jif" | "pjpeg" | "pjp" => Some(ImageFormat::Jpeg),
         "png" => Some(ImageFormat::Png),

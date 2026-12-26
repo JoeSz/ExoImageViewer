@@ -31,6 +31,7 @@ mod screenshot;
 mod edit;
 // Some functions are only used by later tasks (prefetch, file operations); until then they count as unused.
 #[allow(unused)]
+mod filetypes;
 mod folder;
 #[allow(unused)]
 mod image_io;
@@ -39,6 +40,7 @@ mod integrate;
 mod map;
 mod memory;
 mod models;
+mod own_buttons;
 mod pdf;
 mod plugins;
 mod prefetch;

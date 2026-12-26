@@ -7,9 +7,26 @@ import { Button, CheckBox, Palette, ScrollView } from "std-widgets.slint";
 export struct ToolRow {
     key: string,
     shown: bool,
+    // Added by the user: with a name and a picture (it may be empty) of its own.
+    own: bool,
+    name: string,
+    picture: image,
+}
+
+// A button on the window. (`name`, `picture` and `needs-file` only for those of the user.)
+export struct ToolEntry {
+    key: string,
+    own: bool,
+    name: string,
+    picture: image,
+    needs-file: bool,
 }
 
 export global ToolInfo {
+    // Of a button of the user: its picture, or that of any program.
+    public pure function own-icon(picture: image) -> image {
+        picture.width > 0 ? picture : @image-url("icons/color/program.svg")
+    }
     public pure function icon(key: string) -> image {
         if (key == "open") {
             return @image-url("icons/color/document-open.svg");
@@ -222,6 +239,33 @@ export global ToolInfo {
     }
 }
 
+// A small button in a row.
+component RowSign inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    callback clicked();
+    width: 26px;
+    border-radius: 4px;
+    background: touch.has-hover ? Palette.accent-background.transparentize(0.7) : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Image {
+        source: root.icon;
+        width: 16px;
+        height: 16px;
+        colorize: Palette.foreground;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 export component ToolList inherits HorizontalLayout {
     in property <[ToolRow]> rows;
     property <int> current;
@@ -234,9 +278,11 @@ export component ToolList inherits HorizontalLayout {
     callback add-line(int) -> int;
     callback remove-line(int);
     callback usual();
+    // A button of the user: the row, or -1 for a new one.
+    callback edit(int);
 
     // Keeps the chosen row on the screen.
-    function choose(index: int) {
+    public function choose(index: int) {
         root.current = index;
         if (index * root.line-height < -list.content-y) {
             list.content-y = -index * root.line-height;
@@ -275,7 +321,7 @@ export component ToolList inherits HorizontalLayout {
                 background: index == root.current ? Palette.accent-background.transparentize(0.75)
                     : area.has-hover ? Palette.accent-background.transparentize(0.9) : transparent;
                 accessible-role: list-item;
-                accessible-label: ToolInfo.name(row.key);
+                accessible-label: row.own ? row.name : ToolInfo.name(row.key);
                 area := TouchArea {
                     mouse-cursor: root.dragged >= 0 ? grabbing : grab;
                     pointer-event(event) => {
@@ -319,7 +365,7 @@ export component ToolList inherits HorizontalLayout {
                     spacing: 6px;
                     CheckBox {
                         width: 26px;
-                        accessible-label: ToolInfo.name(row.key);
+                        accessible-label: row.own ? row.name : ToolInfo.name(row.key);
                         checked <=> row.shown;
                         toggled => {
                             root.current = index;
@@ -328,7 +374,7 @@ export component ToolList inherits HorizontalLayout {
                     Rectangle {
                         width: 24px;
                         Image {
-                            source: ToolInfo.icon(row.key);
+                            source: row.own ? ToolInfo.own-icon(row.picture) : ToolInfo.icon(row.key);
                             width: 22px;
                             height: 22px;
                             opacity: row.shown ? 1 : 0.5;
@@ -336,10 +382,27 @@ export component ToolList inherits HorizontalLayout {
                     }
                     Text {
                         horizontal-stretch: 1;
-                        text: ToolInfo.name(row.key);
+                        text: row.own ? row.name : ToolInfo.name(row.key);
                         color: Palette.foreground;
                         vertical-alignment: center;
                         overflow: elide;
+                    }
+                    if row.own: RowSign {
+                        icon: @image-url("icons/own/pencil.svg");
+                        hint: @tr("Edit");
+                        clicked => {
+                            root.edit(index);
+                        }
+                    }
+                    if row.own: RowSign {
+                        icon: @image-url("icons/papirus/edit-delete.svg");
+                        hint: @tr("Remove");
+                        clicked => {
+                            root.remove-line(index);
+                        }
+                    }
+                    if row.own: Rectangle {
+                        width: 12px;
                     }
                 }
             }
@@ -377,6 +440,15 @@ export component ToolList inherits HorizontalLayout {
             enabled: root.current < root.rows.length && root.rows[root.current].key == "-";
             clicked => {
                 root.remove-line(root.current);
+            }
+        }
+        Rectangle {
+            height: 8px;
+        }
+        Button {
+            text: @tr("Add a button…");
+            clicked => {
+                root.edit(-1);
             }
         }
         Rectangle {

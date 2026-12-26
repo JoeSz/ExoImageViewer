@@ -2804,3 +2804,87 @@ msgstr "A program mellé"
 
 msgid "{}: no text was found."
 msgstr "{}: nincs benne szöveg."
+
+msgid "Further endings:"
+msgstr "További végződések:"
+
+msgid "Further endings for {}:"
+msgstr "További végződések ({}):"
+
+msgid "Click a type first"
+msgstr "Előbb kattints egy típusra"
+
+msgid "Already there: {}"
+msgstr "Ez már megvan: {}"
+
+msgid "Files with these endings are treated like the type itself."
+msgstr "Az ilyen végződésű fájlokat a program úgy kezeli, mint magát a típust."
+
+msgid "All on"
+msgstr "Mind be"
+
+msgid "All off"
+msgstr "Mind ki"
+
+msgid "Videos"
+msgstr "Videók"
+
+msgid "Images"
+msgstr "Képek"
+
+msgid "Manage"
+msgstr "Kezelés"
+
+msgid "Switched on"
+msgstr "Bekapcsolva"
+
+msgid "Search"
+msgstr "Keresés"
+
+msgid "In the menu Tools → Plugins: {}"
+msgstr "Az Eszközök → Bővítmények menüben: {}"
+
+msgid "Settings of {}…"
+msgstr "{} beállításai…"
+
+msgid "Comes with the program. Plays videos with the mpv of the system."
+msgstr "A programmal együtt jön. A rendszer mpv-jével játssza le a videókat."
+
+msgid "Comes with the program. Works on this computer only, with models that you load once: Image → AI."
+msgstr "A programmal együtt jön. Csak ezen a gépen dolgozik, egyszer letöltött modellekkel: Kép → AI."
+
+msgid "Add a button…"
+msgstr "Gomb hozzáadása…"
+
+msgid "A new button"
+msgstr "Új gomb"
+
+msgid "Change the button"
+msgstr "Gomb módosítása"
+
+msgid "Arguments"
+msgstr "Paraméterek"
+
+msgid "Icon"
+msgstr "Ikon"
+
+msgid "{} = the shown file, {} = its folder. Without them the program starts without a file."
+msgstr "{} = a látható fájl, {} = a mappája. Nélkülük a program fájl nélkül indul."
+
+msgid "Own picture"
+msgstr "Saját kép"
+
+msgid "From the program"
+msgstr "A programból"
+
+msgid "The program has none"
+msgstr "A programnak nincs"
+
+msgid "Choose a picture…"
+msgstr "Kép választása…"
+
+msgid "Add"
+msgstr "Hozzáadás"
+
+msgid "Take over"
+msgstr "Átvétel"

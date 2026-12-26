@@ -246,7 +246,7 @@ fn choose_pictures(ui: &MainWindow) {
     let t = tr(ui);
     let mut dialog = dialogs::file_dialog()
         .set_title(t.invoke_insert_picture_title().as_str())
-        .add_filter(t.invoke_images_filter().as_str(), IMAGE_EXTENSIONS)
+        .add_filter(t.invoke_images_filter().as_str(), &image_endings())
         .add_filter(t.invoke_all_files_filter().as_str(), &["*"]);
     if let Some(folder) = folder {
         dialog = dialog.set_directory(folder);

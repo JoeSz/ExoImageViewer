@@ -63,6 +63,8 @@ pub enum AfterAsk {
     Refresh,
     /// Open the file in this program (place in the settings).
     EditWith(usize),
+    /// Give the file to a button that the user has added (its number).
+    OwnButton(u32),
     /// Two images side by side (they are shown as they are in their files).
     Compare,
     /// Another frame of the animation (so many on or back); 0: play or stop.

@@ -93,11 +93,11 @@ pub fn usual() -> Vec<String> {
     USUAL.iter().map(ToString::to_string).collect()
 }
 
-/// From the settings file: only buttons that exist, each once.
-pub fn known(saved: &[String]) -> Vec<String> {
+/// From the settings file: only buttons that exist, each once. `own`: those that the user has added.
+pub fn known(saved: &[String], own: &[String]) -> Vec<String> {
     let mut list: Vec<String> = Vec::new();
     for key in saved {
-        if key == LINE || (ALL.contains(&key.as_str()) && !list.contains(key)) {
+        if key == LINE || ((ALL.contains(&key.as_str()) || own.contains(key)) && !list.contains(key)) {
             list.push(key.clone());
         }
     }
@@ -105,16 +105,17 @@ pub fn known(saved: &[String]) -> Vec<String> {
 }
 
 /// The chosen buttons and lines; nothing saved means the usual toolbar.
-pub fn chosen(saved: &[String]) -> Vec<String> {
+pub fn chosen(saved: &[String], own: &[String]) -> Vec<String> {
     if saved.is_empty() {
         usual()
     } else {
-        known(saved)
+        known(saved, own)
     }
 }
 
-/// For the settings: the chosen ones, and the hidden ones where they belong (behind the button before them in `ALL`).
-pub fn rows(chosen: &[String]) -> Vec<Row> {
+/// For the settings: the chosen ones, and the hidden ones where they belong (behind the button before them in `ALL`; those
+/// of the user at the end).
+pub fn rows(chosen: &[String], own: &[String]) -> Vec<Row> {
     let mut rows: Vec<Row> = chosen.iter().map(|key| Row { key: key.clone(), shown: true }).collect();
     let mut place = 0;
     for key in ALL {
@@ -126,6 +127,8 @@ pub fn rows(chosen: &[String]) -> Vec<Row> {
             }
         }
     }
+    let hidden = own.iter().filter(|key| !chosen.contains(key));
+    rows.extend(hidden.map(|key| Row { key: key.clone(), shown: false }));
     rows
 }
 
@@ -197,33 +200,44 @@ mod tests {
     #[test]
     fn usual_toolbar() {
         assert!(USUAL.iter().all(|key| *key == LINE || ALL.contains(key)));
-        assert_eq!(chosen(&[]), usual());
+        assert_eq!(chosen(&[], &[]), usual());
         assert_eq!(without_idle_lines(&usual()), usual());
         // Opened and saved unchanged: nothing is written.
-        assert_eq!(saved(&rows(&usual())), Vec::<String>::new());
+        assert_eq!(saved(&rows(&usual(), &[])), Vec::<String>::new());
     }
 
     #[test]
     fn from_the_file() {
-        assert_eq!(chosen(&list("next - nonsense open next -")), list("next - open -"));
+        assert_eq!(chosen(&list("next - nonsense open next -"), &[]), list("next - open -"));
         // All switched off stays so.
-        let mut none = rows(&usual());
+        let mut none = rows(&usual(), &[]);
         none.retain(|row| row.key != LINE);
         none.iter_mut().for_each(|row| row.shown = false);
-        assert_eq!(without_idle_lines(&chosen(&saved(&none))), Vec::<String>::new());
+        assert_eq!(without_idle_lines(&chosen(&saved(&none), &[])), Vec::<String>::new());
     }
 
     #[test]
     fn hidden_ones_are_offered_where_they_belong() {
-        let all = rows(&usual());
+        let all = rows(&usual(), &[]);
         assert_eq!(all.iter().filter(|row| row.key != LINE).count(), ALL.len());
         let keys: Vec<&str> = all.iter().map(|row| row.key.as_str()).collect();
         assert_eq!(keys[..8], ["open", "save", "save-as", "print", "edit", "undo", "redo", LINE]);
         assert!(all.iter().all(|row| row.shown == usual().contains(&row.key)));
         // The first button is hidden, the order is another one: the chosen order stays.
         let own = list("next - save");
-        assert_eq!(rows(&own)[0], Row { key: "open".into(), shown: false });
-        assert_eq!(saved(&rows(&own)), own);
+        assert_eq!(rows(&own, &[])[0], Row { key: "open".into(), shown: false });
+        assert_eq!(saved(&rows(&own, &[])), own);
+    }
+
+    #[test]
+    fn those_of_the_user_lie_among_the_others() {
+        let own = list("own-1 own-2");
+        let mine = list("open own-2 - next");
+        assert_eq!(chosen(&list("open own-2 own-7 - next"), &own), mine);
+        let all = rows(&mine, &own);
+        assert_eq!(all.last(), Some(&Row { key: "own-1".into(), shown: false }));
+        assert_eq!(all.iter().filter(|row| row.key.starts_with("own")).count(), 2);
+        assert_eq!(saved(&all), mine);
     }
 
     #[test]

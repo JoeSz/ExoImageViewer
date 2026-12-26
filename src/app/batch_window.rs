@@ -450,7 +450,7 @@ fn settings_of(window: &BatchWindow) -> BatchSettings {
 
 fn connect(window: &BatchWindow) {
     window.on_add_files(|| {
-        let mut dialog = dialogs::file_dialog().add_filter("Images", IMAGE_EXTENSIONS);
+        let mut dialog = dialogs::file_dialog().add_filter("Images", &image_endings());
         if let Some(dir) = start_folder() {
             dialog = dialog.set_directory(dir);
         }
