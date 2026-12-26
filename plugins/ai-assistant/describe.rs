@@ -40,7 +40,7 @@ impl Notes {
 }
 
 /// The name that a model understands best.
-fn language(code: &str) -> &str {
+pub fn language(code: &str) -> &str {
     match code {
         "hu" => "Hungarian",
         "de" => "German",
@@ -95,7 +95,7 @@ pub fn describe(
         system: SYSTEM,
         text: &text,
         picture: Some(picture),
-        schema: schema(),
+        schema: Some(schema()),
         temperature: 0.1,
         context,
         answer,
@@ -116,7 +116,7 @@ pub fn translate(
         system: "",
         text: &text,
         picture: None,
-        schema: schema(),
+        schema: Some(schema()),
         temperature: 0.0,
         context: 8192,
         answer: 2000,

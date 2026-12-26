@@ -102,12 +102,22 @@ impl AssistantSettings {
         }
     }
 
-    /// The steps that will come, with the model of each.
-    pub fn steps(&self, language: &str) -> Vec<Step> {
-        let mut steps = vec![Step::new("picture", ""), Step::new("load", &self.model)];
-        steps.push(Step::new("describe", &self.model));
-        if self.translator != NO_TRANSLATOR && self.language_or(language) != "en" {
-            let words = if self.translator.is_empty() { &self.model } else { &self.translator };
+    /// The steps that will come, with the model of each. `what`: "describe", "answer", "name" for a picture, "translate" for a
+    /// text.
+    pub fn steps(&self, language: &str, what: &str) -> Vec<Step> {
+        let words =
+            if ["", NO_TRANSLATOR].contains(&&*self.translator) { &self.model } else { &self.translator };
+        let mut steps = Vec::new();
+        if what == "translate" {
+            steps.extend([Step::new("load", words), Step::new("translate", words)]);
+        } else {
+            steps.extend([
+                Step::new("picture", ""),
+                Step::new("load", &self.model),
+                Step::new(what, &self.model),
+            ]);
+        }
+        if what != "translate" && self.translator != NO_TRANSLATOR && self.language_or(language) != "en" {
             steps.extend([Step::new("load", words), Step::new("translate", words)]);
         }
         for step in &mut steps {
@@ -203,9 +213,9 @@ pub fn finish(steps: &mut [Step]) {
 /// How long it will still take, from the times before; None: not known.
 pub fn seconds_left(steps: &[Step]) -> Option<f32> {
     let mut left = 0.0;
-    for step in
-        steps.iter().filter(|step| step.took.is_none() && matches!(&*step.name, "describe" | "translate"))
-    {
+    for step in steps.iter().filter(|step| {
+        step.took.is_none() && matches!(&*step.name, "describe" | "answer" | "name" | "translate")
+    }) {
         left += (step.usual? - step.seconds()).max(0.0);
     }
     Some(left)
@@ -279,6 +289,24 @@ pub fn choose(settings: &mut AssistantSettings, servers: &[Server]) -> bool {
         settings.translator = words;
     }
     true
+}
+
+/// A name for the file of a picture: the day it was taken, so that the order stays, and the words of the model without what no
+/// system takes in a name.
+pub fn file_name_of(words: &str, taken: &str, old: &std::path::Path) -> String {
+    let allowed = |sign: char| if sign.is_control() || "/\\:*?\"<>|".contains(sign) { ' ' } else { sign };
+    let words: String = words.chars().map(allowed).collect();
+    let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut name: String = words.trim_matches(['.', ' ']).chars().take(80).collect();
+    let day = taken.get(..10).filter(|day| crate::image_io::moved(day, 0).is_some());
+    if let Some(day) = day.filter(|day| !name.starts_with(day)) {
+        name = format!("{day} {name}");
+    }
+    let name = name.trim_end_matches(['.', ' ']);
+    match old.extension() {
+        Some(ending) => format!("{name}.{}", ending.to_string_lossy()),
+        None => name.to_string(),
+    }
 }
 
 /// What a model wrote about a picture.
@@ -392,9 +420,14 @@ mod tests {
         let mut settings =
             AssistantSettings { model: "a".into(), translator: "b".into(), ..Default::default() };
         let names = |steps: &[Step]| steps.iter().map(|s| s.key()).collect::<Vec<_>>().join(", ");
-        assert_eq!(names(&settings.steps("hu")), "picture , load a, describe a, load b, translate b");
-        assert_eq!(names(&settings.steps("en")), "picture , load a, describe a");
-        let mut steps = settings.steps("hu");
+        assert_eq!(
+            names(&settings.steps("hu", "describe")),
+            "picture , load a, describe a, load b, translate b"
+        );
+        assert_eq!(names(&settings.steps("en", "describe")), "picture , load a, describe a");
+        let text = names(&settings.steps("hu", "translate"));
+        assert_eq!(text, "load b, translate b");
+        let mut steps = settings.steps("hu", "describe");
         assert_eq!(seconds_left(&steps), None, "never done before");
         begin(&mut steps, "picture", "");
         begin(&mut steps, "load", "a");
@@ -406,15 +439,27 @@ mod tests {
         (steps[2].took, steps[4].took) = (Some(8.0), Some(12.0));
         settings.remember(&steps);
         assert_eq!(settings.seconds.keys().cloned().collect::<Vec<_>>(), ["describe a", "translate b"]);
-        assert_eq!(seconds_left(&settings.steps("hu")), Some(20.0));
+        assert_eq!(seconds_left(&settings.steps("hu", "describe")), Some(20.0));
         settings.translator = NO_TRANSLATOR.into();
-        assert_eq!(settings.steps("hu").len(), 3);
+        assert_eq!(settings.steps("hu", "describe").len(), 3);
         // One model for both.
         settings.translator = String::new();
         let told = settings.told("hu");
         assert!(
             told.contains(&("translator", b"a".to_vec())) && told.contains(&("farthest", b"here".to_vec()))
         );
+    }
+
+    #[test]
+    fn names_for_files() {
+        let old = std::path::Path::new("/a/IMG_1234.JPG");
+        assert_eq!(
+            file_name_of("Köd a tó: reggel?", "2024-08-17 06:42:10", old),
+            "2024-08-17 Köd a tó reggel.JPG"
+        );
+        assert_eq!(file_name_of(" ../x\ty. ", "", old), "x y.JPG");
+        assert_eq!(file_name_of("2024-08-17 tó", "2024-08-17 06:42:10", old), "2024-08-17 tó.JPG");
+        assert_eq!(file_name_of(&"ő".repeat(200), "nonsense", std::path::Path::new("x")).chars().count(), 80);
     }
 
     #[test]

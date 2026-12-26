@@ -63,6 +63,14 @@ export component TextWindow inherits Window {
     in-out property <string> text;
     // It is too long: only the beginning is here.
     in property <bool> cut;
+    // A language model can translate it (src/app/assistant.rs): where that runs, what is done now, whether this is the translation.
+    in property <bool> translate-offered;
+    in property <string> translate-place;
+    in property <string> translate-state;
+    in property <bool> translating;
+    in property <bool> translated;
+    callback translate();
+    callback original();
     callback copy();
     callback save();
     callback closed();
@@ -92,9 +100,32 @@ export component TextWindow inherits Window {
             color: Palette.foreground;
             wrap: word-wrap;
         }
+        if root.translate-state != "": Text {
+            text: root.translate-state;
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
         HorizontalBox {
             padding: 0px;
-            alignment: end;
+            if root.translate-offered && !root.translating && !root.translated: Button {
+                icon: root.translate-place == "internet" ? @image-url("icons/color/place-internet.svg")
+                    : root.translate-place == "network" ? @image-url("icons/color/place-network.svg")
+                    : root.translate-place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+                text: root.translate-place == "internet" ? @tr("Translate (internet)") : @tr("Translate");
+                enabled: root.text != "";
+                clicked => {
+                    root.translate();
+                }
+            }
+            if root.translating || root.translated: Button {
+                text: root.translating ? @tr("Stop") : @tr("Original");
+                clicked => {
+                    root.original();
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
             Button {
                 text: @tr("Save as…");
                 clicked => {

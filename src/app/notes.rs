@@ -115,6 +115,19 @@ pub fn edit_with(ui: &MainWindow, written: &crate::assistant::Written) {
     }
 }
 
+/// Opens the fields with one more paragraph in the description.
+pub fn add_to_description(ui: &MainWindow, text: &str) {
+    if !ui.get_notes_editing() {
+        edit(ui);
+    }
+    if ui.get_notes_editing() {
+        let mut fields = ui.get_notes_form();
+        let old = fields.description.trim_end().to_string();
+        fields.description = if old.is_empty() { text.into() } else { format!("{old}\n\n{text}").into() };
+        ui.set_notes_form(fields);
+    }
+}
+
 fn add_tags(ui: &MainWindow, typed: &str) {
     let tags = EDITING.with(|editing| {
         let mut editing = editing.borrow_mut();

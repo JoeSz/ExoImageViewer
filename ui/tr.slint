@@ -546,8 +546,24 @@ export global Tr {
     public pure function notes-failed(name: string, reason: string) -> string {
         @tr("The description of {} could not be saved: {}", name, reason)
     }
+    // `time`: "4 s"; "" = only the name.
+    public pure function assistant-step(name: string, time: string) -> string {
+        (name == "search" ? @tr("Looking for models")
+            : name == "picture" ? @tr("Preparing the picture")
+            : name == "load" ? @tr("Loading the model")
+            : name == "describe" ? @tr("Describing")
+            : name == "answer" ? @tr("Answering")
+            : name == "name" ? @tr("Looking for a name")
+            : @tr("Translating")) + (time == "" ? "" : "… " + time)
+    }
+    public pure function assistant-answered(name: string) -> string {
+        @tr("The answer about {} is ready: look at it in the sidebar.", name)
+    }
+    public pure function assistant-name-from-title() -> string {
+        @tr("From the title of the picture. Press again for a name from the AI.")
+    }
     public pure function assistant-one-at-a-time() -> string {
-        @tr("The AI is still working on another picture.")
+        @tr("The AI is still working on something else.")
     }
     public pure function assistant-no-notes() -> string {
         @tr("A description cannot be saved for this file.")
@@ -571,15 +587,15 @@ export global Tr {
         @tr("The model {} is not there any more. Choose another one in the settings.", name)
     }
     public pure function assistant-failed(reason: string) -> string {
-        @tr("No description: {}", reason)
+        @tr("The AI did not succeed: {}", reason)
     }
     // An empty reason: stopped by the user.
     public pure function assistant-not-translated(reason: string) -> string {
-        reason == "" ? @tr("Stopped before the translation: the description is in English.")
-            : @tr("The description is in English, the translation did not work: {}", reason)
+        reason == "" ? @tr("Stopped before the translation: the text is in English.")
+            : @tr("The text is in English, the translation did not work: {}", reason)
     }
     public pure function assistant-stopped() -> string {
-        @tr("Description stopped.")
+        @tr("Stopped.")
     }
     public pure function assistant-ready(name: string) -> string {
         @tr("The description of {} is ready: look at it in the sidebar.", name)

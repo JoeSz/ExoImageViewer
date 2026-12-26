@@ -148,7 +148,10 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 - **Hol fut a modell?** A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Narancssárga felhő = az internet. Ilyet a program csak akkor használ, ha a beállításokban engedélyezed, és a jelzés már a gombon ott van, mielőtt bármit elküldenél.
 - **Beállítások → Bővítmények → AI-asszisztens:** a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.
 - **Claude, OpenAI vagy más internetes szolgáltatás:** a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget, és add meg a szolgáltatásnál kapott API-kulcsot. A kulcs a rendszer jelszótárába kerül (KDE Wallet, Windows Hitelesítőadat-kezelő, macOS Kulcskarika), nem fájlba. A szolgáltatás minden leírt képet megkap, és a használat pénzbe kerül.
-- A leírás tévedhet. Olvasd el, mielőtt mented.
+- **Kérdés a képről:** a Leírás kártya **Kérdés…** gombja (vagy **Kép → AI → Kérdés a képről…**). Írd be, mire vagy kíváncsi, például „Milyen épület ez?”. A választ másolhatod, vagy beteheted a leírásba.
+- **Szöveg fordítása:** a kiolvasott szöveg ablakában a **Fordítás** gomb, a képről, PDF-ből és dokumentumból kiolvasott szöveghez is. Az **Eredeti** gomb visszahozza a kiolvasottat.
+- **Beszédes fájlnév:** átnevezésnél (**F2**) a **Név AI-val** gomb. Ha a képnek van címe, előbb azt ajánlja fel. Ha tudni, mikor készült, a dátum kerül az elejére, így a sorrend megmarad. A név csak akkor változik, ha megnyomod az **Átnevezés** gombot.
+- A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.
 
 ## Nyomtatás
 

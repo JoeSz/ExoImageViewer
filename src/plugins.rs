@@ -1076,7 +1076,15 @@ label = "Mirror"
             steps.iter().filter(|step| !step.starts_with("notes")).map(String::as_str).collect();
         assert_eq!(
             names,
-            ["step picture", "place here", "step load", "step describe", "step load", "step translate"]
+            [
+                "step picture",
+                "place here",
+                "step load",
+                "step describe",
+                "place here",
+                "step load",
+                "step translate"
+            ]
         );
         // Nobody there; and outside of what is allowed (an address for documentation).
         assert!(

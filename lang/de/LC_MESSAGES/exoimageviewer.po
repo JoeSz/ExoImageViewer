@@ -2988,9 +2988,6 @@ msgstr "Noch etwa {}"
 msgid "Settings of the AI assistant…"
 msgstr "Einstellungen des KI-Assistenten…"
 
-msgid "The AI is still working on another picture."
-msgstr "Die KI arbeitet noch an einem anderen Bild."
-
 msgid "A description cannot be saved for this file."
 msgstr "Für diese Datei kann keine Beschreibung gespeichert werden."
 
@@ -2999,18 +2996,6 @@ msgstr "Kein Modell gefunden, das Bilder versteht. Starten Sie Ollama, LM Studio
 
 msgid "The model {} is not there any more. Choose another one in the settings."
 msgstr "Das Modell {} ist nicht mehr da. Wählen Sie in den Einstellungen ein anderes."
-
-msgid "No description: {}"
-msgstr "Keine Beschreibung: {}"
-
-msgid "Stopped before the translation: the description is in English."
-msgstr "Vor der Übersetzung angehalten: Die Beschreibung ist auf Englisch."
-
-msgid "The description is in English, the translation did not work: {}"
-msgstr "Die Beschreibung ist auf Englisch, die Übersetzung ist fehlgeschlagen: {}"
-
-msgid "Description stopped."
-msgstr "Beschreibung angehalten."
 
 msgid "The description of {} is ready: look at it in the sidebar."
 msgstr "Die Beschreibung von {} ist fertig: Sie finden sie in der Seitenleiste."
@@ -3188,3 +3173,60 @@ msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit
 
 msgid "Own network"
 msgstr "Eigenes Netz"
+
+msgid "Question about the picture"
+msgstr "Frage zum Bild"
+
+msgid "What kind of building is this?"
+msgstr "Was für ein Gebäude ist das?"
+
+msgid "Into the description…"
+msgstr "In die Beschreibung…"
+
+msgid "Question…"
+msgstr "Frage…"
+
+msgid "Name from AI"
+msgstr "Name von der KI"
+
+msgid "Name from AI (internet)"
+msgstr "Name von der KI (Internet)"
+
+msgid "Translate"
+msgstr "Übersetzen"
+
+msgid "Translate (internet)"
+msgstr "Übersetzen (Internet)"
+
+msgid "Answering"
+msgstr "Antwort"
+
+msgid "Looking for a name"
+msgstr "Name wird gesucht"
+
+msgid "The answer about {} is ready: look at it in the sidebar."
+msgstr "Die Antwort zu {} ist fertig: Sie finden sie in der Seitenleiste."
+
+msgid "From the title of the picture. Press again for a name from the AI."
+msgstr "Aus dem Titel des Bildes. Für einen Namen von der KI drücken Sie noch einmal."
+
+msgid "The AI is still working on something else."
+msgstr "Die KI arbeitet noch an etwas anderem."
+
+msgid "The AI did not succeed: {}"
+msgstr "Der KI ist es nicht gelungen: {}"
+
+msgid "Stopped before the translation: the text is in English."
+msgstr "Vor der Übersetzung angehalten: Der Text ist auf Englisch."
+
+msgid "The text is in English, the translation did not work: {}"
+msgstr "Der Text ist auf Englisch, die Übersetzung ist fehlgeschlagen: {}"
+
+msgid "Stopped."
+msgstr "Angehalten."
+
+msgid "Ask the AI"
+msgstr "Die KI fragen"
+
+msgid "Ask the AI (internet)"
+msgstr "Die KI fragen (Internet)"

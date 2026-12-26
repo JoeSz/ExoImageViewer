@@ -3,9 +3,10 @@
 
 import { Palette } from "std-widgets.slint";
 import { LinkChip } from "info_card.slint";
+import { Tr } from "tr.slint";
 
 export struct AssistantStep {
-    // "search", "picture", "load", "describe", "translate"
+    // "search", "picture", "load", "describe", "answer", "name", "translate"
     name: string,
     model: string,
     // 0 = comes later, 1 = now, 2 = done.
@@ -22,6 +23,8 @@ export struct AssistantView {
     works: bool,
     // It works on another one.
     busy: bool,
+    // What it is asked for: "describe", "question", "name", "text".
+    purpose: string,
     // A text for this picture is there and not saved.
     ready: bool,
     // "here", "network", "internet"; "" = not known yet.
@@ -101,11 +104,7 @@ component StepLine inherits HorizontalLayout {
     VerticalLayout {
         horizontal-stretch: 1;
         Line {
-            text: root.step.name == "search" ? @tr("Looking for models")
-                : root.step.name == "picture" ? @tr("Preparing the picture")
-                : root.step.name == "load" ? @tr("Loading the model")
-                : root.step.name == "describe" ? @tr("Describing")
-                : @tr("Translating");
+            text: Tr.assistant-step(root.step.name, "");
             font-weight: root.step.state == 1 ? 700 : 400;
             opacity: root.step.state == 0 ? 0.6 : 1;
         }
@@ -132,20 +131,24 @@ component StepLine inherits HorizontalLayout {
 export component AssistantPart inherits VerticalLayout {
     in property <AssistantView> view;
     in property <[AssistantStep]> steps;
+    // Only this is shown here.
+    in property <string> purpose: "describe";
+    property <bool> works: root.view.works && root.view.purpose == root.purpose;
+    property <bool> failed: !root.view.works && root.view.problem != "" && root.view.purpose == root.purpose;
     callback stop();
     callback settings();
     spacing: 5px;
-    if root.view.works: HorizontalLayout {
+    if root.works: HorizontalLayout {
         alignment: start;
         if root.view.place != "": PlaceChip {
             place: root.view.place;
             server: root.view.server;
         }
     }
-    for step in root.view.works ? root.steps : []: StepLine {
+    for step in root.works ? root.steps : []: StepLine {
         step: step;
     }
-    if root.view.works && root.view.text != "": Rectangle {
+    if root.works && root.view.text != "": Rectangle {
         background: Palette.background;
         border-radius: 5px;
         VerticalLayout {
@@ -156,7 +159,7 @@ export component AssistantPart inherits VerticalLayout {
             }
         }
     }
-    if root.view.works: HorizontalLayout {
+    if root.works: HorizontalLayout {
         alignment: start;
         spacing: 8px;
         LinkChip {
@@ -170,11 +173,11 @@ export component AssistantPart inherits VerticalLayout {
             vertical-alignment: center;
         }
     }
-    if !root.view.works && root.view.problem != "": Line {
+    if root.failed: Line {
         text: root.view.problem;
         color: #d43c3c;
     }
-    if !root.view.works && root.view.problem != "": HorizontalLayout {
+    if root.failed: HorizontalLayout {
         alignment: start;
         LinkChip {
             text: @tr("Settings of the AI assistant…");

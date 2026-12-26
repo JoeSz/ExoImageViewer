@@ -33,6 +33,7 @@ import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
 import { DetailRow, DetailsCard, InfoRow } from "details_card.slint";
 import { AssistantStep, AssistantView } from "assistant.slint";
+import { QuestionCard } from "question_card.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
@@ -547,6 +548,19 @@ export component MainWindow inherits Window {
     in property <[AssistantStep]> assistant-steps;
     callback assistant-start();
     callback assistant-look();
+    // The card for a question is open; the last question about this picture, and the answer.
+    in-out property <bool> assistant-asking;
+    in-out property <string> assistant-question;
+    in property <string> assistant-asked;
+    in property <string> assistant-answer;
+    callback assistant-question-open();
+    callback assistant-ask(string);
+    callback assistant-answer-copy();
+    callback assistant-answer-keep();
+    // The dialog for a new name: what is done now, or went wrong.
+    in-out property <string> assistant-name-state;
+    callback assistant-name();
+    callback assistant-name-end();
     callback assistant-stop();
     callback assistant-settings();
     in property <string> info-gps;
@@ -4098,11 +4112,41 @@ export component MainWindow inherits Window {
                                 assistant-look => {
                                     root.assistant-look();
                                 }
+                                assistant-question => {
+                                    root.assistant-question-open();
+                                }
                                 assistant-stop => {
                                     root.assistant-stop();
                                 }
                                 assistant-settings => {
                                     root.assistant-settings();
+                                }
+                            }
+                            if root.assistant-asking && root.assistant.offered && root.is-picture: QuestionCard {
+                                assistant: root.assistant;
+                                steps: root.assistant-steps;
+                                question <=> root.assistant-question;
+                                asked: root.assistant-asked;
+                                answer: root.assistant-answer;
+                                editable: root.notes-shown && root.notes-editable;
+                                ask(question) => {
+                                    root.assistant-ask(question);
+                                }
+                                stop => {
+                                    root.assistant-stop();
+                                }
+                                settings => {
+                                    root.assistant-settings();
+                                }
+                                copy => {
+                                    root.assistant-answer-copy();
+                                }
+                                keep => {
+                                    root.assistant-answer-keep();
+                                }
+                                close => {
+                                    root.assistant-asking = false;
+                                    keys.focus();
                                 }
                             }
                             if root.info-gps != "": InfoCard {
@@ -4765,6 +4809,7 @@ export component MainWindow inherits Window {
                         text <=> root.rename-text;
                         accepted(text) => {
                             root.rename-open = false;
+                            root.assistant-name-end();
                             keys.focus();
                             root.rename-accepted(text);
                         }
@@ -4772,13 +4817,31 @@ export component MainWindow inherits Window {
                             self.focus();
                         }
                     }
+                    if root.assistant-name-state != "": Text {
+                        text: root.assistant-name-state;
+                        color: Palette.foreground;
+                        opacity: 0.8;
+                        wrap: word-wrap;
+                    }
                     HorizontalLayout {
-                        alignment: end;
                         spacing: 8px;
+                        if root.assistant.offered && root.is-picture: Button {
+                            icon: root.assistant.place == "internet" ? @image-url("icons/color/place-internet.svg")
+                                : root.assistant.place == "network" ? @image-url("icons/color/place-network.svg")
+                                : root.assistant.place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+                            text: root.assistant.place == "internet" ? @tr("Name from AI (internet)") : @tr("Name from AI");
+                            clicked => {
+                                root.assistant-name();
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
                         Button {
                             text: @tr("Cancel");
                             clicked => {
                                 root.rename-open = false;
+                            root.assistant-name-end();
                                 keys.focus();
                             }
                         }
@@ -4787,6 +4850,7 @@ export component MainWindow inherits Window {
                             primary: true;
                             clicked => {
                                 root.rename-open = false;
+                            root.assistant-name-end();
                                 keys.focus();
                                 root.rename-accepted(root.rename-text);
                             }

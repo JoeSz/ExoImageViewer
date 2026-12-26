@@ -164,6 +164,7 @@ export component NotesCard inherits InfoCard {
     in property <[AssistantStep]> assistant-steps;
     callback assistant-start();
     callback assistant-look();
+    callback assistant-question();
     callback assistant-stop();
     callback assistant-settings();
 
@@ -221,6 +222,12 @@ export component NotesCard inherits InfoCard {
                 text: @tr("What the AI wrote…");
                 clicked => {
                     root.assistant-look();
+                }
+            }
+            if root.assistant.offered: LinkChip {
+                text: @tr("Question…");
+                clicked => {
+                    root.assistant-question();
                 }
             }
             if root.assistant.offered && !root.assistant.works && !root.assistant.busy: LinkChip {

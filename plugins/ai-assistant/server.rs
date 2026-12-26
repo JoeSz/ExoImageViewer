@@ -59,8 +59,8 @@ pub struct Question<'a> {
     pub text: &'a str,
     /// A JPEG file.
     pub picture: Option<&'a [u8]>,
-    /// The form of the answer (JSON schema); it has this name.
-    pub schema: Value,
+    /// The form of the answer (JSON schema); None: plain text.
+    pub schema: Option<Value>,
     pub temperature: f64,
     /// Tokens: all together, and those of the answer.
     pub context: usize,
@@ -299,20 +299,23 @@ fn ollama_question(question: &Question) -> Value {
     if !question.system.is_empty() {
         messages.insert(0, json!({ "role": "system", "content": question.system }));
     }
-    json!({
+    let mut body = json!({
         "model": question.model.name,
         "stream": true,
         // (Otherwise the room for the answer goes into thinking. Always said: not every model tells that it thinks.)
         "think": false,
         "keep_alive": "5m",
-        "format": question.schema,
         "options": {
             "temperature": question.temperature,
             "num_ctx": question.context,
             "num_predict": question.answer,
         },
         "messages": messages,
-    })
+    });
+    if let Some(schema) = &question.schema {
+        body["format"] = schema.clone();
+    }
+    body
 }
 
 /// OpenAI lists everything that it has, also for sounds, pictures and searching.
@@ -350,8 +353,10 @@ fn claude_question(question: &Question) -> Value {
         "max_tokens": question.answer + THINKING,
         "stream": true,
         "messages": [{ "role": "user", "content": content }],
-        "output_config": { "format": { "type": "json_schema", "schema": question.schema } },
     });
+    if let Some(schema) = &question.schema {
+        body["output_config"]["format"] = json!({ "type": "json_schema", "schema": schema });
+    }
     if question.model.effort {
         body["output_config"]["effort"] = json!("low");
     }
@@ -372,13 +377,15 @@ impl Server {
         if !question.system.is_empty() {
             messages.insert(0, json!({ "role": "system", "content": question.system }));
         }
-        let form = json!({ "name": "answer", "strict": true, "schema": question.schema });
         let mut body = json!({
             "model": question.model.name,
             "stream": true,
-            "response_format": { "type": "json_schema", "json_schema": form },
             "messages": messages,
         });
+        if let Some(schema) = &question.schema {
+            let form = json!({ "name": "answer", "strict": true, "schema": schema });
+            body["response_format"] = json!({ "type": "json_schema", "json_schema": form });
+        }
         if self.url == OPENAI {
             body["max_completion_tokens"] = json!(question.answer + THINKING);
         } else {
@@ -461,7 +468,7 @@ pub mod tests {
             system: "be kind",
             text: "what is it?",
             picture: Some(b"jpg"),
-            schema: json!({ "type": "object" }),
+            schema: Some(json!({ "type": "object" })),
             temperature: 0.1,
             context: 8192,
             answer: 500,

@@ -2988,9 +2988,6 @@ msgstr "Még kb. {}"
 msgid "Settings of the AI assistant…"
 msgstr "Az AI-asszisztens beállításai…"
 
-msgid "The AI is still working on another picture."
-msgstr "Az AI még egy másik képen dolgozik."
-
 msgid "A description cannot be saved for this file."
 msgstr "Ehhez a fájlhoz nem menthető leírás."
 
@@ -2999,18 +2996,6 @@ msgstr "Nem találtam képet értő modellt. Indítsd el az Ollamát, az LM Stud
 
 msgid "The model {} is not there any more. Choose another one in the settings."
 msgstr "A(z) {} modell már nincs meg. Válassz másikat a beállításokban."
-
-msgid "No description: {}"
-msgstr "Nincs leírás: {}"
-
-msgid "Stopped before the translation: the description is in English."
-msgstr "A fordítás előtt leállítva: a leírás angolul van."
-
-msgid "The description is in English, the translation did not work: {}"
-msgstr "A leírás angolul van, a fordítás nem sikerült: {}"
-
-msgid "Description stopped."
-msgstr "Leírás leállítva."
 
 msgid "The description of {} is ready: look at it in the sidebar."
 msgstr "Kész a leírás ehhez: {}. Az oldalsávban nézheted meg."
@@ -3188,3 +3173,60 @@ msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollam
 
 msgid "Own network"
 msgstr "Saját hálózat"
+
+msgid "Question about the picture"
+msgstr "Kérdés a képről"
+
+msgid "What kind of building is this?"
+msgstr "Milyen épület ez?"
+
+msgid "Into the description…"
+msgstr "A leíráshoz…"
+
+msgid "Question…"
+msgstr "Kérdés…"
+
+msgid "Name from AI"
+msgstr "Név AI-val"
+
+msgid "Name from AI (internet)"
+msgstr "Név AI-val (internet)"
+
+msgid "Translate"
+msgstr "Fordítás"
+
+msgid "Translate (internet)"
+msgstr "Fordítás (internet)"
+
+msgid "Answering"
+msgstr "Válasz"
+
+msgid "Looking for a name"
+msgstr "Név keresése"
+
+msgid "The answer about {} is ready: look at it in the sidebar."
+msgstr "Kész a válasz ehhez: {}. Az oldalsávban nézheted meg."
+
+msgid "From the title of the picture. Press again for a name from the AI."
+msgstr "A kép címéből. Ha az AI-tól kérsz nevet, nyomd meg újra."
+
+msgid "The AI is still working on something else."
+msgstr "Az AI még máson dolgozik."
+
+msgid "The AI did not succeed: {}"
+msgstr "Az AI-nak nem sikerült: {}"
+
+msgid "Stopped before the translation: the text is in English."
+msgstr "A fordítás előtt leállítva: a szöveg angolul van."
+
+msgid "The text is in English, the translation did not work: {}"
+msgstr "A szöveg angolul van, a fordítás nem sikerült: {}"
+
+msgid "Stopped."
+msgstr "Leállítva."
+
+msgid "Ask the AI"
+msgstr "Kérdezem az AI-t"
+
+msgid "Ask the AI (internet)"
+msgstr "Kérdezem az AI-t (internet)"

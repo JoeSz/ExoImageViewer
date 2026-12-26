@@ -147,7 +147,10 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 - **Where does the model run?** A sign in the card shows it: a green house = this computer, blue = your own network. An orange cloud = the internet. Such a model is only used if you allow it in the settings, and the sign is already on the button, before anything is sent.
 - **Settings → Plugins → AI assistant:** the model that looks at the picture and the one that translates, the language, the size of the picture and what the model is asked. A larger picture gives a more exact description, but takes longer.
 - **Claude, OpenAI or another service in the internet:** choose “Into the internet, too” at “The picture may go”, and enter the API key that you got from the service. The key goes into the store of the system (KDE Wallet, Windows Credential Manager, macOS Keychain), not into a file. The service gets every picture that you have described, and using it costs money.
-- A description can be wrong. Read it before you save it.
+- **Question about the picture:** **Question…** in the Description card (or **Image → AI → Ask about the picture…**). Type what you want to know, such as “What kind of building is this?”. The answer can be copied or put into the description.
+- **Translating a text:** **Translate** in the window with the text that was read, from a picture, a PDF or another document. **Original** brings the text back as it was read.
+- **A telling file name:** **Name from AI** when you rename a file (**F2**). If the picture has a title, that is offered first. If it is known when the picture was taken, the day stands in front, so the order stays. The name only changes when you press **Rename**.
+- Descriptions and answers can be wrong. Read them before you save them.
 
 ## Printing
 

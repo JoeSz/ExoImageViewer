@@ -147,7 +147,10 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 - **Wo läuft das Modell?** Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Eine orange Wolke = das Internet. So ein Modell wird nur benutzt, wenn Sie es in den Einstellungen erlauben, und das Zeichen steht schon auf der Schaltfläche, bevor etwas gesendet wird.
 - **Einstellungen → Erweiterungen → KI-Assistent:** das Modell, das das Bild ansieht, und das zum Übersetzen, die Sprache, die Bildgröße und die Frage an das Modell. Ein größeres Bild gibt eine genauere Beschreibung, dauert aber länger.
 - **Claude, OpenAI oder ein anderer Dienst im Internet:** Wählen Sie bei „Wohin das Bild darf“ „Auch ins Internet“ und geben Sie den API-Schlüssel ein, den Sie vom Dienst bekommen haben. Der Schlüssel kommt in den Passwortspeicher des Systems (KDE Wallet, Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund), nicht in eine Datei. Der Dienst bekommt jedes Bild, das Sie beschreiben lassen, und die Nutzung kostet Geld.
-- Eine Beschreibung kann falsch sein. Lesen Sie sie, bevor Sie speichern.
+- **Frage zum Bild:** **Frage…** in der Karte Beschreibung (oder **Bild → KI → Frage zum Bild…**). Schreiben Sie, was Sie wissen möchten, zum Beispiel „Was für ein Gebäude ist das?“. Die Antwort können Sie kopieren oder in die Beschreibung übernehmen.
+- **Text übersetzen:** **Übersetzen** im Fenster mit dem ausgelesenen Text, aus einem Bild, einem PDF oder einem anderen Dokument. **Original** bringt den ausgelesenen Text zurück.
+- **Ein sprechender Dateiname:** **Name von der KI** beim Umbenennen (**F2**). Hat das Bild einen Titel, wird zuerst dieser angeboten. Ist die Aufnahmezeit bekannt, steht der Tag voran, damit die Reihenfolge bleibt. Der Name ändert sich erst, wenn Sie auf **Umbenennen** drücken.
+- Beschreibungen und Antworten können falsch sein. Lesen Sie sie, bevor Sie speichern.
 
 ## Drucken
 

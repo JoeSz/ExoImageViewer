@@ -10,8 +10,43 @@ use crate::{AssistantStep, AssistantView};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// What a model is asked for.
+#[derive(Debug, Clone, PartialEq)]
+enum Purpose {
+    /// Title, description and tags, for the "Description" card.
+    Describe,
+    Question(String),
+    /// A name for the file, for the dialog.
+    Name,
+    /// The translation of the text in the text window.
+    Text,
+}
+
+impl Purpose {
+    /// As ui/assistant.slint knows it.
+    fn key(&self) -> &'static str {
+        match self {
+            Purpose::Describe => "describe",
+            Purpose::Question(_) => "question",
+            Purpose::Name => "name",
+            Purpose::Text => "text",
+        }
+    }
+
+    /// The action of the plugin, and its step.
+    fn action(&self) -> (&'static str, &'static str) {
+        match self {
+            Purpose::Describe => ("describe", "describe"),
+            Purpose::Question(_) => ("question", "answer"),
+            Purpose::Name => ("name", "name"),
+            Purpose::Text => ("translate-text", "translate"),
+        }
+    }
+}
+
 /// The one that works now; only one at a time.
 struct Work {
+    purpose: Purpose,
     path: PathBuf,
     stop: Arc<AtomicBool>,
     steps: Vec<Step>,
@@ -20,7 +55,7 @@ struct Work {
     server: String,
     text: String,
     /// In English, before the translation.
-    english: Option<Written>,
+    english: Option<String>,
     _clock: slint::Timer,
 }
 
@@ -29,20 +64,60 @@ thread_local! {
     /// What was written about a picture and is not saved yet.
     static READY: RefCell<HashMap<PathBuf, Written>> = RefCell::default();
     /// What went wrong the last time, and with which picture.
-    static PROBLEM: RefCell<Option<(PathBuf, String)>> = const { RefCell::new(None) };
+    static PROBLEM: RefCell<Option<(PathBuf, &'static str, String)>> = const { RefCell::new(None) };
+    /// The last question about a picture, and the answer.
+    static ANSWERS: RefCell<HashMap<PathBuf, (String, String)>> = RefCell::default();
     static FOUND: RefCell<Vec<Server>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn connect(ui: &MainWindow) {
-    ui.on_assistant_start(when_free(ui, start));
+    ui.on_assistant_start(when_free(ui, describe));
     ui.on_assistant_look(when_free(ui, look));
     ui.on_assistant_stop(stop);
+    ui.on_assistant_question_open(when_free(ui, open_question));
+    let weak = ui.as_weak();
+    ui.on_assistant_ask(move |question| {
+        let question = question.trim().to_string();
+        if let Some(ui) = weak.upgrade().filter(|ui| !question.is_empty() && !ui.get_modal()) {
+            start(&ui, Purpose::Question(question));
+        }
+    });
+    ui.on_assistant_answer_copy(action(ui, |ui| {
+        let answer = ui.get_assistant_answer();
+        let _ = with_state(|st| st.clipboard.copy_text(&answer));
+        ui.set_info_note(tr(ui).invoke_value_copied(answer));
+    }));
+    ui.on_assistant_answer_keep(when_free(ui, |ui| {
+        notes::add_to_description(ui, &ui.get_assistant_answer())
+    }));
+    ui.on_assistant_name(action(ui, name));
+    let weak = ui.as_weak();
+    ui.on_assistant_name_end(move || {
+        // The dialog was closed: nobody waits for the name any more.
+        stop_if(|purpose| *purpose == Purpose::Name);
+        if let Some(ui) = weak.upgrade() {
+            ui.set_assistant_name_state(SharedString::new());
+        }
+    });
     ui.on_assistant_settings(action(ui, |ui| plugins::show_settings(ui, crate::plugins::ASSISTANT)));
 }
 
 /// Tells the one that works to stop.
 pub fn stop() {
     WORK.with_borrow(|work| work.iter().for_each(|work| work.stop.store(true, Ordering::Relaxed)));
+}
+
+fn stop_if(which: impl Fn(&Purpose) -> bool) {
+    WORK.with_borrow(|work| {
+        work.iter()
+            .filter(|work| which(&work.purpose))
+            .for_each(|work| work.stop.store(true, Ordering::Relaxed));
+    });
+}
+
+/// The text window shows another text, or none.
+pub fn text_is_gone() {
+    stop_if(|purpose| *purpose == Purpose::Text);
 }
 
 /// The notes of this picture were saved: what was written for it is not needed any more.
@@ -62,13 +137,14 @@ pub fn show(ui: &MainWindow) {
         ..Default::default()
     };
     PROBLEM.with_borrow(|problem| {
-        if let Some((_, why)) = problem.as_ref().filter(|(path, _)| *path == shown) {
-            view.problem = why.as_str().into();
+        if let Some((_, purpose, why)) = problem.as_ref().filter(|(path, ..)| *path == shown) {
+            (view.problem, view.purpose) = (why.as_str().into(), (*purpose).into());
         }
     });
     WORK.with_borrow(|work| {
         let Some(work) = work else { return };
-        view.works = work.path == shown;
+        view.purpose = work.purpose.key().into();
+        view.works = work.path == shown && matches!(work.purpose, Purpose::Describe | Purpose::Question(_));
         view.busy = !view.works;
         view.place = work.place.as_str().into();
         view.server = host_of(&work.server).into();
@@ -82,8 +158,21 @@ pub fn show(ui: &MainWindow) {
             usual: step.usual.filter(|_| step.took.is_none()).map(seconds).unwrap_or_default(),
         };
         let steps: Vec<_> = work.steps.iter().map(step).collect();
+        // The dialog and the text window have only one line for it.
+        let now = steps.iter().find(|step| step.state == 1);
+        let line = now
+            .map(|step| tr(ui).invoke_assistant_step(step.name.clone(), step.time.clone()))
+            .unwrap_or_default();
+        match work.purpose {
+            Purpose::Name => ui.set_assistant_name_state(line),
+            Purpose::Text => plugins::show_translation(&work.text, false, line),
+            _ => {}
+        }
         ui.set_assistant_steps(ModelRc::new(VecModel::from(steps)));
     });
+    let answer = ANSWERS.with_borrow(|answers| answers.get(&shown).cloned()).unwrap_or_default();
+    ui.set_assistant_asked(answer.0.into());
+    ui.set_assistant_answer(answer.1.into());
     ui.set_assistant(view);
 }
 
@@ -102,26 +191,90 @@ fn seconds(seconds: f32) -> SharedString {
     }
 }
 
-pub fn start(ui: &MainWindow) {
-    let Some(plugin) = plugins::assistant() else { return };
+/// The panel with the cards.
+fn open_sidebar(ui: &MainWindow) {
     if !ui.get_show_sidebar() || ui.get_sidebar_tab() != 0 {
         ui.set_show_sidebar(true);
         ui.set_sidebar_tab(0);
         ui.invoke_sidebar_tab_chosen();
     }
-    if WORK.with_borrow(Option::is_some) {
-        ui.set_info_note(tr(ui).invoke_assistant_one_at_a_time());
-        return;
+}
+
+/// The two in the menu "AI".
+pub fn from_menu(ui: &MainWindow, action: &str) {
+    if action == "question" {
+        open_question(ui);
+    } else {
+        describe(ui);
     }
+}
+
+fn describe(ui: &MainWindow) {
+    open_sidebar(ui);
     if !ui.get_notes_shown() || !ui.get_notes_editable() {
         ui.set_info_note(tr(ui).invoke_assistant_no_notes());
         return;
     }
-    let (path, image, settings) = with_state(|st| {
+    start(ui, Purpose::Describe);
+}
+
+fn open_question(ui: &MainWindow) {
+    open_sidebar(ui);
+    // (Anew, so that the field gets the keyboard.)
+    ui.set_assistant_asking(false);
+    ui.set_assistant_asking(true);
+}
+
+/// A name for the file, into the field of the dialog. A picture with a title has one already.
+fn name(ui: &MainWindow) {
+    let Some(path) = with_state(|st| current_file(st)) else { return };
+    let title = crate::image_io::read_notes(&path).title;
+    let from_title = name_for(&path, &title);
+    if !title.is_empty() && ui.get_rename_text() != from_title.as_str() {
+        ui.set_rename_text(from_title.into());
+        ui.set_assistant_name_state(tr(ui).invoke_assistant_name_from_title());
+        return;
+    }
+    start(ui, Purpose::Name);
+}
+
+fn name_for(path: &Path, words: &str) -> String {
+    let details = crate::image_io::read_details(path).unwrap_or_default();
+    let taken = details.iter().find(|field| field.key == "taken").map(|field| field.text.as_str());
+    crate::assistant::file_name_of(words, taken.unwrap_or_default(), path)
+}
+
+/// Translates the text of the text window; false: another one works.
+pub fn translate(ui: &MainWindow, text: &str) -> bool {
+    start_with(ui, Purpose::Text, PathBuf::new(), None, vec![("text", text.as_bytes().to_vec())])
+}
+
+fn start(ui: &MainWindow, purpose: Purpose) {
+    let (path, image) = with_state(|st| {
         let image = plugins::shown_image(st).filter(|_| st.pdf.is_none() && st.waiting.is_none());
-        (st.info_path.clone(), image, st.settings.assistant.clone())
+        (current_file(st), image)
     });
     let (Some(path), Some(image)) = (path, image) else { return };
+    let more = match &purpose {
+        Purpose::Question(question) => vec![("question", question.as_bytes().to_vec())],
+        _ => Vec::new(),
+    };
+    start_with(ui, purpose, path, Some(image), more);
+}
+
+fn start_with(
+    ui: &MainWindow,
+    purpose: Purpose,
+    path: PathBuf,
+    image: Option<Arc<image::DynamicImage>>,
+    more: Vec<(&'static str, Vec<u8>)>,
+) -> bool {
+    let Some(plugin) = plugins::assistant() else { return false };
+    if WORK.with_borrow(Option::is_some) {
+        ui.set_info_note(tr(ui).invoke_assistant_one_at_a_time());
+        return false;
+    }
+    let settings = with_state(|st| st.settings.assistant.clone());
     let language = shown_language();
     let stop = Arc::new(AtomicBool::new(false));
     let clock = slint::Timer::default();
@@ -129,7 +282,9 @@ pub fn start(ui: &MainWindow) {
         editors::window().iter().for_each(show);
     });
     PROBLEM.set(None);
+    let (action, _) = purpose.action();
     let mut work = Work {
+        purpose,
         path,
         stop: Arc::clone(&stop),
         steps: Vec::new(),
@@ -168,9 +323,12 @@ pub fn start(ui: &MainWindow) {
                 with_state(|st| st.settings.assistant = chosen);
             });
         }
-        ask(&plugin, "describe", settings.told(&language), Some(image), &progress)
+        let mut set = settings.told(&language);
+        set.extend(more);
+        ask(&plugin, action, set, image, &progress)
     };
     in_thread(ui, task, done);
+    true
 }
 
 /// The plugin found no server with a model that understands pictures.
@@ -192,9 +350,10 @@ fn ask(
 
 /// `known`: the model is chosen; otherwise the first step is to look for one.
 fn set_steps(work: &mut Work, settings: &crate::assistant::AssistantSettings, language: &str, known: bool) {
-    let mut steps = if known { settings.steps(language) } else { Vec::new() };
+    let (_, what) = work.purpose.action();
+    let mut steps = if known { settings.steps(language, what) } else { Vec::new() };
     if !known {
-        let mut search = settings.steps("en").remove(0);
+        let mut search = settings.steps("en", "describe").remove(0);
         search.name = "search".into();
         search.started = Some(std::time::Instant::now());
         steps.push(search);
@@ -217,7 +376,7 @@ fn told(line: &[String]) {
                 with_state(|st| st.settings.assistant.place = place.to_string());
             }
             ["piece", text] => work.text = text.to_string(),
-            ["notes", json] => work.english = Written::read(json),
+            ["notes", text] => work.english = Some(text.to_string()),
             _ => {}
         }
     });
@@ -227,33 +386,60 @@ fn told(line: &[String]) {
 fn done(ui: &MainWindow, result: Result<String, Problem>) {
     let Some(mut work) = WORK.take() else { return };
     let t = tr(ui);
-    let written = match result {
-        Ok(json) => {
+    let said = match result {
+        Ok(said) => {
             finish(&mut work.steps);
             with_state(|st| st.settings.assistant.remember(&work.steps));
-            Written::read(&json)
+            Some(said)
         }
         Err(problem) => {
             let why = reason(ui, problem);
-            match (&work.english, why.is_empty()) {
-                // The description is there, only the translation is missing.
-                (Some(_), _) => ui.set_info_text(t.invoke_assistant_not_translated(why)),
-                (None, true) => ui.set_info_note(t.invoke_assistant_stopped()),
-                (None, false) => PROBLEM.set(Some((work.path.clone(), why.to_string()))),
+            match (&work.english, why.is_empty(), &work.purpose) {
+                // It is there, only the translation is missing.
+                (Some(_), ..) => ui.set_info_text(t.invoke_assistant_not_translated(why)),
+                (None, true, Purpose::Describe | Purpose::Question(_)) => {
+                    ui.set_info_note(t.invoke_assistant_stopped());
+                }
+                (None, _, Purpose::Name) => ui.set_assistant_name_state(why),
+                (None, _, Purpose::Text) => plugins::show_translation("", true, why),
+                (None, false, purpose) => {
+                    PROBLEM.set(Some((work.path.clone(), purpose.key(), why.to_string())));
+                }
             }
             work.english.take()
         }
     };
-    if let Some(written) = written {
-        READY.with_borrow_mut(|ready| ready.insert(work.path.clone(), written));
-        let here = with_state(|st| st.info_path.as_ref() == Some(&work.path));
-        if here && !ui.get_modal() && !ui.get_notes_editing() {
-            look(ui);
-        } else {
-            ui.set_info_note(t.invoke_assistant_ready(file_name(&work.path).into()));
+    if let Some(said) = said {
+        match work.purpose {
+            Purpose::Describe => described(ui, &work.path, &said),
+            Purpose::Question(question) => {
+                ANSWERS.with_borrow_mut(|answers| answers.insert(work.path.clone(), (question, said)));
+                if with_state(|st| current_file(st).as_ref() != Some(&work.path)) {
+                    ui.set_info_note(t.invoke_assistant_answered(file_name(&work.path).into()));
+                }
+            }
+            Purpose::Name => {
+                // Still the same dialog?
+                if ui.get_rename_open() && with_state(|st| current_file(st).as_ref() == Some(&work.path)) {
+                    ui.set_rename_text(name_for(&work.path, &said).into());
+                    ui.set_assistant_name_state(SharedString::new());
+                }
+            }
+            Purpose::Text => plugins::show_translation(&said, true, SharedString::new()),
         }
     }
     show(ui);
+}
+
+fn described(ui: &MainWindow, path: &Path, json: &str) {
+    let Some(written) = Written::read(json) else { return };
+    READY.with_borrow_mut(|ready| ready.insert(path.to_path_buf(), written));
+    let here = with_state(|st| st.info_path.as_deref() == Some(path));
+    if here && !ui.get_modal() && !ui.get_notes_editing() {
+        look(ui);
+    } else {
+        ui.set_info_note(tr(ui).invoke_assistant_ready(file_name(path).into()));
+    }
 }
 
 /// In the user's language; "": the user has stopped it.

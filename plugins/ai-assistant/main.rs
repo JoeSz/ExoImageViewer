@@ -18,7 +18,9 @@ mod server;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
+mod talk;
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -54,11 +56,14 @@ fn main() {
             }
             ["run", action, memory, width, height, channels, ..] => {
                 let size = [width, height, channels].map(|number| number.parse::<u32>().unwrap_or(0));
-                let work = Work { set: &set, lines: &lines };
+                let work = Work { set: &set, lines: &lines, been: Cell::new(Place::Here) };
                 let result = match *action {
                     "servers" => Ok(work.servers()),
                     "key" => keys::write(work.get("server"), work.get("key").trim()).map(|()| String::new()),
                     "describe" => work.describe(memory, size),
+                    "question" => work.question(memory, size),
+                    "name" => work.name(memory, size),
+                    "translate-text" => work.translate_text(),
                     _ => Err("unknown action".into()),
                 };
                 match result {
@@ -78,6 +83,8 @@ fn main() {
 struct Work<'a> {
     set: &'a HashMap<String, String>,
     lines: &'a Receiver<Vec<String>>,
+    /// The farthest place that has got something so far.
+    been: Cell<Place>,
 }
 
 impl Work<'_> {
@@ -145,7 +152,8 @@ impl Work<'_> {
         json!(found).to_string()
     }
 
-    fn describe(&self, memory: &str, [width, height, channels]: [u32; 3]) -> Result<String, String> {
+    /// The picture as a file for the model, and how many pixels it has.
+    fn picture(&self, memory: &str, [width, height, channels]: [u32; 3]) -> Result<(Vec<u8>, usize), String> {
         say(&["step", "picture", ""]);
         let length =
             (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(channels as usize));
@@ -154,34 +162,97 @@ impl Work<'_> {
         let side = self.get("side").parse().unwrap_or(2048);
         // SAFETY: the viewer writes there before "run" and never after it.
         let bytes = unsafe { given.bytes(0, length) };
-        let (file, pixels) = picture::file_of(bytes, width, height, channels as usize, side)?;
+        let file = picture::file_of(bytes, width, height, channels as usize, side)?;
         self.check()?;
+        Ok(file)
+    }
 
+    /// The server, and the models that it has now. (Asked anew every time: a model of this name could be one in a cloud by now.)
+    fn server(&self) -> Result<(Server, Vec<Model>), String> {
         let server = server_at(kind_of(self.get("kind")), self.get("server"), self.farthest())?;
-        // (Asked anew every time: a model of this name could be one in a cloud by now.)
         let models = server.models().map_err(|why| format!("no answer: {why}"))?;
-        let find = |name: &str| -> Result<&Model, String> {
-            models.iter().find(|model| model.name == name).ok_or_else(|| format!("model not found: {name}"))
-        };
-        let eyes = find(self.get("model"))?;
+        Ok((server, models))
+    }
+
+    /// Finds a model and tells where it runs. (A server on this computer may pass it on.)
+    fn model<'a>(&self, server: &Server, models: &'a [Model], name: &str) -> Result<&'a Model, String> {
+        let found = models.iter().find(|model| model.name == name);
+        let model = found.ok_or_else(|| format!("model not found: {name}"))?;
+        let place = if model.cloud.is_empty() { server.place } else { Place::Internet };
+        // (A translator on this computer does not bring the picture back.)
+        self.been.set(self.been.get().max(place));
+        say(&["place", self.been.get().name()]);
+        Ok(model)
+    }
+
+    /// The language in which the first model writes, and the translator if one is needed. (Without one the first model writes in
+    /// the language itself.)
+    fn languages(&self) -> (&str, Option<&str>) {
         let (language, words) = (self.get("language"), self.get("translator"));
-        // (A server on this computer may pass it on.)
-        let place = if eyes.cloud.is_empty() { server.place } else { Place::Internet };
-        say(&["place", place.name()]);
-        // Without a translator the model writes in the language itself.
-        let translated = !words.is_empty() && language != "en";
-        let first = if translated { "en" } else { language };
+        if words.is_empty() || language == "en" {
+            (language, None)
+        } else {
+            ("en", Some(words))
+        }
+    }
+
+    fn describe(&self, memory: &str, size: [u32; 3]) -> Result<String, String> {
+        let (file, pixels) = self.picture(memory, size)?;
+        let (server, models) = self.server()?;
+        let eyes = self.model(&server, &models, self.get("model"))?;
+        let (first, words) = self.languages();
         let wish = Wish { pixels, language: first, prompt: self.get("prompt") };
         let mut notes =
             self.watched("describe", eyes, |tell| describe::describe(&server, eyes, &file, &wish, tell))?;
-        if translated {
+        if let Some(words) = words {
             say(&["notes", &notes.json().to_string()]);
-            let words = find(words)?;
+            let (words, language) = (self.model(&server, &models, words)?, self.get("language"));
             notes = self.watched("translate", words, |tell| {
                 describe::translate(&server, words, &notes, language, tell)
             })?;
         }
         Ok(notes.json().to_string())
+    }
+
+    fn question(&self, memory: &str, size: [u32; 3]) -> Result<String, String> {
+        let question = self.get("question");
+        self.about_picture("answer", memory, size, |server, model, picture, language, tell| {
+            talk::answer(server, model, picture, question, language, tell)
+        })
+    }
+
+    fn name(&self, memory: &str, size: [u32; 3]) -> Result<String, String> {
+        self.about_picture("name", memory, size, talk::name)
+    }
+
+    /// Plain text about the picture, translated if there is a translator.
+    fn about_picture(
+        &self,
+        what: &str,
+        memory: &str,
+        size: [u32; 3],
+        ask: impl FnOnce(&Server, &Model, (&[u8], usize), &str, describe::Tell) -> Result<String, String>,
+    ) -> Result<String, String> {
+        let (file, pixels) = self.picture(memory, size)?;
+        let (server, models) = self.server()?;
+        let eyes = self.model(&server, &models, self.get("model"))?;
+        let (first, words) = self.languages();
+        let text = self.watched(what, eyes, |tell| ask(&server, eyes, (&file, pixels), first, tell))?;
+        let Some(words) = words else { return Ok(text) };
+        say(&["notes", &text]);
+        let words = self.model(&server, &models, words)?;
+        self.watched("translate", words, |tell| {
+            talk::translate(&server, words, &text, self.get("language"), tell)
+        })
+    }
+
+    fn translate_text(&self) -> Result<String, String> {
+        let (server, models) = self.server()?;
+        let words =
+            if self.get("translator").is_empty() { self.get("model") } else { self.get("translator") };
+        let words = self.model(&server, &models, words)?;
+        let (text, language) = (self.get("text"), self.get("language"));
+        self.watched("translate", words, |tell| talk::translate(&server, words, text, language, tell))
     }
 
     /// Tells the viewer how one request goes on.
@@ -257,4 +328,23 @@ fn fields(line: &str) -> Vec<String> {
         }
     }
     fields
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_that_was_sent_away_does_not_come_back() {
+        let (set, (_sender, lines)) = (HashMap::new(), channel());
+        let work = Work { set: &set, lines: &lines, been: Cell::new(Place::Here) };
+        let server = Server::new(Kind::Ollama, "http://127.0.0.1:9", Place::Here).unwrap();
+        let model = |name: &str, cloud: &str| Model { cloud: cloud.into(), ..server::tests::model(name) };
+        let models = [model("eyes", "ollama.com"), model("words", "")];
+        work.model(&server, &models, "words").unwrap();
+        assert_eq!(work.been.get(), Place::Here);
+        work.model(&server, &models, "eyes").unwrap();
+        work.model(&server, &models, "words").unwrap();
+        assert_eq!(work.been.get(), Place::Internet);
+    }
 }

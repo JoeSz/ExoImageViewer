@@ -22,6 +22,8 @@ thread_local! {
     static ACTIONS: RefCell<Vec<(Arc<Plugin>, usize)>> = const { RefCell::new(Vec::new()) };
     /// The one that runs; true: it shall stop.
     static RUNNING: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+    /// The same before it was translated; empty: it was not.
+    static ORIGINAL: RefCell<String> = const { RefCell::new(String::new()) };
     static TEXT_WINDOW: RefCell<Option<TextWindow>> = const { RefCell::new(None) };
 }
 
@@ -32,7 +34,7 @@ pub fn connect(ui: &MainWindow) {
         let Some(ui) = weak.upgrade().filter(|ui| !is_saving() && !ui.get_modal()) else { return };
         if let Some((plugin, action)) = ACTIONS.with(|all| all.borrow().get(index as usize).cloned()) {
             if plugin.id == crate::plugins::ASSISTANT {
-                return assistant::start(&ui);
+                return assistant::from_menu(&ui, &plugin.actions[action].id);
             }
             // In a document it reads the page (also if that has a text of its own, which may be a bad one).
             if ui.get_pdf_open() && plugin.actions[action].id == READ_TEXT {
@@ -417,9 +419,21 @@ pub fn show_text(ui: &MainWindow, title: &str, text: &str) {
                 window.on_save(save_text);
                 let weak = window.as_weak();
                 window.on_closed(move || {
+                    assistant::text_is_gone();
                     if let Some(window) = weak.upgrade() {
                         let _ = window.hide();
                     }
+                });
+                window.on_translate(|| {
+                    let text = TEXT.with_borrow(String::clone);
+                    if editors::window().is_some_and(|ui| assistant::translate(&ui, &text)) {
+                        ORIGINAL.set(text);
+                    }
+                });
+                window.on_original(|| {
+                    assistant::text_is_gone();
+                    let text = ORIGINAL.take();
+                    put_text(&text);
                 });
                 TEXT_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
             }
@@ -429,11 +443,48 @@ pub fn show_text(ui: &MainWindow, title: &str, text: &str) {
     TEXT_WINDOW.with(|cell| {
         if let Some(window) = cell.borrow().as_ref() {
             window.set_heading(title.into());
+            assistant::text_is_gone();
+            ORIGINAL.set(String::new());
+            window.set_translate_offered(self::assistant().is_some());
+            window.set_translate_place(with_state(|st| st.settings.assistant.place.as_str().into()));
+            dialogs::show_centred(ui, window, (560.0, 360.0));
+        }
+    });
+    put_text(text);
+}
+
+/// A text in the open window; "Copy" and "Save as…" take it, too.
+fn put_text(text: &str) {
+    TEXT_WINDOW.with(|cell| {
+        if let Some(window) = cell.borrow().as_ref() {
             let end = text.char_indices().nth(LONGEST_SHOWN).map(|(place, _)| place);
             window.set_text(text[..end.unwrap_or(text.len())].into());
             window.set_cut(end.is_some());
-            TEXT.set(text.to_string());
-            dialogs::show_centred(ui, window, (560.0, 360.0));
+            window.set_translated(ORIGINAL.with_borrow(|original| !original.is_empty()));
+            window.set_translating(false);
+            window.set_translate_state(SharedString::new());
+        }
+    });
+    TEXT.set(text.to_string());
+}
+
+/// How far the translation is, or (`done`) the whole of it; an empty text then means that there is none, and `state` says why.
+pub fn show_translation(text: &str, done: bool, state: SharedString) {
+    // (Another text was put into the window meanwhile.)
+    if ORIGINAL.with_borrow(String::is_empty) {
+        return;
+    }
+    if done {
+        let text = if text.is_empty() { ORIGINAL.take() } else { text.to_string() };
+        put_text(&text);
+    }
+    TEXT_WINDOW.with(|cell| {
+        if let Some(window) = cell.borrow().as_ref() {
+            window.set_translate_state(state);
+            window.set_translating(!done);
+            if !done && !text.is_empty() {
+                window.set_text(text.into());
+            }
         }
     });
 }

@@ -11,3 +11,9 @@ id = "describe"
 label = "Write a description…"
 labels = { de = "Beschreibung schreiben…", hu = "Leírás készítése…" }
 output = "text"
+
+[[action]]
+id = "question"
+label = "Ask about the picture…"
+labels = { de = "Frage zum Bild…", hu = "Kérdés a képről…" }
+output = "text"

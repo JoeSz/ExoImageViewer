@@ -1,0 +1,96 @@
+// A question about the picture, and the answer of a language model (src/app/assistant.rs).
+
+import { LineEdit, Palette } from "std-widgets.slint";
+import { AssistantPart, AssistantStep, AssistantView } from "assistant.slint";
+import { InfoCard, LinkChip } from "info_card.slint";
+
+export component QuestionCard inherits InfoCard {
+    in property <AssistantView> assistant;
+    in property <[AssistantStep]> steps;
+    in-out property <string> question;
+    // For this picture; the question it belongs to stands above it.
+    in property <string> asked;
+    in property <string> answer;
+    // The file can hold a description.
+    in property <bool> editable;
+    callback ask(string);
+    callback stop();
+    callback settings();
+    callback copy();
+    callback keep();
+    callback close();
+    title: @tr("Question about the picture");
+    LineEdit {
+        text <=> root.question;
+        placeholder-text: @tr("What kind of building is this?");
+        accessible-label: @tr("Question about the picture");
+        accepted(text) => {
+            root.ask(text);
+        }
+        init => {
+            self.focus();
+        }
+    }
+    FlexboxLayout {
+        alignment: start;
+        spacing: 6px;
+        if !root.assistant.works && !root.assistant.busy: LinkChip {
+            icon: root.assistant.place == "internet" ? @image-url("icons/color/place-internet.svg")
+                : root.assistant.place == "network" ? @image-url("icons/color/place-network.svg")
+                : root.assistant.place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+            text: root.assistant.place == "internet" ? @tr("Ask the AI (internet)") : @tr("Ask the AI");
+            clicked => {
+                root.ask(root.question);
+            }
+        }
+        LinkChip {
+            text: @tr("Close");
+            clicked => {
+                root.close();
+            }
+        }
+    }
+    AssistantPart {
+        view: root.assistant;
+        steps: root.steps;
+        purpose: "question";
+        stop => {
+            root.stop();
+        }
+        settings => {
+            root.settings();
+        }
+    }
+    if root.answer != "" && !(root.assistant.works && root.assistant.purpose == "question"): VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: root.asked;
+            color: Palette.foreground;
+            font-size: 11px;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.answer;
+            color: Palette.foreground;
+            font-size: 11px;
+            wrap: word-wrap;
+        }
+        FlexboxLayout {
+            alignment: start;
+            spacing: 6px;
+            LinkChip {
+                text: @tr("Copy");
+                clicked => {
+                    root.copy();
+                }
+            }
+            if root.editable: LinkChip {
+                text: @tr("Into the description…");
+                clicked => {
+                    root.keep();
+                }
+            }
+        }
+    }
+}
