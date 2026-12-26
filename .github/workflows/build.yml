@@ -197,5 +197,18 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
           else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageViewer $GITHUB_REF_NAME" --generate-notes ./*
+            VERSION="${GITHUB_REF_NAME#v}"
+            {
+              echo "| System | File |"
+              echo "|---|---|"
+              echo "| Windows 10 / 11 | \`exoimageviewer-$VERSION-windows-x86_64.zip\` |"
+              echo "| Linux, with the Qt 6 of the system | \`exoimageviewer-$VERSION-linux-x86_64.tar.gz\` |"
+              echo "| Linux, everything in one file | \`exoimageviewer-$VERSION-linux-x86_64.AppImage\` |"
+              echo "| macOS, Apple / Intel | \`exoimageviewer-$VERSION-macos-arm64.zip\` / \`exoimageviewer-$VERSION-macos-x86_64.zip\` |"
+              echo
+              echo "Each of them has the plugins for its system in it. The files \`text-documents-…\` are loaded by the program itself"
+              echo "(Settings → Plugins), you need not download them."
+            } > ../notes.md
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ExoImageViewer $GITHUB_REF_NAME" \
+              --notes-file ../notes.md --generate-notes ./*
           fi

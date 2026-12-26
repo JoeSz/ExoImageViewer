@@ -94,6 +94,7 @@ pub fn transform_jpeg(jpeg: &[u8], orientation: u8, ops: &[EditOp]) -> Result<Ve
                 transform
             }
             EditOp::Resize { .. }
+            | EditOp::CropShape(..)
             | EditOp::RotateAngle { .. }
             | EditOp::Straighten(_)
             | EditOp::Filter(_)

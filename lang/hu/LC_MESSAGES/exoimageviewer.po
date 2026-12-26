@@ -3230,3 +3230,18 @@ msgstr "Kérdezem az AI-t"
 
 msgid "Ask the AI (internet)"
 msgstr "Kérdezem az AI-t (internet)"
+
+msgid "Form of the selection"
+msgstr "A kijelölés alakja"
+
+msgid "Form of the selection: rectangle, ellipse, freehand"
+msgstr "A kijelölés alakja: téglalap, ellipszis, szabadkézi"
+
+msgid "Selection: ellipse. Drag with the right mouse button, with Shift it becomes a circle."
+msgstr "Kijelölés: ellipszis. Húzd a jobb egérgombbal, Shifttel kör lesz."
+
+msgid "Selection: freehand. Draw around it with the right mouse button."
+msgstr "Kijelölés: szabadkézi. Rajzold körbe a jobb egérgombbal."
+
+msgid "Selection: rectangle. Drag with the right mouse button, with Shift it becomes a square."
+msgstr "Kijelölés: téglalap. Húzd a jobb egérgombbal, Shifttel négyzet lesz."

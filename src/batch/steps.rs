@@ -384,8 +384,14 @@ fn run_step(
     let old = (img.width(), img.height());
     let size = checked(ops.step_size(kind, old.0, old.1))?;
     let edit = |op: EditOp| Some(apply(img, &op));
-    let effect =
-        |kind, strength: u32| edit(EditOp::Effect(Effect { kind, strength: strength as f32, area: None }));
+    let effect = |kind, strength: u32| {
+        edit(EditOp::Effect(Effect {
+            kind,
+            strength: strength as f32,
+            area: None,
+            shape: Default::default(),
+        }))
+    };
     Ok(match kind {
         StepKind::Turn => ops.turn.op().and_then(edit),
         StepKind::Trim => trimmed(img, more.trim_tolerance),

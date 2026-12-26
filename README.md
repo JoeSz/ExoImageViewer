@@ -96,6 +96,17 @@ On the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may
   refuse to start it. The macOS version is built automatically and nobody has tried it yet.
 
+### Plugins
+
+A plugin is a program of its own, so it is a different file on every system. You need not choose: each download above has the plugins
+for its system in it, and the program loads the rest itself.
+
+| Plugin | How it gets there |
+|---|---|
+| Video player, AI image tools, AI assistant, PDF and DjVu | in every download, only not in the single `.exe` |
+| Text documents (Word, Excel, PowerPoint, e-books …) | **Settings → Plugins → Load down**. The files `text-documents-SYSTEM.zip` on the releases page are for this button, you need not load them yourself |
+| Plugins of others | the one for your system, unpacked into the folder that **Settings → Plugins → Open folder** shows |
+
 ## Building
 
 Arch Linux:
@@ -117,7 +128,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: the video player (`plugins/video-player`) the AI image tools (`plugins/image-ai`) and the AI assistant (`plugins/ai-assistant`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`) and the AI assistant (`plugins/ai-assistant`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

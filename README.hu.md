@@ -95,6 +95,17 @@ előbb futtathatóvá kell tenni (`chmod +x FÁJL`). A Linux-fájlokhoz glibc 2.
 program egy ablakban megmondja, mit kell telepíteni. A Mac- és a Windows-fájl nincs aláírva: a rendszer az első
 indításkor rákérdezhet, vagy (Windows Smart App Control) le is tilthatja. A Mac-változatot még senki nem próbálta ki.
 
+### Bővítmények
+
+A bővítmény külön program, ezért minden rendszeren más fájl. Ezzel nem kell foglalkoznod: minden fenti letöltésben a saját rendszeréhez valók
+vannak, a többit a program tölti le.
+
+| Bővítmény | Honnan jön |
+|---|---|
+| Videólejátszó, AI-képjavító, AI-asszisztens, PDF és DjVu | benne van minden letöltésben, csak az egyetlen `.exe`-ben nincs |
+| Szöveges dokumentumok (Word, Excel, PowerPoint, e-könyv …) | **Beállítások → Bővítmények → Letöltés**. A kiadás oldalán lévő `text-documents-RENDSZER.zip` fájlok ehhez a gombhoz valók, kézzel nem kell letöltened őket |
+| Mások bővítményei | a saját rendszeredhez való, kicsomagolva abba a mappába, amit a **Beállítások → Bővítmények → Mappa megnyitása** mutat |
+
 ## Receptek a parancssorból
 
 A kötegelt ablakban mentett beállítások név szerint futtathatók; a mellette megadott kapcsolók felülírják a receptet:

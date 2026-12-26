@@ -3230,3 +3230,18 @@ msgstr "Die KI fragen"
 
 msgid "Ask the AI (internet)"
 msgstr "Die KI fragen (Internet)"
+
+msgid "Form of the selection"
+msgstr "Form der Auswahl"
+
+msgid "Form of the selection: rectangle, ellipse, freehand"
+msgstr "Form der Auswahl: Rechteck, Ellipse, Freihand"
+
+msgid "Selection: ellipse. Drag with the right mouse button, with Shift it becomes a circle."
+msgstr "Auswahl: Ellipse. Ziehen Sie mit der rechten Maustaste, mit Umschalt wird es ein Kreis."
+
+msgid "Selection: freehand. Draw around it with the right mouse button."
+msgstr "Auswahl: Freihand. Umfahren Sie den Teil mit der rechten Maustaste."
+
+msgid "Selection: rectangle. Drag with the right mouse button, with Shift it becomes a square."
+msgstr "Auswahl: Rechteck. Ziehen Sie mit der rechten Maustaste, mit Umschalt wird es ein Quadrat."

@@ -375,6 +375,8 @@ pub struct Settings {
     pub prefetch_mb: u32,
     /// Esc quits the program (after leaving full screen, the colour picker and the selection, one per press).
     pub escape_quits: bool,
+    /// What the right mouse button draws.
+    pub selection_shape: crate::view::ShapeKind,
     pub show_menubar: bool,
     pub show_toolbar: bool,
     /// Its buttons in their order, "-" is a line between groups; empty: the usual ones (`crate::toolbar`).
@@ -509,6 +511,7 @@ impl Default for Settings {
             print_paper: String::new(),
             prefetch_mb: 1024,
             escape_quits: true,
+            selection_shape: Default::default(),
             show_menubar: true,
             show_toolbar: true,
             toolbar: Vec::new(),
@@ -874,6 +877,7 @@ mod tests {
             models_on_processor: true,
             prefetch_mb: 256,
             escape_quits: false,
+            selection_shape: crate::view::ShapeKind::Ellipse,
             show_menubar: false,
             show_toolbar: false,
             toolbar: vec!["open".into(), "-".into(), "print".into()],

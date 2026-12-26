@@ -20,7 +20,7 @@ pub mod tone;
 pub use adjust::Adjustments;
 pub use board::{Board, Change, Under};
 pub use drawing::{draw_items, draw_selection, DrawSettings, Item, Tool, ToolStyle};
-pub use effect::{effect_on, Effect, EffectKind, EffectSettings};
+pub use effect::{effect_in, Effect, EffectKind, EffectSettings};
 pub use enhance::{auto_enhance, denoise, Enhance, Look};
 pub use exoimage_core::pixels::flatten_alpha;
 pub(crate) use exoimage_core::pixels::par_rows;

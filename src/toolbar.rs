@@ -5,7 +5,7 @@
 pub const LINE: &str = "-";
 
 /// Every button, in the order a hidden one is offered in: behind the one before it.
-pub const ALL: [&str; 35] = [
+pub const ALL: [&str; 36] = [
     "open",
     "save",
     "save-as",
@@ -29,6 +29,7 @@ pub const ALL: [&str; 35] = [
     "flip-h",
     "flip-v",
     "crop",
+    "select-shape",
     "resize",
     "draw",
     "picker",

@@ -33,6 +33,10 @@ input = "image"             # or "selection" (the selected part, else the whole 
 output = "image"            # or "text", "none"
 ```
 
+The viewer adds the ending of the system to `file`, so the same `plugin.toml` works everywhere, but the program or library has to be built for
+each system. Offer one archive per system and name the system in it as this project does: `NAME-linux-x86_64.zip`, `NAME-windows-x86_64.zip`,
+`NAME-macos-arm64.zip`, `NAME-macos-x86_64.zip`. If the file for a system is missing, **Settings → Plugins** says so and does not start it.
+
 With `input = "marked"` the viewer first opens a panel where the user paints over something. The plugin then gets 4 channels, and the fourth is 0 where the user has
 painted and 255 everywhere else; the result has the same size, its fourth channel is not used.
 

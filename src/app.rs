@@ -76,7 +76,7 @@ use crate::settings::{
 };
 use crate::view::{
     format_color, parse_hex_color, parse_rgb_color, pixel_at, render_behind, render_picture, render_view,
-    render_view_with, Handle, MipChain, Selection, Under, ViewState,
+    render_view_with, Handle, MipChain, Selection, Shape, ShapeKind, Under, ViewState,
 };
 
 /// The edits of the shown image: the undo history and the mip levels of the current (edited) image.
@@ -186,6 +186,9 @@ struct AppState {
     /// When `waiting` was requested (for the EXOIMAGEVIEWER_TIMING output).
     requested_at: Instant,
     selection: Option<Selection>,
+    /// The form of it, and the line that is being drawn by hand (image pixels).
+    shape: Shape,
+    way: Vec<(f64, f64)>,
     press: Option<Press>,
     /// Last mouse position over the canvas, in physical pixels.
     pointer: Option<(f64, f64)>,
@@ -301,6 +304,11 @@ enum SaveResult {
 }
 
 impl AppState {
+    /// The form of the selection; without one all of the image counts.
+    fn shape_in_use(&self) -> Shape {
+        self.selection.map(|_| self.shape.clone()).unwrap_or_default()
+    }
+
     /// The image on the screen: the edited one if there are edits.
     fn current_image(&self) -> Option<&image::DynamicImage> {
         match &self.edit {
@@ -431,6 +439,8 @@ pub fn run(
             was_large: false,
             requested_at: Instant::now(),
             selection: None,
+            shape: Shape::default(),
+            way: Vec::new(),
             press: None,
             pointer: None,
             wheel_sum: 0.0,
@@ -667,7 +677,7 @@ fn connect_callbacks(ui: &MainWindow) {
             "rotate-right" => Some(EditOp::Rotate90),
             "flip-h" => Some(EditOp::FlipH),
             "flip-v" => Some(EditOp::FlipV),
-            "crop" => with_state(|st| st.selection.map(EditOp::Crop)),
+            "crop" => return crop(&ui),
             _ => None,
         };
         if let Some(op) = op {
@@ -688,6 +698,15 @@ fn connect_callbacks(ui: &MainWindow) {
             }
         });
     });
+    let weak = ui.as_weak();
+    ui.on_shape_chosen(move |number| {
+        if let Some(ui) = weak.upgrade() {
+            // (-1: the next one, for the button.)
+            let next = (ui.get_selection_shape() + 1) % ShapeKind::ALL.len() as i32;
+            choose_shape(&ui, if number < 0 { next } else { number });
+        }
+    });
+    ui.set_selection_shape(with_state(|st| st.settings.selection_shape.number()));
     ui.on_undo(when_free(ui, tone::undo));
     ui.on_redo(when_free(ui, tone::redo));
     ui.on_open_resize(when_free(ui, |ui| {
@@ -1936,7 +1955,7 @@ fn copy_image(ui: &MainWindow) {
     let result = with_state(|st| {
         let image = tone::finished_image(st)?;
         let rgba = match st.selection {
-            Some(sel) => image.crop_imm(sel.x, sel.y, sel.w, sel.h).to_rgba8(),
+            Some(sel) => crate::view::cut_out(&image, sel, &st.shape),
             None => image.to_rgba8(),
         };
         Some(st.clipboard.copy_image(&rgba))
@@ -4136,7 +4155,10 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             {
                 Gesture::Pan { last: point }
             }
-            (Some(_), RIGHT) => Gesture::Select { start: point },
+            (Some(view), RIGHT) => {
+                st.way = vec![view.screen_to_image(point.0, point.1)];
+                Gesture::Select { start: point }
+            }
             (Some(_), MIDDLE) => Gesture::Pan { last: point },
             (Some(_), LEFT) if picker => Gesture::Pick,
             (Some(view), LEFT) => {
@@ -4148,7 +4170,10 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
                         start_img: view.screen_to_image(point.0, point.1),
                         original,
                     },
-                    None if area => Gesture::Select { start: point },
+                    None if area => {
+                        st.way = vec![view.screen_to_image(point.0, point.1)];
+                        Gesture::Select { start: point }
+                    }
                     None => Gesture::Pan { last: point },
                 }
             }
@@ -4212,7 +4237,21 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
             Gesture::Corner => straighten::dragged(ui, st, point),
             Gesture::Clear => clear::dragged(ui, st, point),
             Gesture::Select { start } if moved => {
-                st.selection = Selection::from_drag(view, start, point);
+                // (The frame around an eye is always a rectangle.)
+                let kind =
+                    if ui.get_redeye_open() { ShapeKind::Rectangle } else { st.settings.selection_shape };
+                if kind == ShapeKind::Freehand {
+                    st.way.push(view.screen_to_image(point.0, point.1));
+                    let drawn = crate::view::around(&st.way, view.img_w, view.img_h);
+                    st.selection = drawn.as_ref().map(|(selection, _)| *selection);
+                    st.shape = drawn.map(|(_, shape)| shape).unwrap_or_default();
+                } else {
+                    // Shift: as wide as high. (While drawing, Shift only means that something is selected.)
+                    let even = ui.get_shift_held() && st.draw.is_none();
+                    let end = if even { evenly(start, point) } else { point };
+                    st.selection = Selection::from_drag(view, start, end);
+                    st.shape = if kind == ShapeKind::Ellipse { Shape::Ellipse } else { Shape::Rectangle };
+                }
                 selection_changed(ui, st);
             }
             Gesture::Handle { handle, start_img, original } if moved => {
@@ -4229,6 +4268,42 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
             _ => update_status(ui, st),
         }
     });
+}
+
+/// The end of a square from `start`, in the direction of `end`.
+fn evenly(start: (f64, f64), end: (f64, f64)) -> (f64, f64) {
+    let (dx, dy) = (end.0 - start.0, end.1 - start.1);
+    let side = dx.abs().max(dy.abs());
+    (start.0 + side.copysign(dx), start.1 + side.copysign(dy))
+}
+
+/// "Crop to selection". A form other than a rectangle leaves the corners see-through.
+fn crop(ui: &MainWindow) {
+    let Some((sel, shape)) = with_state(|st| st.selection.map(|sel| (sel, st.shape.clone()))) else { return };
+    if shape.is_rectangle() {
+        return edit(ui, |history| history.push(EditOp::Crop(sel)));
+    }
+    edit(ui, |history| history.push(EditOp::CropShape(sel, shape)));
+    if with_state(|st| current_file(st).is_some_and(|file| !plugins::keeps_alpha(&file))) {
+        // Saved as JPEG it would get a background again.
+        ui.set_info_note(tr(ui).invoke_plugin_see_through());
+    }
+}
+
+/// Which form the mouse draws from now on; a selection that is there gets it, too (but no line can be drawn for it).
+fn choose_shape(ui: &MainWindow, number: i32) {
+    let kind = ShapeKind::ALL.get(number as usize).copied().unwrap_or_default();
+    with_state(|st| {
+        st.settings.selection_shape = kind;
+        match kind {
+            ShapeKind::Rectangle => st.shape = Shape::Rectangle,
+            ShapeKind::Ellipse => st.shape = Shape::Ellipse,
+            ShapeKind::Freehand => {}
+        }
+        selection_changed(ui, st);
+    });
+    ui.set_selection_shape(kind.number());
+    ui.set_info_note(tr(ui).invoke_shape_chosen(kind.number()));
 }
 
 /// The selection was drawn or moved: only its frame is new, or (blur, pixelate, sharpen) the picture too.
@@ -4836,6 +4911,8 @@ fn update_overlay(ui: &MainWindow, st: &AppState) {
             ui.set_sel_y((t / scale) as f32);
             ui.set_sel_w(((r - l) / scale) as f32);
             ui.set_sel_h(((b - t) / scale) as f32);
+            let outline = st.shape.outline(((r - l) / scale) as f32, ((b - t) / scale) as f32);
+            ui.set_sel_outline(outline.into());
             ui.set_has_selection(true);
         }
         _ => ui.set_has_selection(false),

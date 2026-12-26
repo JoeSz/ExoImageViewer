@@ -174,7 +174,7 @@ fn has_alpha(st: &mut AppState) -> bool {
 }
 
 /// Whether a file of this kind can be see-through.
-fn keeps_alpha(file: &Path) -> bool {
+pub fn keeps_alpha(file: &Path) -> bool {
     let ending = file.extension().unwrap_or_default().to_string_lossy().to_lowercase();
     ["png", "webp", "tif", "tiff", "ico"].contains(&ending.as_str())
 }
@@ -206,6 +206,7 @@ pub fn start(
     then: impl FnOnce(&MainWindow, &str, Outcome) + Send + 'static,
 ) -> bool {
     let action = plugin.actions[place].clone();
+    let shape = with_state(|st| st.shape_in_use());
     let job = with_state(|st| Job {
         set: told_first(plugin, st),
         action: action.id.clone(),
@@ -228,7 +229,7 @@ pub fn start(
             (Answer::Image(new), Some(image), Some(part))
                 if (new.width(), new.height()) == (part.w, part.h) =>
             {
-                Answer::Image(crate::plugins::put_back(image, part, &new))
+                Answer::Image(crate::plugins::put_back(image, part, &shape, &new))
             }
             (answer, ..) => answer,
         };

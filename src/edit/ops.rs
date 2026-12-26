@@ -14,11 +14,13 @@ use super::filters::{apply_filter, inner_size, rotate_angle, Filter};
 use super::overlay::{draw_text, draw_watermark, TextOverlay, Watermark};
 use super::redeye::{apply_red_eye, Pupil};
 use super::tone::{apply_tone, Tone};
-use crate::view::Selection;
+use crate::view::{cut_out, Selection, Shape};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EditOp {
     Crop(Selection),
+    /// Everything outside of the form becomes see-through.
+    CropShape(Selection, Shape),
     /// Clockwise.
     Rotate90,
     Rotate180,
@@ -71,6 +73,7 @@ pub fn apply(img: &DynamicImage, op: &EditOp) -> DynamicImage {
             let h = sel.h.clamp(1, img.height() - y);
             img.crop_imm(x, y, w, h)
         }
+        EditOp::CropShape(sel, shape) => DynamicImage::ImageRgba8(cut_out(img, *sel, shape)),
         EditOp::Resize { w, h } => resize_lanczos(img, (*w).max(1), (*h).max(1)),
         EditOp::RotateAngle { degrees, background, crop } => {
             let turned = rotate_angle(img, *degrees, *background);

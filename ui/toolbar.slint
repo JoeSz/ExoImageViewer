@@ -97,6 +97,9 @@ export global ToolInfo {
         if (key == "crop") {
             return @image-url("icons/color/transform-crop.svg");
         }
+        if (key == "select-shape") {
+            return @image-url("icons/color/select-shape.svg");
+        }
         if (key == "resize") {
             return @image-url("icons/color/transform-scale.svg");
         }
@@ -204,6 +207,9 @@ export global ToolInfo {
         }
         if (key == "crop") {
             return @tr("Crop to selection");
+        }
+        if (key == "select-shape") {
+            return @tr("Form of the selection: rectangle, ellipse, freehand");
         }
         if (key == "resize") {
             return @tr("Resize…");

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::overlay::same_kind;
 use super::par_rows;
-use crate::view::Selection;
+use crate::view::{mixed, Selection, Shape};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EffectKind {
@@ -19,13 +19,15 @@ pub enum EffectKind {
     Sharpen,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Effect {
     pub kind: EffectKind,
     /// Blur: radius in image pixels. Pixelate: side of a block in image pixels. Sharpen: percent.
     pub strength: f32,
     /// None: the whole image.
     pub area: Option<Selection>,
+    /// Of the area.
+    pub shape: Shape,
 }
 
 /// The last values of the three sliders.
@@ -53,7 +55,7 @@ pub fn apply_effect(img: &DynamicImage, effect: &Effect) -> DynamicImage {
     let area = effect.area.unwrap_or(Selection { x: 0, y: 0, w: img.width(), h: img.height() });
     let (l, t) = (f64::from(area.x), f64::from(area.y));
     let place = (l, t, l + f64::from(area.w), t + f64::from(area.h));
-    effect_on(&mut rgba, w, h, effect.kind, f64::from(effect.strength), place, 1.0);
+    effect_in(&mut rgba, w, h, effect.kind, f64::from(effect.strength), place, 1.0, &effect.shape);
     same_kind(img, rgba)
 }
 
@@ -88,6 +90,42 @@ pub fn effect_on(
                 let c = |k: usize| (p[k] + (p[k] - soft[k]) * amount).clamp(0.0, p[3]);
                 [c(0), c(1), c(2), p[3]]
             });
+        }
+    }
+}
+
+/// The same only inside of a form in the rectangle `place`.
+#[allow(clippy::too_many_arguments)]
+pub fn effect_in(
+    data: &mut [u8],
+    w: usize,
+    h: usize,
+    kind: EffectKind,
+    strength: f64,
+    place: (f64, f64, f64, f64),
+    scale: f64,
+    shape: &Shape,
+) {
+    if shape.is_rectangle() {
+        return effect_on(data, w, h, kind, strength, place, scale);
+    }
+    let edge = |v: f64, max: usize| v.round().clamp(0.0, max as f64) as usize;
+    let part = (edge(place.0, w), edge(place.1, h), edge(place.2, w), edge(place.3, h));
+    let (x0, y0, x1, y1) = part;
+    if x1 <= x0 || y1 <= y0 {
+        return;
+    }
+    let row = |y: usize| (y * w + x0) * 4..(y * w + x1) * 4;
+    let old: Vec<u8> = (y0..y1).flat_map(|y| data[row(y)].iter().copied()).collect();
+    effect_on(data, w, h, kind, strength, place, scale);
+    let mask = shape.mask(place, part);
+    let width = x1 - x0;
+    for y in y0..y1 {
+        let at = (y - y0) * width;
+        let (old, mask) = (&old[at * 4..(at + width) * 4], &mask[at..at + width]);
+        let pixels = data[row(y)].as_chunks_mut::<4>().0.iter_mut().zip(old.as_chunks::<4>().0);
+        for ((new, old), inside) in pixels.zip(mask) {
+            (0..4).for_each(|c| new[c] = mixed(old[c], new[c], *inside));
         }
     }
 }
@@ -263,7 +301,7 @@ mod tests {
     }
 
     fn effect(kind: EffectKind, strength: f32, area: Option<Selection>) -> Effect {
-        Effect { kind, strength, area }
+        Effect { kind, strength, area, shape: Shape::Rectangle }
     }
 
     #[test]
@@ -309,6 +347,21 @@ mod tests {
             apply_effect(&DynamicImage::ImageRgba8(img), &effect(EffectKind::Blur, 5.0, None)).to_rgba8();
         assert!(out.pixels().all(|p| p[0] == 0));
         assert!(out.get_pixel(9, 3)[3] > 0 && out.get_pixel(10, 3)[3] < 255);
+    }
+
+    #[test]
+    fn only_inside_of_an_ellipse() {
+        let img = DynamicImage::ImageRgb8(image::RgbImage::from_fn(80, 80, |x, _| {
+            image::Rgb([if x % 2 == 0 { 255 } else { 0 }; 3])
+        }));
+        let area = Some(Selection { x: 10, y: 10, w: 60, h: 60 });
+        let round = Effect { shape: Shape::Ellipse, ..effect(EffectKind::Pixelate, 10.0, area) };
+        let done = apply_effect(&img, &round).to_rgb8();
+        // The middle is grey, the corner of the rectangle and the outside are as before.
+        assert!((120..136).contains(&done.get_pixel(40, 40).0[0]));
+        for at in [(12, 12), (13, 12), (2, 2), (3, 2), (68, 67)] {
+            assert_eq!(done.get_pixel(at.0, at.1), img.to_rgb8().get_pixel(at.0, at.1), "{at:?}");
+        }
     }
 
     #[test]

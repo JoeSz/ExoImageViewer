@@ -17,7 +17,7 @@ use serde::Deserialize;
 
 use crate::models::Model;
 use crate::shared_memory::SharedMemory;
-use crate::view::Selection;
+use crate::view::{mixed, Selection, Shape};
 
 /// Of plugin.toml, the messages and the library functions.
 pub const API: u32 = 1;
@@ -447,14 +447,25 @@ fn picture(width: u32, height: u32, channels: u32, bytes: Vec<u8>) -> Option<Dyn
     }
 }
 
-/// The image with this part of it changed.
-pub fn put_back(image: &DynamicImage, part: Selection, new: &DynamicImage) -> DynamicImage {
+/// The image with this part of it changed, but only inside of the form.
+pub fn put_back(image: &DynamicImage, part: Selection, shape: &Shape, new: &DynamicImage) -> DynamicImage {
     let mut whole = if image.color().has_alpha() || new.color().has_alpha() {
         DynamicImage::ImageRgba8(image.to_rgba8())
     } else {
         DynamicImage::ImageRgb8(image.to_rgb8())
     };
-    image::imageops::replace(&mut whole, new, i64::from(part.x), i64::from(part.y));
+    use image::{GenericImage, GenericImageView};
+    if shape.is_rectangle() {
+        image::imageops::replace(&mut whole, new, i64::from(part.x), i64::from(part.y));
+        return whole;
+    }
+    let place = (0.0, 0.0, f64::from(part.w), f64::from(part.h));
+    let mask = shape.mask(place, (0, 0, part.w as usize, part.h as usize));
+    for ((x, y, new), inside) in new.to_rgba8().enumerate_pixels().zip(mask) {
+        let (x, y) = (part.x + x, part.y + y);
+        let old = whole.get_pixel(x, y).0;
+        whole.put_pixel(x, y, image::Rgba([0, 1, 2, 3].map(|c| mixed(old[c], new.0[c], inside))));
+    }
     whole
 }
 

@@ -2,7 +2,7 @@
 // canvas. The selection can be made or changed meanwhile.
 
 use super::*;
-use crate::edit::{effect_on, Effect, EffectKind, EffectSettings};
+use crate::edit::{effect_in, Effect, EffectKind, EffectSettings};
 
 /// Place of the tab in the sidebar.
 const TAB: i32 = 2;
@@ -89,7 +89,7 @@ pub fn accept(ui: &MainWindow) {
     let effect = with_state(|st| {
         let (kind, strength) = st.effect.take()?;
         *last_value(&mut st.settings.effect, kind) = strength;
-        Some(Effect { kind, strength, area: st.selection })
+        Some(Effect { kind, strength, area: st.selection, shape: st.shape_in_use() })
     });
     close(ui);
     ui.invoke_focus_canvas();
@@ -119,5 +119,6 @@ pub fn preview(st: &AppState, view: &ViewState, buffer: &mut slint::SharedPixelB
     let (w, h) = (buffer.width() as usize, buffer.height() as usize);
     let area = st.selection.unwrap_or(Selection { x: 0, y: 0, w: view.img_w, h: view.img_h });
     let place = area.screen_rect(view);
-    effect_on(buffer.make_mut_bytes(), w, h, kind, f64::from(strength), place, view.zoom);
+    let shape = st.shape_in_use();
+    effect_in(buffer.make_mut_bytes(), w, h, kind, f64::from(strength), place, view.zoom, &shape);
 }

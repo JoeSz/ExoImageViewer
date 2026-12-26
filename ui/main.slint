@@ -393,6 +393,9 @@ export component MainWindow inherits Window {
         if (key == "crop") {
             return root.has-selection && !root.modal;
         }
+        if (key == "select-shape") {
+            return root.is-picture;
+        }
         if (key == "save-as" || key == "print" || key == "edit" || key == "previous" || key == "next" || key == "refresh"
             || key == "zoom-in" || key == "zoom-out" || key == "fit-window" || key == "fit-width" || key == "actual-size") {
             // A video always fills the window.
@@ -447,6 +450,8 @@ export component MainWindow inherits Window {
             root.edit-op(key);
         } else if (key == "rotate-fine") {
             root.open-rotate();
+        } else if (key == "select-shape") {
+            root.shape-chosen(-1);
         } else if (key == "resize") {
             root.open-resize();
         } else if (key == "draw") {
@@ -616,6 +621,12 @@ export component MainWindow inherits Window {
     // The selection frame in logical pixels of the canvas.
     in property <bool> has-selection;
     // The same in pixels of the image, as number fields in the status bar.
+    // Its edge if it is no rectangle, as the commands of a path of its size.
+    in property <string> sel-outline;
+    // What the mouse draws: 0 = rectangle, 1 = ellipse, 2 = freehand.
+    in-out property <int> selection-shape;
+    // -1 = the next one.
+    callback shape-chosen(int);
     in property <SelNumbers> sel-numbers;
     in property <float> sel-max-w;
     in property <float> sel-max-h;
@@ -1921,6 +1932,33 @@ export component MainWindow inherits Window {
                 }
             }
             MenuSeparator { }
+            Menu {
+                title: @tr("Form of the selection");
+                MenuItem {
+                    title: @tr("Rectangle");
+                    checkable: true;
+                    checked: root.selection-shape == 0;
+                    activated => {
+                        root.shape-chosen(0);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Ellipse");
+                    checkable: true;
+                    checked: root.selection-shape == 1;
+                    activated => {
+                        root.shape-chosen(1);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Freehand");
+                    checkable: true;
+                    checked: root.selection-shape == 2;
+                    activated => {
+                        root.shape-chosen(2);
+                    }
+                }
+            }
             MenuItem {
                 title: @tr("Crop to selection");
                 shortcut: root.menu-keys ? @keys(Control + Shift + X) : @keys();
@@ -3132,6 +3170,33 @@ export component MainWindow inherits Window {
                                 }
                             }
                             MenuSeparator { }
+                            Menu {
+                                title: @tr("Form of the selection");
+                                MenuItem {
+                                    title: @tr("Rectangle");
+                                    checkable: true;
+                                    checked: root.selection-shape == 0;
+                                    activated => {
+                                        root.shape-chosen(0);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Ellipse");
+                                    checkable: true;
+                                    checked: root.selection-shape == 1;
+                                    activated => {
+                                        root.shape-chosen(1);
+                                    }
+                                }
+                                MenuItem {
+                                    title: @tr("Freehand");
+                                    checkable: true;
+                                    checked: root.selection-shape == 2;
+                                    activated => {
+                                        root.shape-chosen(2);
+                                    }
+                                }
+                            }
                             MenuItem {
                                 title: @tr("Crop to selection");
                                 enabled: root.has-selection;
@@ -3546,9 +3611,20 @@ export component MainWindow inherits Window {
                     width: root.sel-w;
                     height: root.sel-h;
                     // (Clear while blur, pixelate or sharpen shows its result inside.)
-                    background: root.effect-open ? transparent : Palette.accent-background.transparentize(0.7);
+                    background: root.effect-open || root.sel-outline != "" ? transparent : Palette.accent-background.transparentize(0.7);
                     border-width: 1px;
-                    border-color: Palette.accent-background;
+                    border-color: root.sel-outline != "" ? Palette.accent-background.transparentize(0.55) : Palette.accent-background;
+
+                    if root.sel-outline != "": Path {
+                        width: 100%;
+                        height: 100%;
+                        viewbox-width: self.width / 1px;
+                        viewbox-height: self.height / 1px;
+                        commands: root.sel-outline;
+                        fill: root.effect-open ? transparent : Palette.accent-background.transparentize(0.7);
+                        stroke: Palette.accent-background;
+                        stroke-width: 1px;
+                    }
 
                     for handle in [
                         { x: 0, y: 0 }, { x: 0.5, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 0.5 },
