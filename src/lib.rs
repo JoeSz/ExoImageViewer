@@ -39,6 +39,7 @@ mod edit;
 mod documents;
 mod downloads;
 mod folder;
+mod image_browser;
 #[allow(unused)]
 mod image_io;
 mod info;

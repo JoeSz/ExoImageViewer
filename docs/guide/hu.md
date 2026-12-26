@@ -42,6 +42,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **F2**, **Delete** | átnevezés, kukába |
 | **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | a fájl másolása, áthelyezése egy kedvenc mappába |
 | **Ctrl+E** vagy **F4** | szerkesztés másik programban |
+| **Ctrl+Shift+B** | képböngésző: az ExoImageBrowser ugyanerre a képre ugrik, más program a mappát kapja (Beállítások → Általános) |
 | **Ctrl+P** | nyomtatás |
 | **Alt+Enter** | oldalsáv |
 | **Ctrl+Shift+H** | a fájl bájtjai (HEX) |

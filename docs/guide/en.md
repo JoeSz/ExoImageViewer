@@ -42,6 +42,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **F2**, **Delete** | rename, move to the trash |
 | **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | copy, move the file into a favourite folder |
 | **Ctrl+E** or **F4** | edit in another program |
+| **Ctrl+Shift+B** | image browser: ExoImageBrowser jumps to the same picture, other programs get the folder (Settings → General) |
 | **Ctrl+P** | print |
 | **Alt+Enter** | properties panel |
 | **Ctrl+Shift+H** | the bytes of the file (HEX) |

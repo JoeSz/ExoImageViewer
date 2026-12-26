@@ -1905,19 +1905,28 @@ fn rename_accepted(ui: &MainWindow, new_name: &str) {
     }
 }
 
-/// Ctrl+Shift+B: the image browser (settings) with the folder of the shown image.
+/// Ctrl+Shift+B: the image browser (settings, or ExoImageBrowser if it is there) with the shown picture or its folder.
 fn open_browser(ui: &MainWindow) {
-    let (folder, command) = with_state(|st| {
-        let folder = current_file(st).and_then(|p| p.parent().map(Path::to_path_buf));
-        (folder, st.settings.image_browser.clone())
+    use crate::image_browser::{command, found, look_for};
+    let (picture, chosen) = with_state(|st| {
+        let picture = current_file(st).map(|path| std::path::absolute(&path).unwrap_or(path));
+        (picture, st.settings.image_browser.clone())
     });
     let t = tr(ui);
-    let Some(command) = command.filter(|c| !c.trim().is_empty()) else {
-        ui.set_info_text(t.invoke_browser_not_set());
-        return;
-    };
+    let folder = picture.as_ref().and_then(|path| path.parent().map(Path::to_path_buf));
     let folder = folder.or_else(|| std::env::current_dir().ok()).unwrap_or_default();
-    if let Err(err) = with_state(|st| st.platform.open_with(&command, &folder)) {
+    let command = match chosen.filter(|chosen| !chosen.trim().is_empty()) {
+        Some(chosen) => command(&chosen, picture.as_deref(), &folder),
+        None => {
+            let viewer = crate::integrate::program_file();
+            let Some(program) = look_for(&viewer, std::env::var_os("PATH").as_deref()) else {
+                ui.set_info_text(t.invoke_browser_not_set());
+                return;
+            };
+            found(&program, picture.as_deref(), &folder)
+        }
+    };
+    if let Err(err) = with_state(|st| st.platform.start(&command)) {
         ui.set_info_text(t.invoke_file_op_failed(err.to_string().into()));
     }
 }

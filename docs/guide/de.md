@@ -42,6 +42,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **F2**, **Entf** | umbenennen, in den Papierkorb |
 | **Strg+1 … Strg+0**, **Alt+1 … Alt+0** | Datei in einen Lieblingsordner kopieren, verschieben |
 | **Strg+E** oder **F4** | in einem anderen Programm bearbeiten |
+| **Strg+Umschalt+B** | Bildbrowser: ExoImageBrowser springt zum selben Bild, andere Programme bekommen den Ordner (Einstellungen → Allgemein) |
 | **Strg+P** | drucken |
 | **Alt+Eingabe** | Seitenleiste |
 | **Strg+Umschalt+H** | die Bytes der Datei (HEX) |

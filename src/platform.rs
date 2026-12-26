@@ -63,6 +63,17 @@ pub trait Platform {
             .map(|_| ())
             .map_err(|e| PlatformError::Failed(format!("{program}: {e}")))
     }
+
+    /// Starts a program with these arguments, without waiting for it.
+    fn start(&self, command: &[std::ffi::OsString]) -> Result<(), PlatformError> {
+        let (program, arguments) =
+            command.split_first().ok_or_else(|| PlatformError::Failed("no command".into()))?;
+        Command::new(program)
+            .args(arguments)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| PlatformError::Failed(format!("{}: {e}", program.to_string_lossy())))
+    }
 }
 
 /// The screen does not switch itself off as long as this lives (a video plays).
