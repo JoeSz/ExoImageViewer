@@ -2244,9 +2244,6 @@ msgstr "Címkék"
 msgid "Rating"
 msgstr "Értékelés"
 
-msgid "The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first."
-msgstr "A leírás szerkesztése még nyitva van: előbb „Mentés” vagy „Mégse” az oldalsávon."
-
 msgid "Description saved: {}"
 msgstr "Leírás elmentve: {}"
 
@@ -3000,9 +2997,6 @@ msgstr "Ehhez a fájlhoz nem menthető leírás."
 msgid "No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again."
 msgstr "Nem találtam képet értő modellt. Indítsd el az Ollamát, az LM Studiót vagy a Lemonade-et, aztán próbáld újra."
 
-msgid "Not sent: this model does not run on this computer. In the settings you can allow your own network."
-msgstr "Nem küldtem el: ez a modell nem ezen a gépen fut. A saját hálózatodat a beállításokban engedélyezheted."
-
 msgid "The model {} is not there any more. Choose another one in the settings."
 msgstr "A(z) {} modell már nincs meg. Válassz másikat a beállításokban."
 
@@ -3026,9 +3020,6 @@ msgstr "Ugyanaz a modell"
 
 msgid "None: the first model writes in the language itself"
 msgstr "Nem kell: az első modell írjon rögtön ezen a nyelven"
-
-msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
-msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollama, az LM Studio vagy a Lemonade modelljével: a \"Leírás\" kártyán és a Kép → AI menüben."
 
 msgid "Looking for Ollama, LM Studio and Lemonade…"
 msgstr "Ollama, LM Studio és Lemonade keresése…"
@@ -3069,15 +3060,6 @@ msgstr "4096 képpont"
 msgid "As it is: slow, needs much memory"
 msgstr "Eredeti: lassú, sok memória kell hozzá"
 
-msgid "Only models on this computer"
-msgstr "Csak ezen a gépen futó modell"
-
-msgid "The picture may go to a computer in your own network, never into the internet."
-msgstr "A kép a saját hálózatod egy másik gépére is mehet, az internetre soha."
-
-msgid "Its address"
-msgstr "A címe"
-
 msgid "Look again"
 msgstr "Keresés újra"
 
@@ -3086,3 +3068,123 @@ msgstr "Ezt kérjük a modelltől (a kapcsos zárójeles szavakat a program töl
 
 msgid "The usual text"
 msgstr "Az alap szöveg"
+
+msgid "Remove the location…"
+msgstr "Hely törlése…"
+
+msgid "Remove all data…"
+msgstr "Minden adat törlése…"
+
+msgid "Not a date. So it is understood: 2026-12-31 18:30:00"
+msgstr "Ez nem dátum. Így értem: 2026-12-31 18:30:00"
+
+msgid "Not a position. So it is understood: 46.8467, 17.7234, or the address of a map page."
+msgstr "Ez nem koordináta. Így értem: 46.8467, 17.7234, vagy egy térképoldal címe."
+
+msgid "This does not fit into the field."
+msgstr "Ez nem illik ebbe a mezőbe."
+
+msgid "−1 hour"
+msgstr "−1 óra"
+
+msgid "+1 hour"
+msgstr "+1 óra"
+
+msgid "Date of the file"
+msgstr "A fájl dátuma"
+
+msgid "Fewer fields"
+msgstr "Kevesebb mező"
+
+msgid "More fields ({})"
+msgstr "További mezők ({})"
+
+msgid "Position"
+msgstr "Koordináta"
+
+msgid "Owner of the camera"
+msgstr "A gép tulajdonosa"
+
+msgid "Serial number"
+msgstr "Sorozatszám"
+
+msgid "Changed on"
+msgstr "Módosítva ekkor"
+
+msgid "The fields in the sidebar are still being edited: \"Save\" or \"Cancel\" there first."
+msgstr "Az oldalsávban még szerkeszted a mezőket: előbb ott \"Mentés\" vagy \"Mégse\"."
+
+msgid "Details saved: {}"
+msgstr "Részletek mentve: {}"
+
+msgid "The details of {} could not be changed: {}"
+msgstr "{} részletei nem módosíthatók: {}"
+
+msgid "The details of {} are damaged and cannot be changed."
+msgstr "{} adatai sérültek, ezért nem módosíthatók."
+
+msgid "All data removed: {}"
+msgstr "Minden adat törölve: {}"
+
+msgid "Location removed: {}"
+msgstr "Hely törölve: {}"
+
+msgid "Remove all data from {}? Date, camera, location, description and tags go for good, the picture stays as it is."
+msgstr "Törlöd {} minden adatát? A dátum, a gép, a hely, a leírás és a címkék végleg eltűnnek, a kép maga nem változik."
+
+msgid "Remove the location from {}? It cannot be brought back."
+msgstr "Törlöd a helyet ebből: {}? Nem hozható vissza."
+
+msgid "Remove all data"
+msgstr "Minden adat törlése"
+
+msgid "Remove the location"
+msgstr "Hely törlése"
+
+msgid "Describe with AI (internet)"
+msgstr "Leírás AI-val (internet)"
+
+msgid "The picture may go"
+msgstr "Meddig mehet a kép"
+
+msgid "Nowhere: only models on this computer"
+msgstr "Sehová: csak ezen a gépen futó modell"
+
+msgid "Into the own network, too"
+msgstr "A saját hálózatomba is"
+
+msgid "Into the internet, too"
+msgstr "Az internetre is"
+
+msgid "Services in the internet see every picture that you have described, and cost money. You need an account and a key there."
+msgstr "Az internetes szolgáltatás megkap minden képet, amelyhez leírást kérsz, és pénzbe kerül. Fiók és API-kulcs kell hozzá."
+
+msgid "Another address"
+msgstr "Más cím"
+
+msgid "The key is in the store of the system"
+msgstr "A kulcs a rendszer jelszótárában van"
+
+msgid "Key (it goes into the store of the system)"
+msgstr "API-kulcs (a rendszer jelszótárába kerül)"
+
+msgid "Store it"
+msgstr "Eltárolom"
+
+msgid "Not sent: this model is farther away than you have allowed. The settings of the AI assistant say how far a picture may go."
+msgstr "Nem küldtem el: ez a modell messzebb fut, mint amennyit engedélyeztél. Az AI-asszisztens beállításaiban választhatod meg, meddig mehet a kép."
+
+msgid "Not sent: this address in the internet is not encrypted. It has to begin with https://."
+msgstr "Nem küldtem el: ez az internetes cím nem titkosított. https:// kell az elejére."
+
+msgid "The service does not accept the key. Remove it in the settings of the AI assistant and enter it again."
+msgstr "A szolgáltatás nem fogadja el a kulcsot. Az AI-asszisztens beállításaiban töröld, és add meg újra."
+
+msgid "The key could not be kept: the password store of the system does not answer. {}"
+msgstr "A kulcsot nem sikerült eltenni: a rendszer jelszótára nem válaszol. {}"
+
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI."
+msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollama, az LM Studio, a Lemonade, a Claude vagy az OpenAI modelljével: a \"Leírás\" kártyán és a Kép → AI menüben."
+
+msgid "Own network"
+msgstr "Saját hálózat"

@@ -484,8 +484,8 @@ fn write_result(
 mod tests {
     use super::*;
     use crate::edit::{Placement, WatermarkSource};
-    use crate::image_io::meta_edit::tests::camera_file;
     use crate::info::gps_position;
+    use crate::test_fixtures::camera_file;
     use crate::test_fixtures::{temp_dir, write_image, write_jpeg_with_orientation};
 
     fn options(ops: BatchOps) -> BatchOptions {
@@ -741,7 +741,7 @@ mod tests {
     fn raw_files_are_converted_but_never_changed() {
         let dir = temp_dir("batch-raw");
         let src = dir.join("a.dng");
-        let before = crate::raw::tests::sample(120, 80, 6, None, |_, _| [0.3; 3]);
+        let before = crate::test_fixtures::raw_sample(120, 80, 6, None, |_, _| [0.3; 3]);
         std::fs::write(&src, &before).unwrap();
         // The metadata of the file itself, or a RAW file as the result: refused.
         let out = dir.join("out.dng");

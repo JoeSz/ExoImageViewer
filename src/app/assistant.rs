@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::assistant::{
-    begin, choose, finish, seconds_left, Server, Step, Written, NO_TRANSLATOR, PROMPT, SIDES,
+    begin, choose, finish, seconds_left, Server, Step, Written, NO_TRANSLATOR, PROMPT, REACHES, SIDES,
 };
 use crate::plugins::{Answer, Job, Plugin, Problem, Progress};
 use crate::{AssistantStep, AssistantView};
@@ -56,6 +56,9 @@ pub fn show(ui: &MainWindow) {
     let mut view = AssistantView {
         offered: plugins::assistant().is_some(),
         ready: READY.with_borrow(|ready| ready.contains_key(&shown)),
+        // Before anything is sent: where it would go.
+        place: with_state(|st| st.settings.assistant.place.as_str().into()),
+        server: with_state(|st| host_of(&st.settings.assistant.server)).into(),
         ..Default::default()
     };
     PROBLEM.with_borrow(|problem| {
@@ -68,7 +71,7 @@ pub fn show(ui: &MainWindow) {
         view.works = work.path == shown;
         view.busy = !view.works;
         view.place = work.place.as_str().into();
-        view.server = work.server.as_str().into();
+        view.server = host_of(&work.server).into();
         view.text = work.text.as_str().into();
         view.left = seconds_left(&work.steps).map(seconds).unwrap_or_default();
         let step = |step: &Step| AssistantStep {
@@ -82,6 +85,11 @@ pub fn show(ui: &MainWindow) {
         ui.set_assistant_steps(ModelRc::new(VecModel::from(steps)));
     });
     ui.set_assistant(view);
+}
+
+/// "api.anthropic.com"
+fn host_of(url: &str) -> String {
+    url.split("://").last().and_then(|rest| rest.split(['/', ':']).next()).unwrap_or_default().to_string()
 }
 
 /// "4 s", "1:20"
@@ -204,7 +212,10 @@ fn told(line: &[String]) {
                 begin(&mut work.steps, name, model);
                 work.text.clear();
             }
-            ["place", place] => work.place = place.to_string(),
+            ["place", place] => {
+                work.place = place.to_string();
+                with_state(|st| st.settings.assistant.place = place.to_string());
+            }
             ["piece", text] => work.text = text.to_string(),
             ["notes", json] => work.english = Written::read(json),
             _ => {}
@@ -250,10 +261,15 @@ fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
     let t = tr(ui);
     match problem {
         Problem::Cancelled => SharedString::new(),
+        Problem::Said(why) if why == "not allowed: not encrypted" => t.invoke_assistant_not_encrypted(),
+        Problem::Said(why) if why.starts_with("not allowed: ") => t.invoke_assistant_too_far(),
+        Problem::Said(why) if why.ends_with("wrong key") => t.invoke_assistant_wrong_key(),
+        Problem::Said(why) if why.starts_with("no store: ") => {
+            t.invoke_assistant_no_store(why.trim_start_matches("no store: ").into())
+        }
         Problem::Said(why) if why == NONE_FOUND || why.starts_with("no answer: ") => {
             t.invoke_assistant_no_server()
         }
-        Problem::Said(why) if why.starts_with("not allowed: ") => t.invoke_assistant_too_far(),
         Problem::Said(why) => match why.strip_prefix("model not found: ") {
             Some(model) => t.invoke_assistant_no_model(model.into()),
             None => t.invoke_assistant_failed(why.as_str().into()),
@@ -293,6 +309,12 @@ pub fn connect_settings(window: &SettingsWindow) {
         }
     });
     let weak = window.as_weak();
+    window.on_assistant_key(move |key| {
+        if let Some(window) = weak.upgrade() {
+            keep_key(&window, &key);
+        }
+    });
+    let weak = window.as_weak();
     window.on_assistant_usual_prompt(move || {
         if let Some(window) = weak.upgrade() {
             window.set_assistant_prompt(PROMPT.trim_end().into());
@@ -307,7 +329,7 @@ pub fn fill(window: &SettingsWindow) {
     window.set_assistant_state(0);
     window.set_assistant_language(place(&LANGUAGES, &settings.language));
     window.set_assistant_side(SIDES.iter().position(|side| *side == settings.side).unwrap_or(1) as i32);
-    window.set_assistant_only_here(!settings.network);
+    window.set_assistant_reach(place(&REACHES, &settings.reach));
     window.set_assistant_address(if crate::assistant::is_known(&settings.server) {
         SharedString::new()
     } else {
@@ -315,6 +337,44 @@ pub fn fill(window: &SettingsWindow) {
     });
     let prompt = if settings.prompt.is_empty() { PROMPT.trim_end() } else { &settings.prompt };
     window.set_assistant_prompt(prompt.into());
+}
+
+fn reach_of(window: &SettingsWindow) -> String {
+    REACHES[window.get_assistant_reach().clamp(0, 2) as usize].into()
+}
+
+/// Gives the key to the plugin, which puts it into the store of the system; "" takes it out again. It is kept nowhere here.
+fn keep_key(window: &SettingsWindow, key: &str) {
+    let (Some(plugin), Some(ui)) = (plugins::assistant(), editors::window()) else { return };
+    let settings = crate::assistant::AssistantSettings {
+        server: window.get_assistant_server_url().to_string(),
+        reach: reach_of(window),
+        ..Default::default()
+    };
+    let mut set = settings.told("en");
+    set.push(("key", key.trim().as_bytes().to_vec()));
+    let work = move || {
+        let progress = Progress {
+            report: Box::new(|_| ()),
+            cancelled: Arc::default(),
+            used: Default::default(),
+            other: None,
+        };
+        match ask(&plugin, "key", set, None, &progress) {
+            Ok(_) => Ok(()),
+            Err(problem) => Err(problem),
+        }
+    };
+    in_thread(&ui, work, |ui, result| {
+        SETTINGS_WINDOW.with(|cell| {
+            let cell = cell.borrow();
+            let Some(window) = cell.as_ref() else { return };
+            match result {
+                Ok(()) => look_for_servers(window),
+                Err(problem) => window.set_assistant_problem(reason(ui, problem)),
+            }
+        });
+    });
 }
 
 /// 0 = not yet, 1 = looking, 2 = these are there, 3 = there is none.
@@ -325,12 +385,14 @@ fn look_for_servers(window: &SettingsWindow) {
     }
     window.set_assistant_state(1);
     let mut settings = with_state(|st| st.settings.assistant.clone());
-    settings.network = !window.get_assistant_only_here();
+    settings.reach = reach_of(window);
     let typed = window.get_assistant_address().trim().to_string();
     if !typed.is_empty() {
         settings.server = crate::assistant::address(&typed);
     }
-    let asked = settings.server.clone();
+    // The one that is chosen in the window stays chosen.
+    let seen = window.get_assistant_server_url();
+    let asked = if typed.is_empty() && !seen.is_empty() { seen.to_string() } else { settings.server.clone() };
     let work = move || {
         let progress = Progress {
             report: Box::new(|_| ()),
@@ -351,7 +413,13 @@ fn look_for_servers(window: &SettingsWindow) {
                 .find(|server| !typed.is_empty() && server.url == asked && !server.problem.is_empty());
             let why = wrong.map(|server| reason(ui, Problem::Said(server.problem.clone())));
             window.set_assistant_problem(why.unwrap_or_default());
-            let there: Vec<Server> = all.into_iter().filter(|server| server.problem.is_empty()).collect();
+            // A service without a key is shown, too: there is the field for it.
+            let usable = |server: &Server| {
+                server.problem.is_empty()
+                    || server.problem == "no key"
+                    || server.problem.ends_with("wrong key")
+            };
+            let there: Vec<Server> = all.into_iter().filter(usable).collect();
             show_servers(window, there, &asked);
         });
     });
@@ -385,8 +453,9 @@ fn show_servers(window: &SettingsWindow, servers: Vec<Server>, wanted: &str) {
 }
 
 fn fill_models(window: &SettingsWindow, server: &Server, eyes: &str, words: &str) {
+    let far = reach_of(window) == "internet";
     let names = |seeing: bool| -> Vec<SharedString> {
-        server.usable(seeing).iter().map(|model| model.name.as_str().into()).collect()
+        server.usable(seeing, far).iter().map(|model| model.name.as_str().into()).collect()
     };
     let place = |all: &[SharedString], name: &str| all.iter().position(|one| one == name);
     let seeing = names(true);
@@ -401,15 +470,19 @@ fn fill_models(window: &SettingsWindow, server: &Server, eyes: &str, words: &str
     window.set_assistant_translator(words as i32);
     window.set_assistant_place(server.place.as_str().into());
     window.set_assistant_server_url(server.url.as_str().into());
-    window
-        .set_assistant_in_cloud(server.models.iter().filter(|model| !model.cloud.is_empty()).count() as i32);
+    let hidden = server.models.iter().filter(|model| !far && !model.cloud.is_empty()).count();
+    window.set_assistant_in_cloud(hidden as i32);
+    window.set_assistant_has_key(server.key);
+    let why = editors::window().filter(|_| !matches!(server.problem.as_str(), "" | "no key"));
+    if let Some(ui) = why {
+        window.set_assistant_problem(reason(&ui, Problem::Said(server.problem.clone())));
+    }
 }
 
 /// "OK" in the settings.
 pub fn take(window: &SettingsWindow) {
     let text_at = |all: ModelRc<SharedString>, place: i32| all.iter().nth(usize::try_from(place).ok()?);
-    let server =
-        FOUND.with_borrow(|all| all.get(window.get_assistant_server() as usize).map(|s| s.url.clone()));
+    let server = FOUND.with_borrow(|all| all.get(window.get_assistant_server() as usize).cloned());
     let looked = window.get_assistant_state() == 2;
     let model = text_at(window.get_assistant_models(), window.get_assistant_model());
     let translator = match window.get_assistant_translator() {
@@ -422,11 +495,15 @@ pub fn take(window: &SettingsWindow) {
         let settings = &mut st.settings.assistant;
         settings.language = LANGUAGES[window.get_assistant_language().clamp(0, 3) as usize].into();
         settings.side = SIDES[window.get_assistant_side().clamp(0, 3) as usize];
-        settings.network = !window.get_assistant_only_here();
+        settings.reach = reach_of(window);
         settings.prompt = if prompt == PROMPT.trim() { String::new() } else { prompt };
         // (Only what was seen: a server that does not run now stays chosen.)
         if let (true, Some(server), Some(model)) = (looked, server, model) {
-            (settings.server, settings.model, settings.translator) = (server, model.to_string(), translator);
+            let cloud = server.models.iter().any(|one| one.name == model.as_str() && !one.cloud.is_empty());
+            settings.place = if cloud { "internet".into() } else { server.place };
+            (settings.server, settings.model, settings.translator) =
+                (server.url, model.to_string(), translator);
         }
+        settings.forget_the_far_one();
     });
 }

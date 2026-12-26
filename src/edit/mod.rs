@@ -22,11 +22,11 @@ pub use board::{Board, Change, Under};
 pub use drawing::{draw_items, draw_selection, DrawSettings, Item, Tool, ToolStyle};
 pub use effect::{effect_on, Effect, EffectKind, EffectSettings};
 pub use enhance::{auto_enhance, denoise, Enhance, Look};
+pub use exoimage_core::pixels::flatten_alpha;
+pub(crate) use exoimage_core::pixels::par_rows;
 pub use fill::fill_area;
-pub(crate) use filters::par_rows;
-pub use filters::{flatten_alpha, rotated_size, Filter};
+pub use filters::{rotated_size, Filter};
 pub use history::History;
-pub(crate) use ops::resize_lanczos;
 pub use ops::{apply, height_for_width, is_jpeg_lossless_op, EditOp};
 pub use overlay::{
     draw_text, draw_watermark, placement_origin, text_box_size, text_picture, OverlayError, Placement,

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use exif::{Exif, In, Tag, Value};
 
-use crate::image_io::{read_exif, shown_tag, LoadedImage, Notes};
+use crate::image_io::{moved, read_exif, shown_tag, LoadedImage, Notes};
 
 /// One line of the panel.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +100,11 @@ fn fields(exif: &Exif, tags: &[(&'static str, Tag)]) -> Vec<InfoLine> {
         .filter_map(|&(key, tag)| {
             let field = exif.get_field(tag, In::PRIMARY)?;
             let text = match &field.value {
+                // (Written as in the fields for editing.)
+                Value::Ascii(parts) if tag == Tag::DateTimeOriginal => {
+                    let text = ascii(parts);
+                    moved(&text, 0).unwrap_or(text)
+                }
                 Value::Ascii(parts) => ascii(parts),
                 _ => field.display_value().with_unit(exif).to_string(),
             };

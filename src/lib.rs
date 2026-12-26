@@ -14,13 +14,17 @@ use clap::{Parser, ValueEnum};
 // Pulls in the Rust code that build.rs generated from ui/main.slint (MainWindow, Tr, ...).
 slint::include_modules!();
 
+// Shared with ExoImageBrowser (crates/exoimage-core); known here under their old names.
+#[cfg(test)]
+use exoimage_core::test_fixtures;
+use exoimage_core::{filetypes, fonts, raw};
+
 mod animation;
 mod app;
 mod assistant;
 mod batch;
 mod clipboard;
 mod fileops;
-mod fonts;
 mod guide;
 mod hex;
 mod hotkey;
@@ -34,7 +38,6 @@ mod edit;
 #[allow(unused)]
 mod documents;
 mod downloads;
-mod filetypes;
 mod folder;
 #[allow(unused)]
 mod image_io;
@@ -48,15 +51,12 @@ mod pdf;
 mod plugins;
 mod prefetch;
 mod print;
-mod raw;
 mod screen;
 mod settings;
 // (The one who opens it is the other program.)
 #[allow(dead_code)]
 mod shared_memory;
 mod single_instance;
-#[cfg(test)]
-mod test_fixtures;
 mod theme;
 mod thumbs;
 mod toolbar;

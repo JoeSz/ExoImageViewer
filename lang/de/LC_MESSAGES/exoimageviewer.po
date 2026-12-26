@@ -2244,9 +2244,6 @@ msgstr "Stichwörter"
 msgid "Rating"
 msgstr "Bewertung"
 
-msgid "The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first."
-msgstr "Die Beschreibung wird noch bearbeitet: bitte zuerst „Speichern“ oder „Abbrechen“ in der Seitenleiste."
-
 msgid "Description saved: {}"
 msgstr "Beschreibung gespeichert: {}"
 
@@ -3000,9 +2997,6 @@ msgstr "Für diese Datei kann keine Beschreibung gespeichert werden."
 msgid "No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again."
 msgstr "Kein Modell gefunden, das Bilder versteht. Starten Sie Ollama, LM Studio oder Lemonade und versuchen Sie es erneut."
 
-msgid "Not sent: this model does not run on this computer. In the settings you can allow your own network."
-msgstr "Nicht gesendet: Dieses Modell läuft nicht auf diesem Computer. Ihr eigenes Netz können Sie in den Einstellungen erlauben."
-
 msgid "The model {} is not there any more. Choose another one in the settings."
 msgstr "Das Modell {} ist nicht mehr da. Wählen Sie in den Einstellungen ein anderes."
 
@@ -3026,9 +3020,6 @@ msgstr "Dasselbe Modell"
 
 msgid "None: the first model writes in the language itself"
 msgstr "Keine: Das erste Modell schreibt gleich in dieser Sprache"
-
-msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
-msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit einem Sprachmodell von Ollama, LM Studio oder Lemonade: in der Karte \"Beschreibung\" und unter Bild → KI."
 
 msgid "Looking for Ollama, LM Studio and Lemonade…"
 msgstr "Ollama, LM Studio und Lemonade werden gesucht…"
@@ -3069,15 +3060,6 @@ msgstr "4096 Pixel"
 msgid "As it is: slow, needs much memory"
 msgstr "Original: langsam, braucht viel Speicher"
 
-msgid "Only models on this computer"
-msgstr "Nur Modelle auf diesem Computer"
-
-msgid "The picture may go to a computer in your own network, never into the internet."
-msgstr "Das Bild darf zu einem Computer in Ihrem eigenen Netz gehen, nie ins Internet."
-
-msgid "Its address"
-msgstr "Seine Adresse"
-
 msgid "Look again"
 msgstr "Erneut suchen"
 
@@ -3086,3 +3068,123 @@ msgstr "Das wird das Modell gefragt (die Wörter in geschweiften Klammern füllt
 
 msgid "The usual text"
 msgstr "Der übliche Text"
+
+msgid "Remove the location…"
+msgstr "Ort entfernen…"
+
+msgid "Remove all data…"
+msgstr "Alle Daten entfernen…"
+
+msgid "Not a date. So it is understood: 2026-12-31 18:30:00"
+msgstr "Das ist kein Datum. So wird es verstanden: 2026-12-31 18:30:00"
+
+msgid "Not a position. So it is understood: 46.8467, 17.7234, or the address of a map page."
+msgstr "Das ist keine Position. So wird sie verstanden: 46.8467, 17.7234, oder die Adresse einer Kartenseite."
+
+msgid "This does not fit into the field."
+msgstr "Das passt nicht in dieses Feld."
+
+msgid "−1 hour"
+msgstr "−1 Stunde"
+
+msgid "+1 hour"
+msgstr "+1 Stunde"
+
+msgid "Date of the file"
+msgstr "Datum der Datei"
+
+msgid "Fewer fields"
+msgstr "Weniger Felder"
+
+msgid "More fields ({})"
+msgstr "Weitere Felder ({})"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Owner of the camera"
+msgstr "Besitzer der Kamera"
+
+msgid "Serial number"
+msgstr "Seriennummer"
+
+msgid "Changed on"
+msgstr "Geändert am"
+
+msgid "The fields in the sidebar are still being edited: \"Save\" or \"Cancel\" there first."
+msgstr "Die Felder in der Seitenleiste werden noch bearbeitet: Drücken Sie dort zuerst \"Speichern\" oder \"Abbrechen\"."
+
+msgid "Details saved: {}"
+msgstr "Details gespeichert: {}"
+
+msgid "The details of {} could not be changed: {}"
+msgstr "Die Details von {} konnten nicht geändert werden: {}"
+
+msgid "The details of {} are damaged and cannot be changed."
+msgstr "Die Daten von {} sind beschädigt und können nicht geändert werden."
+
+msgid "All data removed: {}"
+msgstr "Alle Daten entfernt: {}"
+
+msgid "Location removed: {}"
+msgstr "Ort entfernt: {}"
+
+msgid "Remove all data from {}? Date, camera, location, description and tags go for good, the picture stays as it is."
+msgstr "Alle Daten aus {} entfernen? Datum, Kamera, Ort, Beschreibung und Schlagwörter sind dann endgültig weg, das Bild selbst bleibt, wie es ist."
+
+msgid "Remove the location from {}? It cannot be brought back."
+msgstr "Ort aus {} entfernen? Er lässt sich nicht zurückholen."
+
+msgid "Remove all data"
+msgstr "Alle Daten entfernen"
+
+msgid "Remove the location"
+msgstr "Ort entfernen"
+
+msgid "Describe with AI (internet)"
+msgstr "Mit KI beschreiben (Internet)"
+
+msgid "The picture may go"
+msgstr "Wohin das Bild darf"
+
+msgid "Nowhere: only models on this computer"
+msgstr "Nirgendwohin: nur Modelle auf diesem Computer"
+
+msgid "Into the own network, too"
+msgstr "Auch ins eigene Netz"
+
+msgid "Into the internet, too"
+msgstr "Auch ins Internet"
+
+msgid "Services in the internet see every picture that you have described, and cost money. You need an account and a key there."
+msgstr "Dienste im Internet bekommen jedes Bild, das Sie beschreiben lassen, und kosten Geld. Sie brauchen dort ein Konto und einen Schlüssel."
+
+msgid "Another address"
+msgstr "Andere Adresse"
+
+msgid "The key is in the store of the system"
+msgstr "Der Schlüssel liegt im Passwortspeicher des Systems"
+
+msgid "Key (it goes into the store of the system)"
+msgstr "API-Schlüssel (kommt in den Passwortspeicher des Systems)"
+
+msgid "Store it"
+msgstr "Speichern"
+
+msgid "Not sent: this model is farther away than you have allowed. The settings of the AI assistant say how far a picture may go."
+msgstr "Nicht gesendet: Dieses Modell läuft weiter weg, als Sie erlaubt haben. In den Einstellungen des KI-Assistenten legen Sie fest, wohin ein Bild darf."
+
+msgid "Not sent: this address in the internet is not encrypted. It has to begin with https://."
+msgstr "Nicht gesendet: Diese Adresse im Internet ist nicht verschlüsselt. Sie muss mit https:// beginnen."
+
+msgid "The service does not accept the key. Remove it in the settings of the AI assistant and enter it again."
+msgstr "Der Dienst nimmt den Schlüssel nicht an. Entfernen Sie ihn in den Einstellungen des KI-Assistenten und geben Sie ihn neu ein."
+
+msgid "The key could not be kept: the password store of the system does not answer. {}"
+msgstr "Der Schlüssel konnte nicht abgelegt werden: Der Passwortspeicher des Systems antwortet nicht. {}"
+
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI."
+msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit einem Sprachmodell von Ollama, LM Studio, Lemonade, Claude oder OpenAI: in der Karte \"Beschreibung\" und unter Bild → KI."
+
+msgid "Own network"
+msgstr "Eigenes Netz"

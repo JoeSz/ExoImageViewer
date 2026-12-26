@@ -460,7 +460,8 @@ mod tests {
             let picture = list.iter().any(|(n, k)| *k == Kind::Picture && (n == part || n == "VP8"));
             assert!(picture, "{name} {list:?}");
         }
-        let heic = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/heic/photo.heic");
+        let heic =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/exoimage-core/tests/fixtures/heic/photo.heic");
         let list = found(&heic);
         assert!(has(&list, "ftyp", Kind::Structure) && has(&list, "mdat", Kind::Picture), "{list:?}");
         fs::write(dir.join("a.txt"), "hello").unwrap();

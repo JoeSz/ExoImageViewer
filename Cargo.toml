@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.26.0"
+version = "0.27.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -11,8 +11,8 @@ default-run = "exoimageviewer"
 
 # The plugins that come with the program are built with it.
 [workspace]
-members = ["plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant"]
-default-members = [".", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant"]
+members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant"]
+default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]
@@ -23,9 +23,11 @@ doctest = false
 [features]
 # libjpeg-turbo built from source and linked in, instead of the one of the system (Linux; for systems with an older
 # version than 3.0). Set TURBOJPEG_SOURCE=vendor, too.
-bundled-jpeg = ["turbojpeg/cmake"]
+bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 
 [dependencies]
+# Shared with ExoImageBrowser: image files, their data, file types, small pictures.
+exoimage-core = { path = "crates/exoimage-core" }
 # UI toolkit. What draws the windows is chosen per system below, so that nothing unused is in the program.
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
@@ -43,10 +45,6 @@ thiserror = "2"
 # Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO ... (pure Rust). All of its formats but "avif", which is only a
 # writer for AVIF (large, not used).
 image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
-# HEIC (iPhone photos) and AVIF, only reading (pure Rust; round 4, task 47).
-heifer = { version = "1.9", default-features = false, features = ["heic", "avif"] }
-# PNG written row by row, so saving can show its progress (already used by image).
-png = "0.18"
 # Compressing the picture of the print PDF (task 18; already used by the image decoders).
 flate2 = "1"
 # The system language, when the settings switch back to "system language" while the program runs.
@@ -55,37 +53,24 @@ sys-locale = "0.3"
 arboard = { version = "3.7", features = ["wayland-data-control"] }
 # Moving files to the trash / recycle bin (freedesktop trash on Linux, recycle bin on Windows).
 trash = "5"
-# Lossy (and lossless) WebP saving with libwebp (built from the bundled source by the crate).
-webp = "0.3"
-# The same library directly, for writing animated WebP; and the GIF writer (task 34b). Both were there already, as
-# parts of `webp` and `image`.
-libwebp-sys = "0.9"
+# The GIF writer of the batch mode (already part of `image`).
 gif = "0.14"
 # Reading / writing the EXIF and ICC blocks of JPEG, PNG and WebP files when saving (pure Rust).
 img-parts = "0.4"
 # EXIF data for the properties panel (pure Rust).
 kamadak-exif = "0.6"
-# Reads XMP, the XML text with title, description and tags of a photo (pure Rust, already used by resvg).
-roxmltree = "0.21"
 # Text and text watermarks (task 16): the system fonts (fontdb) and drawing their glyphs (ab_glyph); both
 # pure Rust and already used by Slint.
 fontdb = "0.24"
 ab_glyph = "0.2"
 # Drawing on the image: lines, arrows, circles with smooth edges (task 28; pure Rust, already used by Slint).
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
-# SVG drawings, drawn anew for every zoom (task 33; pure Rust, already used by Slint). No svgz here: unpacking has a
-# size limit of our own.
-resvg = { version = "0.49", default-features = false, features = ["text", "raster-images"] }
-# JPEG XL, only reading (task 33; pure Rust), with colour management for embedded profiles.
-jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
 # The user guide: Markdown to a web page (already used by Slint).
 pulldown-cmark = { version = "0.13", default-features = false }
 # Natural sort order: img2 before img10.
 natord = "1"
 # Fast (SIMD) image scaling for the view and the mip levels.
 fast_image_resize = { version = "6", features = ["rayon"] }
-# Reads the raw data of cameras (task 36; LGPL-2.1).
-rawler = "0.8"
 # The system's own file dialog (KDE: through the XDG desktop portal).
 rfd = "0.18"
 # Loads the plugins that are a library (already used by the build).
@@ -105,8 +90,6 @@ slint = { version = "1.19", default-features = false, features = ["backend-qt"] 
 turbojpeg = { version = "1.6", default-features = false, features = ["pkg-config"] }
 # D-Bus (pure Rust): KWin tells the free screen area and places the window (KDE), later the KWin screenshot.
 zbus = "5"
-# Tags, rating and comment that Dolphin keeps next to a file (extended attributes) survive saving over it.
-xattr = "1"
 # A few lines of C++ that give Qt light or dark colours (src/theme.rs); both are used by Slint's Qt backend already.
 # qttypes only tells the build script where Qt is.
 cpp = "0.5"
@@ -133,6 +116,8 @@ windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] 
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 
 [dev-dependencies]
+# Pictures and folders for the tests.
+exoimage-core = { path = "crates/exoimage-core", features = ["fixtures"] }
 # The tests draw the real window without a display.
 slint = { version = "1.19", default-features = false, features = ["renderer-software"] }
 
@@ -143,3 +128,9 @@ cpp_build = "0.5"
 [profile.release]
 # No debug symbols in the shipped program: much smaller file.
 strip = true
+# The decoders are used by two crates (this one and exoimage-core): without this the same functions are in it several times.
+lto = "thin"
+
+[profile.release.package.exoimage-core]
+# In one piece, for the same reason.
+codegen-units = 1

@@ -8,6 +8,8 @@ pub const TITLE: Id = (2, 5);
 pub const KEYWORDS: Id = (2, 25);
 pub const AUTHOR: Id = (2, 80);
 pub const COPYRIGHT: Id = (2, 116);
+/// Day and time of the photo.
+pub const DATES: [Id; 2] = [(2, 55), (2, 60)];
 pub const CAPTION: Id = (2, 120);
 
 const CHARACTER_SET: Id = (1, 90);

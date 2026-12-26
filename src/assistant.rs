@@ -14,8 +14,11 @@ pub const PROMPT: &str = include_str!("../plugins/ai-assistant/prompt.txt");
 pub const SIDES: [u32; 4] = [1024, 2048, 4096, 0];
 
 /// Models that did well with photos and with translating, the best first. Only used until the user has chosen.
-const EYES: [&str; 4] = ["qwen3.5:9b", "qwen3-vl:8b", "gemma4:12b", "gemma4:e4b"];
+const EYES: [&str; 5] = ["qwen3.5:9b", "qwen3-vl:8b", "gemma4:12b", "gemma4:e4b", "claude-haiku-5-5"];
 const WORDS: [&str; 2] = ["qwen3.6:35b-a3b", "translategemma:12b"];
+
+/// How far a picture may go, the nearest first.
+pub const REACHES: [&str; 3] = ["here", "network", "internet"];
 
 /// Instead of the name of a translator: the model writes in the language itself.
 pub const NO_TRANSLATOR: &str = "-";
@@ -34,8 +37,10 @@ pub struct AssistantSettings {
     /// "": that of the program.
     pub language: String,
     pub side: u32,
-    /// Also other computers in the own network. (Never further.)
-    pub network: bool,
+    /// How far a picture may go: "here", "network" (the own one), "internet".
+    pub reach: String,
+    /// Where the chosen model runs, as the plugin has seen it: the same three.
+    pub place: String,
     /// "": the usual one.
     pub prompt: String,
     /// How long the steps took with a model.
@@ -50,7 +55,8 @@ impl Default for AssistantSettings {
             translator: String::new(),
             language: String::new(),
             side: 2048,
-            network: false,
+            reach: REACHES[0].into(),
+            place: String::new(),
             prompt: String::new(),
             seconds: BTreeMap::new(),
         }
@@ -67,7 +73,7 @@ impl AssistantSettings {
         };
         let text = |text: &str| text.as_bytes().to_vec();
         vec![
-            ("farthest", if self.network { "network" } else { "here" }.into()),
+            ("farthest", text(&self.reach)),
             ("server", text(&self.server)),
             ("kind", kind_of(&self.server).into()),
             ("model", text(&self.model)),
@@ -76,6 +82,16 @@ impl AssistantSettings {
             ("side", self.side.to_string().into()),
             ("prompt", text(&self.prompt)),
         ]
+    }
+
+    /// The chosen model is farther away than what is allowed now: next time one is looked for again.
+    pub fn forget_the_far_one(&mut self) {
+        let how_far = |place: &str| REACHES.iter().position(|one| *one == place).unwrap_or(0);
+        if how_far(&self.place) > how_far(&self.reach) {
+            let nothing = AssistantSettings::default();
+            (self.server, self.model) = (nothing.server, nothing.model);
+            (self.translator, self.place) = (nothing.translator, nothing.place);
+        }
     }
 
     pub fn language_or<'a>(&'a self, language: &'a str) -> &'a str {
@@ -113,7 +129,13 @@ impl AssistantSettings {
 
 /// One of those that the plugin looks for by itself (plugins/ai-assistant/server.rs).
 pub fn is_known(url: &str) -> bool {
-    let known = ["http://127.0.0.1:11434", "http://127.0.0.1:1234/v1", "http://127.0.0.1:13305/v1"];
+    let known = [
+        "http://127.0.0.1:11434",
+        "http://127.0.0.1:1234/v1",
+        "http://127.0.0.1:13305/v1",
+        "https://api.anthropic.com/v1",
+        "https://api.openai.com/v1",
+    ];
     url.is_empty() || known.contains(&url)
 }
 
@@ -129,7 +151,9 @@ pub fn address(typed: &str) -> String {
 
 /// The language that a server speaks.
 fn kind_of(url: &str) -> &'static str {
-    if url.contains("/v1") {
+    if url.starts_with("https://api.anthropic.com") {
+        "claude"
+    } else if url.contains("/v1") {
         "openai"
     } else {
         "ollama"
@@ -194,6 +218,8 @@ pub struct Server {
     pub url: String,
     /// "here", "network", "internet", "unknown"
     pub place: String,
+    /// A key for it is in the store of the system.
+    pub key: bool,
     pub models: Vec<Model>,
     pub problem: String,
 }
@@ -212,19 +238,24 @@ impl Server {
         serde_json::from_str(json).unwrap_or_default()
     }
 
-    /// Those that can be asked: not in a cloud. `seeing`: only those that may understand pictures.
-    pub fn usable(&self, seeing: bool) -> Vec<&Model> {
-        let fits = |model: &&Model| model.cloud.is_empty() && (!seeing || model.sees != Some(false));
+    /// Those that can be asked: `far`: also in a cloud. `seeing`: only those that may understand pictures.
+    pub fn usable(&self, seeing: bool, far: bool) -> Vec<&Model> {
+        let fits = |model: &&Model| (far || model.cloud.is_empty()) && (!seeing || model.sees != Some(false));
         self.models.iter().filter(fits).collect()
     }
 
     /// The best models of this server for looking and for translating ("": the same one).
     pub fn advice(&self) -> Option<(String, String)> {
-        let seeing = self.usable(true);
+        // (One in a cloud is only taken if the user chooses it.)
+        let seeing = self.usable(true, false);
         let known = EYES.iter().find_map(|name| seeing.iter().find(|model| model.name == *name));
         let sure = || seeing.iter().find(|model| model.sees == Some(true));
         let eyes = known.or_else(sure)?.name.clone();
-        let all = self.usable(false);
+        if self.place == "internet" {
+            // Those write in every language.
+            return Some((eyes, NO_TRANSLATOR.into()));
+        }
+        let all = self.usable(false, false);
         let words = WORDS.iter().find(|name| all.iter().any(|model| model.name == **name));
         Some((eyes, words.map(|name| name.to_string()).unwrap_or_default()))
     }
@@ -235,10 +266,14 @@ pub fn choose(settings: &mut AssistantSettings, servers: &[Server]) -> bool {
     if !settings.model.is_empty() {
         return true;
     }
-    let wanted = |server: &&Server| settings.server.is_empty() || server.url == settings.server;
+    // (Never one in the internet by itself.)
+    let wanted = |server: &&Server| {
+        server.place != "internet" && (settings.server.is_empty() || server.url == settings.server)
+    };
     let found = servers.iter().filter(wanted).find_map(|server| Some((server, server.advice()?)));
     let Some((server, (eyes, words))) = found else { return false };
     settings.server = server.url.clone();
+    settings.place = server.place.clone();
     settings.model = eyes;
     if settings.translator.is_empty() {
         settings.translator = words;
@@ -296,7 +331,14 @@ mod tests {
     }
 
     fn server(url: &str, models: Vec<Model>) -> Server {
-        Server { name: String::new(), url: url.into(), place: "here".into(), models, problem: String::new() }
+        Server {
+            name: String::new(),
+            url: url.into(),
+            place: "here".into(),
+            key: false,
+            models,
+            problem: String::new(),
+        }
     }
 
     #[test]
@@ -323,6 +365,26 @@ mod tests {
         // What was chosen stays.
         assert!(choose(&mut settings, &[with_known]));
         assert_eq!(settings.model, "some-vl");
+    }
+
+    #[test]
+    fn a_service_in_the_internet_is_never_the_first_choice() {
+        let mut claude =
+            server("https://api.anthropic.com/v1", vec![model("claude-haiku-5-5", Some(true), "")]);
+        claude.place = "internet".into();
+        let mut settings = AssistantSettings { reach: "internet".into(), ..Default::default() };
+        assert!(!choose(&mut settings, &[claude.clone()]));
+        assert_eq!(claude.advice(), Some(("claude-haiku-5-5".into(), NO_TRANSLATOR.into())));
+        // Allowed no more: it is forgotten.
+        (settings.server, settings.model, settings.place) =
+            (claude.url.clone(), "x".into(), "internet".into());
+        settings.forget_the_far_one();
+        assert_eq!(settings.model, "x");
+        settings.reach = "network".into();
+        settings.forget_the_far_one();
+        assert_eq!((settings.model.as_str(), settings.server.as_str()), ("", ""));
+        // Without a word: only this computer.
+        assert!(AssistantSettings::default().told("hu").contains(&("farthest", b"here".to_vec())));
     }
 
     #[test]
@@ -360,6 +422,7 @@ mod tests {
         assert_eq!(address(" 192.168.1.20:11434/ "), "http://192.168.1.20:11434");
         assert_eq!(address("http://box:1234/v1"), "http://box:1234/v1");
         assert_eq!((kind_of("http://box:1234/v1"), kind_of("http://box:11434")), ("openai", "ollama"));
+        assert_eq!(kind_of("https://api.anthropic.com/v1"), "claude");
         assert!(is_known("") && is_known("http://127.0.0.1:1234/v1") && !is_known("http://box"));
     }
 

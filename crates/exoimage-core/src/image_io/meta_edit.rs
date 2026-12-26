@@ -558,50 +558,11 @@ fn xmp_property(text: &str, colon: usize) -> Option<std::ops::Range<usize>> {
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
-    use crate::image_io::{embed_metadata, Metadata};
-    use exif::experimental::Writer;
-    use exif::{Context, Field, In, Rational, Reader, Tag, Value};
+    use crate::test_fixtures::{camera_exif, camera_file};
+    use exif::{Context, In, Reader, Tag, Value};
     use image::ImageFormat;
-
-    /// A camera's EXIF block: maker, model, date, orientation, position and a maker note.
-    pub fn camera_exif(orientation: u16, little_endian: bool) -> Vec<u8> {
-        let text = |s: &str| Value::Ascii(vec![s.as_bytes().to_vec()]);
-        let degrees = |d| Value::Rational([(d, 1), (29, 1), (5244, 100)].map(Rational::from).to_vec());
-        let field = |tag, value| Field { tag, ifd_num: In::PRIMARY, value };
-        let fields = [
-            field(Tag::Make, text("ExoCam")),
-            field(Tag::Model, text("Model Seven")),
-            field(Tag::Orientation, Value::Short(vec![orientation])),
-            field(Tag::DateTimeOriginal, text("2019:08:07 06:05:04")),
-            field(Tag::MakerNote, Value::Undefined(b"maker note bytes".to_vec(), 0)),
-            field(Tag::GPSLatitudeRef, text("N")),
-            field(Tag::GPSLatitude, degrees(47)),
-            field(Tag::GPSLongitudeRef, text("E")),
-            field(Tag::GPSLongitude, degrees(19)),
-            // Windows' author ("Old"), UTF-16
-            field(Tag(Context::Tiff, 0x9C9D), Value::Byte(b"O\0l\0d\0\0\0".to_vec())),
-        ];
-        let mut writer = Writer::new();
-        fields.iter().for_each(|f| writer.push_field(f));
-        let mut out = std::io::Cursor::new(Vec::new());
-        writer.write(&mut out, little_endian).unwrap();
-        out.into_inner()
-    }
-
-    /// An image file with that EXIF block and a colour profile.
-    pub fn camera_file(format: ImageFormat, orientation: u16) -> Vec<u8> {
-        let mut out = std::io::Cursor::new(Vec::new());
-        let img = image::DynamicImage::ImageRgb8(crate::test_fixtures::red_corner_image(64, 48));
-        img.write_to(&mut out, format).unwrap();
-        // embed_metadata would set the orientation to 1, so the EXIF block goes in directly.
-        let icc = Metadata { icc: Some(b"a colour profile".to_vec()), ..Default::default() };
-        let with_icc = embed_metadata(out.into_inner(), &icc);
-        let mut image = img_parts::DynImage::from_bytes(with_icc.into()).unwrap().unwrap();
-        image.set_exif(Some(camera_exif(orientation, orientation.is_multiple_of(2)).into()));
-        image.encoder().bytes().to_vec()
-    }
 
     const FORMATS: [ImageFormat; 3] = [ImageFormat::Jpeg, ImageFormat::Png, ImageFormat::WebP];
 

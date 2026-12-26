@@ -92,6 +92,7 @@
 <li><strong>Finom forgatás (Ctrl+U):</strong> a <strong>Szélek levágása</strong> levágja a ferde széleket; a világos keret mutatja, mi marad.</li>
 <li><strong>Dokumentum optimalizálása…:</strong> a lefényképezett lapból szabályos téglalap lesz, és ha kéred, fehér papír, árnyékok nélkül. <strong>Görbe vagy gyűrött lap</strong> (nyitott könyv, gyűrt számla): ugyanott a <strong>Görbe lap kisimítása (AI)</strong> gomb az egész lapot kiegyenesíti. Ehhez egyszer le kell tölteni a modellt (32 MB, <strong>Kép → AI → Modellek…</strong>). Utána a sarkokkal a széle levágható, és választható a fehér papír. A <strong>Mégse</strong> a kisimítást is visszavonja. Akkor a legjobb, ha a képen a lap mind a négy széle látszik.</li>
 <li><strong>Leírás, címkék, értékelés:</strong> a tulajdonságok (<strong>Alt+Enter</strong>) „Leírás” kártyáján a <strong>Szerkesztés</strong>. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.</li>
+<li><strong>A fotó adatai (EXIF):</strong> ugyanott a „Részletek” kártyán a <strong>Szerkesztés</strong>. Átírható a készítés ideje, a hely, a gép, az objektív, a záridő, a megjegyzés és a többi szöveg vagy szám. Ha rosszul járt a gép órája, a <strong>−1 óra</strong> és a <strong>+1 óra</strong> gomb eltolja. A helyhez koordinátát vagy egy térképoldal címét is bemásolhatod. A <strong>Hely törlése</strong> és a <strong>Minden adat törlése</strong> előbb rákérdez, mert nem vonható vissza. JPEG, PNG, WebP és TIFF fájlnál működik; a kép maga nem változik.</li>
 <li><strong>RAW előhívása…</strong>, vörösszem-javítás, <strong>Szöveg…</strong>, <strong>Vízjel…</strong> és a szűrők a <strong>Kép</strong> menüben vannak.</li>
 <li><strong>Rajzolás közben</strong> az oldalsáv fényei, színei és effektjei is használhatók. Ha csak egy részre kell egy effekt, húzz a <strong>Shift</strong> és a jobb egérgomb nyomva tartásával, vagy nyomd meg a rajzpanel <strong>Terület kijelölése</strong> gombját.</li>
 </ul>
@@ -146,8 +147,9 @@
 <li>A szöveg a szerkesztő mezőkbe kerül. <strong>Amit te írtál, azt nem írja felül:</strong> az AI szövege alatta jelenik meg, a <strong>Csere</strong> gombbal válthatsz. Javítsd át, és <strong>Mentés</strong>. Mentés nélkül semmi nem kerül a fájlba.</li>
 </ol>
 <ul>
-<li><strong>Hol fut a modell?</strong> A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Az interneten futó modelleket (például az Ollama felhős modelljeit) a program nem használja.</li>
+<li><strong>Hol fut a modell?</strong> A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Narancssárga felhő = az internet. Ilyet a program csak akkor használ, ha a beállításokban engedélyezed, és a jelzés már a gombon ott van, mielőtt bármit elküldenél.</li>
 <li><strong>Beállítások → Bővítmények → AI-asszisztens:</strong> a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.</li>
+<li><strong>Claude, OpenAI vagy más internetes szolgáltatás:</strong> a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget, és add meg a szolgáltatásnál kapott API-kulcsot. A kulcs a rendszer jelszótárába kerül (KDE Wallet, Windows Hitelesítőadat-kezelő, macOS Kulcskarika), nem fájlba. A szolgáltatás minden leírt képet megkap, és a használat pénzbe kerül.</li>
 <li>A leírás tévedhet. Olvasd el, mielőtt mented.</li>
 </ul>
 <h2 id="nyomtatás">Nyomtatás</h2>
@@ -189,7 +191,7 @@
 <h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
 <p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.</p>
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
-<p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet: ha az AI-asszisztensnél kikapcsolod a „Csak ezen a gépen futó modell” beállítást, a leíráshoz a kép a saját hálózatod egy másik gépére mehet.</p>
+<p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet, és csak akkor, ha te engedélyezed: az AI-asszisztens „Meddig mehet a kép” beállítása alapból csak ezt a gépet engedi, de megengedheted a saját hálózatodat vagy az internetet is.</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
 <p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
 <h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>

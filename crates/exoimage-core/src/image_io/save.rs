@@ -8,10 +8,20 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::codecs::jpeg::JpegEncoder;
-use image::{ColorType, DynamicImage, ImageEncoder, ImageFormat, RgbaImage};
+use image::{ColorType, DynamicImage, ImageFormat, RgbaImage};
+use serde::{Deserialize, Serialize};
 
 use super::metadata::{embed_metadata, Metadata};
-use crate::settings::PngLevel;
+
+/// PNG compression level when saving.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PngLevel {
+    Fast,
+    #[default]
+    Default,
+    Best,
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct SaveOptions {
@@ -68,7 +78,7 @@ pub fn encode_with_progress(
     match opts.format {
         ImageFormat::Jpeg => {
             // JPEG has no alpha: transparent areas get the background colour (not black).
-            let rgb = crate::edit::flatten_alpha(img, opts.background).to_rgb8();
+            let rgb = crate::pixels::flatten_alpha(img, opts.background).to_rgb8();
             JpegEncoder::new_with_quality(&mut out, opts.jpeg_quality.clamp(1, 100))
                 .encode_image(&rgb)
                 .map_err(err)?;
@@ -120,8 +130,9 @@ fn icon_sizes(img: &DynamicImage) -> Vec<RgbaImage> {
             let part = |v: u32| {
                 ((u64::from(v) * u64::from(side) + u64::from(longer) / 2) / u64::from(longer)).max(1)
             };
-            let small = crate::edit::resize_lanczos(img, part(img.width()) as u32, part(img.height()) as u32)
-                .to_rgba8();
+            let small =
+                crate::pixels::resize_lanczos(img, part(img.width()) as u32, part(img.height()) as u32)
+                    .to_rgba8();
             let mut icon = RgbaImage::new(side, side);
             let (x, y) = ((side - small.width()) / 2, (side - small.height()) / 2);
             image::imageops::replace(&mut icon, &small, x.into(), y.into());
@@ -287,24 +298,6 @@ mod tests {
             webp_lossless: true,
             webp_quality: 90.0,
             background: [255, 255, 255],
-        }
-    }
-
-    #[test]
-    fn jpeg_save_flattens_with_background() {
-        // Review point 5: a rotated image with transparent corners saved as JPEG gets the background colour.
-        let img = DynamicImage::ImageRgb8(red_corner_image(120, 80));
-        let turned = crate::edit::apply(
-            &img,
-            &crate::edit::EditOp::RotateAngle { degrees: 30.0, background: None, crop: false },
-        );
-        assert!(turned.color().has_alpha());
-        let data =
-            encode(&turned, &SaveOptions { background: [30, 90, 200], ..opts(ImageFormat::Jpeg) }).unwrap();
-        let back = image::load_from_memory_with_format(&data, ImageFormat::Jpeg).unwrap().to_rgb8();
-        let corner = back.get_pixel(1, 1).0;
-        for (got, want) in corner.iter().zip([30u8, 90, 200]) {
-            assert!(got.abs_diff(want) <= 4, "corner {corner:?}");
         }
     }
 

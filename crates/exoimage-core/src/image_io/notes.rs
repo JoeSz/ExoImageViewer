@@ -353,9 +353,10 @@ pub fn read_notes(path: &Path) -> Notes {
         from_png("Description"),
         beside::text(path, beside::COMMENT),
     ]);
-    let mut comments = vec![exif.as_ref().and_then(user_comment), from_exif(0x9C9C), from_png("Comment")];
+    let mut comments =
+        vec![exif.as_ref().and_then(user_comment), from_exif(TAG_XP_COMMENT), from_png("Comment")];
     // (Windows' "Subject".)
-    comments.push(from_exif(0x9C9F));
+    comments.push(from_exif(TAG_XP_SUBJECT));
     comments.extend(blocks.comments.iter().cloned().map(Some));
     let mut comment: Vec<String> = Vec::new();
     for text in comments.into_iter().flatten().map(|text| text.trim().to_string()) {
@@ -520,6 +521,10 @@ fn edited(data: &[u8], kind: Kind, edit: &NotesEdit) -> Result<Vec<u8>, MetaErro
     }
 }
 
+/// Windows' own comment, and its "Subject".
+const TAG_XP_COMMENT: u16 = 0x9C9C;
+const TAG_XP_SUBJECT: u16 = 0x9C9F;
+
 /// The blocks as they are in the file.
 struct Old {
     exif: Option<Vec<u8>>,
@@ -651,6 +656,72 @@ fn new_iptc(old: Option<&[u8]>, edit: &NotesEdit) -> Result<Option<Vec<u8>>, Met
         iptc.set(id, &values);
     }
     Ok(Some(iptc.into_data()))
+}
+
+/// What changing single camera fields does to a file (src/image_io/details.rs).
+pub(super) struct FieldChange<'a> {
+    pub fields: &'a mut dyn FnMut(&mut Tiff) -> Result<(), MetaError>,
+    /// The properties of the XMP text (name space, name) that go.
+    pub stale: &'a dyn Fn(&str, &str) -> bool,
+    /// The dates of the IPTC block go.
+    pub dates: bool,
+    /// All other comments go: the EXIF block has the new one.
+    pub comments: bool,
+}
+
+pub(super) fn change_fields(data: &[u8], path: &Path, change: FieldChange) -> Result<Vec<u8>, MetaError> {
+    let FieldChange { fields, stale, dates, comments } = change;
+    let mut in_exif = |tiff: &mut Tiff| -> Result<(), MetaError> {
+        fields(tiff)?;
+        if comments {
+            let gone = [TAG_XP_COMMENT, TAG_XP_SUBJECT].map(|tag| Tiff::windows_text(tag, ""));
+            tiff.set_all(gone.into()).ok_or(MetaError::Damaged)?;
+        }
+        Ok(())
+    };
+    let kind = kind(data, path).ok_or(MetaError::Unsupported)?;
+    if matches!(kind, Kind::Tiff) {
+        let mut tiff = Tiff::parse(data).ok_or(MetaError::Damaged)?;
+        in_exif(&mut tiff)?;
+        return in_tiff(&tiff.into_data(), None, |old| other_blocks(old, stale, dates));
+    }
+    // (Asked once per file, but the readers below want something that could be asked again.)
+    let in_exif = std::cell::RefCell::new(in_exif);
+    let change = |old: &Old| -> Result<New, MetaError> {
+        let mut tiff = match &old.exif {
+            Some(old) => Tiff::parse(old).ok_or(MetaError::Damaged)?,
+            None => Tiff::empty(),
+        };
+        (in_exif.borrow_mut())(&mut tiff)?;
+        Ok(New { exif: Some(Some(tiff.into_data())), ..other_blocks(old, stale, dates)? })
+    };
+    match kind {
+        Kind::Jpeg => {
+            let new = in_jpeg(data, change)?;
+            if !comments {
+                return Ok(new);
+            }
+            let mut jpeg = Jpeg::from_bytes(Bytes::from(new)).map_err(|_| MetaError::Damaged)?;
+            jpeg.segments_mut().retain(|segment| segment.marker() != markers::COM);
+            Ok(jpeg.encoder().bytes().to_vec())
+        }
+        Kind::Png => in_png(data, if comments { &["Comment"] } else { &[] }, change),
+        Kind::Webp => in_webp(data, change),
+        Kind::Tiff => Err(MetaError::Unsupported),
+    }
+}
+
+/// XMP and IPTC without what the changed fields say now.
+fn other_blocks(old: &Old, stale: &dyn Fn(&str, &str) -> bool, dates: bool) -> Result<New, MetaError> {
+    let xmp = old.xmp.as_deref().and_then(xmp::text).and_then(|text| {
+        let new = xmp::without(text, stale)?;
+        (new != text).then(|| xmp::packed(&new))
+    });
+    let iptc = old.iptc.as_deref().filter(|_| dates).and_then(Iptc::parse).map(|mut iptc| {
+        iptc::DATES.iter().for_each(|id| iptc.set(*id, &[]));
+        iptc.into_data()
+    });
+    Ok(New { exif: None, xmp, iptc })
 }
 
 type Change<'a> = &'a dyn Fn(&Old) -> Result<New, MetaError>;
@@ -912,9 +983,9 @@ mod beside {
 
 #[cfg(test)]
 mod tests {
-    use super::super::meta_edit::tests::camera_file;
     use super::*;
     use crate::image_io::{embed_metadata, load_image, read_metadata};
+    use crate::test_fixtures::camera_file;
     use crate::test_fixtures::temp_dir;
     use image::ImageFormat;
 

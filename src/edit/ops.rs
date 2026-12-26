@@ -3,8 +3,7 @@
 
 use std::sync::Arc;
 
-use fast_image_resize::images::{Image, ImageRef};
-use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
+use exoimage_core::pixels::resize_lanczos;
 use image::DynamicImage;
 
 use super::document::{apply_straighten, Straighten};
@@ -115,29 +114,13 @@ pub fn height_for_width(w: u32, h: u32, new_w: u32) -> u32 {
     ((f64::from(h) * f64::from(new_w) / f64::from(w.max(1))).round() as u32).max(1)
 }
 
-/// High quality resize (Lanczos3). Images with alpha keep it; others come back as RGB.
-pub(crate) fn resize_lanczos(img: &DynamicImage, w: u32, h: u32) -> DynamicImage {
-    let has_alpha = img.color().has_alpha();
-    let rgba = img.to_rgba8();
-    let src = ImageRef::new(rgba.width(), rgba.height(), rgba.as_raw(), PixelType::U8x4)
-        .expect("RgbaImage buffer matches its size");
-    let mut dst = Image::new(w, h, PixelType::U8x4);
-    let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Lanczos3));
-    Resizer::new().resize(&src, &mut dst, &options).expect("same pixel type on both sides");
-    let out = image::RgbaImage::from_raw(w, h, dst.into_vec()).expect("buffer matches its size");
-    if has_alpha {
-        DynamicImage::ImageRgba8(out)
-    } else {
-        DynamicImage::ImageRgb8(DynamicImage::ImageRgba8(out).to_rgb8())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::image_io::load_image;
+    use crate::image_io::{encode, load_image, PngLevel, SaveOptions};
     use crate::test_fixtures::{red_corner_image, temp_dir, write_jpeg_with_orientation};
     use crate::view::ViewState;
+    use image::ImageFormat;
 
     fn is_red(img: &DynamicImage, x: u32, y: u32) -> bool {
         let p = img.to_rgb8().get_pixel(x, y).0;
@@ -206,5 +189,27 @@ mod tests {
         assert!(!is_jpeg_lossless_op(&EditOp::RotateAngle { degrees: 90.0, background: None, crop: false }));
         assert!(!is_jpeg_lossless_op(&EditOp::Filter(Filter::Invert)));
         assert!(!is_jpeg_lossless_op(&EditOp::Tone(Box::default())));
+    }
+
+    #[test]
+    fn jpeg_save_flattens_with_background() {
+        // Review point 5: a rotated image with transparent corners saved as JPEG gets the background colour.
+        let img = DynamicImage::ImageRgb8(red_corner_image(120, 80));
+        let turned = apply(&img, &EditOp::RotateAngle { degrees: 30.0, background: None, crop: false });
+        assert!(turned.color().has_alpha());
+        let opts = SaveOptions {
+            format: ImageFormat::Jpeg,
+            jpeg_quality: 90,
+            png_compression: PngLevel::Default,
+            webp_lossless: true,
+            webp_quality: 90.0,
+            background: [255, 255, 255],
+        };
+        let data = encode(&turned, &SaveOptions { background: [30, 90, 200], ..opts }).unwrap();
+        let back = image::load_from_memory_with_format(&data, ImageFormat::Jpeg).unwrap().to_rgb8();
+        let corner = back.get_pixel(1, 1).0;
+        for (got, want) in corner.iter().zip([30u8, 90, 200]) {
+            assert!(got.abs_diff(want) <= 4, "corner {corner:?}");
+        }
     }
 }

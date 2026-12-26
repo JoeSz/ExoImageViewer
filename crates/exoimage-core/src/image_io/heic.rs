@@ -205,7 +205,7 @@ mod tests {
         let Some(folder) = std::env::var_os("HEIC_FOLDER") else { return };
         let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().flatten().map(|f| f.path()).collect();
         files.sort();
-        for path in files.iter().filter(|p| crate::folder::is_supported_image(p)) {
+        for path in files.iter().filter(|p| crate::filetypes::kind_of(p).is_some()) {
             let start = std::time::Instant::now();
             let head = read_head(path).map(|h| (h.format.to_string(), h.width, h.height));
             let (head_ms, start) = (start.elapsed().as_millis(), std::time::Instant::now());

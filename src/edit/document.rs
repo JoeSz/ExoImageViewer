@@ -5,8 +5,8 @@ use image::{DynamicImage, RgbaImage};
 use serde::{Deserialize, Serialize};
 
 use super::drawing::Point;
-use super::filters::par_rows;
 use super::overlay::same_kind;
+use super::par_rows;
 
 /// Top left, top right, bottom right, bottom left, in image pixels.
 pub type Quad = [Point; 4];

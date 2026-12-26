@@ -14,8 +14,8 @@ use tiny_skia::{
 };
 
 use super::bubble;
-use super::filters::par_rows;
 use super::overlay::same_kind;
+use super::par_rows;
 use super::picture::Picture;
 use crate::fonts::{load_font, plain_font};
 

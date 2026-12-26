@@ -1,17 +1,18 @@
-// The servers that run models: Ollama in its own language (only there the size of the context can be said), LM Studio, Lemonade
-// and all others in that of OpenAI.
+// The servers that run models: Ollama in its own language (only there the size of the context can be said), Claude in its own,
+// LM Studio, Lemonade, OpenAI and all others in that of OpenAI.
 
 use std::io::{BufRead, BufReader};
 use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::net::{agent, place_of_server, Place, FAR};
+use crate::net::{agent, place_of_server, Place, FAR, OPEN};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Ollama,
     OpenAi,
+    Claude,
 }
 
 /// Name, address and language of those that are looked for.
@@ -20,6 +21,12 @@ pub const KNOWN: [(&str, &str, Kind); 3] = [
     ("LM Studio", "http://127.0.0.1:1234/v1", Kind::OpenAi),
     ("Lemonade", "http://127.0.0.1:13305/v1", Kind::OpenAi),
 ];
+
+/// Services in the internet: only asked if the user has allowed that, and has given a key.
+pub const SERVICES: [(&str, &str, Kind); 2] =
+    [("Claude", "https://api.anthropic.com/v1", Kind::Claude), ("OpenAI", OPENAI, Kind::OpenAi)];
+const OPENAI: &str = "https://api.openai.com/v1";
+const CLAUDE_VERSION: &str = "2026-10-21";
 
 const CONNECT: Duration = Duration::from_secs(3);
 /// Loading a model of 20 GB from a slow disk.
@@ -32,6 +39,8 @@ pub struct Model {
     pub sees: Option<bool>,
     /// Where it really runs if that is somewhere else than the server.
     pub cloud: String,
+    /// It can be told not to think much (Claude).
+    pub effort: bool,
 }
 
 pub struct Server {
@@ -40,6 +49,7 @@ pub struct Server {
     pub url: String,
     pub place: Place,
     farthest: Place,
+    key: Option<String>,
 }
 
 /// What a model is asked.
@@ -65,7 +75,42 @@ impl Server {
         if place > farthest {
             return Err(FAR.into());
         }
-        Ok(Server { kind, url, place, farthest })
+        if place == Place::Internet && !url.starts_with("https://") {
+            return Err(OPEN.into());
+        }
+        Ok(Server { kind, url, place, farthest, key: None })
+    }
+
+    pub fn with_key(self, key: Option<String>) -> Server {
+        Server { key, ..self }
+    }
+
+    pub fn has_key(&self) -> bool {
+        self.key.is_some()
+    }
+
+    /// The headers by which the server knows the user.
+    fn signed<B>(&self, request: ureq::RequestBuilder<B>) -> ureq::RequestBuilder<B> {
+        let request = match self.kind {
+            Kind::Claude => request.header("anthropic-version", CLAUDE_VERSION),
+            _ => request,
+        };
+        match (&self.key, self.kind) {
+            (None, _) => request,
+            (Some(key), Kind::Claude) => request.header("x-api-key", key),
+            (Some(key), _) => request.header("Authorization", format!("Bearer {key}")),
+        }
+    }
+
+    /// Error texts of a server may repeat the key, or a part of it.
+    fn without_key(&self, why: String) -> String {
+        match &self.key {
+            Some(_) if why.contains("API key") || why.contains("api-key") || why == "HTTP 401" => {
+                WRONG_KEY.into()
+            }
+            Some(key) => why.replace(key.as_str(), "…"),
+            None => why,
+        }
     }
 
     fn agent(&self, answer: Duration) -> ureq::Agent {
@@ -73,8 +118,9 @@ impl Server {
     }
 
     fn get(&self, url: &str) -> Result<Value, String> {
-        let answer = self.agent(Duration::from_secs(10)).get(url).call().map_err(|err| err.to_string())?;
-        read(answer)
+        let request = self.signed(self.agent(Duration::from_secs(10)).get(url));
+        let answer = request.call().map_err(|err| err.to_string())?;
+        read(answer).map_err(|why| self.without_key(why))
     }
 
     fn post(
@@ -83,7 +129,7 @@ impl Server {
         body: &Value,
         wait: Duration,
     ) -> Result<ureq::http::Response<ureq::Body>, String> {
-        let request = self.agent(wait).post(url).header("Content-Type", "application/json");
+        let request = self.signed(self.agent(wait).post(url)).header("Content-Type", "application/json");
         request.send(body.to_string()).map_err(|err| err.to_string())
     }
 
@@ -100,7 +146,13 @@ impl Server {
                 let root = self.url.trim_end_matches("/v1").trim_end_matches("/api");
                 let own = self.get(&format!("{root}/api/v0/models")).unwrap_or_default();
                 let all = list["data"].as_array().cloned().unwrap_or_default();
-                Ok(all.iter().filter_map(|model| openai_model(model, &own)).collect())
+                let chats = |model: &&Value| self.url != OPENAI || is_openai_chat(model);
+                Ok(all.iter().filter(chats).filter_map(|model| openai_model(model, &own)).collect())
+            }
+            Kind::Claude => {
+                let list = self.get(&format!("{}/models?limit=100", self.url))?;
+                let all = list["data"].as_array().cloned().unwrap_or_default();
+                Ok(all.iter().filter_map(claude_model).collect())
             }
         }
     }
@@ -125,7 +177,7 @@ impl Server {
         let named = name.ends_with(":cloud") || name.ends_with("-cloud");
         let cloud =
             cloud.filter(|host| !host.is_empty()).or(named.then_some("ollama.com")).unwrap_or_default();
-        Some(Model { sees: can("vision"), cloud: cloud.to_string(), name })
+        Some(Model { sees: can("vision"), cloud: cloud.to_string(), effort: false, name })
     }
 
     /// Asks, and gives every piece of the answer as it comes; the first one means that the model is there.
@@ -139,11 +191,12 @@ impl Server {
         }
         let (url, body) = match self.kind {
             Kind::Ollama => (format!("{}/api/chat", self.url), ollama_question(question)),
-            Kind::OpenAi => (format!("{}/chat/completions", self.url), openai_question(question)),
+            Kind::OpenAi => (format!("{}/chat/completions", self.url), self.openai_question(question)),
+            Kind::Claude => (format!("{}/messages", self.url), claude_question(question)),
         };
         let answer = self.post(&url, &body, ANSWER)?;
         if !answer.status().is_success() {
-            return Err(read(answer).err().unwrap_or_default());
+            return Err(self.without_key(read(answer).err().unwrap_or_default()));
         }
         let mut complete = false;
         for line in BufReader::new(answer.into_body().into_reader()).lines() {
@@ -157,14 +210,19 @@ impl Server {
             // (Empty lines, and signs of life such as ": waiting".)
             let Ok(said) = serde_json::from_str::<Value>(line) else { continue };
             if let Some(why) = error_of(&said) {
-                return Err(why);
+                return Err(self.without_key(why));
             }
             let choice = &said["choices"][0];
             let text = said["message"]["content"].as_str().or(choice["delta"]["content"].as_str());
+            let text = text.or(said["delta"]["text"].as_str());
             piece(text.unwrap_or_default())?;
             let reason = said["done_reason"].as_str().or(choice["finish_reason"].as_str());
-            if reason == Some("length") {
+            let reason = reason.or(said["delta"]["stop_reason"].as_str());
+            if matches!(reason, Some("length" | "max_tokens")) {
                 return Err(TOO_LONG.into());
+            }
+            if matches!(reason, Some("refusal" | "content_filter")) {
+                return Err(REFUSED.into());
             }
             if said["done"] == true || reason.is_some() {
                 complete = true;
@@ -181,6 +239,10 @@ impl Server {
 
 /// The room for the answer was used up.
 pub const TOO_LONG: &str = "the answer became too long";
+pub const REFUSED: &str = "the model does not want to answer that";
+/// (The viewer knows this text: src/app/assistant.rs.)
+pub const WRONG_KEY: &str = "wrong key";
+pub const NO_KEY: &str = "no key";
 
 fn error_of(said: &Value) -> Option<String> {
     let error = said.get("error")?;
@@ -218,6 +280,7 @@ fn openai_model(listed: &Value, lm_studio: &Value) -> Option<Model> {
     Some(Model {
         sees: kind.map(|kind| kind == "vlm").or(labelled("vision")),
         cloud: listed["cloud_provider"].as_str().unwrap_or_default().to_string(),
+        effort: false,
         name,
     })
 }
@@ -252,25 +315,81 @@ fn ollama_question(question: &Question) -> Value {
     })
 }
 
-fn openai_question(question: &Question) -> Value {
-    let mut content = vec![json!({ "type": "text", "text": question.text })];
-    if let Some(picture) = question.picture {
-        let url = format!("data:image/jpeg;base64,{}", encoded(picture));
-        content.push(json!({ "type": "image_url", "image_url": { "url": url } }));
-    }
-    let mut messages = vec![json!({ "role": "user", "content": content })];
-    if !question.system.is_empty() {
-        messages.insert(0, json!({ "role": "system", "content": question.system }));
-    }
-    let form = json!({ "name": "answer", "strict": true, "schema": question.schema });
-    json!({
-        "model": question.model.name,
-        "stream": true,
-        "temperature": question.temperature,
-        "max_tokens": question.answer,
-        "response_format": { "type": "json_schema", "json_schema": form },
-        "messages": messages,
+/// OpenAI lists everything that it has, also for sounds, pictures and searching.
+fn is_openai_chat(model: &Value) -> bool {
+    let name = model["id"].as_str().unwrap_or_default();
+    let other =
+        ["audio", "realtime", "transcribe", "tts", "image", "search", "instruct", "embedding", "codex"];
+    let chat = name.starts_with("gpt-") || name.starts_with("chatgpt-") || name.starts_with('o');
+    chat && !other.iter().any(|word| name.contains(word)) && !name.starts_with("omni")
+}
+
+fn claude_model(listed: &Value) -> Option<Model> {
+    let can = |what: &str| listed["capabilities"][what]["supported"].as_bool();
+    Some(Model {
+        name: listed["id"].as_str()?.to_string(),
+        sees: Some(can("image_input").unwrap_or(true)),
+        cloud: String::new(),
+        effort: can("effort").unwrap_or(false),
     })
+}
+
+/// Thinking counts as a part of the answer, and some models cannot do without.
+const THINKING: usize = 4000;
+
+fn claude_question(question: &Question) -> Value {
+    let mut content = Vec::new();
+    if let Some(picture) = question.picture {
+        let source = json!({ "type": "base64", "media_type": "image/jpeg", "data": encoded(picture) });
+        content.push(json!({ "type": "image", "source": source }));
+    }
+    content.push(json!({ "type": "text", "text": question.text }));
+    // (No temperature: the newer models refuse it.)
+    let mut body = json!({
+        "model": question.model.name,
+        "max_tokens": question.answer + THINKING,
+        "stream": true,
+        "messages": [{ "role": "user", "content": content }],
+        "output_config": { "format": { "type": "json_schema", "schema": question.schema } },
+    });
+    if question.model.effort {
+        body["output_config"]["effort"] = json!("low");
+    }
+    if !question.system.is_empty() {
+        body["system"] = json!(question.system);
+    }
+    body
+}
+
+impl Server {
+    fn openai_question(&self, question: &Question) -> Value {
+        let mut content = vec![json!({ "type": "text", "text": question.text })];
+        if let Some(picture) = question.picture {
+            let url = format!("data:image/jpeg;base64,{}", encoded(picture));
+            content.push(json!({ "type": "image_url", "image_url": { "url": url } }));
+        }
+        let mut messages = vec![json!({ "role": "user", "content": content })];
+        if !question.system.is_empty() {
+            messages.insert(0, json!({ "role": "system", "content": question.system }));
+        }
+        let form = json!({ "name": "answer", "strict": true, "schema": question.schema });
+        let mut body = json!({
+            "model": question.model.name,
+            "stream": true,
+            "response_format": { "type": "json_schema", "json_schema": form },
+            "messages": messages,
+        });
+        if self.url == OPENAI {
+            body["max_completion_tokens"] = json!(question.answer + THINKING);
+        } else {
+            body["max_tokens"] = json!(question.answer);
+        }
+        // (Services in the internet have models that refuse it.)
+        if self.place < Place::Internet {
+            body["temperature"] = json!(question.temperature);
+        }
+        body
+    }
 }
 
 #[cfg(test)]
@@ -333,7 +452,7 @@ pub mod tests {
     }
 
     pub fn model(name: &str) -> Model {
-        Model { name: name.into(), sees: Some(true), cloud: String::new() }
+        Model { name: name.into(), sees: Some(true), cloud: String::new(), effort: false }
     }
 
     fn question(model: &Model) -> Question<'_> {
@@ -421,6 +540,68 @@ pub mod tests {
         assert_eq!(told(&server, &model("m")).unwrap(), "Good day");
         let (_, body) = asked.lock().unwrap()[0].clone();
         assert_eq!(body["messages"][1]["content"][1]["image_url"]["url"], "data:image/jpeg;base64,anBn");
+    }
+
+    #[test]
+    fn claude_is_asked_in_its_own_language() {
+        let list = json!({ "data": [
+            { "id": "claude-haiku-5-5", "capabilities": { "image_input": { "supported": true }, "effort": { "supported": true } } },
+            { "id": "claude-old" },
+        ]});
+        let events = concat!(
+            "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"content\":[]}}\n\n",
+            "event: ping\ndata: {\"type\":\"ping\"}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Good \"}}\n\n",
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"day\"}}\n\n",
+            "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n",
+        );
+        let (url, asked) =
+            serve(vec![("/v1/models?limit=100", list.to_string()), ("/v1/messages", events.into())]);
+        let server = Server::new(Kind::Claude, &format!("{url}/v1"), Place::Here)
+            .unwrap()
+            .with_key(Some("secret".into()));
+        let models = server.models().unwrap();
+        assert_eq!(
+            models.iter().map(|m| (m.sees, m.effort)).collect::<Vec<_>>(),
+            [(Some(true), true), (Some(true), false)]
+        );
+        assert_eq!(told(&server, &models[0]).unwrap(), "Good day");
+        let (_, body) = asked.lock().unwrap()[1].clone();
+        assert_eq!(body["messages"][0]["content"][0]["source"]["data"], "anBn");
+        assert_eq!((&body["output_config"]["effort"], &body["system"]), (&json!("low"), &json!("be kind")));
+        assert!(body.get("temperature").is_none());
+        assert!(!body.to_string().contains("secret"));
+        let refused = events.replace("end_turn", "refusal");
+        let (url, _) = serve(vec![("/v1/messages", refused)]);
+        let server = Server::new(Kind::Claude, &format!("{url}/v1"), Place::Here).unwrap();
+        assert_eq!(told(&server, &models[0]).unwrap_err(), REFUSED);
+    }
+
+    #[test]
+    fn a_key_is_in_no_error_and_goes_nowhere_unencrypted() {
+        for (answer, why) in [
+            ("{\"error\":{\"message\":\"Incorrect API key provided: sk-12***\"}}", WRONG_KEY),
+            ("{\"error\":{\"message\":\"no money left for sk-1234\"}}", "no money left for …"),
+        ] {
+            let (url, _) = serve(vec![("/v1/chat/completions", format!("data: {answer}\n\n"))]);
+            let server = Server::new(Kind::OpenAi, &format!("{url}/v1"), Place::Here).unwrap();
+            assert_eq!(told(&server.with_key(Some("sk-1234".into())), &model("m")).unwrap_err(), why);
+        }
+        let open = Server::new(Kind::OpenAi, "http://203.0.113.7/v1", Place::Internet);
+        assert_eq!(open.err().as_deref(), Some(OPEN));
+        assert!(Server::new(Kind::OpenAi, "https://203.0.113.7/v1", Place::Internet).is_ok());
+    }
+
+    #[test]
+    fn only_the_models_of_openai_that_talk() {
+        let is = |name: &str| is_openai_chat(&json!({ "id": name }));
+        assert!(is("gpt-5.2-mini") && is("o4-mini") && is("chatgpt-4o-latest"));
+        assert!(
+            !is("gpt-4o-audio-preview")
+                && !is("text-embedding-3")
+                && !is("omni-moderation")
+                && !is("gpt-image-1")
+        );
     }
 
     #[test]

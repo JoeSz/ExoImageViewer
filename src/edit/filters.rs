@@ -1,6 +1,7 @@
 // Fine rotation (any angle) and the quick filters of the Image menu (grayscale, sepia, negative).
 // The pixel loops run on all processor cores (rows split between threads).
 
+use exoimage_core::pixels::par_rows;
 use image::{DynamicImage, RgbaImage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,26 +9,6 @@ pub enum Filter {
     Grayscale,
     Sepia,
     Invert,
-}
-
-/// Runs `f(row_index, row_bytes)` for every row of `data` on several threads.
-pub(crate) fn par_rows(data: &mut [u8], row_len: usize, f: impl Fn(usize, &mut [u8]) + Sync) {
-    if row_len == 0 || data.is_empty() {
-        return;
-    }
-    let rows = data.len() / row_len;
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 16);
-    let per_thread = rows.div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        for (chunk_index, chunk) in data.chunks_mut(per_thread * row_len).enumerate() {
-            let f = &f;
-            scope.spawn(move || {
-                for (i, row) in chunk.chunks_mut(row_len).enumerate() {
-                    f(chunk_index * per_thread + i, row);
-                }
-            });
-        }
-    });
 }
 
 /// Applies `f` to the colour channels of every pixel (alpha untouched). Images with alpha stay RGBA, the others
@@ -184,32 +165,10 @@ pub fn rotate_angle(img: &DynamicImage, degrees: f32, background: Option<[u8; 4]
     }
 }
 
-/// The image laid over a solid `background` (for formats without alpha, e.g. JPEG). Images without alpha come
-/// back unchanged (as RGB).
-pub fn flatten_alpha(img: &DynamicImage, background: [u8; 3]) -> DynamicImage {
-    if !img.color().has_alpha() {
-        return DynamicImage::ImageRgb8(img.to_rgb8());
-    }
-    let rgba = img.to_rgba8();
-    let mut rgb = image::RgbImage::new(rgba.width(), rgba.height());
-    let src = rgba.as_raw();
-    let row_len = rgba.width() as usize * 3;
-    par_rows(&mut rgb, row_len, |y, row| {
-        let start = y * rgba.width() as usize * 4;
-        for (x, px) in row.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-            let s = &src[start + x * 4..start + x * 4 + 4];
-            let a = u32::from(s[3]);
-            for k in 0..3 {
-                px[k] = ((u32::from(s[k]) * a + u32::from(background[k]) * (255 - a) + 127) / 255) as u8;
-            }
-        }
-    });
-    DynamicImage::ImageRgb8(rgb)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use exoimage_core::pixels::flatten_alpha;
 
     fn gradient(w: u32, h: u32) -> DynamicImage {
         DynamicImage::ImageRgb8(image::RgbImage::from_fn(w, h, |x, y| {

@@ -214,7 +214,7 @@ pub fn endings(kinds: &[Kind]) -> Vec<String> {
 }
 
 /// (The settings are for the whole program: tests that change them wait for each other, and put them back.)
-#[cfg(test)]
+#[cfg(any(test, feature = "fixtures"))]
 pub fn while_chosen<R>(off: &[&str], more: &[(&str, &str)], work: impl FnOnce() -> R) -> R {
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);

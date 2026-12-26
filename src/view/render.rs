@@ -519,4 +519,56 @@ mod tests {
         let p = render_view(&half, &view, [0, 0, 0, 255], Under::Canvas).as_slice()[55];
         assert_eq!([p.r, p.g, p.b], [128, 128, 128]);
     }
+
+    /// Speed of the whole viewing pipeline for a 24 MP photo. Not part of the normal run:
+    /// `cargo test --release -- --ignored --nocapture bench_24mp`
+    #[test]
+    #[ignore]
+    fn bench_24mp_pipeline() {
+        use crate::image_io::load_image;
+        use crate::test_fixtures::temp_dir;
+        use crate::view::{render_view, MipChain, ViewState};
+        use std::fs;
+        use std::time::Instant;
+
+        let dir = temp_dir("bench");
+        let path = dir.join("photo.jpg");
+        // Photo-like: smooth gradients, some texture and a little sensor noise, so the JPEG ends up around the
+        // size of a real 24 MP photo (6-10 MB) instead of compressing like noise or like a flat colour.
+        let mut seed = 12345u32;
+        let img = image::RgbImage::from_fn(6000, 4000, |x, y| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let noise = (seed >> 28) as f32 - 8.0;
+            let (fx, fy) = (x as f32, y as f32);
+            let texture = 25.0 * (fx / 37.0).sin() * (fy / 23.0).cos() + 12.0 * (fx / 5.0 + fy / 7.0).sin();
+            let base = [fx / 30.0 + 40.0, fy / 22.0 + 30.0, 200.0 - fy / 30.0];
+            let c = |b: f32| (b + texture + noise).clamp(0.0, 255.0) as u8;
+            image::Rgb([c(base[0]), c(base[1]), c(base[2])])
+        });
+        image::codecs::jpeg::JpegEncoder::new_with_quality(fs::File::create(&path).unwrap(), 90)
+            .encode_image(&img)
+            .unwrap();
+        println!("file: {} MB", fs::metadata(&path).unwrap().len() / 1_000_000);
+
+        let t = Instant::now();
+        let loaded = load_image(&path).unwrap();
+        println!("decode:      {:>5} ms", t.elapsed().as_millis());
+        let t = Instant::now();
+        let mips = MipChain::build(loaded.image);
+        println!("mip levels:  {:>5} ms", t.elapsed().as_millis());
+
+        let mut view = ViewState::new(6000, 4000, 1920.0, 1080.0);
+        let t = Instant::now();
+        render_view(&mips, &view, [0, 0, 0, 255], crate::view::Under::Canvas);
+        println!("render fit:  {:>5} ms", t.elapsed().as_millis());
+        view.actual_size();
+        let t = Instant::now();
+        render_view(&mips, &view, [0, 0, 0, 255], crate::view::Under::Canvas);
+        println!("render 100%: {:>5} ms", t.elapsed().as_millis());
+        view.zoom_at(960.0, 540.0, 0.6);
+        let t = Instant::now();
+        render_view(&mips, &view, [0, 0, 0, 255], crate::view::Under::Canvas);
+        println!("render 60%:  {:>5} ms", t.elapsed().as_millis());
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

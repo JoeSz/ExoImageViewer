@@ -63,7 +63,7 @@ fn place_of_v4(address: Ipv4Addr) -> Place {
 pub fn place_of_server(url: &str) -> Option<Place> {
     let uri: Uri = url.parse().ok()?;
     let host = uri.host()?.trim_start_matches('[').trim_end_matches(']').to_string();
-    let port = uri.port_u16().unwrap_or(80);
+    let port = uri.port_u16().unwrap_or(if uri.scheme_str() == Some("https") { 443 } else { 80 });
     (host.as_str(), port).to_socket_addrs().ok()?.map(|address| place_of(address.ip())).max()
 }
 
@@ -91,6 +91,9 @@ impl Resolver for Guard {
 
 /// The answer if a server is farther than allowed. (The viewer knows this text: src/app/assistant.rs.)
 pub const FAR: &str = "not allowed: outside of this computer";
+
+/// The answer if something would go through the internet for everybody to read.
+pub const OPEN: &str = "not allowed: not encrypted";
 
 /// `farthest`: nothing beyond that is reached.
 pub fn agent(farthest: Place, connect: Duration, answer: Duration) -> ureq::Agent {

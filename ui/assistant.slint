@@ -65,7 +65,8 @@ export component PlaceChip inherits Rectangle {
             }
         }
         Text {
-            text: root.place == "here" ? @tr("This computer") : root.place == "network" ? @tr("Own network: {}", root.server) : @tr("Internet: {}", root.server);
+            text: root.place == "here" ? @tr("This computer") : root.place == "network" ? (root.server == "" ? @tr("Own network") : @tr("Own network: {}", root.server))
+                : root.server == "" ? "Internet" : @tr("Internet: {}", root.server);
             color: Palette.foreground;
             font-size: 11px;
             max-width: 210px;

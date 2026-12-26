@@ -1,0 +1,226 @@
+// The card of the properties panel with all data of the file and the camera. "Edit" turns those that can be changed into fields;
+// nothing is written before "Save" (src/app/details.rs).
+
+import { Button, LineEdit, Palette } from "std-widgets.slint";
+import { InfoCard, LinkChip } from "info_card.slint";
+import { Tr } from "tr.slint";
+
+// One line: a heading ("camera") or a label key with its value. The key is translated by Tr.info-label, so Rust only sends keys
+// and values.
+export struct InfoRow {
+    key: string,
+    value: string,
+    heading: bool,
+}
+
+export struct DetailRow {
+    key: string,
+    // The name of a field that Tr.info-label does not know.
+    name: string,
+    text: string,
+    heading: bool,
+    // One of the many that are seldom changed.
+    other: bool,
+    // The text makes no sense in this field.
+    wrong: bool,
+}
+
+component Small inherits Text {
+    color: Palette.foreground;
+    font-size: 11px;
+    wrap: word-wrap;
+}
+
+component Field inherits GridLayout {
+    in property <DetailRow> entry;
+    callback edited(string);
+    callback accepted();
+    property <string> label: root.entry.name != "" ? root.entry.name : Tr.info-label(root.entry.key);
+    // (A date or a position does not fit beside its label.)
+    property <bool> long: root.entry.other || root.entry.key == "taken" || root.entry.key == "date-changed" || root.entry.key == "position"
+        || root.entry.key == "comment" || root.entry.key == "lens" || root.entry.key == "software";
+    spacing: root.long ? 1px : 6px;
+    Small {
+        row: 0;
+        col: 0;
+        colspan: root.long ? 2 : 1;
+        width: root.long ? 244px : 88px;
+        text: root.label;
+        opacity: 0.75;
+        vertical-alignment: center;
+    }
+    LineEdit {
+        row: root.long ? 1 : 0;
+        col: root.long ? 0 : 1;
+        colspan: root.long ? 2 : 1;
+        // (Narrow enough for the panel.)
+        min-width: 80px;
+        text: root.entry.text;
+        accessible-label: root.label;
+        placeholder-text: root.entry.key == "taken" ? "2026-12-31 18:30:00" : root.entry.key == "position" ? "46.8467, 17.7234" : "";
+        edited(text) => {
+            root.edited(text);
+        }
+        accepted => {
+            root.accepted();
+        }
+    }
+}
+
+export component DetailsCard inherits InfoCard {
+    in property <[InfoRow]> rows;
+    in property <bool> editable;
+    in property <bool> has-position;
+    in property <bool> editing;
+    in property <[DetailRow]> fields;
+    in property <int> others;
+    callback copy(string);
+    callback edit();
+    callback save();
+    callback cancel();
+    callback edited(int, string);
+    callback move-hours(int, int);
+    callback file-date(int);
+    // true: everything, false: only the position.
+    callback clean(bool);
+
+    property <bool> all;
+    title: @tr("Details");
+    changed editing => {
+        root.all = false;
+    }
+
+    if !root.editing && root.editable: FlexboxLayout {
+        alignment: start;
+        spacing: 6px;
+        LinkChip {
+            icon: @image-url("icons/color/document-edit.svg");
+            text: @tr("Edit");
+            clicked => {
+                root.edit();
+            }
+        }
+        if root.has-position: LinkChip {
+            text: @tr("Remove the location…");
+            clicked => {
+                root.clean(false);
+            }
+        }
+        LinkChip {
+            text: @tr("Remove all data…");
+            clicked => {
+                root.clean(true);
+            }
+        }
+    }
+    for row in root.editing ? [] : root.rows: VerticalLayout {
+        padding-top: row.heading ? 8px : 1px;
+        Text {
+            text: Tr.info-label(row.key);
+            color: row.heading ? Palette.accent-background : Palette.foreground;
+            opacity: row.heading ? 1 : 0.65;
+            font-weight: row.heading ? 700 : 400;
+            font-size: row.heading ? 12px : 11px;
+        }
+        if !row.heading: Text {
+            text: row.value;
+            color: Palette.foreground;
+            wrap: word-wrap;
+            // Double click: the value to the clipboard (like the old EXIF window).
+            TouchArea {
+                double-clicked => {
+                    root.copy(row.value);
+                }
+            }
+        }
+    }
+    if root.editing: FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            if (event.text == Key.Return && event.modifiers.control) {
+                root.save();
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            spacing: 3px;
+            for row[index] in root.fields: VerticalLayout {
+                spacing: 3px;
+                if row.heading: Text {
+                    text: Tr.info-label(row.key);
+                    color: Palette.accent-background;
+                    font-weight: 700;
+                    font-size: 12px;
+                }
+                if !row.heading && (!row.other || root.all): Field {
+                    entry: row;
+                    edited(text) => {
+                        root.edited(index, text);
+                    }
+                    accepted => {
+                        root.save();
+                    }
+                }
+                if row.wrong: Small {
+                    text: row.key == "taken" || row.key == "date-changed" ? @tr("Not a date. So it is understood: 2026-12-31 18:30:00")
+                        : row.key == "position" ? @tr("Not a position. So it is understood: 46.8467, 17.7234, or the address of a map page.")
+                        : @tr("This does not fit into the field.");
+                    color: #d43c3c;
+                }
+                if row.key == "taken" && !row.heading: FlexboxLayout {
+                    alignment: start;
+                    spacing: 4px;
+                    LinkChip {
+                        text: @tr("−1 hour");
+                        clicked => {
+                            root.move-hours(index, -1);
+                        }
+                    }
+                    LinkChip {
+                        text: @tr("+1 hour");
+                        clicked => {
+                            root.move-hours(index, 1);
+                        }
+                    }
+                    LinkChip {
+                        text: @tr("Date of the file");
+                        clicked => {
+                            root.file-date(index);
+                        }
+                    }
+                }
+            }
+            if root.others > 0: HorizontalLayout {
+                alignment: start;
+                padding-top: 4px;
+                LinkChip {
+                    text: root.all ? @tr("Fewer fields") : @tr("More fields ({})", root.others);
+                    clicked => {
+                        root.all = !root.all;
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding-top: 6px;
+                spacing: 6px;
+                Button {
+                    text: @tr("Save");
+                    primary: true;
+                    clicked => {
+                        root.save();
+                    }
+                }
+                Button {
+                    text: @tr("Cancel");
+                    clicked => {
+                        root.cancel();
+                    }
+                }
+            }
+        }
+    }
+}

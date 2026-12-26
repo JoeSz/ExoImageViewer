@@ -31,27 +31,20 @@ import { NumberBox, NumberEditing } from "number_box.slint";
 import { StatusPart, StatusParts } from "status_parts.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
+import { DetailRow, DetailsCard, InfoRow } from "details_card.slint";
 import { AssistantStep, AssistantView } from "assistant.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
-// One line of the properties panel: a heading ("camera") or a label key with its value. The key is translated
-// by Tr.info-label, so Rust only sends keys and values.
 export struct SelNumbers {
     x: float,
     y: float,
     w: float,
     h: float,
-}
-
-export struct InfoRow {
-    key: string,
-    value: string,
-    heading: bool,
 }
 
 // White text with a coloured glow around it, readable on any image (the on-image text of the old JSImageViewer).
@@ -537,6 +530,19 @@ export component MainWindow inherits Window {
     callback notes-cancel();
     callback notes-add-tag(string);
     callback notes-remove-tag(int);
+    // The camera data as fields (src/app/details.rs).
+    in property <bool> details-editable;
+    in property <bool> details-has-position;
+    in property <bool> details-editing;
+    in property <[DetailRow]> details-rows;
+    in property <int> details-others;
+    callback details-edit();
+    callback details-save();
+    callback details-cancel();
+    callback details-edited(int, string);
+    callback details-move-hours(int, int);
+    callback details-file-date(int);
+    callback details-clean(bool);
     in property <AssistantView> assistant;
     in property <[AssistantStep]> assistant-steps;
     callback assistant-start();
@@ -4176,29 +4182,37 @@ export component MainWindow inherits Window {
                                     }
                                 }
                             }
-                            InfoCard {
-                                title: @tr("Details");
-                                for row in root.info-rows: VerticalLayout {
-                                    padding-top: row.heading ? 8px : 1px;
-                                    Text {
-                                        text: Tr.info-label(row.key);
-                                        color: row.heading ? Palette.accent-background : Palette.foreground;
-                                        opacity: row.heading ? 1 : 0.65;
-                                        font-weight: row.heading ? 700 : 400;
-                                        font-size: row.heading ? 12px : 11px;
-                                    }
-                                    if !row.heading: Text {
-                                        text: row.value;
-                                        color: Palette.foreground;
-                                        wrap: word-wrap;
-                                        // Double click: the value to the clipboard (like the old EXIF window).
-                                        TouchArea {
-                                            double-clicked => {
-                                                root.copy-text(row.value);
-                                                root.info-value-copied(row.value);
-                                            }
-                                        }
-                                    }
+                            DetailsCard {
+                                rows: root.info-rows;
+                                editable: root.details-editable;
+                                has-position: root.details-has-position;
+                                editing: root.details-editing;
+                                fields: root.details-rows;
+                                others: root.details-others;
+                                copy(value) => {
+                                    root.copy-text(value);
+                                    root.info-value-copied(value);
+                                }
+                                edit => {
+                                    root.details-edit();
+                                }
+                                save => {
+                                    root.details-save();
+                                }
+                                cancel => {
+                                    root.details-cancel();
+                                }
+                                edited(place, text) => {
+                                    root.details-edited(place, text);
+                                }
+                                move-hours(place, hours) => {
+                                    root.details-move-hours(place, hours);
+                                }
+                                file-date(place) => {
+                                    root.details-file-date(place);
+                                }
+                                clean(all) => {
+                                    root.details-clean(all);
                                 }
                             }
                         }

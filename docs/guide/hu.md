@@ -78,6 +78,7 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 - **Finom forgatás (Ctrl+U):** a **Szélek levágása** levágja a ferde széleket; a világos keret mutatja, mi marad.
 - **Dokumentum optimalizálása…:** a lefényképezett lapból szabályos téglalap lesz, és ha kéred, fehér papír, árnyékok nélkül. **Görbe vagy gyűrött lap** (nyitott könyv, gyűrt számla): ugyanott a **Görbe lap kisimítása (AI)** gomb az egész lapot kiegyenesíti. Ehhez egyszer le kell tölteni a modellt (32 MB, **Kép → AI → Modellek…**). Utána a sarkokkal a széle levágható, és választható a fehér papír. A **Mégse** a kisimítást is visszavonja. Akkor a legjobb, ha a képen a lap mind a négy széle látszik.
 - **Leírás, címkék, értékelés:** a tulajdonságok (**Alt+Enter**) „Leírás” kártyáján a **Szerkesztés**. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.
+- **A fotó adatai (EXIF):** ugyanott a „Részletek” kártyán a **Szerkesztés**. Átírható a készítés ideje, a hely, a gép, az objektív, a záridő, a megjegyzés és a többi szöveg vagy szám. Ha rosszul járt a gép órája, a **−1 óra** és a **+1 óra** gomb eltolja. A helyhez koordinátát vagy egy térképoldal címét is bemásolhatod. A **Hely törlése** és a **Minden adat törlése** előbb rákérdez, mert nem vonható vissza. JPEG, PNG, WebP és TIFF fájlnál működik; a kép maga nem változik.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
 - **Rajzolás közben** az oldalsáv fényei, színei és effektjei is használhatók. Ha csak egy részre kell egy effekt, húzz a **Shift** és a jobb egérgomb nyomva tartásával, vagy nyomd meg a rajzpanel **Terület kijelölése** gombját.
 
@@ -144,8 +145,9 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 2. A kártyán látod, hol tart: betöltés, leírás angolul, majd fordítás, mindegyik mellett az idővel. A korábbi futásokból azt is tudja, mennyi szokott lenni. Közben lapozhatsz, a **Leállítás** bármikor megszakítja.
 3. A szöveg a szerkesztő mezőkbe kerül. **Amit te írtál, azt nem írja felül:** az AI szövege alatta jelenik meg, a **Csere** gombbal válthatsz. Javítsd át, és **Mentés**. Mentés nélkül semmi nem kerül a fájlba.
 
-- **Hol fut a modell?** A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Az interneten futó modelleket (például az Ollama felhős modelljeit) a program nem használja.
+- **Hol fut a modell?** A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Narancssárga felhő = az internet. Ilyet a program csak akkor használ, ha a beállításokban engedélyezed, és a jelzés már a gombon ott van, mielőtt bármit elküldenél.
 - **Beállítások → Bővítmények → AI-asszisztens:** a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.
+- **Claude, OpenAI vagy más internetes szolgáltatás:** a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget, és add meg a szolgáltatásnál kapott API-kulcsot. A kulcs a rendszer jelszótárába kerül (KDE Wallet, Windows Hitelesítőadat-kezelő, macOS Kulcskarika), nem fájlba. A szolgáltatás minden leírt képet megkap, és a használat pénzbe kerül.
 - A leírás tévedhet. Olvasd el, mielőtt mented.
 
 ## Nyomtatás
@@ -207,7 +209,7 @@ Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott 
 
 ### Küld valamit az internetre?
 
-Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet: ha az AI-asszisztensnél kikapcsolod a „Csak ezen a gépen futó modell” beállítást, a leíráshoz a kép a saját hálózatod egy másik gépére mehet.
+Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet, és csak akkor, ha te engedélyezed: az AI-asszisztens „Meddig mehet a kép” beállítása alapból csak ezt a gépet engedi, de megengedheted a saját hálózatodat vagy az internetet is.
 
 ### Linuxon nem indul el
 

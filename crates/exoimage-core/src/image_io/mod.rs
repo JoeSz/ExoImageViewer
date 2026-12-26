@@ -1,0 +1,39 @@
+// Reading and writing image files.
+
+mod anim;
+mod anim_write;
+mod details;
+mod exif_fields;
+mod exif_write;
+mod heic;
+mod iptc;
+mod jxl;
+mod load;
+pub mod meta_edit;
+mod metadata;
+mod notes;
+mod psd;
+mod resolution;
+mod save;
+mod svg;
+mod xmp;
+
+pub use anim::{animation_info, read_frames, time_on_screen, AnimationFrame, AnimationInfo, FrameReader};
+pub use anim_write::{AnimationFormat, AnimationOptions, AnimationWriter};
+pub use details::{clean_file, read_details, write_details, DetailsError};
+pub use exif_fields::{moved, Shown};
+pub use load::{
+    load_image, more_pictures, read_head, special_format, FileFormat, ImageHead, LoadError, LoadedImage,
+    MAX_PIXELS,
+};
+pub use meta_edit::{edit_metadata, jpeg_extras, Clean, JpegExtras, MetaEdit, MetaError};
+pub use metadata::{
+    embed_metadata, exif_orientation, exif_with_orientation_1, read_exif, read_metadata, Metadata,
+};
+pub use notes::{clean_tag, is_ai_tag, place, read_notes, shown_tag, write_notes, Notes, NotesEdit, Place};
+pub use resolution::set_dpi;
+pub use save::{
+    copy_atomic, encode, format_for_path, save_image, save_image_with_progress, write_atomic, PngLevel,
+    SaveError, SaveOptions,
+};
+pub use svg::SvgImage;

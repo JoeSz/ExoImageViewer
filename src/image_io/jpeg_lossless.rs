@@ -6,9 +6,9 @@
 // orientation is turned into a transform first, then the edits follow, and at the end the EXIF orientation is
 // set to 1.
 
-use super::meta_edit::{jpeg_end, jpeg_extras, JpegExtras, MPF_HEAD};
 use crate::edit::{is_jpeg_lossless_op, EditOp};
 use crate::view::Selection;
+use exoimage_core::image_io::meta_edit::{jpeg_end, jpeg_extras, JpegExtras, MPF_HEAD};
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LosslessError {
@@ -109,12 +109,12 @@ pub fn transform_jpeg(jpeg: &[u8], orientation: u8, ops: &[EditOp]) -> Result<Ve
         data = run(&data, transform)?;
     }
     // The pixels are upright now: EXIF orientation 1 (the EXIF block itself was copied by libjpeg-turbo).
-    let mut meta = super::metadata::Metadata::default();
+    let mut meta = super::Metadata::default();
     if let Ok(Some(image)) = img_parts::DynImage::from_bytes(img_parts::Bytes::from(data.clone())) {
         use img_parts::ImageEXIF;
         meta.exif = image.exif().map(|b| b.to_vec());
     }
-    let mut out = super::metadata::embed_metadata(data, &meta);
+    let mut out = super::embed_metadata(data, &meta);
     match jpeg_extras(jpeg) {
         // The video of a motion photo is found from the end of the file: it goes behind the new image.
         JpegExtras::Video => {

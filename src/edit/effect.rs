@@ -8,8 +8,8 @@
 use image::DynamicImage;
 use serde::{Deserialize, Serialize};
 
-use super::filters::par_rows;
 use super::overlay::same_kind;
+use super::par_rows;
 use crate::view::Selection;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

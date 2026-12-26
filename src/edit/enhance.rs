@@ -16,8 +16,8 @@
 use image::{DynamicImage, RgbaImage};
 use serde::{Deserialize, Serialize};
 
-use super::filters::par_rows;
 use super::overlay::same_kind;
+use super::par_rows;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

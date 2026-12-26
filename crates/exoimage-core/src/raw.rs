@@ -402,94 +402,9 @@ fn inverse(m: &Matrix) -> Option<Matrix> {
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
-
-    /// Camera colours of the sample: XYZ to camera is the usual matrix XYZ to sRGB, so the camera sees sRGB.
-    const MATRIX: Matrix = [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]];
-    /// The sample's sensor sees half of the red and two thirds of the blue.
-    const SEEN: [f64; 3] = [0.5, 1.0, 1.0 / 1.5];
-
-    /// A DNG file as a camera writes it: a sensor with red, green and blue pixels (RGGB, 16 bit); `scene` gives
-    /// linear light. `jpeg` is the picture made by the camera.
-    pub fn sample(
-        width: u32,
-        height: u32,
-        orientation: u16,
-        jpeg: Option<&[u8]>,
-        scene: impl Fn(u32, u32) -> [f64; 3],
-    ) -> Vec<u8> {
-        let mut pixels = Vec::new();
-        for y in 0..height {
-            for x in 0..width {
-                let colour = (x % 2 + y % 2) as usize;
-                let value = scene(x, y)[colour] * SEEN[colour] * 60000.0;
-                pixels.extend((value.round() as u16).to_le_bytes());
-            }
-        }
-        let text = |s: &str| [s.as_bytes(), &[0]].concat();
-        let longs = |v: &[u32]| v.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>();
-        let shorts = |v: &[u16]| v.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>();
-        let ratios = |v: &[f64]| {
-            longs(&v.iter().flat_map(|v| [(v * 10000.0).round() as i32 as u32, 10000]).collect::<Vec<_>>())
-        };
-        let flat: Vec<f64> = MATRIX.iter().flatten().map(|v| f64::from(*v)).collect();
-        let count = pixels.len() as u32;
-        // (tag, type, how many, data); types: 1 byte, 2 text, 3 short, 4 long, 5 ratio, 10 ratio with a sign
-        let mut tags: Vec<(u16, u16, u32, Vec<u8>)> = vec![
-            (254, 4, 1, longs(&[0])),
-            (256, 4, 1, longs(&[width])),
-            (257, 4, 1, longs(&[height])),
-            (258, 3, 1, shorts(&[16])),
-            (259, 3, 1, shorts(&[1])),
-            (262, 3, 1, shorts(&[32803])),
-            (271, 2, 4, text("Exo")),
-            (272, 2, 7, text("Sample")),
-            (273, 4, 1, longs(&[u32::MAX])),
-            (274, 3, 1, shorts(&[orientation])),
-            (277, 3, 1, shorts(&[1])),
-            (278, 4, 1, longs(&[height])),
-            (279, 4, 1, longs(&[count])),
-            (284, 3, 1, shorts(&[1])),
-            (33421, 3, 2, shorts(&[2, 2])),
-            (33422, 1, 4, vec![0, 1, 1, 2]),
-            (50706, 1, 4, vec![1, 4, 0, 0]),
-            (50708, 2, 11, text("Exo Sample")),
-            (50714, 3, 1, shorts(&[0])),
-            (50717, 4, 1, longs(&[60000])),
-            (50721, 10, 9, ratios(&flat)),
-            (50728, 5, 3, ratios(&SEEN)),
-            (50778, 3, 1, shorts(&[21])),
-        ];
-        tags.sort_by_key(|tag| tag.0);
-        let mut behind = 8 + 2 + tags.len() as u32 * 12 + 4;
-        let (mut table, mut data) = (Vec::new(), Vec::new());
-        let long: u32 = tags.iter().map(|t| if t.3.len() > 4 { t.3.len() as u32 } else { 0 }).sum();
-        for (tag, kind, number, mut value) in tags {
-            if tag == 273 {
-                value = longs(&[behind + long - data.len() as u32]);
-            }
-            table.extend(shorts(&[tag, kind]));
-            table.extend(longs(&[number]));
-            if value.len() > 4 {
-                table.extend(longs(&[behind]));
-                behind += value.len() as u32;
-                data.extend(value);
-            } else {
-                value.resize(4, 0);
-                table.extend(value);
-            }
-        }
-        let entries = (table.len() / 12) as u16;
-        let mut out = b"II*\0\x08\0\0\0".to_vec();
-        out.extend(entries.to_le_bytes());
-        out.extend(table);
-        out.extend([0; 4]);
-        out.extend(data);
-        out.extend(pixels);
-        out.extend(jpeg.unwrap_or_default());
-        out
-    }
+    use crate::test_fixtures::raw_sample as sample;
 
     fn grey_and_red(x: u32, _: u32) -> [f64; 3] {
         if x < 60 {

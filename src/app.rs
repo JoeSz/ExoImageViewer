@@ -12,6 +12,7 @@ mod bars;
 mod batch_window;
 mod clear;
 mod compare;
+mod details;
 mod develop;
 mod dialogs;
 mod draw;
@@ -270,6 +271,8 @@ enum Asking {
     DropDrawing,
     /// Keep the own changes, Load again: another program changed the file while there are unsaved changes.
     Changed(PathBuf),
+    /// Cancel, Remove: the position or all data of this file.
+    Clean { path: PathBuf, clean: crate::image_io::Clean },
     /// Cancel, Re-encode, Align to the block grid (the block size is shown in the question).
     Align { target: PathBuf, mcu_w: u32, mcu_h: u32 },
 }
@@ -731,6 +734,7 @@ fn connect_callbacks(ui: &MainWindow) {
     series::connect(ui);
     standby::connect(ui);
     notes::connect(ui);
+    details::connect(ui);
     assistant::connect(ui);
     about::connect(ui);
     hex_window::connect(ui);
@@ -1195,7 +1199,7 @@ fn close_dialogs(ui: &MainWindow) {
 
 /// Runs `action` now, or asks first when there are unsaved edits (the action then waits for the answer).
 fn guarded(ui: &MainWindow, action: AfterAsk) {
-    if notes::keep_open(ui) {
+    if notes::keep_open(ui) || details::keep_open(ui) {
         return;
     }
     if action == AfterAsk::Close {
@@ -1265,6 +1269,10 @@ fn ask(ui: &MainWindow, st: &mut AppState, asking: Asking) {
             t.invoke_changed_question(file_name(path).into()),
             vec![t.invoke_button_keep_changes(), t.invoke_button_load_again()],
         ),
+        Asking::Clean { path, clean } => (
+            t.invoke_clean_question(file_name(path).into(), *clean == crate::image_io::Clean::All),
+            vec![t.invoke_button_cancel(), t.invoke_button_clean(*clean == crate::image_io::Clean::All)],
+        ),
         Asking::Align { mcu_w, mcu_h, .. } => {
             let quality = i32::from(st.settings.jpeg_quality);
             (
@@ -1316,6 +1324,7 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
         (Some(Asking::Overwrite(target)), 1) => start_save(ui, target, SaveMode::Ask),
         (Some(Asking::DropDrawing), 1) => draw::discard(ui),
         (Some(Asking::DropDrawing), 2) => draw::accept(ui),
+        (Some(Asking::Clean { path, clean }), 1) => details::clean(ui, &path, clean),
         (Some(Asking::Changed(path)), 1) => editors::load_again(ui, &path),
         (Some(Asking::Align { target, .. }), 1) => start_save(ui, target, SaveMode::Reencode),
         (Some(Asking::Align { target, .. }), 2) => start_save(ui, target, SaveMode::Align),
@@ -3066,6 +3075,7 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
             Some(shown) => {
                 let notes = read_notes(&shown.loaded.path);
                 notes::show(ui, Some((&shown.loaded.path, &notes)));
+                details::show(ui, Some(&shown.loaded.path));
                 image_info(&shown.loaded, &notes)
             }
             None => Vec::new(),
@@ -3073,6 +3083,7 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
     };
     if st.pdf.is_some() || st.shown.is_none() {
         notes::show(ui, None);
+        details::show(ui, None);
     }
     let rows: Vec<InfoRow> = if lines.is_empty() {
         vec![InfoRow { key: "no-image".into(), value: SharedString::new(), heading: false }]

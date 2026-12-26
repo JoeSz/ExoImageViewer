@@ -77,6 +77,7 @@ Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch i
 - **Anpassen (T):** Licht, Kontrast, Farben, Tonwerte und Kurven. **Bild → Bild verbessern…** macht es von selbst.
 - **Dokument optimieren…** macht aus einer fotografierten Seite ein gerades Rechteck und auf Wunsch weißes Papier ohne Schatten. **Eine gewölbte oder zerknitterte Seite** (ein offenes Buch, ein zerknitterter Beleg): Die Schaltfläche **Gewölbte Seite glätten (KI)** im selben Bereich macht die ganze Seite flach. Das Modell laden Sie einmal (32 MB, **Bild → KI → Modelle…**). Danach können Sie mit den Ecken den Rand abschneiden und weißes Papier wählen. **Abbrechen** nimmt auch das Glätten zurück. Am besten klappt es, wenn alle vier Ränder der Seite im Bild sind.
 - **Beschreibung, Stichwörter, Bewertung:** **Bearbeiten** auf der Karte „Beschreibung“ der Eigenschaften (**Alt+Enter**). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.
+- **Die Daten eines Fotos (EXIF):** **Bearbeiten** in der Karte „Details“, an derselben Stelle. Ändern lassen sich Aufnahmezeit, Ort, Kamera, Objektiv, Belichtungszeit, Kommentar und alle anderen Texte und Zahlen. Ging die Uhr der Kamera falsch, verschieben **−1 Stunde** und **+1 Stunde** die Zeit. Für den Ort können Sie eine Position oder die Adresse einer Kartenseite einfügen. **Ort entfernen** und **Alle Daten entfernen** fragen vorher, denn sie lassen sich nicht rückgängig machen. Das geht bei JPEG-, PNG-, WebP- und TIFF-Dateien; das Bild selbst ändert sich nicht.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
 - **Beim Zeichnen** lassen sich auch Licht, Farben und Effekte der Seitenleiste benutzen. Um einen Teil für einen Effekt auszuwählen, ziehen Sie mit **Umschalt** und der rechten Maustaste oder drücken Sie im Zeichenfeld auf **Bereich auswählen**.
 
@@ -143,8 +144,9 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 2. Die Karte zeigt, wie weit es ist: laden, auf Englisch beschreiben, dann übersetzen, jeweils mit der Zeit. Aus früheren Läufen weiß es auch, wie lange das meist dauert. Sie können inzwischen andere Bilder ansehen, **Anhalten** beendet es jederzeit.
 3. Der Text kommt in die Felder zum Bearbeiten. **Was Sie geschrieben haben, bleibt:** Der Text der KI erscheint darunter, mit **Tauschen** wechseln Sie. Verbessern Sie ihn und drücken Sie auf **Speichern**. Ohne Speichern kommt nichts in die Datei.
 
-- **Wo läuft das Modell?** Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Modelle im Internet (etwa die Cloud-Modelle von Ollama) werden nicht benutzt.
+- **Wo läuft das Modell?** Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Eine orange Wolke = das Internet. So ein Modell wird nur benutzt, wenn Sie es in den Einstellungen erlauben, und das Zeichen steht schon auf der Schaltfläche, bevor etwas gesendet wird.
 - **Einstellungen → Erweiterungen → KI-Assistent:** das Modell, das das Bild ansieht, und das zum Übersetzen, die Sprache, die Bildgröße und die Frage an das Modell. Ein größeres Bild gibt eine genauere Beschreibung, dauert aber länger.
+- **Claude, OpenAI oder ein anderer Dienst im Internet:** Wählen Sie bei „Wohin das Bild darf“ „Auch ins Internet“ und geben Sie den API-Schlüssel ein, den Sie vom Dienst bekommen haben. Der Schlüssel kommt in den Passwortspeicher des Systems (KDE Wallet, Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund), nicht in eine Datei. Der Dienst bekommt jedes Bild, das Sie beschreiben lassen, und die Nutzung kostet Geld.
 - Eine Beschreibung kann falsch sein. Lesen Sie sie, bevor Sie speichern.
 
 ## Drucken
@@ -206,7 +208,7 @@ Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Datei
 
 ### Sendet es etwas ins Internet?
 
-Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nicht. Eine Ausnahme ist möglich: Wenn Sie beim KI-Assistenten „Nur Modelle auf diesem Computer“ ausschalten, darf ein Bild für die Beschreibung zu einem anderen Computer in Ihrem eigenen Netz gehen.
+Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläche drücken: die Karte zu einem Foto (OpenStreetMap), das Suchen und Laden einer neueren Version (GitHub) und das Laden der KI-Modelle (Hugging Face, Python Package Index). Ihre Bilder verlassen Ihren Computer nicht. Eine Ausnahme ist möglich, und nur, wenn Sie sie erlauben: „Wohin das Bild darf“ in den Einstellungen des KI-Assistenten ist anfangs auf diesen Computer beschränkt, Sie können aber Ihr eigenes Netz oder das Internet erlauben.
 
 ### Unter Linux startet es nicht
 

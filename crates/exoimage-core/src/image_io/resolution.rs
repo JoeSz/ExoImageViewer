@@ -108,8 +108,8 @@ fn bmp(data: &[u8], dpi: u16) -> Result<Vec<u8>, MetaError> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::meta_edit::tests::camera_file;
     use super::*;
+    use crate::test_fixtures::camera_file;
 
     fn exif_dpi(exif: Option<Bytes>) -> Option<f64> {
         Tiff::parse(&exif?)?.dpi()

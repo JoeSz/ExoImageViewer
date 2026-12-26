@@ -94,6 +94,7 @@ pub fn offer(ui: &MainWindow) -> bool {
     let with_models_on = on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered());
     ui.set_ai_offered(with_models_on || on.iter().any(|plugin| plugin.id == crate::plugins::ASSISTANT));
     let language = shown_language();
+    let far = with_state(|st| st.settings.assistant.place == "internet");
     let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
     let names: Vec<PluginName> = on
         .iter()
@@ -109,8 +110,13 @@ pub fn offer(ui: &MainWindow) -> bool {
             if !plugin.is_ready(action, &folder) {
                 continue;
             }
+            let mut title = crate::plugins::in_language(&action.labels, &action.label, &language).to_string();
+            // Seen before it is chosen: this one sends the picture away.
+            if plugin.id == crate::plugins::ASSISTANT && far {
+                title += " (internet)";
+            }
             let row = PluginAction {
-                title: crate::plugins::in_language(&action.labels, &action.label, &language).into(),
+                title: title.into(),
                 file: action.input == Input::Path,
                 reads: action.id == READ_TEXT,
                 index: actions.len() as i32,

@@ -512,7 +512,7 @@ export component SettingsWindow inherits Window {
             : plugin.id == "pdf-djvu" && plugin.own ? @tr("Comes with the program. Shows PDF and DjVu files page by page.")
             : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
-            : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI.")
+            : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI.")
             : @tr("A program of its own")
     }
     callback plugins-switched();
@@ -539,7 +539,9 @@ export component SettingsWindow inherits Window {
     in-out property <int> assistant-translator;
     in-out property <int> assistant-language;
     in-out property <int> assistant-side;
-    in-out property <bool> assistant-only-here;
+    in-out property <int> assistant-reach;
+    in property <bool> assistant-has-key;
+    callback assistant-key(string);
     in-out property <string> assistant-address;
     in-out property <string> assistant-prompt;
     in property <string> assistant-problem;
@@ -1738,7 +1740,6 @@ export component SettingsWindow inherits Window {
                                     found: root.assistant-state == 2;
                                     servers: root.assistant-servers;
                                     server <=> root.assistant-server;
-                                    server-url: root.assistant-server-url;
                                     place: root.assistant-place;
                                     models: root.assistant-models;
                                     model <=> root.assistant-model;
@@ -1746,7 +1747,11 @@ export component SettingsWindow inherits Window {
                                     translator <=> root.assistant-translator;
                                     language <=> root.assistant-language;
                                     side <=> root.assistant-side;
-                                    only-here <=> root.assistant-only-here;
+                                    reach <=> root.assistant-reach;
+                                    has-key: root.assistant-has-key;
+                                    keep-key(key) => {
+                                        root.assistant-key(key);
+                                    }
                                     address <=> root.assistant-address;
                                     prompt <=> root.assistant-prompt;
                                     problem: root.assistant-problem;

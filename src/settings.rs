@@ -4,6 +4,7 @@
 // Rules: a missing file or a missing key means "use the default"; unknown keys are ignored (an older program
 // can read a newer file); a damaged file is kept as settings.toml.broken-<time> and the defaults are used.
 
+pub use exoimage_core::image_io::PngLevel;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,16 +22,6 @@ pub enum SortOrder {
     Name,
     /// Last modification time, oldest first.
     Modified,
-}
-
-/// PNG compression level when saving.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum PngLevel {
-    Fast,
-    #[default]
-    Default,
-    Best,
 }
 
 /// How the window size follows the images (task 4b).

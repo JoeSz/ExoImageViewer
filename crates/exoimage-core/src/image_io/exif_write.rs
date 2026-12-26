@@ -38,6 +38,7 @@ const BYTE: u16 = 1;
 const ASCII: u16 = 2;
 const UNDEFINED: u16 = 7;
 const SHORT: u16 = 3;
+const LONG: u16 = 4;
 const RATIONAL: u16 = 5;
 
 /// One field as stored: tag, type, count, value (or its position).
@@ -50,13 +51,32 @@ struct Ifd {
     next: usize,
 }
 
-/// A new value for a field of the main list.
+/// The lists of fields that can be changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum List {
+    Main,
+    Exif,
+    Gps,
+}
+
+/// A new value for a field.
+#[derive(Debug, Clone)]
 pub struct Field {
-    tag: u16,
-    kind: u16,
-    count: usize,
+    pub tag: u16,
+    pub kind: u16,
+    pub count: usize,
     /// Empty: the field goes.
-    value: Vec<u8>,
+    pub value: Vec<u8>,
+}
+
+/// A value as it is in the file.
+#[derive(Debug, Clone)]
+pub struct Raw {
+    pub kind: u16,
+    pub data: Vec<u8>,
+    /// For the kinds that are numbers (fractions divided out).
+    pub numbers: Vec<f64>,
+    pub big_endian: bool,
 }
 
 pub struct Tiff {
@@ -96,7 +116,7 @@ impl Tiff {
         Some(if self.big_endian { u32::from_be_bytes(b) } else { u32::from_le_bytes(b) })
     }
 
-    fn bytes16(&self, v: u16) -> [u8; 2] {
+    pub fn bytes16(&self, v: u16) -> [u8; 2] {
         if self.big_endian {
             v.to_be_bytes()
         } else {
@@ -104,7 +124,7 @@ impl Tiff {
         }
     }
 
-    fn bytes32(&self, v: u32) -> [u8; 4] {
+    pub fn bytes32(&self, v: u32) -> [u8; 4] {
         if self.big_endian {
             v.to_be_bytes()
         } else {
@@ -278,7 +298,75 @@ impl Tiff {
 
     /// Sets fields of the main list. The list grows, so it moves to the end; nothing else moves.
     pub fn set_all(&mut self, fields: Vec<Field>) -> Option<()> {
-        let first = self.u32(4)? as usize;
+        self.set_in(List::Main, fields)
+    }
+
+    /// Where the position of a list is stored; None: there is no such list.
+    fn pointer(&self, list: List) -> Option<usize> {
+        let tag = match list {
+            List::Main => return Some(4),
+            List::Exif => TAG_EXIF_IFD,
+            List::Gps => TAG_GPS_IFD,
+        };
+        let main = self.ifd(self.u32(4)? as usize)?;
+        let place = main.entries.iter().position(|entry| self.tag(entry) == tag)?;
+        Some(main.at + 2 + place * 12 + 8)
+    }
+
+    fn list(&self, list: List) -> Option<Ifd> {
+        self.ifd(self.u32(self.pointer(list)?)? as usize)
+    }
+
+    pub fn tags(&self, list: List) -> Vec<u16> {
+        self.list(list)
+            .map(|ifd| ifd.entries.iter().map(|entry| self.tag(entry)).collect())
+            .unwrap_or_default()
+    }
+
+    pub fn value(&self, list: List, tag: u16) -> Option<Raw> {
+        let ifd = self.list(list)?;
+        let entry = ifd.entries.iter().find(|entry| self.tag(entry) == tag)?;
+        let (kind, count) = (self.part16(&entry[2..4]), self.part32(&entry[4..8]) as usize);
+        let size = match kind {
+            1 | 2 | 6 | 7 => 1,
+            3 | 8 => 2,
+            4 | 9 | 11 | 13 => 4,
+            5 | 10 | 12 => 8,
+            _ => return None,
+        };
+        let length = count.checked_mul(size)?;
+        let data = if length <= 4 {
+            entry[8..8 + length].to_vec()
+        } else {
+            self.data[self.outside(entry)?].to_vec()
+        };
+        let numbers = data
+            .chunks_exact(size)
+            .filter_map(|part| match kind {
+                3 => Some(f64::from(self.part16(part))),
+                4 => Some(f64::from(self.part32(part))),
+                5 => Some(f64::from(self.part32(part)) / f64::from(self.part32(&part[4..]))),
+                10 => Some(f64::from(self.part32(part) as i32) / f64::from(self.part32(&part[4..]) as i32)),
+                _ => None,
+            })
+            .collect();
+        Some(Raw { kind, data, numbers, big_endian: self.big_endian })
+    }
+
+    /// Sets fields of one list; it is made if it is not there. The list moves to the end; nothing else moves.
+    pub fn set_in(&mut self, list: List, fields: Vec<Field>) -> Option<()> {
+        if self.pointer(list).is_none() {
+            if fields.iter().all(|field| field.value.is_empty()) {
+                return Some(());
+            }
+            let empty = self.table(&[], 0)?;
+            let at = self.append(&empty)?;
+            let tag = if list == List::Exif { TAG_EXIF_IFD } else { TAG_GPS_IFD };
+            let value = self.bytes32(at).to_vec();
+            self.set_in(List::Main, vec![Field { tag, kind: LONG, count: 1, value }])?;
+        }
+        let pointer = self.pointer(list)?;
+        let first = self.u32(pointer)? as usize;
         let ifd = self.ifd(first)?;
         let (old, mut entries): (Vec<Entry>, Vec<Entry>) =
             ifd.entries.iter().copied().partition(|e| fields.iter().any(|f| f.tag == self.tag(e)));
@@ -320,8 +408,13 @@ impl Tiff {
         let table = self.table(&entries, ifd.next)?;
         let at = self.append(&table)?;
         let at = self.bytes32(at);
-        self.data[4..8].copy_from_slice(&at);
+        self.data.get_mut(pointer..pointer + 4)?.copy_from_slice(&at);
         Some(())
+    }
+
+    #[cfg(test)]
+    pub fn len(&self) -> usize {
+        self.data.len()
     }
 
     /// A text field (UTF-8, as most programs write it today).

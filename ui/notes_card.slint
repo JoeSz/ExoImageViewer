@@ -224,7 +224,12 @@ export component NotesCard inherits InfoCard {
                 }
             }
             if root.assistant.offered && !root.assistant.works && !root.assistant.busy: LinkChip {
-                text: root.assistant.ready ? @tr("Again with AI") : @tr("Describe with AI");
+                // A house, computers or a cloud: where the picture will go.
+                icon: root.assistant.place == "internet" ? @image-url("icons/color/place-internet.svg")
+                    : root.assistant.place == "network" ? @image-url("icons/color/place-network.svg")
+                    : root.assistant.place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+                text: root.assistant.ready ? @tr("Again with AI")
+                    : root.assistant.place == "internet" ? @tr("Describe with AI (internet)") : @tr("Describe with AI");
                 clicked => {
                     root.assistant-start();
                 }

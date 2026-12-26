@@ -510,12 +510,35 @@ export global Tr {
         if (key == "latitude") { return @tr("Latitude"); }
         if (key == "longitude") { return @tr("Longitude"); }
         if (key == "altitude") { return @tr("Altitude"); }
+        if (key == "position") { return @tr("Position"); }
+        if (key == "camera-owner") { return @tr("Owner of the camera"); }
+        if (key == "camera-number") { return @tr("Serial number"); }
+        if (key == "date-changed") { return @tr("Changed on"); }
         if (key == "no-exif") { return @tr("No EXIF data in this file."); }
         if (key == "no-image") { return @tr("No image loaded"); }
         return key;
     }
     public pure function notes-unsaved() -> string {
-        @tr("The description is still being edited: \"Save\" or \"Cancel\" in the sidebar first.")
+        @tr("The fields in the sidebar are still being edited: \"Save\" or \"Cancel\" there first.")
+    }
+    public pure function details-saved(name: string) -> string {
+        @tr("Details saved: {}", name)
+    }
+    public pure function details-failed(name: string, reason: string) -> string {
+        @tr("The details of {} could not be changed: {}", name, reason)
+    }
+    public pure function details-damaged(name: string) -> string {
+        @tr("The details of {} are damaged and cannot be changed.", name)
+    }
+    public pure function details-cleaned(name: string, all: bool) -> string {
+        all ? @tr("All data removed: {}", name) : @tr("Location removed: {}", name)
+    }
+    public pure function clean-question(name: string, all: bool) -> string {
+        all ? @tr("Remove all data from {}? Date, camera, location, description and tags go for good, the picture stays as it is.", name)
+            : @tr("Remove the location from {}? It cannot be brought back.", name)
+    }
+    public pure function button-clean(all: bool) -> string {
+        all ? @tr("Remove all data") : @tr("Remove the location")
     }
     public pure function notes-saved(name: string) -> string {
         @tr("Description saved: {}", name)
@@ -533,7 +556,16 @@ export global Tr {
         @tr("No program with a model that understands pictures was found. Start Ollama, LM Studio or Lemonade, then try again.")
     }
     public pure function assistant-too-far() -> string {
-        @tr("Not sent: this model does not run on this computer. In the settings you can allow your own network.")
+        @tr("Not sent: this model is farther away than you have allowed. The settings of the AI assistant say how far a picture may go.")
+    }
+    public pure function assistant-not-encrypted() -> string {
+        @tr("Not sent: this address in the internet is not encrypted. It has to begin with https://.")
+    }
+    public pure function assistant-wrong-key() -> string {
+        @tr("The service does not accept the key. Remove it in the settings of the AI assistant and enter it again.")
+    }
+    public pure function assistant-no-store(reason: string) -> string {
+        @tr("The key could not be kept: the password store of the system does not answer. {}", reason)
     }
     public pure function assistant-no-model(name: string) -> string {
         @tr("The model {} is not there any more. Choose another one in the settings.", name)

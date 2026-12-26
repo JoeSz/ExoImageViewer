@@ -1,5 +1,5 @@
 // Texts about a picture from a language model: a plugin of the kind "program" (docs/plugins.md). It talks to a server with a
-// model (Ollama, LM Studio, Lemonade), and by itself never goes beyond this computer (net.rs).
+// model (Ollama, LM Studio, Lemonade; Claude, OpenAI), and never goes farther than the user has allowed (net.rs).
 //
 // Besides the lines that every plugin knows it says
 //   "step" what model     what begins now: "picture", "load", "describe", "translate"
@@ -11,6 +11,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod describe;
+mod keys;
 mod net;
 mod picture;
 mod server;
@@ -27,7 +28,7 @@ use serde_json::json;
 
 use describe::Wish;
 use net::Place;
-use server::{Kind, Model, Server, KNOWN};
+use server::{Kind, Model, Server, KNOWN, NO_KEY, SERVICES};
 use shared_memory::SharedMemory;
 
 /// The answer of `Talk::check` when the user has stopped it.
@@ -56,6 +57,7 @@ fn main() {
                 let work = Work { set: &set, lines: &lines };
                 let result = match *action {
                     "servers" => Ok(work.servers()),
+                    "key" => keys::write(work.get("server"), work.get("key").trim()).map(|()| String::new()),
                     "describe" => work.describe(memory, size),
                     _ => Err("unknown action".into()),
                 };
@@ -87,6 +89,7 @@ impl Work<'_> {
     fn farthest(&self) -> Place {
         match self.get("farthest") {
             "network" => Place::Network,
+            "internet" => Place::Internet,
             _ => Place::Here,
         }
     }
@@ -103,16 +106,27 @@ impl Work<'_> {
     /// Which servers run, and what their models can do.
     fn servers(&self) -> String {
         let own = self.get("server").to_string();
-        let mut all: Vec<(String, String, Kind)> =
-            KNOWN.iter().map(|(name, url, kind)| (name.to_string(), url.to_string(), *kind)).collect();
+        let services: &[_] = if self.farthest() == Place::Internet { &SERVICES } else { &[] };
+        let mut all: Vec<(String, String, Kind)> = KNOWN
+            .iter()
+            .chain(services)
+            .map(|(name, url, kind)| (name.to_string(), url.to_string(), *kind))
+            .collect();
         if !own.is_empty() && !all.iter().any(|(_, url, _)| *url == own) {
             all.push((String::new(), own, kind_of(self.get("kind"))));
         }
         let farthest = self.farthest();
         let look = |(name, url, kind): &(String, String, Kind)| {
             let place = net::place_of_server(url).map_or("unknown", Place::name);
-            let found = Server::new(*kind, url, farthest).and_then(|server| server.models());
-            let kind = if *kind == Kind::Ollama { "ollama" } else { "openai" };
+            let server = server_at(*kind, url, farthest);
+            let has_key = server.as_ref().is_ok_and(|server| server.has_key());
+            let service = services.iter().any(|(_, of, _)| of == url);
+            let found = server.and_then(|server| {
+                if service && !has_key {
+                    return Err(NO_KEY.into());
+                }
+                server.models()
+            });
             let (models, problem) = match found {
                 Ok(models) => (models, String::new()),
                 Err(why) => (Vec::new(), why),
@@ -121,7 +135,7 @@ impl Work<'_> {
                 .iter()
                 .map(|model| json!({ "name": model.name, "sees": model.sees, "cloud": model.cloud }))
                 .collect();
-            json!({ "name": name, "url": url, "kind": kind, "place": place, "models": models, "problem": problem })
+            json!({ "name": name, "url": url, "place": place, "key": has_key, "models": models, "problem": problem })
         };
         // All at the same time: one that does not run may let us wait.
         let found: Vec<_> = std::thread::scope(|scope| {
@@ -143,8 +157,7 @@ impl Work<'_> {
         let (file, pixels) = picture::file_of(bytes, width, height, channels as usize, side)?;
         self.check()?;
 
-        let server = Server::new(kind_of(self.get("kind")), self.get("server"), self.farthest())?;
-        say(&["place", server.place.name()]);
+        let server = server_at(kind_of(self.get("kind")), self.get("server"), self.farthest())?;
         // (Asked anew every time: a model of this name could be one in a cloud by now.)
         let models = server.models().map_err(|why| format!("no answer: {why}"))?;
         let find = |name: &str| -> Result<&Model, String> {
@@ -152,6 +165,9 @@ impl Work<'_> {
         };
         let eyes = find(self.get("model"))?;
         let (language, words) = (self.get("language"), self.get("translator"));
+        // (A server on this computer may pass it on.)
+        let place = if eyes.cloud.is_empty() { server.place } else { Place::Internet };
+        say(&["place", place.name()]);
         // Without a translator the model writes in the language itself.
         let translated = !words.is_empty() && language != "en";
         let first = if translated { "en" } else { language };
@@ -193,11 +209,18 @@ impl Work<'_> {
     }
 }
 
+/// Asked for its key only if it is not on this computer: the store of the system may want a password.
+fn server_at(kind: Kind, url: &str, farthest: Place) -> Result<Server, String> {
+    let server = Server::new(kind, url, farthest)?;
+    let key = if server.place == Place::Here { None } else { keys::read(url) };
+    Ok(server.with_key(key))
+}
+
 fn kind_of(name: &str) -> Kind {
-    if name == "openai" {
-        Kind::OpenAi
-    } else {
-        Kind::Ollama
+    match name {
+        "openai" => Kind::OpenAi,
+        "claude" => Kind::Claude,
+        _ => Kind::Ollama,
     }
 }
 

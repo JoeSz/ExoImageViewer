@@ -77,6 +77,7 @@ To see nothing but the picture: the button **Only the picture** (also in the **V
 - **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
 - **Optimize document…** makes a photographed page rectangular, and white if you like: the shadows go. **A bent or crumpled page** (an open book, a crumpled bill): the button **Flatten a bent page (AI)** in the same panel makes the whole page flat. Its model has to be loaded once (32 MB, **Image → AI → Models…**). After that you can cut the edge off with the corners and choose white paper. **Cancel** takes the flattening back, too. It works best when all four edges of the page are in the picture.
 - **Description, tags, rating:** **Edit** on the description card of the sidebar (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
+- **The data of a photo (EXIF):** **Edit** in the “Details” card, in the same place. You can change when it was taken, the location, camera, lens, exposure time, comment, and all other texts and numbers. If the clock of the camera was wrong, **−1 hour** and **+1 hour** move the time. For the location you can paste a position or the address of a map page. **Remove the location** and **Remove all data** ask first, because they cannot be undone. It works for JPEG, PNG, WebP and TIFF files; the picture itself does not change.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
 - **While you draw**, light, colours and effects of the side panel can be used, too. To select a part for an effect, drag with **Shift** and the right button, or press the button **Select an area** of the drawing panel.
 
@@ -143,8 +144,9 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 2. The card shows how far it is: loading, describing in English, then translating, each with its time. From earlier runs it also knows how long this usually takes. You can go to other pictures meanwhile, and **Stop** ends it at any time.
 3. The text comes into the fields for editing. **What you have written stays:** the words of the AI appear below it, and **Swap** exchanges them. Correct it, then **Save**. Without saving nothing goes into the file.
 
-- **Where does the model run?** A sign in the card shows it: a green house = this computer, blue = your own network. Models that run in the internet (such as the cloud models of Ollama) are not used.
+- **Where does the model run?** A sign in the card shows it: a green house = this computer, blue = your own network. An orange cloud = the internet. Such a model is only used if you allow it in the settings, and the sign is already on the button, before anything is sent.
 - **Settings → Plugins → AI assistant:** the model that looks at the picture and the one that translates, the language, the size of the picture and what the model is asked. A larger picture gives a more exact description, but takes longer.
+- **Claude, OpenAI or another service in the internet:** choose “Into the internet, too” at “The picture may go”, and enter the API key that you got from the service. The key goes into the store of the system (KDE Wallet, Windows Credential Manager, macOS Keychain), not into a file. The service gets every picture that you have described, and using it costs money.
 - A description can be wrong. Read it before you save it.
 
 ## Printing
@@ -206,7 +208,7 @@ Additional functions, in **Tools → Plugins**, or further kinds of files. The v
 
 ### Does it send anything to the internet?
 
-No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures do not leave your computer. There is one possible exception: if you switch off “Only models on this computer” for the AI assistant, a picture may go to another computer in your own network to be described.
+No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures do not leave your computer. There is one possible exception, and only if you allow it: “The picture may go” in the settings of the AI assistant is limited to this computer at first, but you can allow your own network or the internet.
 
 ### It does not start on Linux
 

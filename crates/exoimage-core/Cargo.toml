@@ -1,0 +1,67 @@
+[package]
+name = "exoimage-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "What ExoImageViewer and ExoImageBrowser share: image files, their data, file types, small pictures"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+# Pictures and folders for tests, also for those of the programs.
+fixtures = []
+# libjpeg-turbo built from source and linked in (see the viewer).
+bundled-jpeg = ["turbojpeg/cmake"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+# The time a photo was taken, moved by hours.
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+# Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO ... (pure Rust). All of its formats but "avif", which is only a
+# writer for AVIF (large, not used).
+image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
+# HEIC (iPhone photos) and AVIF, only reading (pure Rust; round 4, task 47).
+heifer = { version = "1.9", default-features = false, features = ["heic", "avif"] }
+# PNG written row by row, so saving can show its progress (already used by image).
+png = "0.18"
+# Unpacking parts of files (already used by the image decoders).
+flate2 = "1"
+# Lossy (and lossless) WebP saving with libwebp (built from the bundled source by the crate).
+webp = "0.3"
+# The same library directly, for writing animated WebP; and the GIF writer. Both are there already, as parts of `webp` and
+# `image`.
+libwebp-sys = "0.9"
+gif = "0.14"
+# Reading / writing the EXIF and ICC blocks of JPEG, PNG and WebP files when saving (pure Rust).
+img-parts = "0.4"
+# Reading EXIF data (pure Rust).
+kamadak-exif = "0.6"
+# Reads XMP, the XML text with title, description and tags of a photo (pure Rust, already used by resvg).
+roxmltree = "0.21"
+# The system fonts (fontdb) and their glyphs (ab_glyph); both pure Rust and already used by Slint.
+fontdb = "0.24"
+ab_glyph = "0.2"
+# The picture an SVG drawing is drawn into (already used by resvg).
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+# SVG drawings, drawn anew for every zoom (task 33; pure Rust, already used by Slint). No svgz here: unpacking has a
+# size limit of our own.
+resvg = { version = "0.49", default-features = false, features = ["text", "raster-images"] }
+# JPEG XL, only reading (task 33; pure Rust), with colour management for embedded profiles.
+jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
+# Reads the raw data of cameras (task 36; LGPL-2.1).
+rawler = "0.8"
+# Fast (SIMD) image scaling.
+fast_image_resize = { version = "6", features = ["rayon"] }
+
+# Linux: the system's libjpeg-turbo, found through pkg-config; nothing is built from source.
+[target.'cfg(target_os = "linux")'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["pkg-config"] }
+# Tags, rating and comment that Dolphin keeps next to a file (extended attributes) survive saving over it.
+xattr = "1"
+
+# Windows and macOS: libjpeg-turbo is built from source (cmake + nasm) and linked in.
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }

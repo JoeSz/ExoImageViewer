@@ -83,6 +83,9 @@ fn chips(tags: &[String]) -> ModelRc<TagChip> {
 }
 
 fn edit(ui: &MainWindow) {
+    if details::keep_open(ui) {
+        return;
+    }
     let path = with_state(|st| st.info_path.clone().filter(|_| st.pdf.is_none()));
     let Some(path) = path else { return };
     // Read anew: another program may have changed them.
