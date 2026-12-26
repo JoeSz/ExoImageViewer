@@ -1361,8 +1361,8 @@ msgid "Put it on the image"
 msgstr "Rákerül a képre"
 
 # Straightening a document (task 29)
-msgid "Straighten document…"
-msgstr "Dokumentum kiegyenesítése…"
+msgid "Optimize document…"
+msgstr "Dokumentum optimalizálása…"
 
 msgid "The sides cross each other like this. Please move the corners."
 msgstr "Így keresztezik egymást az oldalak. Húzd odébb a sarkokat."
@@ -2933,3 +2933,12 @@ msgstr "Mappafa (F9)"
 
 msgid "Folders"
 msgstr "Mappák"
+
+msgid "Flatten a bent page (AI)"
+msgstr "Görbe lap kisimítása (AI)"
+
+msgid "Flatten a bent page (AI)…"
+msgstr "Görbe lap kisimítása (AI)…"
+
+msgid "The page is flat. Drag the corners if something at the edge is to go, and choose the look."
+msgstr "A lap kisimítva. Ha a széléből le kell vágni, húzd a sarkokat, és válassz megjelenést."

@@ -37,7 +37,7 @@ To see the program in the menu of the system and in "Open with", go to **Tools �
 | **G** | thumbnail strip |
 | **F9** | folder tree on the left |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | crop to the selection, resize |
-| **Ctrl+U**, **Ctrl+Shift+U** | fine rotation, straighten a document |
+| **Ctrl+U**, **Ctrl+Shift+U** | fine rotation, optimize a document |
 | **A** | what is seen behind transparent areas |
 | **F2**, **Delete** | rename, move to the trash |
 | **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | copy, move the file into a favourite folder |
@@ -75,7 +75,7 @@ To see nothing but the picture: the button **Only the picture** (also in the **V
 - **Fill:** click an area, and the connected part of a similar colour gets the chosen colour. The **Tolerance** slider sets how similar it has to be; an area that is already filled follows it.
 - **Compare (C):** two pictures side by side or in turn. The button **Differences (D)** paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The **Tolerance** leaves out the faint noise of JPEG files.
 - **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
-- **Straighten document…** makes a photographed page rectangular.
+- **Optimize document…** makes a photographed page rectangular, and white if you like: the shadows go. **A bent or crumpled page** (an open book, a crumpled bill): the button **Flatten a bent page (AI)** in the same panel makes the whole page flat. Its model has to be loaded once (32 MB, **Image → AI → Models…**). After that you can cut the edge off with the corners and choose white paper. **Cancel** takes the flattening back, too. It works best when all four edges of the page are in the picture.
 - **Description, tags, rating:** **Edit** on the description card of the sidebar (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
 - **While you draw**, light, colours and effects of the side panel can be used, too. To select a part for an effect, drag with **Shift** and the right button, or press the button **Select an area** of the drawing panel.

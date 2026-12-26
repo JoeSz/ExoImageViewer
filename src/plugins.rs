@@ -1033,6 +1033,37 @@ label = "Mirror"
             let used = progress.used.lock().unwrap().clone();
             assert_eq!(used, Some(Used { graphics: false, why: String::new() }));
         }
+        // A page that is flat already stays as it is, up to its own edges (white, with a dark desk around it).
+        let page = image::RgbImage::from_fn(600, 800, |x, y| {
+            let inside = (60..540).contains(&x) && (70..730).contains(&y);
+            let line = inside && y % 40 < 6 && (110..490).contains(&x) && (120..690).contains(&y);
+            image::Rgb(if line {
+                [30; 3]
+            } else if inside {
+                [240; 3]
+            } else {
+                [90, 60, 40]
+            })
+        });
+        let job = Job {
+            action: "flatten-page".into(),
+            image: Some(Arc::new(DynamicImage::ImageRgb8(page))),
+            part: None,
+            path: PathBuf::new(),
+            set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
+        };
+        let progress =
+            Progress { report: Box::new(|_| ()), cancelled: Arc::default(), used: Mutex::default() };
+        let Ok(Answer::Image(flat)) = run(&plugin, &job, &progress) else { panic!("flatten-page") };
+        let flat = flat.to_rgb8();
+        assert!(
+            (400..560).contains(&flat.width()) && (560..760).contains(&flat.height()),
+            "{:?}",
+            flat.dimensions()
+        );
+        let light = flat.pixels().filter(|pixel| pixel[0] > 200).count() as f32
+            / (flat.width() * flat.height()) as f32;
+        assert!(light > 0.75, "{light}: the desk is gone");
         // A red disc on green: the disc stays.
         let disc = image::RgbImage::from_fn(500, 400, |x, y| {
             let inside = (x as f32 - 250.0).hypot(y as f32 - 200.0) < 110.0;

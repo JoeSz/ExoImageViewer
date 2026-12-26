@@ -10,6 +10,8 @@ const NO_CARD: &str = "no graphics card found";
 
 /// The action of the plugin for images that reads text.
 const READ_TEXT: &str = "read-text";
+/// The one that flattens a bent page.
+const FLATTEN: &str = "flatten-page";
 /// More of a text is not put into its window (it can be copied and saved whole).
 const LONGEST_SHOWN: usize = 200_000;
 
@@ -116,6 +118,8 @@ pub fn offer(ui: &MainWindow) -> bool {
     ACTIONS.with(|all| *all.borrow_mut() = actions);
     ui.set_plugin_actions(ModelRc::new(VecModel::from(rows)));
     ui.set_ai_actions(ModelRc::new(VecModel::from(with_models)));
+    ui.set_straighten_flatten_offered(ui.get_ai_offered());
+    ui.set_straighten_flatten_ready(flattener().is_some());
     other
 }
 
@@ -142,6 +146,11 @@ pub fn shown_image(st: &AppState) -> Option<Arc<image::DynamicImage>> {
         Some(edit) => Some(edit.history.current_arc()),
         None => Some(Arc::clone(&st.shown.as_ref()?.loaded.image)),
     }
+}
+
+/// The image as it was edited, if it was.
+pub fn shown_image_of(edit: Option<&EditState>) -> Option<Arc<image::DynamicImage>> {
+    edit.map(|edit| edit.history.current_arc())
 }
 
 fn has_alpha(st: &mut AppState) -> bool {
@@ -264,6 +273,12 @@ pub fn in_background<T: Send + 'static>(
         },
     );
     true
+}
+
+/// The action that flattens a page, if its model is here.
+pub fn flattener() -> Option<(Arc<Plugin>, usize)> {
+    let is_it = |(plugin, place): &&(Arc<Plugin>, usize)| plugin.actions[*place].id == FLATTEN;
+    ACTIONS.with(|all| all.borrow().iter().find(is_it).cloned())
 }
 
 /// Reads the text of a picture; not on the UI thread.

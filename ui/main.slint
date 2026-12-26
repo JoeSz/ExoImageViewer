@@ -948,6 +948,11 @@ export component MainWindow inherits Window {
     callback open-straighten();
     callback straighten-changed();
     callback straighten-find();
+    in property <bool> straighten-flatten-offered;
+    in property <bool> straighten-flatten-ready;
+    in-out property <bool> straighten-busy;
+    in-out property <bool> straighten-flat;
+    callback straighten-flatten();
     callback straighten-accepted();
     callback straighten-cancelled();
     // 0 blur, 1 pixelate, 2 sharpen
@@ -1750,7 +1755,7 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Straighten document…");
+                title: @tr("Optimize document…");
                 shortcut: root.menu-keys ? @keys(Control + Shift + U) : @keys();
                 enabled: root.is-picture;
                 activated => {
@@ -3264,7 +3269,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
                                 MenuItem {
-                                    title: @tr("Straighten document…");
+                                    title: @tr("Optimize document…");
                                     activated => {
                                         root.open-straighten();
                                     }
@@ -3687,6 +3692,13 @@ export component MainWindow inherits Window {
                     free-h <=> root.straighten-free-h;
                     look <=> root.straighten-look;
                     found: root.straighten-found;
+                    flatten-offered: root.straighten-flatten-offered;
+                    flatten-ready: root.straighten-flatten-ready;
+                    busy: root.straighten-busy;
+                    flat: root.straighten-flat;
+                    flatten => {
+                        root.straighten-flatten();
+                    }
                     usable: root.straighten-usable;
                     size: root.straighten-size;
                     preview: root.straighten-preview;

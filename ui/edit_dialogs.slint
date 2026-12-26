@@ -698,6 +698,12 @@ export component StraightenPanel inherits Rectangle {
     in-out property <string> free-h;
     in-out property <int> look;
     in property <bool> found;
+    // Flattening a bent page with the plugin for images: it can be done, its model is here, it is running, it was done.
+    in property <bool> flatten-offered;
+    in property <bool> flatten-ready;
+    in property <bool> busy;
+    in property <bool> flat;
+    callback flatten();
     // The corners make a sensible four-sided shape.
     in property <bool> usable;
     in property <string> size;
@@ -718,6 +724,7 @@ export component StraightenPanel inherits Rectangle {
             spacing: 6px;
             Text {
                 text: !root.usable ? @tr("The sides cross each other like this. Please move the corners.")
+                    : root.flat ? @tr("The page is flat. Drag the corners if something at the edge is to go, and choose the look.")
                     : root.found ? @tr("The paper was found. Drag the corners if they are not exactly on it.")
                     : @tr("Drag the four corners onto the corners of the paper.");
                 color: root.usable ? Palette.foreground : #e03030;
@@ -801,8 +808,16 @@ export component StraightenPanel inherits Rectangle {
                 spacing: 6px;
                 Button {
                     text: @tr("Find the corners");
+                    enabled: !root.busy;
                     clicked => {
                         root.find();
+                    }
+                }
+                if root.flatten-offered: Button {
+                    text: root.flatten-ready ? @tr("Flatten a bent page (AI)") : @tr("Flatten a bent page (AI)…");
+                    enabled: !root.busy && !root.flat;
+                    clicked => {
+                        root.flatten();
                     }
                 }
                 Rectangle {
@@ -817,7 +832,7 @@ export component StraightenPanel inherits Rectangle {
                 Button {
                     text: "OK";
                     primary: true;
-                    enabled: root.usable;
+                    enabled: root.usable && !root.busy;
                     clicked => {
                         root.accepted();
                     }

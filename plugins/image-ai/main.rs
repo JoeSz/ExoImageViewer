@@ -15,6 +15,7 @@ mod layout;
 mod memory;
 mod noise;
 mod object;
+mod page;
 mod resample;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
@@ -116,6 +117,7 @@ fn run(
         "remove-noise-half" => noise::run(engine, talk, &picture, 0.5),
         "remove-noise" => noise::run(engine, talk, &picture, 1.0),
         "read-text" => text::run(engine, talk, &picture),
+        "flatten-page" => page::run(engine, talk, &picture),
         "remove-background" => background::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }

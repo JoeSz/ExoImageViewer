@@ -1361,8 +1361,8 @@ msgid "Put it on the image"
 msgstr "Ins Bild übernehmen"
 
 # Straightening a document (task 29)
-msgid "Straighten document…"
-msgstr "Dokument geraderichten…"
+msgid "Optimize document…"
+msgstr "Dokument optimieren…"
 
 msgid "The sides cross each other like this. Please move the corners."
 msgstr "So kreuzen sich die Seiten. Bitte verschieben Sie die Ecken."
@@ -2933,3 +2933,12 @@ msgstr "Ordnerbaum (F9)"
 
 msgid "Folders"
 msgstr "Ordner"
+
+msgid "Flatten a bent page (AI)"
+msgstr "Gewölbte Seite glätten (KI)"
+
+msgid "Flatten a bent page (AI)…"
+msgstr "Gewölbte Seite glätten (KI)…"
+
+msgid "The page is flat. Drag the corners if something at the edge is to go, and choose the look."
+msgstr "Die Seite ist geglättet. Ziehen Sie an den Ecken, wenn am Rand etwas wegfallen soll, und wählen Sie das Aussehen."

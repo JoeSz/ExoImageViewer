@@ -37,7 +37,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **G** | Bilderleiste |
 | **F9** | Ordnerbaum links |
 | **Strg+Umschalt+X**, **Strg+Umschalt+R** | auf die Auswahl zuschneiden, Größe ändern |
-| **Strg+U**, **Strg+Umschalt+U** | Feindrehung, Dokument geraderichten |
+| **Strg+U**, **Strg+Umschalt+U** | Feindrehung, Dokument optimieren |
 | **A** | was hinter durchsichtigen Stellen zu sehen ist |
 | **F2**, **Entf** | umbenennen, in den Papierkorb |
 | **Strg+1 … Strg+0**, **Alt+1 … Alt+0** | Datei in einen Lieblingsordner kopieren, verschieben |
@@ -75,7 +75,7 @@ Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch i
 - **Füllen:** Klicken Sie in eine Fläche, und der zusammenhängende Teil mit ähnlicher Farbe bekommt die gewählte Farbe. Wie ähnlich sie sein muss, stellen Sie mit **Toleranz** ein; eine schon gefüllte Fläche folgt dem Regler.
 - **Vergleichen (C):** zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche **Unterschiede (D)** färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die **Toleranz** lässt das feine Rauschen von JPEG-Dateien weg.
 - **Anpassen (T):** Licht, Kontrast, Farben, Tonwerte und Kurven. **Bild → Bild verbessern…** macht es von selbst.
-- **Dokument geraderichten…** macht aus einer fotografierten Seite ein gerades Rechteck.
+- **Dokument optimieren…** macht aus einer fotografierten Seite ein gerades Rechteck und auf Wunsch weißes Papier ohne Schatten. **Eine gewölbte oder zerknitterte Seite** (ein offenes Buch, ein zerknitterter Beleg): Die Schaltfläche **Gewölbte Seite glätten (KI)** im selben Bereich macht die ganze Seite flach. Das Modell laden Sie einmal (32 MB, **Bild → KI → Modelle…**). Danach können Sie mit den Ecken den Rand abschneiden und weißes Papier wählen. **Abbrechen** nimmt auch das Glätten zurück. Am besten klappt es, wenn alle vier Ränder der Seite im Bild sind.
 - **Beschreibung, Stichwörter, Bewertung:** **Bearbeiten** auf der Karte „Beschreibung“ der Eigenschaften (**Alt+Enter**). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.
 - **RAW entwickeln…**, das Entfernen roter Augen, **Text…**, **Wasserzeichen…** und die Filter finden Sie im Menü **Bild**.
 - **Beim Zeichnen** lassen sich auch Licht, Farben und Effekte der Seitenleiste benutzen. Um einen Teil für einen Effekt auszuwählen, ziehen Sie mit **Umschalt** und der rechten Maustaste oder drücken Sie im Zeichenfeld auf **Bereich auswählen**.

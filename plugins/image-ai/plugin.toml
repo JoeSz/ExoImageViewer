@@ -66,6 +66,12 @@ input = "selection"
 output = "text"
 needs = ["text"]
 
+[[action]]
+id = "flatten-page"
+label = "Flatten a bent page"
+labels = { de = "Gewölbte Seite glätten", hu = "Görbe lap kisimítása" }
+needs = ["page"]
+
 # What the viewer loads down when the user asks for it (docs/plugins.md, "Models"). Every address is that of one exact
 # version, and the checksum is that of the finished file.
 
@@ -230,3 +236,16 @@ address = "https://files.pythonhosted.org/packages/b7/36/87398c782af00f7f49efbff
 part = { at = 2605, size = 5029917 }
 size = 15024432
 sha256 = "5a52ebaa356ccee1e3ce115793466839571ea906b4b37cbc68aef579f4464792"
+
+[[model]]
+id = "page"
+name = "Flatten a bent page"
+names = { de = "Gewölbte Seite glätten", hu = "Görbe lap kisimítása" }
+license = "Apache-2.0"
+page = "https://github.com/tanguymagne/UVDoc"
+
+[[model.file]]
+name = "uvdoc_grid_v1.onnx"
+address = "https://huggingface.co/PaddlePaddle/UVDoc_grid_v1_onnx/resolve/5bc4999aa3f5f2f47297bed660bba01e3782bda9/inference.onnx"
+size = 31664242
+sha256 = "2b1d1dbb0340f2f5bb855d840993a21baece3b141a5e0ba6d76b0f0ed506a96b"

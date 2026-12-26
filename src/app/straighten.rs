@@ -9,6 +9,7 @@ use crate::edit::document::{
     find_paper, inset, is_usable, output_size, straighten_to, PaperLook, PaperRatio, Quad, Straighten,
     StraightenSettings,
 };
+use crate::plugins::Answer;
 
 // Order of the buttons in the panel.
 const RATIOS: [PaperRatio; 4] =
@@ -33,6 +34,8 @@ pub struct StraightenEdit {
     scale: f64,
     /// Small copy of the image and its scale, for the picture in the panel.
     small: Option<(image::DynamicImage, f64)>,
+    /// The page was flattened while the panel is open: this is the result (taken back by "Cancel").
+    flat: Option<Arc<image::DynamicImage>>,
     /// The canvas without the corners, for this view.
     base: Option<(ViewState, SharedPixelBuffer<Rgba8Pixel>)>,
 }
@@ -61,6 +64,7 @@ pub fn connect(ui: &MainWindow) {
             show_result(ui, st);
         });
     }));
+    ui.on_straighten_flatten(action(ui, flatten));
     ui.on_straighten_accepted(action(ui, accept));
     ui.on_straighten_cancelled(action(ui, |ui| {
         close(ui);
@@ -81,10 +85,7 @@ fn open(ui: &MainWindow) {
         set_picker(ui, false);
     }
     with_state(|st| {
-        let small = small_copy(st, 500.0, 500.0, [255; 4]).zip(st.current_image()).map(|(small, img)| {
-            let scale = f64::from(small.width()) / f64::from(img.width());
-            (image::DynamicImage::ImageRgba8(small), scale)
-        });
+        let small = small_one(st);
         st.selection = None;
         st.straighten = Some(StraightenEdit {
             corners: inset(1, 1, 0.0),
@@ -92,6 +93,7 @@ fn open(ui: &MainWindow) {
             held: None,
             scale: place::scale(ui.window()),
             small,
+            flat: None,
             base: None,
         });
         find(ui, st);
@@ -108,6 +110,56 @@ fn open(ui: &MainWindow) {
         show_result(ui, st);
     });
     ui.invoke_focus_canvas();
+}
+
+/// A small copy of the image, and its scale.
+fn small_one(st: &AppState) -> Option<(image::DynamicImage, f64)> {
+    let (small, img) = small_copy(st, 500.0, 500.0, [255; 4]).zip(st.current_image())?;
+    let scale = f64::from(small.width()) / f64::from(img.width());
+    Some((image::DynamicImage::ImageRgba8(small), scale))
+}
+
+/// "Flatten a bent page": the plugin for images makes a flat one of it; its corners are then those of the image.
+fn flatten(ui: &MainWindow) {
+    if !ui.get_straighten_open() || ui.get_straighten_busy() {
+        return;
+    }
+    let Some((plugin, place)) = plugins::flattener() else {
+        // The model is loaded there.
+        ui.invoke_manage_models();
+        return;
+    };
+    let Some(image) = with_state(|st| plugins::shown_image(st)) else { return };
+    let given = Some(Arc::clone(&image));
+    ui.set_straighten_busy(plugins::start(ui, &plugin, place, given, move |ui, title, result| {
+        ui.set_straighten_busy(false);
+        let same = ui.get_straighten_open()
+            && with_state(|st| {
+                st.waiting.is_none() && plugins::shown_image(st).is_some_and(|now| Arc::ptr_eq(&now, &image))
+            });
+        match result {
+            Ok((Answer::Image(answer), used)) if same => {
+                let answer = Arc::new(answer);
+                edit(ui, |history| history.push(EditOp::Replace(Arc::clone(&answer))));
+                with_state(|st| {
+                    let small = small_one(st);
+                    if let Some(edit) = st.straighten.as_mut() {
+                        edit.corners = inset(answer.width(), answer.height(), 0.0);
+                        edit.small = small;
+                        edit.flat = plugins::shown_image_of(st.edit.as_ref());
+                        edit.base = None;
+                    }
+                    ui.set_straighten_flat(true);
+                    redraw(ui, st);
+                    show_result(ui, st);
+                });
+                ui.set_info_note(plugins::done_note(ui, title, used));
+            }
+            // The panel was closed meanwhile.
+            Ok(_) => {}
+            Err(problem) => plugins::tell(ui, title, problem),
+        }
+    }));
 }
 
 /// Puts the corners on the paper, or a little inside the image if no paper can be told apart.
@@ -153,22 +205,46 @@ fn accept(ui: &MainWindow) {
     let Some(s) = with_state(|st| values(st).filter(|s| is_usable(&s.corners))) else { return };
     with_state(|st| st.straighten = None);
     ui.set_straighten_open(false);
+    ui.set_straighten_flat(false);
     ui.invoke_focus_canvas();
+    // A flattened page that is taken as it is needs nothing more.
+    let whole = with_state(|st| {
+        st.current_image().is_some_and(|img| s.corners == inset(img.width(), img.height(), 0.0))
+    });
+    if whole && s.aspect.is_none() && s.look == PaperLook::Photo {
+        return with_state(|st| redraw(ui, st));
+    }
     edit(ui, |history| history.push(EditOp::Straighten(s)));
 }
 
 /// Nothing was changed since the panel was opened.
 pub fn untouched(st: &AppState) -> bool {
-    st.straighten.as_ref().is_some_and(|edit| edit.start == Some((edit.corners, st.settings.straighten)))
+    st.straighten
+        .as_ref()
+        .is_some_and(|edit| edit.flat.is_none() && edit.start == Some((edit.corners, st.settings.straighten)))
 }
 
 pub fn close(ui: &MainWindow) {
     ui.set_straighten_open(false);
-    with_state(|st| {
-        if st.straighten.take().is_some() {
+    ui.set_straighten_flat(false);
+    if ui.get_straighten_busy() {
+        ui.set_straighten_busy(false);
+        plugins::cancel();
+    }
+    let flat = with_state(|st| {
+        let flat = st.straighten.take().map(|edit| {
             redraw(ui, st);
-        }
+            edit.flat
+        });
+        let now = plugins::shown_image_of(st.edit.as_ref());
+        flat.flatten().zip(now).is_some_and(|(flat, now)| Arc::ptr_eq(&flat, &now))
     });
+    // It belongs to what was cancelled.
+    if flat {
+        edit(ui, |history| {
+            history.undo();
+        });
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

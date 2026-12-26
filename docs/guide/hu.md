@@ -37,7 +37,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **G** | képsáv |
 | **F9** | mappafa a bal oldalon |
 | **Ctrl+Shift+X**, **Ctrl+Shift+R** | vágás a kijelölésre, átméretezés |
-| **Ctrl+U**, **Ctrl+Shift+U** | finom forgatás, dokumentum kiegyenesítése |
+| **Ctrl+U**, **Ctrl+Shift+U** | finom forgatás, dokumentum optimalizálása |
 | **A** | mi látszik az átlátszó részek mögött |
 | **F2**, **Delete** | átnevezés, kukába |
 | **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | a fájl másolása, áthelyezése egy kedvenc mappába |
@@ -76,7 +76,7 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 - **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.
 - **Javítás (T):** fények, kontraszt, színek, színárnyalat, szintek és görbék. Minden csúszka mellett szám is van, amit átírhatsz. A **Kép → Kép javítása…** magától csinálja.
 - **Finom forgatás (Ctrl+U):** a **Szélek levágása** levágja a ferde széleket; a világos keret mutatja, mi marad.
-- **Dokumentum kiegyenesítése…:** a lefényképezett lapból szabályos téglalap lesz.
+- **Dokumentum optimalizálása…:** a lefényképezett lapból szabályos téglalap lesz, és ha kéred, fehér papír, árnyékok nélkül. **Görbe vagy gyűrött lap** (nyitott könyv, gyűrt számla): ugyanott a **Görbe lap kisimítása (AI)** gomb az egész lapot kiegyenesíti. Ehhez egyszer le kell tölteni a modellt (32 MB, **Kép → AI → Modellek…**). Utána a sarkokkal a széle levágható, és választható a fehér papír. A **Mégse** a kisimítást is visszavonja. Akkor a legjobb, ha a képen a lap mind a négy széle látszik.
 - **Leírás, címkék, értékelés:** a tulajdonságok (**Alt+Enter**) „Leírás” kártyáján a **Szerkesztés**. Minden magába a fájlba kerül (JPEG, PNG, WebP, TIFF), így más programok is látják; maga a kép nem változik. Linuxon a Dolphin is megkapja. Az AI-program által talált címkék más színűek.
 - **RAW előhívása…**, vörösszem-javítás, **Szöveg…**, **Vízjel…** és a szűrők a **Kép** menüben vannak.
 - **Rajzolás közben** az oldalsáv fényei, színei és effektjei is használhatók. Ha csak egy részre kell egy effekt, húzz a **Shift** és a jobb egérgomb nyomva tartásával, vagy nyomd meg a rajzpanel **Terület kijelölése** gombját.
