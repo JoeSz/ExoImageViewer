@@ -15,8 +15,6 @@ export component RotatePreview inherits Rectangle {
     in property <color> fill;
     // The slanting edges are cut off: what stays is framed, the rest is dark.
     in property <bool> crop;
-    // Height at the bottom covered by the panel.
-    in property <length> bottom-space;
 
     // The same sum as inner_size() in src/edit/filters.rs.
     property <float> c: abs(cos(root.turn));
@@ -28,9 +26,8 @@ export component RotatePreview inherits Rectangle {
     property <angle> turn: root.angle * 1deg;
     property <length> box-w: root.source-w * abs(cos(root.turn)) + root.source-h * abs(sin(root.turn));
     property <length> box-h: root.source-w * abs(sin(root.turn)) + root.source-h * abs(cos(root.turn));
-    property <length> free-h: root.height - root.bottom-space;
-    property <float> scale: min(1, min((root.width - 24px) / max(1px, root.box-w),
-        (root.free-h - 24px) / max(1px, root.box-h)));
+    property <float> scale: min(1, min(root.width / max(1px, root.box-w),
+        root.height / max(1px, root.box-h)));
 
     // The canvas below takes no mouse input meanwhile.
     TouchArea { }
@@ -40,7 +37,7 @@ export component RotatePreview inherits Rectangle {
         width: root.box-w * root.scale;
         height: root.box-h * root.scale;
         x: (root.width - self.width) / 2;
-        y: (root.free-h - self.height) / 2;
+        y: (root.height - self.height) / 2;
         background: root.transparent ? #00000000 : root.fill;
         border-width: 1px;
         border-color: Palette.accent-background;
@@ -51,7 +48,7 @@ export component RotatePreview inherits Rectangle {
         width: root.source-w * root.scale;
         height: root.source-h * root.scale;
         x: (root.width - self.width) / 2;
-        y: (root.free-h - self.height) / 2;
+        y: (root.height - self.height) / 2;
         transform-rotation: root.turn;
         transform-origin: { x: self.width / 2, y: self.height / 2 };
     }
@@ -61,7 +58,7 @@ export component RotatePreview inherits Rectangle {
         width: root.target-w * root.part * root.scale + 2 * self.rim;
         height: root.target-h * root.part * root.scale + 2 * self.rim;
         x: (root.width - self.width) / 2;
-        y: (root.free-h - self.height) / 2;
+        y: (root.height - self.height) / 2;
         border-width: self.rim;
         border-color: #000000a0;
         Rectangle {
@@ -76,12 +73,12 @@ export component RotatePreview inherits Rectangle {
         x: root.width * (i + 1) / 10;
         y: 0;
         width: 1px;
-        height: root.free-h;
+        height: root.height;
         background: #80808070;
     }
     for i in 9: Rectangle {
         x: 0;
-        y: root.free-h * (i + 1) / 10;
+        y: root.height * (i + 1) / 10;
         width: root.width;
         height: 1px;
         background: #80808070;
@@ -102,11 +99,9 @@ export component RotatePanel inherits Rectangle {
     callback accepted(float);
     callback cancelled();
 
-    height: panel-box.preferred-height;
     background: Palette.background;
     border-color: Palette.border;
     border-width: 1px;
-    border-radius: 6px;
 
     // The slider covers -45..45 (straightening); bigger angles are typed. A property of its own, so setting it
     // from here never breaks a binding.
@@ -124,8 +119,8 @@ export component RotatePanel inherits Rectangle {
         root.angle = max(-360, min(360, round(value * 10) / 10));
         root.show-angle();
     }
-    // Called when the panel opens (it stays in the tree, hidden, between uses).
-    public function refresh() {
+    // (It is made anew every time it opens.)
+    init => {
         root.show-angle();
     }
 
@@ -319,14 +314,11 @@ export component OverlayPreview inherits Rectangle {
     in property <image> source;
     in property <length> source-w;
     in property <length> source-h;
-    // Height at the bottom covered by the panel.
-    in property <length> bottom-space;
     // The pointer position as a fraction of the image (0..1), while the button is down.
     callback dragged(float, float);
 
-    property <length> free-h: root.height - root.bottom-space;
-    property <float> scale: min(1, min((root.width - 24px) / max(1px, root.source-w),
-        (root.free-h - 24px) / max(1px, root.source-h)));
+    property <float> scale: min(1, min(root.width / max(1px, root.source-w),
+        root.height / max(1px, root.source-h)));
 
     TouchArea { }
 
@@ -335,7 +327,7 @@ export component OverlayPreview inherits Rectangle {
         width: root.source-w * root.scale;
         height: root.source-h * root.scale;
         x: (root.width - self.width) / 2;
-        y: (root.free-h - self.height) / 2;
+        y: (root.height - self.height) / 2;
 
         TouchArea {
             mouse-cursor: move;
@@ -353,7 +345,7 @@ export component OverlayPreview inherits Rectangle {
     }
 }
 
-// The controls for text and watermark, at the bottom of the canvas.
+// The controls for text and watermark, under the canvas.
 export component OverlayPanel inherits Rectangle {
     in-out property <OverlayForm> form;
     in property <[string]> fonts;
@@ -370,11 +362,9 @@ export component OverlayPanel inherits Rectangle {
     property <bool> is-text: root.form.mode == 0 || root.form.source == 1;
     property <color> dim: Palette.foreground.transparentize(0.5);
 
-    height: panel-box.preferred-height;
     background: Palette.background;
     border-color: Palette.border;
     border-width: 1px;
-    border-radius: 6px;
 
     TouchArea { }
 

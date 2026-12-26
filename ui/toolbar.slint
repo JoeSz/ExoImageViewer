@@ -111,7 +111,7 @@ export global ToolInfo {
             return @image-url("icons/color/thumbnail-strip.svg");
         }
         if (key == "properties") {
-            return @image-url("icons/color/document-properties.svg");
+            return @image-url("icons/color/sidebar.svg");
         }
         @image-url("")
     }
@@ -216,7 +216,7 @@ export global ToolInfo {
             return @tr("Thumbnail strip (G)");
         }
         if (key == "properties") {
-            return @tr("Properties panel");
+            return @tr("Sidebar");
         }
         @tr("Separator line")
     }
@@ -296,14 +296,26 @@ export component ToolList inherits HorizontalLayout {
                     }
                 }
 
+                // Three lines: this can be taken and moved.
+                VerticalLayout {
+                    x: 8px;
+                    width: 14px;
+                    alignment: center;
+                    spacing: 3px;
+                    for line in 3: Rectangle {
+                        height: 2px;
+                        border-radius: 1px;
+                        background: Palette.foreground.transparentize(area.has-hover || index == root.current ? 0.35 : 0.65);
+                    }
+                }
                 if row.key == "-": Rectangle {
-                    x: 40px;
-                    width: parent.width - 60px;
+                    x: 62px;
+                    width: parent.width - 82px;
                     height: 1px;
                     background: Palette.foreground.transparentize(0.5);
                 }
                 if row.key != "-": HorizontalLayout {
-                    padding-left: 8px;
+                    padding-left: 32px;
                     spacing: 6px;
                     CheckBox {
                         width: 26px;

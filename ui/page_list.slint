@@ -46,7 +46,7 @@ export component PageList inherits Rectangle {
             property <bool> chosen: entry.page == root.page;
             height: entry.page < 0 ? (index == 0 ? 22px : 32px) : 27px;
             border-radius: 3px;
-            background: entry.page < 0 ? transparent : self.chosen ? Palette.selection-background : touch.has-hover ? Palette.border : transparent;
+            background: entry.page < 0 ? transparent : self.chosen ? Palette.selection-background : touch.has-hover ? Palette.selection-background.transparentize(0.8) : transparent;
             changed chosen => {
                 if (self.chosen) {
                     root.place = index;

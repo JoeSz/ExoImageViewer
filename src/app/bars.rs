@@ -4,7 +4,7 @@
 use slint::ComponentHandle;
 use std::time::Duration;
 
-use super::{action, effects, redraw, with_state, MainWindow};
+use super::{action, effects, fit_window_to_image, redraw, with_state, FitMode, MainWindow};
 
 /// In the order of `Shown`; these names are in the settings file.
 const NAMES: [&str; 5] = ["menu-bar", "toolbar", "status-bar", "properties", "thumbnails"];
@@ -82,6 +82,17 @@ pub fn connect(ui: &MainWindow) {
         });
         refresh(ui);
         ui.invoke_focus_canvas();
+        // Where the window follows the image: its size was counted with the bars. (The side panel slides for 200 ms.)
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(260), move || {
+            if let Some(ui) = weak.upgrade() {
+                with_state(|st| {
+                    if st.fit_mode == FitMode::Window {
+                        fit_window_to_image(&ui, st);
+                    }
+                });
+            }
+        });
     }));
 }
 

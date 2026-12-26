@@ -250,6 +250,13 @@ export component SettingsWindow inherits Window {
     in property <[StatusRow]> status-rows;
     // Windows: the library is put there by hand.
     in property <string> mpv-folder;
+    // What the button loads ("55 MB"); "": there is nothing to load for this system.
+    in property <string> mpv-size;
+    // -1: nothing is being loaded.
+    in property <int> mpv-percent: -1;
+    in property <string> mpv-problem;
+    callback mpv-load();
+    callback mpv-stop();
     callback status-check();
     callback status-copy();
     callback open-mpv-folder();
@@ -1184,7 +1191,7 @@ export component SettingsWindow inherits Window {
                                                     }
                                                     Text {
                                                         width: 90px;
-                                                        text: model.state == 1 ? "✓ " + @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
+                                                        text: model.state == 1 ? @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
                                                         color: model.state == 1 ? #2e9e44 : Palette.foreground;
                                                         vertical-alignment: center;
                                                     }
@@ -1258,11 +1265,15 @@ export component SettingsWindow inherits Window {
                                 }
                                 for row in root.status-rows: HorizontalLayout {
                                     spacing: 10px;
-                                    Text {
+                                    // (Pictures: the font of Windows does not have these signs.)
+                                    Rectangle {
                                         width: 16px;
-                                        text: row.state == 0 ? "✓" : row.state == 1 ? "✗" : "";
-                                        color: row.state == 0 ? #2e9e44 : #d43c3c;
-                                        font-weight: 700;
+                                        if row.state < 2: Image {
+                                            y: 1px;
+                                            width: 16px;
+                                            height: 16px;
+                                            source: row.state == 0 ? @image-url("icons/own/yes.svg") : @image-url("icons/own/no.svg");
+                                        }
                                     }
                                     Text {
                                         width: 190px;
@@ -1284,6 +1295,31 @@ export component SettingsWindow inherits Window {
                                             wrap: word-wrap;
                                         }
                                     }
+                                }
+                                if root.mpv-folder != "" && root.mpv-size != "": HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 10px;
+                                    Button {
+                                        primary: root.mpv-percent < 0;
+                                        text: root.mpv-percent < 0 ? @tr("Load down") + " (" + root.mpv-size + ")" : @tr("Stop");
+                                        clicked => {
+                                            if (root.mpv-percent < 0) {
+                                                root.mpv-load();
+                                            } else {
+                                                root.mpv-stop();
+                                            }
+                                        }
+                                    }
+                                    if root.mpv-percent >= 0: Text {
+                                        text: root.mpv-percent + " %";
+                                        color: Palette.foreground;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                if root.mpv-problem != "": Text {
+                                    text: @tr("Not loaded: {}", root.mpv-problem);
+                                    color: #d43c3c;
+                                    wrap: word-wrap;
                                 }
                                 if root.mpv-folder != "": HorizontalLayout {
                                     spacing: 6px;

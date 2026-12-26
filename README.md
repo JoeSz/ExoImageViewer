@@ -44,7 +44,7 @@ shows the times on your own computer.
 - PDF page by page
 - Enlarging 2× and 4×, removing the background, objects and noise, and reading text with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
-- Properties panel: histogram, camera, exposure, place on the map, description, tags and rating
+- Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour
 

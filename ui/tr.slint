@@ -444,7 +444,7 @@ export global Tr {
             : key == "video-off" ? @tr("The plugin \"Video player\" is switched off: Settings → Plugins.")
             : key == "video-absent" ? @tr("The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it.")
             : key == "mpv-linux" ? @tr("Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\".")
-            : key == "mpv-windows" ? @tr("Videos are left out when paging. Put libmpv-2.dll into the folder below, then \"Check again\". On the page of mpv it is in the file \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\".")
+            : key == "mpv-windows" ? @tr("Videos are left out when paging. The button loads the player (libmpv 0.42, LGPL) from the mpv project into the folder below. Or put libmpv-2.dll there yourself, then \"Check again\".")
             : key == "mpv-macos" ? @tr("Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\".")
             : key == "spectacle-help" ? @tr("On KDE the monitors and windows are photographed with Spectacle: install the package \"spectacle\".")
             : detail

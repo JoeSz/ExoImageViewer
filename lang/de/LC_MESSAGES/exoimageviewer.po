@@ -282,8 +282,8 @@ msgstr "Lieblingsordner: Strg+Zahl kopiert das Bild dorthin, Alt+Zahl verschiebt
 msgid "Menu bar"
 msgstr "Menüleiste"
 
-msgid "Properties panel"
-msgstr "Eigenschaftenleiste"
+msgid "Sidebar"
+msgstr "Seitenleiste"
 
 # Settings window
 msgid "Settings"
@@ -2631,8 +2631,8 @@ msgstr "gefunden, startet aber nicht: {}"
 msgid "Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\"."
 msgstr "Videos werden beim Blättern ausgelassen. Installieren Sie das Paket \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\") und klicken Sie dann auf \"Erneut prüfen\"."
 
-msgid "Videos are left out when paging. Put libmpv-2.dll into the folder below, then \"Check again\". On the page of mpv it is in the file \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\"."
-msgstr "Videos werden beim Blättern ausgelassen. Legen Sie libmpv-2.dll in den Ordner unten und klicken Sie dann auf \"Erneut prüfen\". Auf der Seite von mpv ist sie in der Datei \"libmpv-…-x86_64-w64-mingw32-lgpl.zip\"."
+msgid "Videos are left out when paging. The button loads the player (libmpv 0.42, LGPL) from the mpv project into the folder below. Or put libmpv-2.dll there yourself, then \"Check again\"."
+msgstr "Beim Blättern werden Videos ausgelassen. Die Schaltfläche lädt den Player (libmpv 0.42, LGPL) vom mpv-Projekt in den Ordner unten. Oder legen Sie libmpv-2.dll selbst dort ab und klicken auf „Erneut prüfen“."
 
 msgid "Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\"."
 msgstr "Videos werden beim Blättern ausgelassen. Installieren Sie mpv mit Homebrew (brew install mpv) und klicken Sie dann auf \"Erneut prüfen\"."

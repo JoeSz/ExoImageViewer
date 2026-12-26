@@ -114,13 +114,6 @@ enum FitMode {
     Free,
 }
 
-/// What a panel under the picture finds, see `panel_toggled`.
-struct BeforePanel {
-    fit_mode: FitMode,
-    window: slint::PhysicalSize,
-    image: Option<(u32, u32)>,
-}
-
 /// What the pressed mouse button is doing.
 #[derive(Clone, Copy)]
 enum Gesture {
@@ -174,7 +167,7 @@ struct AppState {
     view: Option<ViewState>,
     fit_mode: FitMode,
     /// How it was when the open panel (drawing, effects ...) came.
-    before_panel: Option<BeforePanel>,
+    before_panel: Option<FitMode>,
     /// The image the user asked for and is waiting for (None when it is shown).
     waiting: Option<PathBuf>,
     /// The padded picture shown while panning (see `pan_redraw`).
@@ -388,6 +381,8 @@ pub fn run(
     ui.set_show_statusbar(settings.show_statusbar);
     ui.set_show_image_border(settings.show_image_border);
     ui.set_show_sidebar(settings.show_sidebar);
+    // (At the start it is simply there.)
+    ui.set_sidebar_slides_in(settings.show_sidebar);
     strip::connect(&ui, &settings);
     ui.set_show_hud_position(settings.hud_position);
     // Qt's wheel step in a scroll area is small compared with a web page.
@@ -3906,36 +3901,18 @@ fn fit_all(ui: &MainWindow) {
 /// A panel under the picture came or went. Zooming while it is open is only for the work with it: a picture that filled
 /// the window before does so again afterwards, however the panel was closed.
 fn panel_toggled(ui: &MainWindow, open: bool) {
-    let size = |st: &AppState| st.current_image().map(|image| (image.width(), image.height()));
     let before = with_state(|st| {
         if open {
-            let (fit_mode, window) = (st.fit_mode, ui.window().size());
-            st.before_panel = Some(BeforePanel { fit_mode, window, image: size(st) });
+            st.before_panel = Some(st.fit_mode);
             return None;
         }
-        st.before_panel.take()
+        st.before_panel.take().filter(|_| st.fit_mode == FitMode::Free)
     });
-    let Some(before) = before else { return };
-    let fit: Option<fn(&mut ViewState)> = match before.fit_mode {
-        FitMode::Window => Some(ViewState::fit_window),
-        FitMode::Width => Some(ViewState::fit_width),
-        FitMode::Free => None,
-    };
-    if let (Some(fit), true) = (fit, with_state(|st| st.fit_mode == FitMode::Free)) {
-        change_view(ui, before.fit_mode, fit);
+    match before {
+        Some(FitMode::Window) => change_view(ui, FitMode::Window, ViewState::fit_window),
+        Some(FitMode::Width) => change_view(ui, FitMode::Width, ViewState::fit_width),
+        Some(FitMode::Free) | None => {}
     }
-    // Where the window follows the image: a panel can make it wider, and a new size of the image was counted with the
-    // panel. Once that has slid away.
-    let weak = ui.as_weak();
-    slint::Timer::single_shot(Duration::from_millis(260), move || {
-        let Some(ui) = weak.upgrade() else { return };
-        with_state(|st| {
-            let changed = ui.window().size() != before.window || size(st) != before.image;
-            if changed && st.before_panel.is_none() && st.fit_mode == FitMode::Window {
-                fit_window_to_image(&ui, st);
-            }
-        });
-    });
 }
 
 fn change_view(ui: &MainWindow, mode: FitMode, f: impl FnOnce(&mut ViewState)) {

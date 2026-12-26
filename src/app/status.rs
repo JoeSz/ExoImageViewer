@@ -1,23 +1,20 @@
 // The "Status" tab of the settings: what the program takes from the system, whether it is there, and how to get it.
 
 use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+thread_local! {
+    /// mpv is being loaded: the sign to stop.
+    static LOADING: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+}
 
 const MPV_PAGE: &str = "https://github.com/mpv-player/mpv/releases";
 
 pub fn connect_settings(window: &SettingsWindow) {
-    window.on_status_check(|| {
-        let Some(ui) = editors::window() else { return };
-        let other = plugins::offer(&ui);
-        look(&ui);
-        if other {
-            // The videos of the folder come or go.
-            with_state(|st| {
-                if let Some(folder) = st.folder.as_mut() {
-                    let _ = folder.refresh();
-                }
-                strip::follow(&ui, st);
-            });
-        }
+    window.on_status_check(check_again);
+    window.on_mpv_load(load_mpv);
+    window.on_mpv_stop(|| {
+        LOADING.with_borrow(|loading| loading.iter().for_each(|stop| stop.store(true, Ordering::Relaxed)));
     });
     window.on_status_copy(|| {
         let text = with_window(|window| {
@@ -43,6 +40,63 @@ pub fn connect_settings(window: &SettingsWindow) {
     });
     window.on_open_mpv_page(|| {
         let _ = with_state(|st| st.platform.open_url(MPV_PAGE));
+    });
+}
+
+fn check_again() {
+    let Some(ui) = editors::window() else { return };
+    let other = plugins::offer(&ui);
+    look(&ui);
+    if other {
+        // The videos of the folder come or go.
+        with_state(|st| {
+            if let Some(folder) = st.folder.as_mut() {
+                let _ = folder.refresh();
+            }
+            strip::follow(&ui, st);
+        });
+    }
+}
+
+/// Loads mpv into its folder, in the background; it goes on when the settings are closed.
+fn load_mpv() {
+    let (Some(ui), Some(file), Some(folder)) =
+        (editors::window(), crate::video::to_load(), crate::video::own_folder("mpv"))
+    else {
+        return;
+    };
+    if LOADING.with_borrow(Option::is_some) {
+        return;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    LOADING.set(Some(Arc::clone(&stop)));
+    show_percent(0, "");
+    let work = move || {
+        let shown = std::cell::Cell::new(0);
+        let report = |loaded: u64| {
+            let percent = (loaded * 100 / file.load_size().max(1)) as i32;
+            if shown.replace(percent) != percent {
+                let _ = slint::invoke_from_event_loop(move || {
+                    if LOADING.with_borrow(Option::is_some) {
+                        show_percent(percent, "");
+                    }
+                });
+            }
+        };
+        crate::models::load_file(&file, &folder, &report, &stop)
+    };
+    in_thread(&ui, work, |_, result| {
+        LOADING.set(None);
+        let problem = result.err().filter(|err| err != crate::models::STOPPED).unwrap_or_default();
+        show_percent(-1, &problem);
+        check_again();
+    });
+}
+
+fn show_percent(percent: i32, problem: &str) {
+    with_window(|window| {
+        window.set_mpv_percent(percent);
+        window.set_mpv_problem(problem.into());
     });
 }
 
@@ -106,6 +160,11 @@ fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
         .filter(|_| cfg!(windows) && missing == Some(crate::video::Missing::Library));
     with_window(|window| {
         window.set_status_rows(ModelRc::new(VecModel::from(rows)));
+        let size = crate::video::to_load().map(|file| models::format_size(file.load_size()));
+        window.set_mpv_size(size.unwrap_or_default().into());
+        if LOADING.with_borrow(Option::is_some) && window.get_mpv_percent() < 0 {
+            window.set_mpv_percent(0);
+        }
         window.set_mpv_folder(folder.map(|folder| folder.display().to_string()).unwrap_or_default().into());
     });
 }

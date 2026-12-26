@@ -117,7 +117,7 @@ fn descriptions(notes: &Notes) -> Vec<InfoLine> {
         ("image-description", notes.description.clone()),
         ("comment", notes.comment.clone()),
         ("tags", tags.join(", ")),
-        ("rating", "★".repeat(usize::from(notes.rating))),
+        ("rating", if notes.rating > 0 { format!("{} / 5", notes.rating) } else { String::new() }),
         ("artist", notes.artist.clone()),
         ("copyright", notes.copyright.clone()),
     ];
@@ -248,7 +248,7 @@ mod tests {
         write_image(&png, 10, 10);
         let lines = image_info(&load_image(&png).unwrap(), &Notes { rating: 3, ..Notes::default() });
         assert!(lines.iter().any(|l| l.key == "no-exif"));
-        assert!(lines.contains(&line("rating", "★★★".into())));
+        assert!(lines.contains(&line("rating", "3 / 5".into())));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

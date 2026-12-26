@@ -44,7 +44,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - PDF oldalanként
 - Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése, szöveg kiolvasása AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként
-- Tulajdonságpanel: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
+- Oldalsáv: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
 - A fájl bájtjai (HEX), a részei színezve
 

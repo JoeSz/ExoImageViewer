@@ -603,6 +603,24 @@ export component MainWindow inherits Window {
     changed show-strip => {
         ToolbarHint.text = "";
     }
+    // It slides like the panels under the picture (see slide.slint).
+    in-out property <bool> sidebar-slides-in;
+    // At the start it is simply there: the size of the window is calculated with it.
+    property <bool> started;
+    Timer {
+        interval: 500ms;
+        running: !root.started;
+        triggered => {
+            root.started = true;
+        }
+    }
+    Timer {
+        interval: 20ms;
+        running: root.sidebar-slides-in != root.show-sidebar;
+        triggered => {
+            root.sidebar-slides-in = root.show-sidebar;
+        }
+    }
     changed show-sidebar => {
         root.numbers-gone();
     }
@@ -783,11 +801,6 @@ export component MainWindow inherits Window {
     in property <length> rotate-preview-w;
     in property <length> rotate-preview-h;
     callback open-rotate();
-    changed rotate-open => {
-        if (root.rotate-open) {
-            rotate-panel.refresh();
-        }
-    }
     callback rotate-accepted(float);
     callback rotate-angle-typed(string);
     callback rotate-fill-typed(string);
@@ -1602,7 +1615,7 @@ export component MainWindow inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Properties panel");
+                title: @tr("Sidebar");
                 shortcut: root.menu-keys ? @keys(Alt + Return) : @keys();
                 checkable: true;
                 checked <=> root.show-sidebar;
@@ -3391,7 +3404,7 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                // Fine rotation: the turned preview over the whole canvas, the controls at its bottom.
+                // Fine rotation: the turned preview over the whole canvas, the controls below.
                 if root.rotate-open: RotatePreview {
                     width: parent.width;
                     height: parent.height;
@@ -3403,19 +3416,27 @@ export component MainWindow inherits Window {
                     transparent: root.rotate-transparent;
                     crop: root.rotate-crop;
                     fill: root.rotate-fill;
-                    bottom-space: rotate-panel.height + 16px;
                 }
-                rotate-panel := RotatePanel {
-                    // 0 = below the window, 1 = all there: slides like the panels under the canvas.
-                    property <float> part: root.rotate-open ? 1 : 0;
-                    animate part {
-                        duration: 200ms;
-                        easing: ease-in-out;
+
+                // Text and watermark: the result over the whole canvas, the controls below.
+                if root.overlay-open: OverlayPreview {
+                    width: parent.width;
+                    height: parent.height;
+                    background: root.canvas-background;
+                    source: root.overlay-preview;
+                    source-w: root.overlay-preview-w;
+                    source-h: root.overlay-preview-h;
+                    dragged(fx, fy) => {
+                        root.overlay-dragged(fx, fy);
                     }
-                    visible: root.rotate-open || self.part > 0;
-                    x: 8px;
-                    y: parent.height - (self.height + 8px) * self.part;
-                    width: parent.width - 16px;
+                }
+            }
+
+            // Panels under the canvas: nothing of the image is covered, and it can be moved and zoomed meanwhile. (Turning and
+            // text have their own picture over the canvas.)
+            rotate-slide := SlidePanel {
+                open: root.rotate-open;
+                if rotate-slide.shown: RotatePanel {
                     angle <=> root.rotate-angle;
                     transparent <=> root.rotate-transparent;
                     crop <=> root.rotate-crop;
@@ -3437,30 +3458,10 @@ export component MainWindow inherits Window {
                         keys.focus();
                     }
                 }
-
-                // Text and watermark: the result over the whole canvas, the controls at its bottom.
-                if root.overlay-open: OverlayPreview {
-                    width: parent.width;
-                    height: parent.height;
-                    background: root.canvas-background;
-                    source: root.overlay-preview;
-                    source-w: root.overlay-preview-w;
-                    source-h: root.overlay-preview-h;
-                    bottom-space: overlay-panel.height + 16px;
-                    dragged(fx, fy) => {
-                        root.overlay-dragged(fx, fy);
-                    }
-                }
-                overlay-panel := OverlayPanel {
-                    property <float> part: root.overlay-open ? 1 : 0;
-                    animate part {
-                        duration: 200ms;
-                        easing: ease-in-out;
-                    }
-                    visible: root.overlay-open || self.part > 0;
-                    x: 8px;
-                    y: parent.height - (self.height + 8px) * self.part;
-                    width: parent.width - 16px;
+            }
+            overlay-slide := SlidePanel {
+                open: root.overlay-open;
+                if overlay-slide.shown: OverlayPanel {
                     form <=> root.overlay-form;
                     fonts: root.fonts;
                     font-index <=> root.font-index;
@@ -3483,8 +3484,6 @@ export component MainWindow inherits Window {
                     }
                 }
             }
-
-            // Panels under the canvas: nothing of the image is covered, and it can be moved and zoomed meanwhile.
             develop-slide := SlidePanel {
                 open: root.develop-open;
                 if develop-slide.shown: DevelopPanel {
@@ -3643,9 +3642,9 @@ export component MainWindow inherits Window {
             // Properties panel: histogram, cards for camera,
             // file, description and place, all lines in "Details". Slides in and out in 200 ms.
             Rectangle {
-                width: root.show-sidebar ? 300px : 0px;
+                width: root.sidebar-slides-in ? 300px : 0px;
                 animate width {
-                    duration: 200ms;
+                    duration: root.started ? 200ms : 0ms;
                     easing: ease-in-out;
                 }
                 clip: true;

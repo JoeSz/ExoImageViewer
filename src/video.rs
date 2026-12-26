@@ -91,6 +91,19 @@ pub fn is_available() -> bool {
     missing().is_none()
 }
 
+/// Windows: libmpv from the release of the mpv project itself (the one under the LGPL), to be put into `own_folder("mpv")`.
+/// Elsewhere it comes with the packages of the system.
+pub fn to_load() -> Option<crate::models::ModelFile> {
+    cfg!(all(windows, target_arch = "x86_64")).then(|| crate::models::ModelFile {
+        system: String::new(),
+        name: "libmpv-2.dll".into(),
+        address: "https://github.com/mpv-player/mpv/releases/download/v0.42.0/libmpv-v0.42.0-x86_64-w64-mingw32-lgpl.zip".into(),
+        size: 125_790_720,
+        sha256: "94fb87247732c59915cd59808bc582e843a71c22214b7b6c1e5563aa8149cef4".into(),
+        part: Some(crate::models::Part { at: 826_468, size: 55_443_558 }),
+    })
+}
+
 /// The endings of the files that can be played now.
 pub fn playable() -> Vec<String> {
     if is_available() {

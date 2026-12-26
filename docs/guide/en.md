@@ -4,7 +4,7 @@ Languages: English · [Magyar](hu.md) · [Deutsch](de.md)
 
 ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and PDF files, crops, improves and converts them, draws on them, and takes screenshots of all monitors.
 
-![The main window with the properties panel](pictures/main-en.webp)
+![The main window with the sidebar](pictures/main-en.webp)
 
 ## First steps
 
@@ -56,7 +56,7 @@ At the end of a folder the program says that this is the last picture. To go on 
 
 The buttons of the toolbar can be chosen: right-click on it → **Choose the buttons…**, or **Settings → Toolbar**. Tick what you want to see (saving under another name, printing, undo, resizing and more are hidden at first), and drag the lines into the order you like (or move the chosen one with **Up** and **Down**). In a narrow window the buttons that do not fit are in the list behind **»**.
 
-To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar, the properties panel and the thumbnail strip with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
+To see nothing but the picture: the button **Only the picture** (also in the **View** menu) hides the menu bar, the toolbar, the status bar, the sidebar and the thumbnail strip with one click. To get them back, right-click on the picture; **Show the bars again** is at the top. Exactly those come back that were there before, even if you closed the program in between.
 
 **Thumbnail strip (G):** one row with the pictures of the folder at the bottom, as wide as the window (button in the toolbar, or **View → Thumbnail strip**). Click a picture to see it; the wheel or the bar below the pictures moves the row. Drag the upper edge of the strip to make the pictures larger or smaller; a double click on it brings back the usual size.
 
@@ -71,7 +71,7 @@ To see nothing but the picture: the button **Only the picture** (also in the **V
 - **Compare (C):** two pictures side by side or in turn. The button **Differences (D)** paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The **Tolerance** leaves out the faint noise of JPEG files.
 - **Adjust (T):** light, contrast, colours, levels and curves. **Image → Improve image…** does it by itself.
 - **Straighten document…** makes a photographed page rectangular.
-- **Description, tags, rating:** **Edit** on the description card of the properties panel (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
+- **Description, tags, rating:** **Edit** on the description card of the sidebar (**Alt+Enter**). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.
 - **Develop RAW…**, **Red-eye removal…**, **Text…**, **Watermark…** and the filters are in the menu **Image**.
 - **While you draw**, light, colours and effects of the side panel can be used, too. To select a part for an effect, drag with **Shift** and the right button, or press the button **Select an area** of the drawing panel.
 
@@ -93,7 +93,7 @@ RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin **Video player** plays them; it comes with the program and uses **mpv** of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether both were found and how to get mpv, **Settings → Plugins** switches the plugin off.
+Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin **Video player** plays them; it comes with the program and uses **mpv** of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether both were found and how to get mpv (on Windows a button there loads it, 55 MB), **Settings → Plugins** switches the plugin off.
 
 - When you page to a video, a still picture of it is seen at once. If you stay for a second, the video runs through quickly without sound: 30 places, four in a second. A video of up to 10 seconds simply plays. To switch that off: **Settings → File types**.
 - **Space** or a click on the video plays it from the start, with sound. **Space** or a click again pauses it. At the end it goes back to the start. The line at the lower edge of the picture goes to any place; the square goes back to the start.

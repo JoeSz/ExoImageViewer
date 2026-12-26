@@ -4,7 +4,7 @@ Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
 
 Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és PDF-eket mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
 
-![A főablak a tulajdonságpanellel](pictures/main-hu.webp)
+![A főablak az oldalsávval](pictures/main-hu.webp)
 
 ## Első lépések
 
@@ -42,7 +42,7 @@ Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Meg
 | **Ctrl+1 … Ctrl+0**, **Alt+1 … Alt+0** | a fájl másolása, áthelyezése egy kedvenc mappába |
 | **Ctrl+E** vagy **F4** | szerkesztés másik programban |
 | **Ctrl+P** | nyomtatás |
-| **Alt+Enter** | tulajdonságpanel |
+| **Alt+Enter** | oldalsáv |
 | **Ctrl+Shift+H** | a fájl bájtjai (HEX) |
 | **Ctrl+M** vagy **F10** | az elrejtett menüsor vissza |
 | **Alt** + aláhúzott betű | egy menü megnyitása, például **Alt+F** a Fájl menüé |
@@ -56,7 +56,7 @@ A mappa végén a program kiírja, hogy ez az utolsó kép. Ha onnan az elsőre 
 
 Az eszköztár gombjait te választod ki: jobb kattintás rajta → **Gombok kiválasztása…**, vagy **Beállítások → Eszköztár**. Pipáld ki, amit látni szeretnél (a mentés másként, a nyomtatás, a visszavonás, az átméretezés és még néhány gomb alapból rejtve van), a sorokat pedig húzással teheted sorrendbe (vagy a kijelöltet a **Fel** és a **Le** gombbal). Keskeny ablakban a ki nem férő gombok a **»** listájába kerülnek.
 
-Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort, a tulajdonságpanelt és a képsávot. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
+Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Nézet** menüben) egy kattintással elrejti a menüsort, az eszköztárat, az állapotsort, az oldalsávot és a képsávot. Vissza: jobb kattintás a képre, legfelül **A sávok visszakapcsolása**. Pontosan azok jönnek vissza, amelyek előtte látszottak, akkor is, ha közben bezártad a programot.
 
 **Képsáv (G):** alul egy sorban a mappa képei, az ablak teljes szélességében (gomb az eszköztáron, vagy **Nézet → Képsáv**). Kattints egy képre, és az jelenik meg; a görgő vagy a képek alatti csík mozgatja a sort. A sáv felső szélét húzva a képek nagyobbak vagy kisebbek lesznek; dupla kattintásra visszaáll a szokásos méret.
 
@@ -94,7 +94,7 @@ A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előh
 
 ## Videók
 
-A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Videólejátszó** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. A bővítményt a **Beállítások → Bővítmények** oldalon kapcsolhatod ki.
+A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Videólejátszó** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. Windowson ott egy gomb le is tölti (55 MB). A bővítményt a **Beállítások → Bővítmények** oldalon kapcsolhatod ki.
 
 - Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a **Beállítások → Fájltípusok** oldalon lehet.
 - A **szóköz** vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb **szóköz** vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.

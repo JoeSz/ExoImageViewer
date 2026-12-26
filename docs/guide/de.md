@@ -4,7 +4,7 @@ Sprachen: [English](en.md) · [Magyar](hu.md) · Deutsch
 
 ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und PDF-Dateien, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.
 
-![Das Hauptfenster mit der Eigenschaftenleiste](pictures/main-de.webp)
+![Das Hauptfenster mit der Seitenleiste](pictures/main-de.webp)
 
 ## Erste Schritte
 
@@ -42,7 +42,7 @@ Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: *
 | **Strg+1 … Strg+0**, **Alt+1 … Alt+0** | Datei in einen Lieblingsordner kopieren, verschieben |
 | **Strg+E** oder **F4** | in einem anderen Programm bearbeiten |
 | **Strg+P** | drucken |
-| **Alt+Eingabe** | Eigenschaftenleiste |
+| **Alt+Eingabe** | Seitenleiste |
 | **Strg+Umschalt+H** | die Bytes der Datei (HEX) |
 | **Strg+M** oder **F10** | ausgeblendete Menüleiste wieder zeigen |
 | **Alt** + unterstrichener Buchstabe | ein Menü öffnen, zum Beispiel **Alt+D** für Datei |
@@ -56,7 +56,7 @@ Am Ende eines Ordners meldet das Programm, dass dies das letzte Bild ist. Soll e
 
 Die Schaltflächen der Werkzeugleiste können Sie selbst wählen: Rechtsklick darauf → **Schaltflächen auswählen…** oder **Einstellungen → Werkzeugleiste**. Haken Sie an, was Sie sehen möchten (Speichern unter, Drucken, Rückgängig, Größe ändern und einige andere sind anfangs ausgeblendet), und ziehen Sie die Zeilen in die gewünschte Reihenfolge (oder verschieben Sie die gewählte mit **Nach oben** und **Nach unten**). In einem schmalen Fenster stehen die Schaltflächen, die nicht passen, in der Liste hinter **»**.
 
-Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste, Eigenschaftenleiste und Bilderleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
+Wenn Sie nur das Bild sehen möchten: Die Schaltfläche **Nur das Bild** (auch im Menü **Ansicht**) blendet Menüleiste, Werkzeugleiste, Statusleiste, Seitenleiste und Bilderleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht **Leisten wieder einblenden**. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.
 
 **Bilderleiste (G):** unten in einer Reihe die Bilder des Ordners, so breit wie das Fenster (Schaltfläche in der Werkzeugleiste oder **Ansicht → Bilderleiste**). Ein Klick auf ein Bild zeigt es an; das Mausrad oder der Balken unter den Bildern bewegt die Reihe. Ziehen Sie den oberen Rand der Leiste, um die Bilder größer oder kleiner zu machen; ein Doppelklick darauf stellt die übliche Größe wieder her.
 
@@ -93,7 +93,7 @@ RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen 
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung **Videoplayer** spielt sie ab. Sie gehört zum Programm und benutzt **mpv** aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob beides da ist und wie Sie mpv bekommen. Unter **Einstellungen → Erweiterungen** schalten Sie die Erweiterung aus.
+Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung **Videoplayer** spielt sie ab. Sie gehört zum Programm und benutzt **mpv** aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob beides da ist und wie Sie mpv bekommen. Unter Windows lädt eine Schaltfläche es dort herunter (55 MB). Unter **Einstellungen → Erweiterungen** schalten Sie die Erweiterung aus.
 
 - Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, läuft das Video schnell und ohne Ton durch: 30 Stellen, vier pro Sekunde. Ein Video bis 10 Sekunden wird einfach abgespielt. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
 - Die **Leertaste** oder ein Klick auf das Video spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste** oder Klick: Pause. Am Ende springt es an den Anfang zurück. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.

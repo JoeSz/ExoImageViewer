@@ -164,7 +164,7 @@ fn rows(plugin: &Plugin, language: &str) -> Vec<ModelRow> {
     })
 }
 
-fn format_size(bytes: u64) -> String {
+pub fn format_size(bytes: u64) -> String {
     let megabytes = bytes as f64 / 1e6;
     if megabytes < 10.0 {
         format!("{megabytes:.1} MB")

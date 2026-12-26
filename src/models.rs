@@ -60,7 +60,7 @@ pub struct Part {
 
 impl ModelFile {
     /// What goes over the network.
-    fn load_size(&self) -> u64 {
+    pub fn load_size(&self) -> u64 {
         self.part.map_or(self.size, |part| part.size)
     }
 
@@ -196,7 +196,13 @@ pub fn load(
     Ok(())
 }
 
-fn load_file(file: &ModelFile, folder: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {
+/// One file, also one that belongs to no model. `report`: the bytes that came. Waits: not on the UI thread.
+pub fn load_file(
+    file: &ModelFile,
+    folder: &Path,
+    report: &dyn Fn(u64),
+    stop: &AtomicBool,
+) -> Result<(), String> {
     let place = folder.join(&file.name);
     let said = |err: std::io::Error| format!("{}: {err}", place.display());
     if let Some(dir) = place.parent() {
