@@ -11,6 +11,10 @@ publish = false
 path = "lib.rs"
 
 # Memory that two programs see at the same time (src/shared_memory.rs of the viewer).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

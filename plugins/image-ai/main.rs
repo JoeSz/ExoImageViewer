@@ -14,6 +14,9 @@ mod layout;
 #[path = "../../src/memory.rs"]
 #[allow(dead_code)]
 mod memory;
+#[path = "../../src/messages.rs"]
+#[allow(dead_code)]
+mod messages;
 mod noise;
 mod object;
 mod page;
@@ -25,11 +28,12 @@ mod text;
 mod tiles;
 mod upscale;
 
-use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::io::BufRead;
+use std::path::Path;
 use std::sync::mpsc::{channel, Receiver};
 
 use engine::Engine;
+use messages::{say, unpack, ActionNews, ActionOrder, Shared};
 use shared_memory::SharedMemory;
 use tiles::Picture;
 
@@ -56,57 +60,55 @@ impl From<std::io::Error> for Stop {
 fn main() {
     memory::give_back_large_blocks();
     // Read on a thread of its own, so "cancel" is seen during the work.
-    let (sender, lines) = channel();
+    let (sender, orders) = channel();
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().split(b'\n').map_while(Result::ok) {
-            // (The path of the picture is bytes on Linux; it is not used here.)
-            if sender.send(fields(&String::from_utf8_lossy(&line))).is_err() {
+            if unpack(&line).is_some_and(|order: ActionOrder| sender.send(order).is_err()) {
                 return;
             }
         }
     });
-    let mut talk = Talk { lines };
-    let (mut models, mut processor) = (PathBuf::new(), false);
+    let mut talk = Talk { orders };
     let mut engine: Option<Engine> = None;
     // The end of the input: the viewer does not need this program any more.
-    while let Ok(line) = talk.lines.recv() {
-        match line.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-            ["set", "models", folder] => models = folder.into(),
-            ["set", "device", device] => processor = *device == "processor",
-            ["run", action, memory, width, height, channels, ..] => {
-                let size = [width, height, channels].map(|number| number.parse().unwrap_or(0));
-                let result = match &mut engine {
-                    Some(engine) => Ok(engine),
-                    none => Engine::start(&models).map(|new| none.insert(new)),
-                };
-                let result = result.map_err(Stop::Failed).and_then(|engine| {
-                    engine.use_processor(processor);
-                    run(action, memory, size, engine, &mut talk)
-                });
-                match result {
-                    Ok(()) => say(&["done"]),
-                    Err(Stop::Cancelled) => say(&["cancelled"]),
-                    Err(Stop::Memory(bytes)) => {
-                        say(&["failed", "memory", &format!("{:.1}", bytes as f64 / 1e9)])
-                    }
-                    Err(Stop::Failed(why)) => say(&["failed", &why]),
-                }
+    while let Ok(order) = talk.orders.recv() {
+        let ActionOrder::Run { action, picture, settings, .. } = order else { continue };
+        let set = |name: &str| settings.get(name).map(String::as_str).unwrap_or_default();
+        let result = match &mut engine {
+            Some(engine) => Ok(engine),
+            none => Engine::start(Path::new(set("models"))).map(|new| none.insert(new)),
+        };
+        let result = result.map_err(Stop::Failed).and_then(|engine| {
+            engine.use_processor(set("device") == "processor");
+            run(&action, &picture.ok_or("no picture".to_string())?, engine, &mut talk)
+        });
+        let (reason, gigabytes) = match result {
+            Ok(()) => {
+                say(&ActionNews::Done);
+                continue;
             }
-            _ => {}
-        }
+            Err(Stop::Cancelled) => {
+                say(&ActionNews::Cancelled);
+                continue;
+            }
+            Err(Stop::Memory(bytes)) => ("memory".into(), Some(bytes as f64 / 1e9)),
+            Err(Stop::Failed(why)) => (why, None),
+        };
+        say(&ActionNews::Failed { reason, gigabytes });
     }
 }
 
-fn run(
-    action: &str,
-    memory: &str,
-    [width, height, channels]: [usize; 3],
-    engine: &mut Engine,
-    talk: &mut Talk,
-) -> Result<(), Stop> {
+/// What has calculated, for the user.
+pub fn tell_used(engine: &Engine) {
+    let device = if engine.is_on_graphics() { "graphics" } else { "processor" };
+    say(&ActionNews::Used { device: device.into(), reason: engine.refusal().into() });
+}
+
+fn run(action: &str, shared: &Shared, engine: &mut Engine, talk: &mut Talk) -> Result<(), Stop> {
+    let [width, height, channels] = [shared.width, shared.height, shared.channels].map(|side| side as usize);
     let length = Some(width).and_then(|n| n.checked_mul(height)).and_then(|n| n.checked_mul(channels));
     let length = length.filter(|_| matches!(channels, 3 | 4)).ok_or("the size of the picture".to_string())?;
-    let given = SharedMemory::open(memory, length)?;
+    let given = SharedMemory::open(&shared.memory, length)?;
     // SAFETY: the viewer writes there before "run" and never after it.
     let picture = Picture { bytes: unsafe { given.bytes(0, length) }, width, height, channels };
     match action {
@@ -127,57 +129,26 @@ fn run(
 
 /// The viewer while an action runs.
 pub struct Talk {
-    lines: Receiver<Vec<String>>,
+    orders: Receiver<ActionOrder>,
 }
 
 impl Talk {
     /// Room for the result, made by the viewer.
     pub fn room(&mut self, width: usize, height: usize, channels: usize) -> Result<SharedMemory, Stop> {
-        say(&["image", &width.to_string(), &height.to_string(), &channels.to_string()]);
-        match self.lines.recv().unwrap_or_default().as_slice() {
-            [word, name] if word == "memory" => Ok(SharedMemory::open(name, width * height * channels)?),
+        let sides = [width, height, channels].map(|side| u32::try_from(side).unwrap_or(0));
+        say(&ActionNews::Image { width: sides[0], height: sides[1], channels: sides[2] });
+        match self.orders.recv() {
+            Ok(ActionOrder::Memory { name }) => Ok(SharedMemory::open(&name, width * height * channels)?),
             _ => Err(Stop::Cancelled),
         }
     }
 
     /// How far it is (0 to 1). An error: the user has stopped it.
     pub fn progress(&mut self, part: f32) -> Result<(), Stop> {
-        say(&["progress", &part.to_string()]);
-        match self.lines.try_recv() {
-            Ok(line) if line.first().is_some_and(|word| word == "cancel") => Err(Stop::Cancelled),
+        say(&ActionNews::Progress { value: part });
+        match self.orders.try_recv() {
+            Ok(ActionOrder::Cancel) => Err(Stop::Cancelled),
             _ => Ok(()),
         }
     }
-}
-
-/// One line to the viewer: the fields with tabs between them.
-pub fn say(fields: &[&str]) {
-    let escaped = |field: &&str| {
-        field.replace('\\', "\\\\").replace('\t', "\\t").replace('\r', "").replace('\n', "\\n")
-    };
-    let line = fields.iter().map(escaped).collect::<Vec<_>>().join("\t");
-    let mut out = std::io::stdout().lock();
-    if writeln!(out, "{line}").and_then(|()| out.flush()).is_err() {
-        // The viewer is gone.
-        std::process::exit(0);
-    }
-}
-
-fn fields(line: &str) -> Vec<String> {
-    let plain = |field: &str| {
-        let (mut text, mut chars) = (String::new(), field.chars());
-        while let Some(c) = chars.next() {
-            text.push(match c {
-                '\\' => match chars.next() {
-                    Some('t') => '\t',
-                    Some('n') => '\n',
-                    Some(other) => other,
-                    None => break,
-                },
-                c => c,
-            });
-        }
-        text
-    };
-    line.trim_end_matches('\r').split('\t').map(plain).collect()
 }

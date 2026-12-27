@@ -1,4 +1,4 @@
-api = 1
+api = 2
 type = "program"
 name = "AI image tools"
 names = { de = "KI-Bildwerkzeuge", hu = "AI-képjavító" }
@@ -58,12 +58,12 @@ labels = { de = "Rauschen und JPEG-Fehler (stark)", hu = "Zaj és JPEG-hibák (e
 input = "selection"
 needs = ["noise"]
 
-# (Not in the menu: the button "Automatic" of the red-eye removal uses it.)
+# (For the button "Automatic" of the red-eye removal.)
 [[action]]
 id = "find-eyes"
 label = "Red eyes"
 labels = { de = "Rote Augen", hu = "Vörös szemek" }
-output = "text"
+output = "data"
 needs = ["eyes"]
 
 [[action]]

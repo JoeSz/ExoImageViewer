@@ -1,4 +1,4 @@
-api = 1
+api = 2
 type = "program"
 name = "Video player"
 names = { de = "Videoplayer", hu = "Videólejátszó" }

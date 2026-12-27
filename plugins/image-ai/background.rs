@@ -4,7 +4,7 @@
 use crate::engine::{Engine, Network};
 use crate::resample::{blur, shrink, Enlarged, Plane};
 use crate::tiles::{byte, Picture};
-use crate::{say, Stop, Talk};
+use crate::{tell_used, Stop, Talk};
 
 const MODEL: Network =
     Network { file: "birefnet_lite_webgpu_fp16.onnx", memory: 4_500_000_000, graphics: true };
@@ -39,7 +39,7 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
     // SAFETY: the viewer reads it only after "done".
     let target = unsafe { room.bytes_mut(0, picture.width * picture.height * 4) };
     cut_out(picture, &small, &mask, target);
-    say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
+    tell_used(engine);
     Ok(())
 }
 

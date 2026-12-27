@@ -10,6 +10,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 use crate::filetypes::{kind_of, usual_ending, Kind};
+use crate::messages::{note_if_strange, pack, unpack, PlayerNews, PlayerOrder};
 use crate::plugins::{Needed, Plugin};
 use crate::shared_memory::SharedMemory;
 
@@ -190,12 +191,12 @@ fn in_loader_list(list: &[u8], library: &str) -> Option<PathBuf> {
 pub fn version() -> Result<String, String> {
     let mut child =
         command("version").ok_or(NAME)?.stdin(Stdio::null()).spawn().map_err(|err| err.to_string())?;
-    let mut line = String::new();
-    let read = child.stdout.take().map(|out| BufReader::new(out).read_line(&mut line));
+    let mut line = Vec::new();
+    let _ = child.stdout.take().map(|out| BufReader::new(out).read_until(b'\n', &mut line));
     let _ = child.wait();
-    match (read, split(line.trim_end_matches('\n')).as_slice()) {
-        (Some(Ok(_)), [kind, version]) if kind == "version" => Ok(version.clone()),
-        (_, [kind, err]) if kind == "error" => Err(err.clone()),
+    match unpack(&line) {
+        Some(PlayerNews::Version { text }) => Ok(text),
+        Some(PlayerNews::Error { reason }) => Err(reason),
         _ => Err(NAME.into()),
     }
 }
@@ -218,12 +219,10 @@ pub fn small_picture(path: &Path, side: u32) -> Option<image::RgbaImage> {
     let mut child = command("still")?.arg(side.to_string()).arg(path).stdin(Stdio::null()).spawn().ok()?;
     let picture = child.stdout.take().and_then(|out| {
         let mut out = BufReader::new(out);
-        let mut line = String::new();
-        out.read_line(&mut line).ok()?;
-        let fields = split(line.trim_end_matches('\n'));
-        let [kind, width, height] = fields.as_slice() else { return None };
-        let (width, height) = (width.parse::<u32>().ok()?, height.parse::<u32>().ok()?);
-        if kind != "picture" || width > side || height > side {
+        let mut line = Vec::new();
+        out.read_until(b'\n', &mut line).ok()?;
+        let Some(PlayerNews::Picture { width, height }) = unpack(&line) else { return None };
+        if width > side || height > side {
             return None;
         }
         let mut pixels = vec![0; width as usize * height as usize * 4];
@@ -260,70 +259,19 @@ pub enum Event {
     Gone,
 }
 
-/// The fields of a line, see docs/plugins.md.
-pub fn split(line: &str) -> Vec<String> {
-    let mut fields = vec![String::new()];
-    let mut chars = line.chars();
-    while let Some(c) = chars.next() {
-        let c = match c {
-            '\t' => {
-                fields.push(String::new());
-                continue;
-            }
-            '\\' => match chars.next() {
-                Some('t') => '\t',
-                Some('n') => '\n',
-                Some(other) => other,
-                None => break,
-            },
-            c => c,
-        };
-        if let Some(field) = fields.last_mut() {
-            field.push(c);
-        }
-    }
-    fields
-}
-
-fn parse(line: &str) -> Option<Event> {
-    let fields = split(line);
-    let fields: Vec<&str> = fields.iter().map(String::as_str).collect();
-    Some(match fields.as_slice() {
-        ["opened", path] => Event::Opened(PathBuf::from(path)),
-        ["shown"] => Event::Shown,
-        ["is", name, value] => Event::Is(name.to_string(), value.to_string()),
-        ["frame", memory, slot] => {
-            Event::Frame { memory: memory.parse().ok()?, slot: slot.parse().ok().filter(|slot| *slot < 2)? }
-        }
-        ["ready", memory] => Event::Ready(memory.parse().ok()?),
-        ["grabbed", done] => Event::Grabbed(*done == "1"),
-        ["failed", path, err] => Event::Failed(Some(PathBuf::from(path)), err.to_string()),
-        ["error", err] => Event::Failed(None, err.to_string()),
-        _ => return None,
+/// See docs/plugins.md.
+fn parse(line: &[u8]) -> Option<Event> {
+    Some(match unpack(line)? {
+        PlayerNews::Opened { file } => Event::Opened(file.into()),
+        PlayerNews::Shown => Event::Shown,
+        PlayerNews::Is { property, value } => Event::Is(property, value),
+        PlayerNews::Frame { number, place } if place < 2 => Event::Frame { memory: number, slot: place },
+        PlayerNews::Ready { number } => Event::Ready(number),
+        PlayerNews::Grabbed { done } => Event::Grabbed(done),
+        PlayerNews::Failed { file, reason } => Event::Failed(Some(file.into()), reason),
+        PlayerNews::Error { reason } => Event::Failed(None, reason),
+        PlayerNews::Frame { .. } | PlayerNews::Version { .. } | PlayerNews::Picture { .. } => return None,
     })
-}
-
-pub fn escaped(field: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(field.len());
-    for byte in field {
-        match byte {
-            b'\\' => out.extend(b"\\\\"),
-            b'\t' => out.extend(b"\\t"),
-            b'\n' => out.extend(b"\\n"),
-            byte => out.push(*byte),
-        }
-    }
-    out
-}
-
-#[cfg(unix)]
-pub fn bytes_of(path: &Path) -> Vec<u8> {
-    std::os::unix::ffi::OsStrExt::as_bytes(path.as_os_str()).to_vec()
-}
-
-#[cfg(not(unix))]
-pub fn bytes_of(path: &Path) -> Vec<u8> {
-    path.to_string_lossy().into_owned().into_bytes()
 }
 
 pub type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
@@ -359,8 +307,9 @@ impl Player {
                 let mut output = BufReader::new(output);
                 let mut line = Vec::new();
                 while output.read_until(b'\n', &mut line).is_ok_and(|n| n > 0) {
-                    if let Some(event) = parse(String::from_utf8_lossy(&line).trim_end_matches('\n')) {
-                        report(event);
+                    match parse(&line) {
+                        Some(event) => report(event),
+                        None => note_if_strange(&line),
                     }
                     line.clear();
                 }
@@ -371,11 +320,9 @@ impl Player {
     }
 
     /// (If it cannot be told anything it is gone, and `Event::Gone` says so.)
-    fn tell(&mut self, fields: &[&[u8]]) {
-        let mut line = fields.iter().map(|field| escaped(field)).collect::<Vec<_>>().join(&b'\t');
-        line.push(b'\n');
+    fn tell(&mut self, order: &PlayerOrder) {
         if let Some(input) = &mut self.input {
-            let _ = input.write_all(&line).and_then(|()| input.flush());
+            let _ = input.write_all(&pack(order)).and_then(|()| input.flush());
         }
     }
 
@@ -383,25 +330,24 @@ impl Player {
         // The player forgets where to draw with every file: also a video of the same size needs a new memory.
         self.older.extend(self.target.take());
         self.grab = None;
-        self.tell(&[b"open", &bytes_of(path)]);
+        self.tell(&PlayerOrder::Open { file: path.into() });
     }
 
     /// No video any more; the program stays ready for the next one.
     pub fn close(&mut self) {
         self.older.extend(self.target.take());
         self.grab = None;
-        self.tell(&[b"close"]);
+        self.tell(&PlayerOrder::Close);
     }
 
     /// A property of mpv.
     pub fn set(&mut self, name: &str, value: &str) {
-        self.tell(&[b"set", name.as_bytes(), value.as_bytes()]);
+        self.tell(&PlayerOrder::Set { property: name.into(), value: value.into() });
     }
 
     /// A command of mpv.
     pub fn run(&mut self, words: &[&str]) {
-        let words = std::iter::once("do").chain(words.iter().copied());
-        self.tell(&words.map(str::as_bytes).collect::<Vec<_>>());
+        self.tell(&PlayerOrder::Do { command: words.iter().map(|word| word.to_string()).collect() });
     }
 
     /// From now on the pictures are made in this size.
@@ -411,9 +357,8 @@ impl Player {
         }
         let Ok(memory) = SharedMemory::create(bytes(size) * 2) else { return };
         self.count += 1;
-        let numbers = [self.count, size.0.into(), size.1.into()].map(|number| number.to_string());
-        let [number, width, height] = numbers.each_ref().map(String::as_bytes);
-        self.tell(&[b"picture", memory.name().as_bytes(), number, width, height]);
+        let (width, height) = (size.0 as usize, size.1 as usize);
+        self.tell(&PlayerOrder::Picture { memory: memory.name().into(), number: self.count, width, height });
         self.older.extend(self.target.replace(Target { memory, number: self.count, size }));
     }
 
@@ -429,7 +374,7 @@ impl Player {
         let length = bytes(target.size);
         // SAFETY: the player draws there again only after "taken".
         copy_opaque(unsafe { target.memory.bytes(slot * length, length) }, pixels.make_mut_bytes());
-        self.tell(&[b"taken", memory.to_string().as_bytes(), slot.to_string().as_bytes()]);
+        self.tell(&PlayerOrder::Taken { number: memory, place: slot });
         Some(pixels)
     }
 
@@ -439,8 +384,8 @@ impl Player {
             return false;
         }
         let Ok(memory) = SharedMemory::create(bytes(size)) else { return false };
-        let (width, height) = (size.0.to_string(), size.1.to_string());
-        self.tell(&[b"grab", memory.name().as_bytes(), width.as_bytes(), height.as_bytes()]);
+        let (width, height) = (size.0 as usize, size.1 as usize);
+        self.tell(&PlayerOrder::Grab { memory: memory.name().into(), width, height });
         self.grab = Some((memory, size));
         true
     }
@@ -612,13 +557,11 @@ mod tests {
     }
 
     #[test]
-    fn lines_go_both_ways() {
-        assert_eq!(escaped(b"a\tb\n"), b"a\\tb\\n");
-        assert_eq!(split(&String::from_utf8(escaped("a\tb\n\\c".as_bytes())).unwrap()), ["a\tb\n\\c"]);
-        assert_eq!(parse("frame\t3\t1"), Some(Event::Frame { memory: 3, slot: 1 }));
-        assert_eq!(parse("frame\t3\t2"), None);
-        assert_eq!(parse("is\tduration\t1.5"), Some(Event::Is("duration".into(), "1.5".into())));
-        assert_eq!(parse("something else"), None);
+    fn what_the_player_says_is_checked() {
+        let frame = |place| parse(format!(r#"{{"type":"frame","number":3,"place":{place}}}"#).as_bytes());
+        assert_eq!(frame(1), Some(Event::Frame { memory: 3, slot: 1 }));
+        assert_eq!(frame(2), None, "there are only two places");
+        assert_eq!(parse(b"something else"), None);
     }
 
     #[cfg(target_os = "linux")]

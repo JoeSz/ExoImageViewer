@@ -3257,3 +3257,6 @@ msgstr "Es wurde kein Gesicht gefunden. Klicken Sie auf die rote Pupille, oder z
 
 msgid "No red eye was found in the faces. If there is one, click on its pupil."
 msgstr "In den Gesichtern wurde kein rotes Auge gefunden. Wenn doch eines da ist, klicken Sie auf die Pupille."
+
+msgid "it was made for an older version of this program"
+msgstr "es wurde für eine ältere Version dieses Programms gemacht"

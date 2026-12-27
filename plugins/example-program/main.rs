@@ -1,60 +1,65 @@
-// Example of a plugin that is a program of its own (docs/plugins.md). Build it with:
-//   rustc --edition 2021 -O -o example-program main.rs      (Windows: example-program.exe)
-// and put the program together with plugin.toml into the folder plugins/example-program.
+// Example of a plugin that is a program of its own (docs/plugins.md). Build it with "cargo build --release" and put the
+// program together with plugin.toml into the folder plugins/example-program.
 
 use std::io::{BufRead, Write};
 use std::sync::mpsc::{channel, Receiver};
 
+use serde_json::{json, Value};
+
 fn main() {
     // Read on a thread of its own, so "cancel" is seen during the work.
-    let (sender, lines) = channel();
+    let (sender, messages) = channel();
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            if sender.send(line).is_err() {
+            // What is no message is left out, and so is what this program does not know.
+            if serde_json::from_str::<Value>(&line).is_ok_and(|message| sender.send(message).is_err()) {
                 return;
             }
         }
     });
     // The end of the input: the viewer does not need the program any more.
-    while let Ok(line) = lines.recv() {
-        let fields = fields_of(&line);
-        if fields.first().is_none_or(|word| word != "run") || fields.len() < 7 {
+    while let Ok(message) = messages.recv() {
+        if message["type"] != "run" {
             continue;
         }
-        match run(&fields, &lines) {
-            Ok(()) => say(&["done"]),
-            Err(why) if why == "cancel" => say(&["cancelled"]),
-            Err(why) => say(&["failed", &why]),
+        match run(&message, &messages) {
+            Ok(()) => say(json!({ "type": "done" })),
+            Err(why) if why == "cancel" => say(json!({ "type": "cancelled" })),
+            Err(why) => say(json!({ "type": "failed", "reason": why })),
         }
     }
 }
 
-/// run, action, memory, width, height, channels, path
-fn run(fields: &[String], lines: &Receiver<String>) -> Result<(), String> {
-    let number = |place: usize| fields[place].parse::<usize>().map_err(|err| err.to_string());
-    let (width, height, channels) = (number(3)?, number(4)?, number(5)?);
-    match fields[1].as_str() {
+fn run(job: &Value, messages: &Receiver<Value>) -> Result<(), String> {
+    let number = |name: &str| job[name].as_u64().unwrap_or(0) as usize;
+    let (width, height, channels) = (number("width"), number("height"), number("channels"));
+    match job["action"].as_str().unwrap_or_default() {
         "negative" => {
             let mut pixels = vec![0; width * height * channels];
-            memory::read(&fields[2], &mut pixels)?;
+            memory::read(job["memory"].as_str().unwrap_or_default(), &mut pixels)?;
             for pixel in pixels.chunks_exact_mut(channels) {
                 pixel[..3].iter_mut().for_each(|value| *value = 255 - *value);
             }
             // The viewer makes room for the result and says where.
-            say(&["image", &width.to_string(), &height.to_string(), &channels.to_string()]);
-            let answer = fields_of(&lines.recv().map_err(|err| err.to_string())?);
-            match answer.as_slice() {
-                [word, name] if word == "memory" => memory::write(name, &pixels)?,
+            say(json!({ "type": "image", "width": width, "height": height, "channels": channels }));
+            let answer = messages.recv().map_err(|err| err.to_string())?;
+            match (answer["type"].as_str(), answer["name"].as_str()) {
+                (Some("memory"), Some(name)) => memory::write(name, &pixels)?,
                 _ => return Err("cancel".into()),
             }
-            say(&["progress", "1"]);
+            say(json!({ "type": "progress", "value": 1 }));
         }
-        "describe" => say(&["text", &format!("{width} x {height}\n{}", fields[6])]),
+        "describe" => {
+            let path = job["path"].as_str().unwrap_or_default();
+            say(json!({ "type": "text", "text": format!("{width} x {height}\n{path}") }));
+        }
         "slow" => {
+            // (Not a message: it goes to the log of the viewer and disturbs nothing.)
+            println!("this takes a while");
             for step in 0..100 {
-                say(&["progress", &(step as f32 / 100.0).to_string()]);
+                say(json!({ "type": "progress", "value": step as f32 / 100.0 }));
                 std::thread::sleep(std::time::Duration::from_millis(100));
-                if lines.try_recv().is_ok_and(|line| line == "cancel") {
+                if messages.try_recv().is_ok_and(|message| message["type"] == "cancel") {
                     return Err("cancel".into());
                 }
             }
@@ -64,31 +69,10 @@ fn run(fields: &[String], lines: &Receiver<String>) -> Result<(), String> {
     Ok(())
 }
 
-/// One line: the fields with tabs between them.
-fn say(fields: &[&str]) {
-    let escaped = |field: &&str| field.replace('\\', "\\\\").replace('\t', "\\t").replace('\n', "\\n");
-    let line = fields.iter().map(escaped).collect::<Vec<_>>().join("\t");
+/// One line, sent at once.
+fn say(message: Value) {
     let mut out = std::io::stdout().lock();
-    let _ = writeln!(out, "{line}").and_then(|()| out.flush());
-}
-
-fn fields_of(line: &str) -> Vec<String> {
-    let plain = |field: &str| {
-        let (mut text, mut chars) = (String::new(), field.chars());
-        while let Some(c) = chars.next() {
-            text.push(match c {
-                '\\' => match chars.next() {
-                    Some('t') => '\t',
-                    Some('n') => '\n',
-                    Some(other) => other,
-                    None => break,
-                },
-                c => c,
-            });
-        }
-        text
-    };
-    line.split('\t').map(plain).collect()
+    let _ = writeln!(out, "{message}").and_then(|()| out.flush());
 }
 
 /// Linux: the name of the memory is that of a file, which also a script can open and map.
@@ -97,7 +81,9 @@ mod memory {
     use std::os::unix::fs::FileExt;
 
     pub fn read(name: &str, pixels: &mut [u8]) -> Result<(), String> {
-        std::fs::File::open(name).and_then(|file| file.read_exact_at(pixels, 0)).map_err(|err| err.to_string())
+        std::fs::File::open(name)
+            .and_then(|file| file.read_exact_at(pixels, 0))
+            .map_err(|err| err.to_string())
     }
 
     pub fn write(name: &str, pixels: &[u8]) -> Result<(), String> {
@@ -116,7 +102,13 @@ mod memory {
         #[link(name = "kernel32")]
         extern "system" {
             fn OpenFileMappingA(access: u32, inherit: i32, name: *const c_char) -> *mut c_void;
-            fn MapViewOfFile(mapping: *mut c_void, access: u32, high: u32, low: u32, length: usize) -> *mut c_void;
+            fn MapViewOfFile(
+                mapping: *mut c_void,
+                access: u32,
+                high: u32,
+                low: u32,
+                length: usize,
+            ) -> *mut c_void;
         }
         const READ_AND_WRITE: u32 = 6;
         let name = std::ffi::CString::new(name).map_err(|err| err.to_string())?;
@@ -137,7 +129,14 @@ mod memory {
     fn map(name: &str, length: usize) -> Result<*mut u8, String> {
         extern "C" {
             fn shm_open(name: *const c_char, flags: i32, ...) -> i32;
-            fn mmap(place: *mut c_void, length: usize, access: i32, flags: i32, file: i32, from: i64) -> *mut c_void;
+            fn mmap(
+                place: *mut c_void,
+                length: usize,
+                access: i32,
+                flags: i32,
+                file: i32,
+                from: i64,
+            ) -> *mut c_void;
         }
         let name = std::ffi::CString::new(name).map_err(|err| err.to_string())?;
         // Read and write, shared.

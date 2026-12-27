@@ -4,7 +4,7 @@
 use crate::engine::{Engine, Network};
 use crate::tiles::{Cut, Picture};
 use crate::upscale::write;
-use crate::{say, Stop, Talk};
+use crate::{tell_used, Stop, Talk};
 
 const MODEL: Network = Network { file: "scunet_color_real_psnr.onnx", memory: 0, graphics: true };
 const BORDER: usize = 16;
@@ -31,6 +31,6 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture, share: f32) 
         write(&output, cut, *tile, (1, 1), target, (width, channels));
         talk.progress((number + 1) as f32 / tiles.len() as f32)?;
     }
-    say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
+    tell_used(engine);
     Ok(())
 }

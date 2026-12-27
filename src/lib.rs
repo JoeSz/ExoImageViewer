@@ -46,6 +46,7 @@ mod info;
 mod integrate;
 mod map;
 mod memory;
+mod messages;
 mod models;
 mod own_buttons;
 mod pdf;

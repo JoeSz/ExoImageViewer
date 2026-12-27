@@ -1,4 +1,4 @@
-api = 1
+api = 2
 type = "program"
 name = "AI assistant"
 names = { de = "KI-Assistent", hu = "AI-asszisztens" }

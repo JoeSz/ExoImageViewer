@@ -246,7 +246,7 @@ fn name_for(path: &Path, words: &str) -> String {
 
 /// Translates the text of the text window; false: another one works.
 pub fn translate(ui: &MainWindow, text: &str) -> bool {
-    start_with(ui, Purpose::Text, PathBuf::new(), None, vec![("text", text.as_bytes().to_vec())])
+    start_with(ui, Purpose::Text, PathBuf::new(), None, vec![("text", text.to_string())])
 }
 
 fn start(ui: &MainWindow, purpose: Purpose) {
@@ -256,7 +256,7 @@ fn start(ui: &MainWindow, purpose: Purpose) {
     });
     let (Some(path), Some(image)) = (path, image) else { return };
     let more = match &purpose {
-        Purpose::Question(question) => vec![("question", question.as_bytes().to_vec())],
+        Purpose::Question(question) => vec![("question", question.clone())],
         _ => Vec::new(),
     };
     start_with(ui, purpose, path, Some(image), more);
@@ -267,7 +267,7 @@ fn start_with(
     purpose: Purpose,
     path: PathBuf,
     image: Option<Arc<image::DynamicImage>>,
-    more: Vec<(&'static str, Vec<u8>)>,
+    more: Vec<(&'static str, String)>,
 ) -> bool {
     let Some(plugin) = plugins::assistant() else { return false };
     if WORK.with_borrow(Option::is_some) {
@@ -305,9 +305,10 @@ fn start_with(
             report: Box::new(|_| ()),
             cancelled: stop,
             used: Default::default(),
-            other: Some(Box::new(|line| {
-                let line: Vec<String> = line.iter().map(|part| part.to_string()).collect();
-                let _ = slint::invoke_from_event_loop(move || told(&line));
+            other: Some(Box::new(|said| {
+                if let Ok(said) = serde_json::from_value::<Said>(said.clone()) {
+                    let _ = slint::invoke_from_event_loop(move || told(said));
+                }
             })),
         };
         if !known {
@@ -337,13 +338,14 @@ const NONE_FOUND: &str = "none found";
 fn ask(
     plugin: &Plugin,
     action: &str,
-    set: Vec<(&'static str, Vec<u8>)>,
+    set: Vec<(&'static str, String)>,
     image: Option<Arc<image::DynamicImage>>,
     progress: &Progress,
 ) -> Result<String, Problem> {
     let job = Job { set, action: action.into(), image, part: None, path: PathBuf::new() };
     match crate::plugins::run(plugin, &job, progress)? {
         Answer::Text(text) => Ok(text),
+        Answer::Data(data) => Ok(data.to_string()),
         _ => Err(Problem::Ended),
     }
 }
@@ -362,22 +364,35 @@ fn set_steps(work: &mut Work, settings: &crate::assistant::AssistantSettings, la
     work.server = settings.server.clone();
 }
 
-/// A line of the plugin beyond the usual ones.
-fn told(line: &[String]) {
+/// What this plugin says beyond the usual messages (plugins/ai-assistant/main.rs).
+#[derive(serde::Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+enum Said {
+    /// What begins now, and the model that does it.
+    Step { step: String, model: String },
+    /// Where it is done: "here", "network", "internet".
+    Place { place: String },
+    /// The text as far as it is written.
+    Piece { text: String },
+    /// The whole one, before it is translated.
+    Notes { notes: serde_json::Value },
+}
+
+fn told(said: Said) {
     WORK.with_borrow_mut(|work| {
         let Some(work) = work else { return };
-        match line.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-            ["step", name, model] => {
-                begin(&mut work.steps, name, model);
+        match said {
+            Said::Step { step, model } => {
+                begin(&mut work.steps, &step, &model);
                 work.text.clear();
             }
-            ["place", place] => {
-                work.place = place.to_string();
-                with_state(|st| st.settings.assistant.place = place.to_string());
+            Said::Place { place } => {
+                work.place = place.clone();
+                with_state(|st| st.settings.assistant.place = place);
             }
-            ["piece", text] => work.text = text.to_string(),
-            ["notes", text] => work.english = Some(text.to_string()),
-            _ => {}
+            Said::Piece { text } => work.text = text,
+            Said::Notes { notes: serde_json::Value::String(text) } => work.english = Some(text),
+            Said::Notes { notes } => work.english = Some(notes.to_string()),
         }
     });
     editors::window().iter().for_each(show);
@@ -538,7 +553,7 @@ fn keep_key(window: &SettingsWindow, key: &str) {
         ..Default::default()
     };
     let mut set = settings.told("en");
-    set.push(("key", key.trim().as_bytes().to_vec()));
+    set.push(("key", key.trim().to_string()));
     let work = move || {
         let progress = Progress {
             report: Box::new(|_| ()),

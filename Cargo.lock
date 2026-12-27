@@ -189,6 +189,7 @@ dependencies = [
  "image",
  "keyring",
  "libc",
+ "serde",
  "serde_json",
  "ureq",
  "windows-sys 0.59.0",
@@ -1853,6 +1854,8 @@ name = "document-host"
 version = "1.0.0"
 dependencies = [
  "libc",
+ "serde",
+ "serde_json",
  "windows-sys 0.59.0",
 ]
 
@@ -2075,10 +2078,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "example-program"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "exoimage-core"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
+ "chrono",
  "fast_image_resize",
  "flate2",
  "fontdb",
@@ -2103,7 +2114,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.30.0"
+version = "0.31.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -3655,6 +3666,8 @@ version = "1.0.0"
 dependencies = [
  "libc",
  "ort",
+ "serde",
+ "serde_json",
  "windows-sys 0.59.0",
 ]
 
@@ -8034,6 +8047,8 @@ version = "1.0.0"
 dependencies = [
  "libc",
  "libloading 0.8.9",
+ "serde",
+ "serde_json",
  "windows-sys 0.59.0",
 ]
 

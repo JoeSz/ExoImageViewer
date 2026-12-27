@@ -3257,3 +3257,6 @@ msgstr "Nem találtam arcot. Kattints a vörös pupillára, vagy rajzolj köré 
 
 msgid "No red eye was found in the faces. If there is one, click on its pupil."
 msgstr "Az arcokon nem találtam vörös szemet. Ha mégis van, kattints a pupillájára."
+
+msgid "it was made for an older version of this program"
+msgstr "a program egy régebbi változatához készült"

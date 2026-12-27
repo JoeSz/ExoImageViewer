@@ -4,12 +4,14 @@
 // A program of its own, because mpv brings many other libraries: they cannot disturb the viewer (an AppImage has its own
 // versions of some), a damaged video cannot take the viewer with it, and its memory is given back at the end.
 //
-// What the viewer says (stdin) and hears (stdout) are lines of fields with a tab between them; in a field "\t", "\n"
-// and "\\" stand for a tab, a line end and a backslash.
+// What the viewer says (stdin) and hears (stdout): src/messages.rs.
 
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[path = "../../src/messages.rs"]
+#[allow(dead_code)]
+mod messages;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
@@ -17,9 +19,11 @@ mod shared_memory;
 use std::collections::BTreeMap;
 use std::ffi::{c_char, c_int, c_void, CStr, CString, OsString};
 use std::io::{BufRead, Write};
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
+use messages::{bytes_of, say, unpack, FileName, PlayerNews, PlayerOrder};
 use shared_memory::SharedMemory;
 
 /// A still picture has to be there after this time.
@@ -36,58 +40,9 @@ fn main() {
         _ => Err("This is a plugin of ExoImageViewer: the viewer starts it.".into()),
     };
     if let Err(err) = result {
-        say(&["error", &err]);
+        say(&PlayerNews::Error { reason: err });
         std::process::exit(1);
     }
-}
-
-/// One line to the viewer.
-fn say(fields: &[&str]) {
-    let mut line = String::new();
-    for field in fields {
-        if !line.is_empty() {
-            line.push('\t');
-        }
-        for c in field.chars() {
-            match c {
-                '\\' => line.push_str("\\\\"),
-                '\t' => line.push_str("\\t"),
-                '\n' => line.push_str("\\n"),
-                c => line.push(c),
-            }
-        }
-    }
-    line.push('\n');
-    let mut out = std::io::stdout().lock();
-    if out.write_all(line.as_bytes()).and_then(|()| out.flush()).is_err() {
-        // The viewer is gone.
-        std::process::exit(0);
-    }
-}
-
-/// A line of the viewer; file names on Linux are bytes, not always text.
-fn fields(line: &[u8]) -> Vec<Vec<u8>> {
-    let mut fields = vec![Vec::new()];
-    let mut bytes = line.iter().copied();
-    while let Some(byte) = bytes.next() {
-        let byte = match byte {
-            b'\t' => {
-                fields.push(Vec::new());
-                continue;
-            }
-            b'\\' => match bytes.next() {
-                Some(b't') => b'\t',
-                Some(b'n') => b'\n',
-                Some(other) => other,
-                None => break,
-            },
-            byte => byte,
-        };
-        if let Some(field) = fields.last_mut() {
-            field.push(byte);
-        }
-    }
-    fields
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -424,7 +379,7 @@ fn version(library: &OsString) -> Result<(), String> {
         if text.is_null() {
             return Err("mpv does not tell its version".into());
         }
-        say(&["version", &CStr::from_ptr(text).to_string_lossy()]);
+        say(&PlayerNews::Version { text: CStr::from_ptr(text).to_string_lossy().into_owned() });
         (library.free)(text.cast());
         (library.terminate)(handle);
     }
@@ -438,17 +393,7 @@ fn fit((width, height): (f64, f64), most: (f64, f64)) -> (usize, usize) {
     (whole(width), whole(height))
 }
 
-#[cfg(unix)]
-fn bytes_of(text: &OsString) -> Vec<u8> {
-    std::os::unix::ffi::OsStrExt::as_bytes(text.as_os_str()).to_vec()
-}
-
-#[cfg(not(unix))]
-fn bytes_of(text: &OsString) -> Vec<u8> {
-    text.to_string_lossy().into_owned().into_bytes()
-}
-
-/// One small picture: "picture <width> <height>" and then its pixels.
+/// One small picture: a line with its size, and then its pixels.
 fn still(library: &OsString, side: &OsString, file: &OsString) -> Result<(), String> {
     let side: f64 = side.to_str().and_then(|side| side.parse().ok()).ok_or("wrong size")?;
     let (sender, messages) = channel();
@@ -464,7 +409,7 @@ fn still(library: &OsString, side: &OsString, file: &OsString) -> Result<(), Str
         ("vd-lavc-fast", "yes"),
     ];
     let mpv = Mpv::start(Library::load(library)?, &sender, &own)?;
-    mpv.command(&[b"loadfile", &bytes_of(file)]);
+    mpv.command(&[b"loadfile", &bytes_of(Path::new(file))]);
     let end = Instant::now() + STILL_LIMIT;
     let mut size = (0.0, 0.0);
     let mut shown = false;
@@ -497,7 +442,7 @@ fn still(library: &OsString, side: &OsString, file: &OsString) -> Result<(), Str
     if !mpv.draw(&mut pixels, width, height) {
         return Err("no picture".into());
     }
-    say(&["picture", &width.to_string(), &height.to_string()]);
+    say(&PlayerNews::Picture { width: width as u32, height: height as u32 });
     let mut out = std::io::stdout().lock();
     out.write_all(&pixels).and_then(|()| out.flush()).map_err(|err| err.to_string())
     // (The end of the process cleans up faster than mpv does.)
@@ -507,7 +452,7 @@ fn still(library: &OsString, side: &OsString, file: &OsString) -> Result<(), Str
 struct Target {
     memory: SharedMemory,
     /// Told with every picture: the viewer may already have another one.
-    number: String,
+    number: u64,
     width: usize,
     height: usize,
     taken: [bool; 2],
@@ -516,8 +461,9 @@ struct Target {
 struct Playing {
     mpv: Mpv,
     target: Option<Target>,
-    /// The file that is wanted; its news count only when mpv has come to it.
+    /// The file that is wanted, as mpv got it; its news count only when mpv has come to it.
     file: Vec<u8>,
+    name: FileName,
     started: bool,
     opened: bool,
     /// Its first picture is there.
@@ -542,9 +488,6 @@ fn play(library: &OsString) -> Result<(), String> {
             let mut line = Vec::new();
             match input.read_until(b'\n', &mut line) {
                 Ok(n) if n > 0 => {
-                    if line.last() == Some(&b'\n') {
-                        line.pop();
-                    }
                     if sender.send(Message::Line(line)).is_err() {
                         return;
                     }
@@ -560,6 +503,7 @@ fn play(library: &OsString) -> Result<(), String> {
         mpv,
         target: None,
         file: Vec::new(),
+        name: FileName::default(),
         started: false,
         opened: false,
         shown: false,
@@ -583,7 +527,11 @@ impl Playing {
             };
             match message {
                 Message::End => return,
-                Message::Line(line) => self.told(&fields(&line)),
+                Message::Line(line) => {
+                    if let Some(order) = unpack(&line) {
+                        self.told(order);
+                    }
+                }
                 Message::Picture => self.pending |= self.mpv.has_new_picture(),
                 Message::Events => {
                     if !self.heard(self.mpv.news()) {
@@ -595,55 +543,48 @@ impl Playing {
         }
     }
 
-    fn told(&mut self, fields: &[Vec<u8>]) {
-        let text = |place: usize| fields.get(place).map(|f| String::from_utf8_lossy(f).into_owned());
-        let number = |place: usize| text(place).and_then(|text| text.parse::<usize>().ok()).unwrap_or(0);
-        let words: Vec<&[u8]> = fields.iter().map(Vec::as_slice).collect();
-        match words.as_slice() {
-            [b"open", file] => {
-                self.file = file.to_vec();
+    fn told(&mut self, order: PlayerOrder) {
+        match order {
+            PlayerOrder::Open { file } => {
+                self.name = file.clone();
+                self.file = bytes_of(&PathBuf::from(file));
                 self.forget();
-                self.mpv.command(&[b"loadfile", file]);
+                self.mpv.command(&[b"loadfile", &self.file]);
             }
-            [b"close"] => {
+            PlayerOrder::Close => {
                 self.file.clear();
                 self.forget();
                 self.mpv.command(&[b"stop"]);
             }
-            [b"set", _, value] => self.mpv.set(&text(1).unwrap_or_default(), value),
-            [b"do", command @ ..] if !command.is_empty() => self.mpv.command(command),
-            // picture <name> <number> <width> <height>
-            [b"picture", _, _, _, _] => {
-                let (width, height) = (number(3), number(4));
-                match SharedMemory::open(&text(1).unwrap_or_default(), width * height * 4 * 2) {
+            PlayerOrder::Set { property, value } => self.mpv.set(&property, value.as_bytes()),
+            PlayerOrder::Do { command } if !command.is_empty() => {
+                self.mpv.command(&command.iter().map(String::as_bytes).collect::<Vec<_>>());
+            }
+            PlayerOrder::Do { .. } => {}
+            PlayerOrder::Picture { memory, number, width, height } => {
+                match SharedMemory::open(&memory, width * height * 4 * 2) {
                     Ok(memory) => {
-                        let number = text(2).unwrap_or_default();
-                        say(&["ready", &number]);
+                        say(&PlayerNews::Ready { number });
                         self.target = Some(Target { memory, number, width, height, taken: [false; 2] });
                         self.pending = true;
                     }
-                    Err(err) => say(&["error", &err.to_string()]),
+                    Err(err) => say(&PlayerNews::Error { reason: err.to_string() }),
                 }
             }
-            // taken <number> <slot>
-            [b"taken", _, _] => {
-                if let Some(target) =
-                    self.target.as_mut().filter(|target| Some(&target.number) == text(1).as_ref())
-                {
-                    target.taken[number(2).min(1)] = false;
+            PlayerOrder::Taken { number, place } => {
+                if let Some(target) = self.target.as_mut().filter(|target| target.number == number) {
+                    target.taken[place.min(1)] = false;
                 }
             }
-            // grab <name> <width> <height>: the picture of now in its own size
-            [b"grab", _, _, _] => {
-                let (width, height) = (number(2), number(3));
-                let done = SharedMemory::open(&text(1).unwrap_or_default(), width * height * 4)
+            // The picture of now in its own size.
+            PlayerOrder::Grab { memory, width, height } => {
+                let done = SharedMemory::open(&memory, width * height * 4)
                     // SAFETY: the viewer waits for the answer.
                     .is_ok_and(|memory| {
                         self.mpv.draw(unsafe { memory.bytes_mut(0, width * height * 4) }, width, height)
                     });
-                say(&["grabbed", if done { "1" } else { "0" }]);
+                say(&PlayerNews::Grabbed { done });
             }
-            _ => {}
         }
     }
 
@@ -663,7 +604,7 @@ impl Playing {
                 News::Shown => shown = true,
                 News::Failed(err) => {
                     if self.started {
-                        say(&["failed", &String::from_utf8_lossy(&self.file), &err]);
+                        say(&PlayerNews::Failed { file: self.name.clone(), reason: err });
                     }
                 }
                 News::Text(name, value) => {
@@ -690,7 +631,7 @@ impl Playing {
             && self.known.get("path").is_some_and(|path| *path == file);
         if just_opened {
             self.opened = true;
-            say(&["opened", &file]);
+            say(&PlayerNews::Opened { file: self.name.clone() });
         }
         if !self.opened {
             return true;
@@ -707,12 +648,12 @@ impl Playing {
                 self.told = Instant::now();
             }
             if name != "path" {
-                say(&["is", name, value]);
+                say(&PlayerNews::Is { property: name.clone(), value: value.clone() });
             }
         }
         if shown {
             (self.shown, self.pending) = (true, true);
-            say(&["shown"]);
+            say(&PlayerNews::Shown);
         }
         true
     }
@@ -729,7 +670,7 @@ impl Playing {
         if self.mpv.draw(pixels, target.width, target.height) {
             target.taken[slot] = true;
             self.pending = false;
-            say(&["frame", &target.number, &slot.to_string()]);
+            say(&PlayerNews::Frame { number: target.number, place: slot });
         }
     }
 }
@@ -737,12 +678,6 @@ impl Playing {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn lines_are_taken_apart() {
-        assert_eq!(fields(b"open\t/a\\tb\\\\c\\nd"), [b"open".to_vec(), b"/a\tb\\c\nd".to_vec()]);
-        assert_eq!(fields(b"a\t"), [b"a".to_vec(), Vec::new()]);
-    }
 
     #[test]
     fn a_video_keeps_its_shape() {

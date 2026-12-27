@@ -92,7 +92,7 @@ fn automatic(ui: &MainWindow) {
                 now.is_some_and(|now| Arc::ptr_eq(&now, &seen))
             });
         match result {
-            Ok((Answer::Text(eyes), _)) if same => {
+            Ok((Answer::Data(eyes), _)) if same => {
                 let eyes = places(&eyes);
                 let pupils: Vec<_> = eyes.iter().filter_map(|eye| find_pupil(&seen, *eye)).collect();
                 ui.set_redeye_missed(match (eyes.is_empty(), pupils.is_empty()) {
@@ -114,17 +114,14 @@ fn automatic(ui: &MainWindow) {
     });
 }
 
-/// The eyes in the answer of the plugin: a line for each, "x y reach".
-fn places(answer: &str) -> Vec<EyeAt> {
-    let eye = |line: &str| {
-        let mut numbers = line.split_whitespace().map(str::parse::<u32>);
-        match (numbers.next()?, numbers.next()?, numbers.next()?) {
-            (Ok(x), Ok(y), Ok(reach)) => Some(EyeAt::Found { x, y, reach }),
-            // (An eye beyond the edge of the picture.)
-            _ => None,
-        }
+/// The eyes in the answer of the plugin: a list, for each the place of its middle and how far from there the pupil can be.
+fn places(answer: &serde_json::Value) -> Vec<EyeAt> {
+    let eye = |eye: &serde_json::Value| {
+        // (None: also an eye beyond the edge of the picture.)
+        let number = |name: &str| u32::try_from(eye[name].as_i64()?).ok();
+        Some(EyeAt::Found { x: number("x")?, y: number("y")?, reach: number("reach")? })
     };
-    answer.lines().filter_map(eye).collect()
+    answer.as_array().map(|all| all.iter().filter_map(eye).collect()).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -133,8 +130,13 @@ mod tests {
 
     #[test]
     fn the_answer_is_read() {
-        let eyes = places("12 34 5\n-3 20 5\n\nnonsense\n70 80 9");
+        let eyes = places(&serde_json::json!([
+            { "x": 12, "y": 34, "reach": 5 },
+            { "x": -3, "y": 20, "reach": 5 },
+            { "x": 1 },
+            { "x": 70, "y": 80, "reach": 9, "later": true }
+        ]));
         assert_eq!(eyes, [EyeAt::Found { x: 12, y: 34, reach: 5 }, EyeAt::Found { x: 70, y: 80, reach: 9 }]);
-        assert!(places("").is_empty());
+        assert!(places(&serde_json::Value::Null).is_empty());
     }
 }

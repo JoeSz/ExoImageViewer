@@ -65,13 +65,13 @@ impl Default for AssistantSettings {
 
 impl AssistantSettings {
     /// What the plugin is told first. `language`: that of the program.
-    pub fn told(&self, language: &str) -> Vec<(&'static str, Vec<u8>)> {
+    pub fn told(&self, language: &str) -> Vec<(&'static str, String)> {
         let translator = match self.translator.as_str() {
             "" => &self.model,
             NO_TRANSLATOR => "",
             other => other,
         };
-        let text = |text: &str| text.as_bytes().to_vec();
+        let text = str::to_string;
         vec![
             ("farthest", text(&self.reach)),
             ("server", text(&self.server)),
@@ -79,7 +79,7 @@ impl AssistantSettings {
             ("model", text(&self.model)),
             ("translator", text(translator)),
             ("language", text(self.language_or(language))),
-            ("side", self.side.to_string().into()),
+            ("side", self.side.to_string()),
             ("prompt", text(&self.prompt)),
         ]
     }
@@ -412,7 +412,7 @@ mod tests {
         settings.forget_the_far_one();
         assert_eq!((settings.model.as_str(), settings.server.as_str()), ("", ""));
         // Without a word: only this computer.
-        assert!(AssistantSettings::default().told("hu").contains(&("farthest", b"here".to_vec())));
+        assert!(AssistantSettings::default().told("hu").contains(&("farthest", "here".into())));
     }
 
     #[test]
@@ -445,9 +445,7 @@ mod tests {
         // One model for both.
         settings.translator = String::new();
         let told = settings.told("hu");
-        assert!(
-            told.contains(&("translator", b"a".to_vec())) && told.contains(&("farthest", b"here".to_vec()))
-        );
+        assert!(told.contains(&("translator", "a".into())) && told.contains(&("farthest", "here".into())));
     }
 
     #[test]

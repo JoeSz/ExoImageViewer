@@ -1,4 +1,4 @@
-api = 1
+api = 2
 type = "program"
 name = "Text documents"
 names = { de = "Textdokumente", hu = "Szöveges dokumentumok" }

@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use crate::engine::{Engine, Network};
 use crate::resample::{blur, shrink, Enlarged, Plane};
 use crate::tiles::{byte, Picture};
-use crate::{say, upscale, Stop, Talk};
+use crate::{tell_used, upscale, Stop, Talk};
 
 const MODEL: Network = Network { file: "lama_fp32.onnx", memory: 0, graphics: true };
 const SIDE: usize = 512;
@@ -41,7 +41,7 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
         talk.progress((number + 1) as f32 / holes.len() as f32)?;
     }
     target.as_chunks_mut::<4>().0.iter_mut().for_each(|pixel| pixel[3] = 255);
-    say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
+    tell_used(engine);
     Ok(())
 }
 

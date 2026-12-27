@@ -4,7 +4,7 @@
 use crate::engine::{Engine, Network};
 use crate::resample::Plane;
 use crate::tiles::{byte, Cut, Picture, Tile};
-use crate::{say, Stop, Talk};
+use crate::{tell_used, Stop, Talk};
 
 #[derive(Clone, Copy)]
 pub struct Model {
@@ -59,7 +59,7 @@ pub fn run(
     if channels == 4 {
         write_alpha(picture, factor, target);
     }
-    say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
+    tell_used(engine);
     Ok(())
 }
 

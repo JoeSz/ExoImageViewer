@@ -1,10 +1,13 @@
 // Where the eyes in a picture are, with YuNet: it finds faces, and in each of them five points. The viewer looks there for red
 // pupils (src/edit/redeye.rs); this program changes nothing itself.
 
+use serde_json::{json, Value};
+
 use crate::engine::{Engine, Network};
+use crate::messages::{say, ActionNews};
 use crate::resample::shrink;
 use crate::tiles::Picture;
-use crate::{say, Stop, Talk};
+use crate::{Stop, Talk};
 
 const MODEL: Network = Network { file: "face_detection_yunet_2026may.onnx", memory: 0, graphics: false };
 /// It knows faces from about 10 to 300 pixels: so it sees the picture in several sizes (the longer side).
@@ -27,7 +30,7 @@ struct Face {
     eyes: [[f32; 2]; 2],
 }
 
-/// The answer is a text with a line for each eye: its middle, and how far from there the pupil can be ("x y reach").
+/// The answer is a list of the eyes: the middle of each, and how far from there the pupil can be.
 pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<(), Stop> {
     let longer = picture.width.max(picture.height);
     let mut faces = Vec::new();
@@ -52,8 +55,8 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
         faces.extend(found(&outputs, width, back));
         talk.progress((number + 1) as f32 / SIDES.len() as f32)?;
     }
-    let lines: Vec<String> = best(faces).iter().flat_map(eyes_of).collect();
-    say(&["text", &lines.join("\n")]);
+    let eyes: Vec<Value> = best(faces).iter().flat_map(eyes_of).collect();
+    say(&ActionNews::Data { data: eyes.into() });
     Ok(())
 }
 
@@ -104,9 +107,10 @@ fn shared(a: &[f32; 4], b: &[f32; 4]) -> f32 {
     both / (a[2] * a[3] + b[2] * b[3] - both).max(1.0)
 }
 
-fn eyes_of(face: &Face) -> Vec<String> {
+fn eyes_of(face: &Face) -> [Value; 2] {
     let reach = (face.area[2] * 0.13).max(4.0);
-    face.eyes.iter().map(|[x, y]| format!("{x:.0} {y:.0} {reach:.0}")).collect()
+    let whole = |number: f32| number.round() as i64;
+    face.eyes.map(|[x, y]| json!({ "x": whole(x), "y": whole(y), "reach": whole(reach) }))
 }
 
 #[cfg(test)]
@@ -139,7 +143,8 @@ mod tests {
             assert!((is - wanted).abs() < 0.01, "{area:?}");
         }
         assert_eq!(eyes, [[96.0, 64.0], [128.0, 64.0]]);
-        assert_eq!(eyes_of(&faces[0]), ["96 64 10", "128 64 10"]);
+        let eyes = [json!({ "x": 96, "y": 64, "reach": 10 }), json!({ "x": 128, "y": 64, "reach": 10 })];
+        assert_eq!(eyes_of(&faces[0]), eyes);
     }
 
     #[test]

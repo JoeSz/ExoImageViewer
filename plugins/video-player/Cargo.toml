@@ -12,6 +12,8 @@ name = "video-player"
 path = "main.rs"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 # Loads the mpv library of the system.
 libloading = "0.8"
 

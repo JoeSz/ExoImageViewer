@@ -15,12 +15,15 @@ use std::time::{Duration, Instant};
 use image::DynamicImage;
 use serde::Deserialize;
 
+use crate::messages::{note_if_strange, pack, unpack, ActionNews, ActionOrder, Shared};
 use crate::models::Model;
 use crate::shared_memory::SharedMemory;
 use crate::view::{mixed, Selection, Shape};
 
-/// Of plugin.toml, the messages and the library functions.
-pub const API: u32 = 1;
+/// Of the plugin.toml of a library, and its functions. (Of a program: `messages::API`.)
+const LIBRARY_API: u32 = 1;
+/// Why a program cannot be used that still speaks as with api = 1 (the window has a text for it).
+pub const OLDER: &str = "older";
 /// A program with `keep_running` that has had nothing to do for so long is ended.
 const REST: Duration = Duration::from_secs(300);
 /// After "cancel" a program has this time to stop by itself.
@@ -56,6 +59,8 @@ pub enum Output {
     #[default]
     Image,
     Text,
+    /// Something for the viewer itself: the action is not in the menu.
+    Data,
     None,
 }
 
@@ -272,8 +277,15 @@ pub fn read(folder: &Path) -> Result<Plugin, String> {
     let mut plugin: Plugin = toml::from_str(&text).map_err(|err| err.message().to_string())?;
     plugin.id = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
     plugin.folder = folder.to_path_buf();
-    if plugin.api != API {
-        return Err(format!("api = {} (this program: {API})", plugin.api));
+    let wanted = match plugin.kind {
+        Kind::Program => crate::messages::API,
+        Kind::Library => LIBRARY_API,
+    };
+    if plugin.api < wanted {
+        return Err(OLDER.into());
+    }
+    if plugin.api > wanted {
+        return Err(format!("api = {} (this program: {wanted})", plugin.api));
     }
     let shows_files = plugin.player.is_some() || plugin.document.is_some();
     if plugin.actions.is_empty() && !shows_files {
@@ -336,14 +348,16 @@ pub struct Job {
     pub part: Option<Selection>,
     /// "" for a picture that is not saved yet.
     pub path: PathBuf,
-    /// Told before the action: name and value.
-    pub set: Vec<(&'static str, Vec<u8>)>,
+    /// What the user has set for this plugin: name and value.
+    pub set: Vec<(&'static str, String)>,
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Answer {
     Image(DynamicImage),
     Text(String),
+    /// For the viewer itself, not for the user.
+    Data(serde_json::Value),
     Nothing,
 }
 
@@ -366,11 +380,11 @@ pub struct Progress {
     pub cancelled: Arc<AtomicBool>,
     /// What the plugin says about how it was done.
     pub used: Mutex<Option<Used>>,
-    /// Gets what a plugin says beyond the lines that all know.
+    /// Gets what a plugin says beyond the messages that all know.
     pub other: Option<Other>,
 }
 
-pub type Other = Box<dyn Fn(&[&str]) + Send + Sync>;
+pub type Other = Box<dyn Fn(&serde_json::Value) + Send + Sync>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Used {
@@ -475,7 +489,7 @@ pub fn put_back(image: &DynamicImage, part: Selection, shape: &Shape, new: &Dyna
 struct Running {
     child: Child,
     input: ChildStdin,
-    lines: Receiver<String>,
+    lines: Receiver<Vec<u8>>,
     idle_since: Instant,
 }
 
@@ -530,21 +544,13 @@ fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
     };
     let (sender, lines) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        for line in BufReader::new(output).lines() {
-            if line.map(|line| sender.send(line)).is_ok_and(|sent| sent.is_ok()) {
-                continue;
+        for line in BufReader::new(output).split(b'\n').map_while(Result::ok) {
+            if sender.send(line).is_err() {
+                return;
             }
-            return;
         }
     });
     Ok(Running { child, input, lines, idle_since: Instant::now() })
-}
-
-/// One line: fields with tabs between them; a tab, a new line and a backslash inside a field as \t, \n and \\.
-fn message(fields: &[&[u8]]) -> Vec<u8> {
-    let mut line = fields.iter().map(|field| crate::video::escaped(field)).collect::<Vec<_>>().join(&b'\t');
-    line.push(b'\n');
-    line
 }
 
 fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
@@ -571,8 +577,8 @@ fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> 
 fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
     let said = |err: std::io::Error| Problem::Said(err.to_string());
     // The picture, copied once into memory that the program sees; it goes with the end of this function.
-    let mut size = [0, 0, 0];
     let mut given = None;
+    let mut shared = None;
     if let Some(image) = &job.image {
         let other = plain(image);
         let source = pixels(other.as_ref().unwrap_or(image), job.part).ok_or(Problem::Ended)?;
@@ -584,32 +590,28 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
         for (to, from) in target.chunks_exact_mut(row).zip(source.bytes.chunks(source.stride)) {
             to.copy_from_slice(&from[..row]);
         }
-        size = [source.width, source.height, source.channels];
+        shared = Some(Shared {
+            memory: memory.name().to_string(),
+            width: source.width,
+            height: source.height,
+            channels: source.channels,
+        });
         given = Some(memory);
     }
-    let [width, height, channels] = size.map(|number| number.to_string());
-    let name = given.as_ref().map_or("", SharedMemory::name);
-    let path = crate::video::bytes_of(&job.path);
-    let run: [&[u8]; 7] = [
-        b"run",
-        job.action.as_bytes(),
-        name.as_bytes(),
-        width.as_bytes(),
-        height.as_bytes(),
-        channels.as_bytes(),
-        &path,
-    ];
-    for (name, value) in &job.set {
-        running.input.write_all(&message(&[b"set", name.as_bytes(), value])).map_err(said)?;
-    }
-    running.input.write_all(&message(&run)).map_err(said)?;
+    let run = ActionOrder::Run {
+        action: job.action.clone(),
+        picture: shared,
+        file: job.path.as_path().into(),
+        settings: job.set.iter().map(|(name, value)| (name.to_string(), value.clone())).collect(),
+    };
+    running.input.write_all(&pack(&run)).map_err(said)?;
 
     let mut result: Option<(SharedMemory, u32, u32, u32)> = None;
-    let mut text = None;
+    let mut answer = None;
     let mut stop_at: Option<Instant> = None;
     loop {
         if stop_at.is_none() && progress.cancelled.load(Ordering::Relaxed) {
-            let _ = running.input.write_all(&message(&[b"cancel"]));
+            let _ = running.input.write_all(&pack(&ActionOrder::Cancel));
             stop_at = Some(Instant::now() + LAST_WORDS);
         }
         if stop_at.is_some_and(|time| Instant::now() > time) {
@@ -623,29 +625,37 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
                 return Err(if stop_at.is_some() { Problem::Cancelled } else { Problem::Ended });
             }
         };
-        let fields = crate::video::split(line.trim_end_matches('\r'));
-        match fields.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-            ["progress", part] => (progress.report)(part.parse::<f32>().unwrap_or(0.0).clamp(0.0, 1.0)),
-            ["image", width, height, channels] => {
-                let number = |text: &str| text.parse::<u32>().unwrap_or(0);
-                let (width, height, channels) = (number(width), number(height), number(channels));
+        match unpack(&line) {
+            Some(ActionNews::Progress { value }) => (progress.report)(value.clamp(0.0, 1.0)),
+            Some(ActionNews::Image { width, height, channels }) => {
                 // Twice: at the end it is copied into the memory of the image.
                 let length = room_for(width, height, channels, 2)?;
                 let memory = SharedMemory::create(length).map_err(said)?;
-                running.input.write_all(&message(&[b"memory", memory.name().as_bytes()])).map_err(said)?;
+                let name = memory.name().to_string();
+                running.input.write_all(&pack(&ActionOrder::Memory { name })).map_err(said)?;
                 result = Some((memory, width, height, channels));
             }
-            ["used", device, why] => {
-                let used = Used { graphics: *device == "graphics", why: why.to_string() };
+            Some(ActionNews::Used { device, reason }) => {
+                let used = Used { graphics: device == "graphics", why: reason };
                 *progress.used.lock().unwrap_or_else(PoisonError::into_inner) = Some(used);
             }
-            ["text", value] => text = Some(value.to_string()),
-            ["failed", "memory", gigabytes] => return Err(Problem::Memory(gigabytes.to_string())),
-            ["failed", why] => return Err(Problem::Said(why.to_string())),
-            ["cancelled"] => return Err(Problem::Cancelled),
-            ["done"] => break,
-            // What only one plugin says, or a later version.
-            other => progress.other.iter().for_each(|tell| tell(other)),
+            Some(ActionNews::Text { text }) => answer = Some(Answer::Text(text)),
+            Some(ActionNews::Data { data }) => answer = Some(Answer::Data(data)),
+            Some(ActionNews::Failed { gigabytes: Some(gigabytes), .. }) => {
+                return Err(Problem::Memory(format!("{gigabytes:.1}")));
+            }
+            Some(ActionNews::Failed { reason, .. }) => return Err(Problem::Said(reason)),
+            Some(ActionNews::Cancelled) => return Err(Problem::Cancelled),
+            Some(ActionNews::Done) => break,
+            None => match unpack::<serde_json::Value>(&line) {
+                // It waits for the memory, but this is no size.
+                Some(other) if other["type"] == "image" => return Err(Problem::Said(other.to_string())),
+                // What only one plugin says, or a later version.
+                Some(other) if other["type"].is_string() => {
+                    progress.other.iter().for_each(|tell| tell(&other))
+                }
+                _ => note_if_strange(&line),
+            },
         }
     }
     drop(given);
@@ -655,7 +665,7 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
         let bytes = unsafe { memory.bytes(0, length) }.to_vec();
         return picture(width, height, channels, bytes).map(Answer::Image).ok_or(Problem::Ended);
     }
-    Ok(text.map_or(Answer::Nothing, Answer::Text))
+    Ok(answer.unwrap_or(Answer::Nothing))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -785,8 +795,8 @@ fn run_library(path: &Path, job: &Job, progress_of_run: &Progress) -> Result<Ans
     };
     // SAFETY: takes nothing and only gives a number back.
     let version = unsafe { api() };
-    if version != API {
-        return Err(Problem::Said(format!("api = {version} (this program: {API})")));
+    if version != LIBRARY_API {
+        return Err(Problem::Said(format!("api = {version} (this program: {LIBRARY_API})")));
     }
     let other = job.image.as_deref().and_then(plain);
     let source = match &job.image {
@@ -794,7 +804,8 @@ fn run_library(path: &Path, job: &Job, progress_of_run: &Progress) -> Result<Ans
         None => None,
     };
     let text = |bytes: Vec<u8>| CString::new(bytes).map_err(|err| Problem::Said(err.to_string()));
-    let (action, file) = (text(job.action.clone().into_bytes())?, text(crate::video::bytes_of(&job.path))?);
+    let (action, file) =
+        (text(job.action.clone().into_bytes())?, text(crate::messages::bytes_of(&job.path))?);
     let image = ExoImage {
         size: std::mem::size_of::<ExoImage>() as u32,
         width: source.as_ref().map_or(0, |s| s.width),
@@ -837,7 +848,7 @@ mod tests {
     use crate::test_fixtures::temp_dir;
 
     const PROGRAM: &str = r#"
-api = 1
+api = 2
 type = "program"
 name = "Example"
 file = "example"
@@ -858,12 +869,17 @@ label = "Mirror"
         let good = plugin_in(&dir.join("good"), PROGRAM);
         std::fs::write(good.join(format!("example{}", std::env::consts::EXE_SUFFIX)), "x").unwrap();
         plugin_in(&dir.join("without-file"), PROGRAM);
-        plugin_in(&dir.join("later"), &PROGRAM.replace("api = 1", "api = 2"));
+        plugin_in(&dir.join("later"), &PROGRAM.replace("api = 2", "api = 3"));
+        plugin_in(&dir.join("older"), &PROGRAM.replace("api = 2", "api = 1"));
         plugin_in(&dir.join("outside"), &PROGRAM.replace("\"example\"", "\"../good/example\""));
         std::fs::create_dir_all(dir.join("something-else")).unwrap();
         let found = all_in(&[dir.clone(), dir.join("missing")], &[]);
         let names: Vec<_> = found.iter().map(|f| (f.id.as_str(), f.plugin.is_ok())).collect();
-        assert_eq!(names, [("good", true), ("later", false), ("outside", false), ("without-file", false)]);
+        assert_eq!(
+            names,
+            [("good", true), ("later", false), ("older", false), ("outside", false), ("without-file", false)]
+        );
+        assert_eq!(found[2].plugin, Err(OLDER.into()));
         let plugin = found[0].plugin.as_ref().unwrap();
         assert_eq!((plugin.kind, plugin.keep_running, plugin.id.as_str()), (Kind::Program, false, "good"));
         assert_eq!((plugin.actions[0].input, plugin.actions[0].output), (Input::Image, Output::Image));
@@ -924,27 +940,28 @@ label = "Mirror"
         assert!(room_for(0, 10, 4, 1).is_err() && room_for(10, 10, 2, 1).is_err());
     }
 
-    /// The two examples of the folder `plugins`, built and run as a user would.
+    /// The two examples of the folder `plugins`, run as a user would; the library is built as its first lines say.
     #[test]
     fn the_examples_work() {
         let dir = temp_dir("plugins-run");
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins");
         let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
-        for (name, kind, ending) in [
-            ("example-program", "bin", std::env::consts::EXE_SUFFIX),
-            ("example-library", "cdylib", std::env::consts::DLL_SUFFIX),
-        ] {
-            let folder = dir.join(name);
-            std::fs::create_dir_all(&folder).unwrap();
-            std::fs::copy(source.join(name).join("plugin.toml"), folder.join("plugin.toml")).unwrap();
-            let built = Command::new(&rustc)
-                .args(["--edition", "2021", "-O", "--crate-type", kind, "-o"])
-                .arg(folder.join(format!("{name}{ending}")))
-                .arg(source.join(name).join("main.rs"))
-                .status()
-                .unwrap();
-            assert!(built.success());
+        for name in ["example-program", "example-library"] {
+            std::fs::create_dir_all(dir.join(name)).unwrap();
+            std::fs::copy(source.join(name).join("plugin.toml"), dir.join(name).join("plugin.toml")).unwrap();
         }
+        let built = Command::new(&rustc)
+            .args(["--edition", "2021", "-O", "--crate-type", "cdylib", "-o"])
+            .arg(dir.join(format!("example-library/example-library{}", std::env::consts::DLL_SUFFIX)))
+            .arg(source.join("example-library/main.rs"))
+            .status()
+            .unwrap();
+        assert!(built.success());
+        let name = format!("example-program{}", std::env::consts::EXE_SUFFIX);
+        let tests = std::env::current_exe().unwrap();
+        let built = tests.ancestors().skip(1).map(|dir| dir.join(&name)).find(|file| file.is_file());
+        let built = built.expect("first: cargo build --workspace --bins");
+        std::fs::copy(built, dir.join("example-program").join(&name)).unwrap();
         let found = all_in(&[dir], &[]);
         assert_eq!(found.len(), 2);
         let image = Arc::new(DynamicImage::ImageRgb8(image::RgbImage::from_fn(40, 30, |x, y| {
@@ -962,7 +979,7 @@ label = "Mirror"
                 image: Some(Arc::clone(&image)),
                 part,
                 path: "/a\tb/photo.jpg".into(),
-                set: vec![("unknown", b"x".to_vec())],
+                set: vec![("unknown", "x".into())],
             };
             // Twice: the second time the program is still there.
             for _ in 0..2 {
@@ -1069,9 +1086,10 @@ label = "Mirror"
                 report: Box::new(|_| ()),
                 cancelled: Arc::default(),
                 used: Mutex::default(),
-                other: Some(Box::new(move |line| {
-                    if line[0] != "piece" {
-                        seen.lock().unwrap().push(line[..2].join(" "));
+                other: Some(Box::new(move |said| {
+                    let kind = said["type"].as_str().unwrap();
+                    if kind != "piece" {
+                        seen.lock().unwrap().push(format!("{kind} {}", said[kind].as_str().unwrap_or("")));
                     }
                 })),
             };
@@ -1080,8 +1098,8 @@ label = "Mirror"
             (answer, steps)
         };
         let (answer, steps) = ask(&small_ollama());
-        let Ok(Answer::Text(json)) = answer else { panic!("{answer:?}") };
-        let written = crate::assistant::Written::read(&json).unwrap();
+        let Ok(Answer::Data(json)) = answer else { panic!("{answer:?}") };
+        let written = crate::assistant::Written::read(&json.to_string()).unwrap();
         assert_eq!((written.title.as_str(), written.description.as_str()), ("Piros", "a\nb"));
         let names: Vec<_> =
             steps.iter().filter(|step| !step.starts_with("notes")).map(String::as_str).collect();
@@ -1142,7 +1160,7 @@ label = "Mirror"
             let report = Box::new(move |part| *seen.lock().unwrap() = part);
             let progress =
                 Progress { report, cancelled: Arc::default(), used: Mutex::default(), other: None };
-            let set = vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())];
+            let set = vec![("models", models.display().to_string()), ("device", "processor".into())];
             let job = Job {
                 action: action.into(),
                 image: Some(Arc::clone(&small)),
@@ -1179,7 +1197,7 @@ label = "Mirror"
             image: Some(Arc::new(DynamicImage::ImageRgb8(page))),
             part: None,
             path: PathBuf::new(),
-            set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
+            set: vec![("models", models.display().to_string()), ("device", "processor".into())],
         };
         let progress = Progress {
             report: Box::new(|_| ()),
@@ -1207,7 +1225,7 @@ label = "Mirror"
             image: Some(Arc::new(DynamicImage::ImageRgb8(disc))),
             part: None,
             path: PathBuf::new(),
-            set: vec![("models", crate::video::bytes_of(&models)), ("device", b"processor".to_vec())],
+            set: vec![("models", models.display().to_string()), ("device", "processor".into())],
         };
         let progress = Progress {
             report: Box::new(|_| {}),
@@ -1281,11 +1299,11 @@ label = "Mirror"
             path: "".into(),
             set,
         };
-        let Ok(Answer::Text(eyes)) = run(&plugin, &job, &progress) else { panic!("find-eyes") };
-        let eyes: Vec<Vec<i32>> = eyes
-            .lines()
-            .map(|line| line.split(' ').map(|number| number.parse().unwrap()).collect())
-            .collect();
+        let Ok(Answer::Data(eyes)) = run(&plugin, &job, &progress) else { panic!("find-eyes") };
+        let number = |eye: &serde_json::Value, name: &str| eye[name].as_i64().unwrap() as i32;
+        let eyes = eyes.as_array().unwrap().iter();
+        let eyes: Vec<Vec<i32>> =
+            eyes.map(|eye| ["x", "y", "reach"].map(|name| number(eye, name)).to_vec()).collect();
         assert_eq!(eyes.len(), 4, "{eyes:?}");
         for (x, y) in [(121, 135), (159, 135), (316, 149), (346, 149)] {
             let near = |eye: &Vec<i32>| {

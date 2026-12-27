@@ -364,6 +364,9 @@ export global Tr {
     }
 
     // PDF (task 35).
+    public pure function plugin-older() -> string {
+        @tr("it was made for an older version of this program")
+    }
     public pure function pdf-error(name: string, key: string) -> string {
         key == "password" ? @tr("{} is protected by a password.", name)
         : key == "encryption" ? @tr("{} is encrypted in a way this program does not know.", name)

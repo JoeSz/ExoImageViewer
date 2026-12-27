@@ -14,12 +14,12 @@ There are two kinds:
 | If it crashes | only the action fails | the viewer closes, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each and need only `rustc`.
+Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each.
 
 ## plugin.toml
 
 ```toml
-api = 1
+api = 2                     # of a program; a library has api = 1
 type = "program"            # or "library"
 name = "Image upscaler"
 version = "0.1.0"
@@ -30,7 +30,7 @@ keep_running = true         # a program only: stays for the next action, at most
 id = "upscale-4x"
 label = "Enlarge 4x"        # the text in the menu
 input = "image"             # or "selection" (the selected part, else the whole picture), "path" (only the file name), or "marked"
-output = "image"            # or "text", "none"
+output = "image"            # or "text", "none"; "data": something for the viewer itself, the action is not in the menu
 ```
 
 The viewer adds the ending of the system to `file`, so the same `plugin.toml` works everywhere, but the program or library has to be built for
@@ -55,25 +55,67 @@ action at a time.
 
 ## A program
 
-It reads messages from its standard input and writes messages to its standard output. A message is one line of UTF-8, its fields with a tab between
-them. Inside a field a tab is `\t`, a new line `\n` and a backslash `\\`. Write the output at once (flush). The standard error output is free.
+It reads messages from its standard input and writes messages to its standard output. A message is one line with one JSON object, its kind in
+the field `type`:
+
+```json
+{"type":"progress","value":0.5}
+```
+
+- Always UTF-8, on Windows, too (Python: `sys.stdin.reconfigure(encoding="utf-8")`, the same for `stdout`). No new line inside of a message.
+- Send each line at once (flush).
+- Both sides leave out a kind and a field that they do not know: a later version may say more.
+- A line that is no JSON object disturbs nothing, the viewer writes it to its own error output. For your notes there is the standard error output.
+- Whole numbers above 2^53 go as text, because some languages round them.
 
 | From the viewer | |
 |---|---|
-| `run` action memory width height channels path | do this; `memory` is empty with `input = "path"` |
-| `memory` name | the answer to `image`: write the result there |
-| `cancel` | stop; after two seconds the program is ended |
+| `run` | do this: `action` (its `id`), `path` (the file, empty for a picture that is not saved yet), `memory`, `width`, `height`, `channels` (the picture; not with `input = "path"`), `settings` (texts by name, only for a plugin with models) |
+| `memory` | the answer to `image`: write the result into the memory `name` |
+| `cancel` | the result is not wanted any more; after two seconds the program is ended |
 
 | From the program | |
 |---|---|
-| `progress` 0.5 | from 0 to 1 |
-| `image` width height channels | asks for memory for the result |
-| `text` text | a result that is a text |
+| `progress` | `value` from 0 to 1 |
+| `image` | asks for memory for the result: `width`, `height`, `channels` |
+| `text` | `text`: a result for the user to read |
+| `data` | `data`: a result for the viewer itself, any JSON |
 | `done` | everything is written |
-| `failed` reason | shown to the user; `failed` `memory` 4.5: so many GB would have to be free |
+| `failed` | `reason`, shown to the user; with `gigabytes` (a number): so much memory would have to be free |
 | `cancelled` | after `cancel` |
 
-When the input ends, the viewer does not need the program any more.
+A whole talk, the lines of the program with `<`:
+
+```
+> {"type":"run","action":"negative","memory":"/proc/1234/fd/17","width":800,"height":600,"channels":3,"path":"/home/me/a.jpg"}
+< {"type":"progress","value":0.5}
+< {"type":"image","width":800,"height":600,"channels":3}
+> {"type":"memory","name":"/proc/1234/fd/18"}
+< {"type":"done"}
+```
+
+When the input ends, the viewer does not need the program any more: it ends by itself.
+
+On Linux the name of a file can be bytes that are no UTF-8. Then `path` is only good for showing, and beside it stands `path_bytes`, the bytes as a list of numbers:
+`"path":"/a/\ufffd.jpg","path_bytes":[47,97,47,233,46,106,112,103]`.
+
+A program in Python that gives the size of the picture as a text (Linux and macOS: with `#!/usr/bin/env python3` in the first line it can be the `file` itself):
+
+```python
+import json, sys
+
+sys.stdin.reconfigure(encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8")
+
+def say(**message):
+    print(json.dumps(message), flush=True)
+
+for line in sys.stdin:
+    message = json.loads(line)
+    if message["type"] == "run":
+        say(type="text", text=f"{message['width']} x {message['height']}")
+        say(type="done")
+```
 
 The rows of a picture follow each other without a gap (`width * channels` bytes). How to open the memory:
 
@@ -112,15 +154,15 @@ system = "linux-x86_64"     # only if the file is for one system: "windows-x86_6
 part = { at = 2654, size = 7205021 }    # only if it is one file inside a .zip: where its compressed bytes lie
 ```
 
-A program with models gets lines before every `run`, a tab between the fields:
+A program with models gets these `settings` with every `run`:
 
-| From the viewer | |
+| | |
 |---|---|
-| `set` `models` folder | where the files are |
-| `set` `device` `graphics` or `processor` | what the user wants |
+| `models` | the folder with the files |
+| `device` | `graphics` or `processor`: what the user wants |
 
-and may say `used` `graphics` or `processor` reason before `done`: the status bar then tells the user (the reason, why it was not the graphics card, may be empty).
-A program ignores a line it does not know, and so does the viewer.
+and may say `{"type":"used","device":"graphics","reason":""}` (or `processor`) before `done`: the status bar then tells the user (`reason`: why it was not the graphics card, may be
+empty).
 
 ## A player
 
@@ -144,29 +186,31 @@ The viewer starts the program with the place of the library (empty if it needs n
 | Start | |
 |---|---|
 | `play` library | stays and talks as described below |
-| `still` library side file | says `picture` width height, writes the pixels (4 bytes each, not larger than `side`) to its output and ends |
-| `version` library | says `version` text and ends |
+| `still` library side file | says `{"type":"picture","width":320,"height":180}`, writes the pixels after this line (4 bytes each, not larger than `side`) and ends |
+| `version` library | says `{"type":"version","text":"…"}` and ends |
 
-Lines as above, with tabs between the fields:
+Messages as above:
 
 | From the viewer | |
 |---|---|
-| `open` file, `close` | another file, none |
-| `picture` memory number width height | draw into this memory from now on: three pictures of this size, one after the other, 4 bytes per pixel |
-| `taken` number place | the picture at this place (0 to 2) has been shown, it can be used again |
-| `grab` memory width height | write the picture that is seen now in this size |
-| `set` property value | `pause`, `volume`, `mute`, `aid`, `sid` … |
-| `do` command … | `seek 10 relative+exact`, `frame-step` … |
+| `open` | another file: `path` (and `path_bytes`, see above) |
+| `close` | no file any more |
+| `picture` | draw into this `memory` from now on: two pictures of `width` × `height`, one after the other, 4 bytes per pixel; `number` is the name of this memory in what follows |
+| `taken` | the picture at the `place` (0 or 1) of the memory with this `number` has been shown, it can be used again |
+| `grab` | write the picture that is seen now into this `memory`, in this `width` and `height` |
+| `set` | `property`, `value` (a text): `pause`, `volume`, `mute`, `aid`, `sid` … |
+| `do` | `command`, a list of texts: `["seek","10","relative+exact"]`, `["frame-step"]` … |
 
 | From the program | |
 |---|---|
-| `opened` file, `failed` file reason | |
+| `opened` | `path` |
+| `failed` | `path`, `reason` |
 | `shown` | the first picture, or the one after a `seek`, is there |
-| `is` property value | `time-pos`, `duration`, `pause`, `eof-reached`, `dwidth`, `dheight`, `track-list` … |
-| `ready` number | the memory of `picture` is open |
-| `frame` number place | a picture is drawn |
-| `grabbed` 1 or 0 | |
-| `error` reason | it cannot go on |
+| `is` | `property`, `value` (a text): `time-pos`, `duration`, `pause`, `eof-reached`, `dwidth`, `dheight`, `track-list` … |
+| `ready` | the memory with this `number` is open |
+| `frame` | a picture is drawn: `number`, `place` |
+| `grabbed` | `done`: true or false |
+| `error` | `reason`: it cannot go on |
 
 ## A document
 
@@ -181,21 +225,21 @@ The library [plugins/document-host](../plugins/document-host) does the whole tal
 answers with the sizes of the pages, pieces of a page as pixels, and the text of a page. [plugins/pdf-djvu](../plugins/pdf-djvu) and
 [plugins/text-documents](../plugins/text-documents) are made with it.
 
-The viewer starts the program once, without arguments, and opens all files in it. Lines as above, with tabs between the fields. `id` is a number that the viewer gives to an open file:
+The viewer starts the program once, without arguments, and opens all files in it. Messages as above. `id` is a number that the viewer gives to an open file:
 
 | From the viewer | |
 |---|---|
-| `open` id file password | the password is empty at first |
-| `draw` id memory length page page-w page-h x y w h | the page is page-w × page-h pixels large: draw the piece w × h that starts at x, y into this memory, 4 bytes per pixel, on white |
-| `text` id page | |
-| `close` id | |
+| `open` | `id`, `path` (and `path_bytes`, see above), `password` (empty at first) |
+| `draw` | `id`, `memory`, `length` (of the memory), `page`, `page_width`, `page_height`, `x`, `y`, `width`, `height`: the page is that large in pixels; draw the piece that starts at `x`, `y` into this memory, 4 bytes per pixel, on white |
+| `text` | `id`, `page` |
+| `close` | `id` |
 
 | From the program | |
 |---|---|
-| `opened` id title author sizes | the sizes of all pages in points: `595 842;595 842` |
-| `refused` id reason detail | `password`, `encryption`, `too-large`, `damaged`, or `io` with the message |
-| `drawn` id 1 or 0 | |
-| `text` id 1 text, or `text` id 0 | 0: the page has no text of its own |
+| `opened` | `id`, `title`, `author`, `pages`: width and height of every page in points, `[[595,842],[595,842]]` |
+| `refused` | `id`, `reason` (`password`, `encryption`, `too-large`, `damaged`, or `io` with the message in `detail`) |
+| `drawn` | `id`, `done`: true or false |
+| `text` | `id`, `text`; `null`: the page has no text of its own |
 
 Pages count from 0. The files are independent of each other: a long one must not keep another one waiting. The program ends by itself when it has had nothing to do for
 some minutes; the viewer starts it again.

@@ -64,6 +64,7 @@ jobs:
       - name: Tests
         run: |
           bash tools/ci-run.sh cargo build --release --features "$FEATURES"
+          bash tools/ci-run.sh cargo build --release -p example-program
           bash tools/ci-run.sh cargo test --release --no-fail-fast --features "$FEATURES"
           bash tools/ci-run.sh cargo test --release --no-fail-fast -p document-host -p text-documents
 
@@ -152,6 +153,7 @@ jobs:
         id: tests
         run: |
           bash tools/ci-run.sh cargo build --release
+          bash tools/ci-run.sh cargo build --release -p example-program
           bash tools/ci-run.sh cargo test --release --no-fail-fast
 
       # Built even if a test fails, so that there is something to try. A release needs all of it.

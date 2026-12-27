@@ -13,10 +13,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 use image::RgbaImage;
 
 use crate::filetypes::{kind_of, usual_ending, Kind};
+use crate::messages::{note_if_strange, pack, unpack, DocumentNews, DocumentOrder};
 use crate::pdf::{Document, PdfError, PdfInfo, Tile};
 use crate::plugins::Plugin;
 use crate::shared_memory::SharedMemory;
-use crate::video::{bytes_of, escaped, split};
 
 /// A plugin that is switched on.
 #[derive(Debug, PartialEq)]
@@ -90,7 +90,7 @@ pub fn open(path: &Path, password: &str) -> Result<Box<dyn Document>, PdfError> 
 // ---------------------------------------------------------------------------------------------------------------
 // The program
 
-type Answers = Arc<Mutex<HashMap<u64, Sender<Vec<String>>>>>;
+type Answers = Arc<Mutex<HashMap<u64, Sender<DocumentNews>>>>;
 
 struct Process {
     input: Mutex<ChildStdin>,
@@ -112,11 +112,13 @@ impl Process {
             let mut output = BufReader::new(output);
             let mut line = Vec::new();
             while output.read_until(b'\n', &mut line).is_ok_and(|count| count > 0) {
-                let fields = split(String::from_utf8_lossy(&line).trim_end_matches('\n'));
-                if let Some(id) = fields.get(1).and_then(|id| id.parse().ok()) {
-                    if let Some(to) = lock(&answers).get(&id) {
-                        let _ = to.send(fields);
+                match unpack::<DocumentNews>(&line) {
+                    Some(news) => {
+                        if let Some(to) = lock(&answers).get(&news.id()) {
+                            let _ = to.send(news);
+                        }
                     }
+                    None => note_if_strange(&line),
                 }
                 line.clear();
             }
@@ -130,11 +132,9 @@ impl Process {
         !matches!(lock(&self.child).try_wait(), Ok(None))
     }
 
-    fn tell(&self, fields: &[&[u8]]) -> bool {
-        let mut line = fields.iter().map(|field| escaped(field)).collect::<Vec<_>>().join(&b'\t');
-        line.push(b'\n');
+    fn tell(&self, order: &DocumentOrder) -> bool {
         let mut input = lock(&self.input);
-        input.write_all(&line).and_then(|()| input.flush()).is_ok()
+        input.write_all(&pack(order)).and_then(|()| input.flush()).is_ok()
     }
 }
 
@@ -180,7 +180,7 @@ struct Remote {
     process: Arc<Process>,
     id: u64,
     info: PdfInfo,
-    answers: Receiver<Vec<String>>,
+    answers: Receiver<DocumentNews>,
     /// Where the pieces are drawn, and how large that is.
     memory: RefCell<Option<(SharedMemory, usize)>>,
 }
@@ -194,42 +194,33 @@ impl Remote {
         lock(&process.waiting).insert(id, sender);
         let mut remote =
             Remote { process, id, info: PdfInfo::default(), answers, memory: RefCell::default() };
-        if !remote.tell("open", &[&bytes_of(path), password.as_bytes()]) || remote.process.has_ended() {
+        let order = DocumentOrder::Open { id, file: path.into(), password: password.into() };
+        if !remote.process.tell(&order) || remote.process.has_ended() {
             return Err(PdfError::Gone);
         }
-        let answer = remote.answers.recv().map_err(|_| PdfError::Gone)?;
-        let field = |place: usize| answer.get(place).map(String::as_str).unwrap_or_default();
-        if field(0) != "opened" {
-            return Err(match field(2) {
-                "password" => PdfError::Password,
-                "encryption" => PdfError::Encryption,
-                "too-large" => PdfError::TooLarge,
-                "io" => PdfError::Io(field(3).into()),
-                _ => PdfError::Damaged,
-            });
-        }
-        let page = |text: &str| {
-            let (w, h) = text.split_once(' ')?;
-            let side = |text: &str| text.parse::<f64>().ok().filter(|side| side.is_finite() && *side > 0.0);
-            Some((side(w)?, side(h)?))
+        let (title, author, pages) = match remote.answers.recv().map_err(|_| PdfError::Gone)? {
+            DocumentNews::Opened { title, author, pages, .. } => (title, author, pages),
+            DocumentNews::Refused { reason, detail, .. } => {
+                return Err(match reason.as_str() {
+                    "password" => PdfError::Password,
+                    "encryption" => PdfError::Encryption,
+                    "too-large" => PdfError::TooLarge,
+                    "io" => PdfError::Io(detail),
+                    _ => PdfError::Damaged,
+                });
+            }
+            _ => return Err(PdfError::Damaged),
         };
-        let pages: Option<Vec<(f64, f64)>> = field(4).split(';').map(page).collect();
-        let pages = pages.filter(|pages| !pages.is_empty()).ok_or(PdfError::Damaged)?;
-        remote.info = PdfInfo { pages, title: field(2).into(), author: field(3).into() };
+        if pages.is_empty() || !pages.iter().flatten().all(|side| side.is_finite() && *side > 0.0) {
+            return Err(PdfError::Damaged);
+        }
+        remote.info = PdfInfo { pages: pages.into_iter().map(|[w, h]| (w, h)).collect(), title, author };
         Ok(remote)
     }
 
-    fn tell(&self, what: &str, more: &[&[u8]]) -> bool {
-        let id = self.id.to_string();
-        let fields: Vec<&[u8]> =
-            [what.as_bytes(), id.as_bytes()].into_iter().chain(more.iter().copied()).collect();
-        self.process.tell(&fields)
-    }
-
-    /// The answer of this kind; None: the program is gone.
-    fn answer(&self, kind: &str) -> Option<Vec<String>> {
-        std::iter::from_fn(|| self.answers.recv().ok())
-            .find(|fields| fields.first().is_some_and(|it| it == kind))
+    /// The first answer that this takes; None: the program is gone.
+    fn answer<T>(&self, take: impl Fn(DocumentNews) -> Option<T>) -> Option<T> {
+        std::iter::from_fn(|| self.answers.recv().ok()).find_map(take)
     }
 
     fn piece(&self, tile: Tile) -> Option<RgbaImage> {
@@ -239,16 +230,23 @@ impl Remote {
             *memory = Some((SharedMemory::create(count).ok()?, count));
         }
         let (memory, length) = memory.as_ref()?;
-        let numbers =
-            [tile.page as u64, tile.page_w.into(), tile.page_h.into(), tile.x.into(), tile.y.into()];
-        let numbers: Vec<String> = std::iter::once(*length as u64)
-            .chain(numbers)
-            .chain([tile.w.into(), tile.h.into()])
-            .map(|number: u64| number.to_string())
-            .collect();
-        let mut fields = vec![memory.name().as_bytes()];
-        fields.extend(numbers.iter().map(String::as_bytes));
-        if !self.tell("draw", &fields) || self.answer("drawn")?.get(2).is_none_or(|good| good != "1") {
+        let order = DocumentOrder::Draw {
+            id: self.id,
+            memory: memory.name().into(),
+            length: *length,
+            page: tile.page,
+            page_width: tile.page_w,
+            page_height: tile.page_h,
+            x: tile.x,
+            y: tile.y,
+            width: tile.w,
+            height: tile.h,
+        };
+        let drawn = |news| match news {
+            DocumentNews::Drawn { done, .. } => Some(done),
+            _ => None,
+        };
+        if !self.process.tell(&order) || !self.answer(drawn)? {
             return None;
         }
         // SAFETY: the program has finished this piece, and draws the next one only when it is told to.
@@ -259,7 +257,7 @@ impl Remote {
 impl Drop for Remote {
     fn drop(&mut self) {
         lock(&self.process.waiting).remove(&self.id);
-        self.tell("close", &[]);
+        self.process.tell(&DocumentOrder::Close { id: self.id });
     }
 }
 
@@ -275,11 +273,13 @@ impl Document for Remote {
     }
 
     fn text(&self, page: usize) -> Option<String> {
-        if !self.tell("text", &[page.to_string().as_bytes()]) {
+        if !self.process.tell(&DocumentOrder::Text { id: self.id, page }) {
             return None;
         }
-        let answer = self.answer("text")?;
-        answer.get(3).filter(|_| answer.get(2).is_some_and(|there| there == "1")).cloned()
+        self.answer(|news| match news {
+            DocumentNews::Text { text, .. } => Some(text),
+            _ => None,
+        })?
     }
 }
 

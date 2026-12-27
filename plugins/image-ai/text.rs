@@ -5,9 +5,10 @@
 use crate::engine::{Engine, Network};
 use crate::hungarian::Hungarian;
 use crate::layout::{self, Piece};
+use crate::messages::{say, ActionNews};
 use crate::resample::shrink;
 use crate::tiles::Picture;
-use crate::{say, Stop, Talk};
+use crate::{Stop, Talk};
 
 // (Small, and with another size for every line: a graphics card would only lose time with them.)
 const FINDS: Network = Network { file: "ppocrv5_det.onnx", memory: 0, graphics: false };
@@ -58,7 +59,7 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
     }
     let text = layout::read(upright(&found));
     let text = Hungarian::for_text(&text).map_or(text.clone(), |hungarian| hungarian.correct_page(&text));
-    say(&["text", &text]);
+    say(&ActionNews::Text { text });
     Ok(())
 }
 

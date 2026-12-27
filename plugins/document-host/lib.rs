@@ -2,21 +2,24 @@
 // viewer (src/documents.rs) starts it once and lets it open files; every file has a thread of its own, and pieces of its
 // pages are drawn into memory that both programs see. A plugin only has to provide a `Document`.
 //
-// What the viewer says (stdin) and hears (stdout) are lines of fields with a tab between them; in a field "\t", "\n"
-// and "\\" stand for a tab, a line end and a backslash.
+// What the viewer says (stdin) and hears (stdout): src/messages.rs.
 
+#[path = "../../src/messages.rs"]
+#[allow(dead_code)]
+mod messages;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
+use std::io::BufRead;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
+use messages::{say, unpack, DocumentNews, DocumentOrder};
 use shared_memory::SharedMemory;
 
 /// Without an open file the program ends after this time; the viewer starts it again when it needs it.
@@ -75,60 +78,59 @@ pub type Opener = fn(&Path, &str) -> Result<Box<dyn Document>, Refusal>;
 
 /// All the work of a plugin; ends with the viewer.
 pub fn serve(open: Opener) {
-    let (sender, lines) = channel();
+    let (sender, given) = channel();
     std::thread::spawn(move || {
         let mut input = std::io::stdin().lock();
         let mut line = Vec::new();
         while input.read_until(b'\n', &mut line).is_ok_and(|count| count > 0) {
-            if line.last() == Some(&b'\n') {
-                line.pop();
-            }
-            if sender.send(fields(&line)).is_err() {
+            if unpack(&line).is_some_and(|order: DocumentOrder| sender.send(order).is_err()) {
                 break;
             }
             line.clear();
         }
     });
-    let mut files: HashMap<String, Sender<Order>> = HashMap::new();
+    let mut files: HashMap<u64, Sender<Order>> = HashMap::new();
     loop {
-        let line = if files.is_empty() {
-            match lines.recv_timeout(IDLE) {
-                Ok(line) => line,
+        let order = if files.is_empty() {
+            match given.recv_timeout(IDLE) {
+                Ok(order) => order,
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => return,
             }
         } else {
-            match lines.recv() {
-                Ok(line) => line,
+            match given.recv() {
+                Ok(order) => order,
                 Err(_) => return,
             }
         };
-        let text = |place: usize| line.get(place).map(|field| String::from_utf8_lossy(field).into_owned());
-        let (Some(what), Some(id)) = (text(0), text(1)) else { continue };
-        match what.as_str() {
-            "open" => {
-                let (path, password) = (path_of(line.get(2)), text(3).unwrap_or_default());
+        match order {
+            DocumentOrder::Open { id, file, password } => {
                 let (orders, work) = channel();
-                let (name, thread_id) = (id.clone(), id.clone());
                 let started = std::thread::Builder::new()
                     .name("document".into())
                     .stack_size(STACK)
-                    .spawn(move || work_on(&thread_id, open, &path, &password, &work));
+                    .spawn(move || work_on(id, open, &PathBuf::from(file), &password, &work));
                 match started {
                     Ok(_) => {
-                        files.insert(name, orders);
+                        files.insert(id, orders);
                     }
-                    Err(err) => refuse(&id, &Refusal::Io(err.to_string())),
+                    Err(err) => refuse(id, &Refusal::Io(err.to_string())),
                 }
             }
-            "close" => {
+            DocumentOrder::Close { id } => {
                 files.remove(&id);
             }
-            _ => match (files.get(&id), order(&line)) {
-                (Some(orders), Some(order)) => {
-                    let _ = orders.send(order);
+            DocumentOrder::Text { id, page } => match files.get(&id) {
+                Some(orders) => {
+                    let _ = orders.send(Order::Text(page));
                 }
                 // (The answer is waited for.)
-                _ => say(&[if what == "text" { "text" } else { "drawn" }, &id, "0"]),
+                None => say(&DocumentNews::Text { id, text: None }),
+            },
+            DocumentOrder::Draw { id, .. } => match (files.get(&id), piece(order)) {
+                (Some(orders), Some(piece)) => {
+                    let _ = orders.send(piece);
+                }
+                _ => say(&DocumentNews::Drawn { id, done: false }),
             },
         }
     }
@@ -139,36 +141,25 @@ enum Order {
     Text(usize),
 }
 
-fn order(line: &[Vec<u8>]) -> Option<Order> {
-    let text = |place: usize| line.get(place).and_then(|field| std::str::from_utf8(field).ok());
-    let number = |place: usize| text(place)?.parse::<u32>().ok();
-    match text(0)? {
-        "text" => Some(Order::Text(number(2)? as usize)),
-        "draw" => {
-            let tile = Tile {
-                page: number(4)? as usize,
-                page_w: number(5)?,
-                page_h: number(6)?,
-                x: number(7)?,
-                y: number(8)?,
-                w: number(9)?,
-                h: number(10)?,
-            };
-            let inside = |from: u32, length: u32, whole: u32| {
-                length > 0 && from.checked_add(length).is_some_and(|end| end <= whole)
-            };
-            let good = inside(tile.x, tile.w, tile.page_w)
-                && inside(tile.y, tile.h, tile.page_h)
-                && u64::from(tile.w) * u64::from(tile.h) <= LARGEST_PIECE;
-            let (memory, length) = (text(2)?.to_string(), text(3)?.parse().ok()?);
-            good.then_some(Order::Draw { memory, length, tile })
-        }
-        _ => None,
-    }
+/// None: this piece is not inside of the page, or too large.
+fn piece(order: DocumentOrder) -> Option<Order> {
+    let DocumentOrder::Draw { memory, length, page, page_width, page_height, x, y, width, height, .. } =
+        order
+    else {
+        return None;
+    };
+    let tile = Tile { page, page_w: page_width, page_h: page_height, x, y, w: width, h: height };
+    let inside = |from: u32, length: u32, whole: u32| {
+        length > 0 && from.checked_add(length).is_some_and(|end| end <= whole)
+    };
+    let good = inside(tile.x, tile.w, tile.page_w)
+        && inside(tile.y, tile.h, tile.page_h)
+        && u64::from(tile.w) * u64::from(tile.h) <= LARGEST_PIECE;
+    good.then_some(Order::Draw { memory, length, tile })
 }
 
 /// The thread of a file: opens it, then does what is asked for until it is closed.
-fn work_on(id: &str, open: Opener, path: &Path, password: &str, orders: &Receiver<Order>) {
+fn work_on(id: u64, open: Opener, path: &Path, password: &str, orders: &Receiver<Order>) {
     // A damaged file may trip the engine up.
     let document = match catch_unwind(AssertUnwindSafe(|| open(path, password))) {
         Ok(Ok(document)) => document,
@@ -176,8 +167,10 @@ fn work_on(id: &str, open: Opener, path: &Path, password: &str, orders: &Receive
         Err(_) => return refuse(id, &Refusal::Damaged),
     };
     let info = document.info();
-    let pages: Vec<String> = info.pages.iter().map(|(w, h)| format!("{w} {h}")).collect();
-    say(&["opened", id, &info.title, &info.author, &pages.join(";")]);
+    // (A size that is no number has no form in JSON; the viewer takes 0 for a damaged file, too.)
+    let side = |side: f64| if side.is_finite() { side } else { 0.0 };
+    let pages = info.pages.iter().map(|(w, h)| [side(*w), side(*h)]).collect();
+    say(&DocumentNews::Opened { id, title: info.title.clone(), author: info.author.clone(), pages });
     // Where the piece that is being drawn goes; the memory stays the same for many of them.
     let target: RefCell<(String, usize)> = RefCell::default();
     let memory: RefCell<Option<SharedMemory>> = RefCell::default();
@@ -185,10 +178,7 @@ fn work_on(id: &str, open: Opener, path: &Path, password: &str, orders: &Receive
         match orders.recv().ok()? {
             Order::Text(page) => {
                 let text = catch_unwind(AssertUnwindSafe(|| document.text(page))).ok().flatten();
-                match text {
-                    Some(text) => say(&["text", id, "1", &text]),
-                    None => say(&["text", id, "0"]),
-                }
+                say(&DocumentNews::Text { id, text });
             }
             Order::Draw { memory, length, tile } => {
                 target.replace((memory, length));
@@ -211,12 +201,12 @@ fn work_on(id: &str, open: Opener, path: &Path, password: &str, orders: &Receive
             }
             _ => false,
         };
-        say(&["drawn", id, if good { "1" } else { "0" }]);
+        say(&DocumentNews::Drawn { id, done: good });
     };
     document.draw(&mut next, &mut done);
 }
 
-fn refuse(id: &str, why: &Refusal) {
+fn refuse(id: u64, why: &Refusal) {
     let (reason, detail) = match why {
         Refusal::Io(detail) => ("io", detail.as_str()),
         Refusal::Password => ("password", ""),
@@ -224,67 +214,7 @@ fn refuse(id: &str, why: &Refusal) {
         Refusal::Damaged => ("damaged", ""),
         Refusal::TooLarge => ("too-large", ""),
     };
-    say(&["refused", id, reason, detail]);
-}
-
-/// One line to the viewer.
-fn say(fields: &[&str]) {
-    let mut line = String::new();
-    for (place, field) in fields.iter().enumerate() {
-        if place > 0 {
-            line.push('\t');
-        }
-        for c in field.chars() {
-            match c {
-                '\\' => line.push_str("\\\\"),
-                '\t' => line.push_str("\\t"),
-                '\n' => line.push_str("\\n"),
-                c => line.push(c),
-            }
-        }
-    }
-    line.push('\n');
-    let mut out = std::io::stdout().lock();
-    if out.write_all(line.as_bytes()).and_then(|()| out.flush()).is_err() {
-        // The viewer is gone.
-        std::process::exit(0);
-    }
-}
-
-/// A line of the viewer; file names on Linux are bytes, not always text.
-fn fields(line: &[u8]) -> Vec<Vec<u8>> {
-    let mut fields = vec![Vec::new()];
-    let mut bytes = line.iter().copied();
-    while let Some(byte) = bytes.next() {
-        let byte = match byte {
-            b'\t' => {
-                fields.push(Vec::new());
-                continue;
-            }
-            b'\\' => match bytes.next() {
-                Some(b't') => b'\t',
-                Some(b'n') => b'\n',
-                Some(other) => other,
-                None => break,
-            },
-            byte => byte,
-        };
-        if let Some(field) = fields.last_mut() {
-            field.push(byte);
-        }
-    }
-    fields
-}
-
-#[cfg(unix)]
-fn path_of(field: Option<&Vec<u8>>) -> PathBuf {
-    use std::os::unix::ffi::OsStringExt;
-    std::ffi::OsString::from_vec(field.cloned().unwrap_or_default()).into()
-}
-
-#[cfg(not(unix))]
-fn path_of(field: Option<&Vec<u8>>) -> PathBuf {
-    String::from_utf8_lossy(field.map(Vec::as_slice).unwrap_or_default()).into_owned().into()
+    say(&DocumentNews::Refused { id, reason: reason.into(), detail: detail.into() });
 }
 
 #[cfg(test)]
@@ -292,19 +222,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn orders_are_read_and_checked() {
-        let line = |text: &str| fields(text.as_bytes());
-        let Some(Order::Draw { memory, length, tile }) =
-            order(&line("draw\t7\t/mem\\\\a\t400\t2\t100\t50\t10\t0\t10\t10"))
-        else {
-            panic!("not read")
+    fn a_piece_has_to_be_inside_of_the_page() {
+        let order = |[x, y, width, height]: [u32; 4]| {
+            let (memory, length) = ("m".to_string(), 400);
+            let (page_width, page_height) = (100, 50);
+            piece(DocumentOrder::Draw {
+                id: 7,
+                memory,
+                length,
+                page: 2,
+                page_width,
+                page_height,
+                x,
+                y,
+                width,
+                height,
+            })
         };
-        assert_eq!((memory.as_str(), length, tile.page, tile.x, tile.h), ("/mem\\a", 400, 2, 10, 10));
-        // Outside the page, empty, or not a number.
-        assert!(order(&line("draw\t7\tm\t400\t2\t100\t50\t95\t0\t10\t10")).is_none());
-        assert!(order(&line("draw\t7\tm\t400\t2\t100\t50\t10\t0\t0\t10")).is_none());
-        assert!(order(&line("draw\t7\tm\t400\t2\t100\t50\t10\t0\t4294967295\t10")).is_none());
-        assert!(order(&line("draw\t7\tm\t400\tx\t100\t50\t10\t0\t10\t10")).is_none());
-        assert!(matches!(order(&line("text\t7\t3")), Some(Order::Text(3))));
+        let Some(Order::Draw { memory, length, tile }) = order([10, 0, 10, 10]) else { panic!("not taken") };
+        assert_eq!((memory.as_str(), length, tile.page, tile.x, tile.h), ("m", 400, 2, 10, 10));
+        for wrong in [[95, 0, 10, 10], [10, 0, 0, 10], [10, 0, u32::MAX, 10], [0, 45, 10, 10]] {
+            assert!(order(wrong).is_none(), "{wrong:?}");
+        }
     }
 }

@@ -2,7 +2,7 @@
 // running, with its progress and a way to stop it. Finding and running them: src/plugins.rs.
 
 use super::*;
-use crate::plugins::{Answer, Input, Job, Kind, Plugin, Problem, Progress, Switched, Used};
+use crate::plugins::{Answer, Input, Job, Kind, Output, Plugin, Problem, Progress, Switched, Used};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The reason that the plugin for images gives if there is no graphics card (plugins/image-ai/engine.rs).
@@ -12,7 +12,7 @@ const NO_CARD: &str = "no graphics card found";
 const READ_TEXT: &str = "read-text";
 /// The one that flattens a bent page.
 const FLATTEN: &str = "flatten-page";
-/// The one that says where eyes are: a button of the red-eye panel, not in the menu.
+/// The one that says where eyes are, for the button of the red-eye panel.
 const FIND_EYES: &str = "find-eyes";
 /// More of a text is not put into its window (it can be copied and saved whole).
 const LONGEST_SHOWN: usize = 200_000;
@@ -126,7 +126,7 @@ pub fn offer(ui: &MainWindow) -> bool {
                 index: actions.len() as i32,
             };
             let ai = !plugin.models.is_empty() || plugin.id == crate::plugins::ASSISTANT;
-            if action.id != FIND_EYES {
+            if action.output != Output::Data {
                 if ai { &mut with_models } else { &mut rows }.push(row);
             }
             actions.push((Arc::clone(&plugin), place));
@@ -244,13 +244,13 @@ pub fn start(
 }
 
 /// What a plugin is told before an action: where its models are, and what calculates.
-fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, Vec<u8>)> {
+fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, String)> {
     if plugin.models.is_empty() {
         return Vec::new();
     }
     let folder = crate::models::folder(&st.settings.models_folder).join(&plugin.id);
     let device = if st.settings.models_on_processor { "processor" } else { "graphics" };
-    vec![("models", crate::video::bytes_of(&folder)), ("device", device.into())]
+    vec![("models", folder.display().to_string()), ("device", device.into())]
 }
 
 /// Longer work with a note over the image that says how far it is and can stop it; one at a time. False: it was not started.
@@ -399,7 +399,7 @@ fn done(ui: &MainWindow, title: &str, before: Option<Arc<image::DynamicImage>>, 
             ui.set_info_note(t.invoke_plugin_no_text(title.into()));
         }
         Ok((Answer::Text(text), _)) => show_text(ui, title, &text),
-        Ok((Answer::Nothing, _)) => ui.set_info_note(t.invoke_plugin_done(title.into())),
+        Ok((Answer::Data(_) | Answer::Nothing, _)) => ui.set_info_note(t.invoke_plugin_done(title.into())),
         Err(problem) => tell(ui, title, problem),
     }
 }
@@ -725,7 +725,11 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 id,
                 version: SharedString::new(),
                 library: false,
-                problem: problem.into(),
+                problem: if problem == crate::plugins::OLDER {
+                    window.global::<Tr>().invoke_plugin_older()
+                } else {
+                    problem.into()
+                },
                 on: switched_on,
                 own,
                 offers: SharedString::new(),

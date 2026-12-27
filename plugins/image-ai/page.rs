@@ -4,7 +4,7 @@
 use crate::engine::{Engine, Network};
 use crate::resample::shrink;
 use crate::tiles::Picture;
-use crate::{say, Stop, Talk};
+use crate::{tell_used, Stop, Talk};
 
 const MODEL: Network = Network { file: "uvdoc_grid_v1.onnx", memory: 0, graphics: false };
 /// What the model sees.
@@ -103,7 +103,7 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
             talk.progress(0.5 + 0.5 * y as f32 / new_height as f32)?;
         }
     }
-    say(&["used", if engine.is_on_graphics() { "graphics" } else { "processor" }, engine.refusal()]);
+    tell_used(engine);
     Ok(())
 }
 

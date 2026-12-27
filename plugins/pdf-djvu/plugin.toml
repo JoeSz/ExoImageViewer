@@ -1,4 +1,4 @@
-api = 1
+api = 2
 type = "program"
 name = "PDF and DjVu"
 names = { de = "PDF und DjVu", hu = "PDF és DjVu" }
