@@ -443,7 +443,7 @@ mod tests {
     fn our_own_skins_are_right() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("skins");
         let found = crate::skin::find(std::slice::from_ref(&folder));
-        assert_eq!(found.len(), 15);
+        assert_eq!(found.len(), 16);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
             // (Those that are named after their icon set have the same name everywhere.)

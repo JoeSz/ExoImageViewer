@@ -1,7 +1,7 @@
-// The bytes of the file on the screen (round 4, task 48): only for looking, searching and copying. Rust sends just the
+// The bytes of the file on the screen (round 4, task 48), for looking, searching, copying and changing. Rust sends just the
 // lines that are to be seen; the scroll bar is made here because a big file has more lines than a list can hold.
 
-import { Button, LineEdit, ListView } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit, ListView } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { Theme } from "tr.slint";
 
@@ -11,7 +11,7 @@ export struct HexSpan {
     width: int,
     text-from: int,
     text-width: int,
-    // The kind of the part (HexColours), or -1: chosen bytes.
+    // The kind of the part (HexColours), -1: chosen bytes, 7: changed ones (a line below them).
     kind: int,
 }
 
@@ -30,7 +30,7 @@ export struct HexPart {
 
 global HexColours {
     // Header, EXIF, notes, colour profile, small picture, picture data, behind the end.
-    out property <[color]> parts: [#80808026, #3b82f670, #a855f770, #f59e0b78, #14b8a678, #22c55e4a, #ef444470];
+    out property <[color]> parts: [#80808026, #3b82f670, #a855f770, #f59e0b78, #14b8a678, #22c55e4a, #ef444470, #ff2d2d];
     public pure function name(kind: int) -> string {
         kind == 0 ? @tr("Structure") : kind == 1 ? "EXIF"
             : kind == 2 ? @tr("Title, tags, comments") : kind == 3 ? @tr("Color profile")
@@ -64,6 +64,20 @@ export component HexWindow inherits Window {
     in property <bool> searching;
     in property <bool> not-found;
     in property <string> message;
+    // The bytes can be changed; typed ones push the others on; something is changed.
+    in property <bool> editing;
+    in property <bool> inserting;
+    in property <bool> changed;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    // So many bytes longer than the file.
+    in property <int> longer;
+    // Typing goes into the column of the text; the first digit of a byte was typed.
+    in property <bool> typing-text;
+    in property <bool> half;
+    in property <bool> saving;
+    // 1 where to save, 2 unsaved changes, 3 the file was changed by another program.
+    in property <int> question;
     // Letters in the column of the addresses.
     in property <int> address-width: 8;
 
@@ -79,13 +93,50 @@ export component HexWindow inherits Window {
     callback pressed(int, float, bool, bool);
     // Moves what is chosen by so many bytes; go on choosing (Shift).
     callback moved(int, bool);
-    callback part-chosen(int);
+    // All of it (Shift)?
+    callback part-chosen(int, bool);
     // Text, whether it is typed as bytes, whether from the byte after the last one found.
     callback search(string, bool, bool);
     callback go-to(string);
     // true: as text.
     callback copy(bool);
     callback closed();
+    callback editing-wanted(bool);
+    callback insert-wanted(bool);
+    callback other-column();
+    callback typed(string);
+    // true: the byte before (Backspace).
+    callback deleted(bool);
+    // true: forth again.
+    callback undone(bool);
+    callback pasted(string);
+    callback save-wanted();
+    // 0 cancel; 1 and 2: the other buttons, from the left.
+    callback answered(int);
+
+    public pure function too-much() -> string {
+        @tr("These are too many bytes at once.")
+    }
+    public pure function no-bytes() -> string {
+        @tr("There are no bytes like FF D8 FF on the clipboard. In the column of the text it is pasted as text.")
+    }
+    public pure function saved(name: string) -> string {
+        @tr("Saved: {}", name)
+    }
+    function paste() {
+        clipboard-helper.text = "";
+        clipboard-helper.paste();
+        root.pasted(clipboard-helper.text);
+    }
+    function ask-for-editing(on: bool) {
+        root.editing-wanted(on);
+        // (It may have said no.)
+        edit-switch.checked = root.editing;
+        keys.focus();
+    }
+    changed editing => {
+        edit-switch.checked = root.editing;
+    }
 
     public function copy-text(text: string) {
         clipboard-helper.text = text;
@@ -118,9 +169,45 @@ export component HexWindow inherits Window {
 
     keys := FocusScope {
         key-pressed(event) => {
+            if (root.question != 0) {
+                if (event.text == Key.Escape) {
+                    root.answered(0);
+                }
+                return accept;
+            }
             if (event.text == Key.Escape) {
                 root.closed();
                 return accept;
+            }
+            if (root.editing) {
+                if (event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                    root.undone(event.modifiers.shift);
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "y" || event.text == "Y")) {
+                    root.undone(true);
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "v" || event.text == "V")) {
+                    root.paste();
+                    return accept;
+                }
+                if (event.modifiers.control && (event.text == "s" || event.text == "S")) {
+                    root.save-wanted();
+                    return accept;
+                }
+                if (event.text == Key.Insert) {
+                    root.insert-wanted(!root.inserting);
+                    return accept;
+                }
+                if (event.text == Key.Tab) {
+                    root.other-column();
+                    return accept;
+                }
+                if (event.text == Key.Delete || event.text == Key.Backspace) {
+                    root.deleted(event.text == Key.Backspace);
+                    return accept;
+                }
             }
             if (event.modifiers.control && (event.text == "c" || event.text == "C")) {
                 root.copy(event.modifiers.shift);
@@ -152,6 +239,15 @@ export component HexWindow inherits Window {
             }
             if (event.text == Key.RightArrow || event.text == Key.LeftArrow) {
                 root.moved(event.text == Key.RightArrow ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+            // (The special keys have letters that no font has, from F700 on; Return is not typed into a file.)
+            if (root.editing && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && event.text != ""
+                && event.text != Key.Return && event.text != Key.Shift && event.text != Key.ShiftR && event.text != Key.Control
+                && event.text != Key.ControlR && event.text != Key.Alt && event.text != Key.AltGr && event.text != Key.CapsLock
+                && event.text != Key.Meta && event.text != Key.MetaR && event.text != Key.Menu && event.text != Key.Pause
+                && event.text != Key.ScrollLock && event.text != Key.F1 && event.text != Key.F2 && event.text != Key.F5) {
+                root.typed(event.text);
                 return accept;
             }
             reject
@@ -221,6 +317,69 @@ export component HexWindow inherits Window {
                         keys.focus();
                     }
                 }
+                edit-switch := CheckBox {
+                    text: @tr("Change bytes");
+                    enabled: !root.saving;
+                    toggled => {
+                        root.ask-for-editing(self.checked);
+                    }
+                }
+            }
+
+            if root.editing: HorizontalLayout {
+                spacing: 6px;
+                ChoiceBox {
+                    horizontal-stretch: 0;
+                    model: [@tr("Type over"), @tr("Put in between")];
+                    current-index: root.inserting ? 1 : 0;
+                    selected => {
+                        root.insert-wanted(self.current-index == 1);
+                        keys.focus();
+                    }
+                }
+                Button {
+                    text: @tr("Undo");
+                    enabled: root.can-undo && !root.saving;
+                    clicked => {
+                        root.undone(false);
+                        keys.focus();
+                    }
+                }
+                Button {
+                    text: @tr("Redo");
+                    enabled: root.can-redo && !root.saving;
+                    clicked => {
+                        root.undone(true);
+                        keys.focus();
+                    }
+                }
+                Button {
+                    text: @tr("Paste");
+                    enabled: !root.saving;
+                    clicked => {
+                        root.paste();
+                        keys.focus();
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    color: Theme.foreground;
+                    opacity: 0.7;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    text: root.saving ? @tr("Saving…") : !root.changed ? @tr("Nothing is changed yet.")
+                        : root.longer > 0 ? @tr("Changed, {} bytes longer", root.longer)
+                        : root.longer < 0 ? @tr("Changed, {} bytes shorter", -root.longer) : @tr("Changed, the size is the same");
+                }
+                Button {
+                    text: @tr("Save…");
+                    enabled: root.changed && !root.saving;
+                    clicked => {
+                        root.save-wanted();
+                        keys.focus();
+                    }
+                }
             }
 
             HorizontalLayout {
@@ -250,17 +409,31 @@ export component HexWindow inherits Window {
                                 width: 100%;
                                 height: 100%;
                                 property <brush> paint: span.kind < 0 ? Theme.accent-background.with-alpha(0.75) : HexColours.parts[span.kind];
+                                property <bool> line: span.kind == 7;
+                                // Where typing goes the colour is full, in the other column it is weaker.
                                 Rectangle {
                                     x: root.bytes-x + span.from * root.letter - 2px;
+                                    y: line ? parent.height - 2px : 0px;
                                     width: span.width * root.letter + 4px;
-                                    height: 100%;
+                                    height: line ? 2px : parent.height;
                                     background: paint;
+                                    opacity: span.kind < 0 && root.editing && root.typing-text ? 0.4 : 1;
+                                    // The first digit is typed: the second one is next.
+                                    if span.kind < 0 && root.half && !root.typing-text: Rectangle {
+                                        x: root.letter + 2px;
+                                        y: parent.height - 3px;
+                                        width: root.letter;
+                                        height: 3px;
+                                        background: Theme.foreground;
+                                    }
                                 }
                                 Rectangle {
                                     x: root.text-x + span.text-from * root.letter;
+                                    y: line ? parent.height - 2px : 0px;
                                     width: span.text-width * root.letter;
-                                    height: 100%;
+                                    height: line ? 2px : parent.height;
                                     background: paint;
+                                    opacity: span.kind < 0 && root.editing && !root.typing-text ? 0.4 : 1;
                                 }
                             }
                             for column in [
@@ -395,9 +568,16 @@ export component HexWindow inherits Window {
                                 overflow: elide;
                             }
                             part-touch := TouchArea {
+                                property <bool> whole;
+                                pointer-event(event) => {
+                                    self.whole = event.modifiers.shift;
+                                }
                                 clicked => {
                                     keys.focus();
-                                    root.part-chosen(index);
+                                    root.part-chosen(index, self.whole);
+                                }
+                                double-clicked => {
+                                    root.part-chosen(index, true);
                                 }
                             }
                         }
@@ -426,6 +606,60 @@ export component HexWindow inherits Window {
                     text: @tr("Copy as text");
                     clicked => {
                         root.copy(true);
+                    }
+                }
+            }
+        }
+
+        // The questions, over everything.
+        if root.question != 0: Rectangle {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            background: #00000060;
+            TouchArea { }
+            Rectangle {
+                width: min(560px, parent.width - 40px);
+                height: card.preferred-height;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.background;
+                card := VerticalLayout {
+                    padding: 16px;
+                    spacing: 14px;
+                    Text {
+                        color: Theme.foreground;
+                        wrap: word-wrap;
+                        text: root.question == 1 ? @tr("Overwrite {}? With wrong bytes a program may no longer be able to open it. A new file leaves the original as it is.", root.file)
+                            : root.question == 2 ? @tr("The changes of the bytes are not saved.")
+                            : @tr("{} was changed by another program meanwhile. The changes made here do not fit it any more.", root.file);
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        Button {
+                            text: @tr("Cancel");
+                            clicked => {
+                                root.answered(0);
+                                keys.focus();
+                            }
+                        }
+                        if root.question != 3: Button {
+                            text: root.question == 1 ? @tr("Save as…") : @tr("Save…");
+                            clicked => {
+                                root.answered(1);
+                                keys.focus();
+                            }
+                        }
+                        Button {
+                            text: root.question == 1 ? @tr("Overwrite") : @tr("Discard changes");
+                            clicked => {
+                                root.answered(2);
+                                keys.focus();
+                            }
+                        }
                     }
                 }
             }

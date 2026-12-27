@@ -491,7 +491,7 @@ pub fn run(
     let weak = ui.as_weak();
     ui.window().on_close_requested(move || {
         let Some(ui) = weak.upgrade() else { return slint::CloseRequestResponse::HideWindow };
-        if is_saving() || batch_blocks_closing(&ui) {
+        if is_saving() || batch_blocks_closing(&ui) || !hex_window::may_quit(&ui) {
             return slint::CloseRequestResponse::KeepWindowShown;
         }
         draw::accept(&ui);
@@ -1224,6 +1224,9 @@ fn guarded(ui: &MainWindow, action: AfterAsk) {
         return;
     }
     if action == AfterAsk::Close {
+        if !hex_window::may_quit(ui) {
+            return;
+        }
         // An open drawing is not lost: it counts as a change of the image.
         draw::accept(ui);
         // The question has to be seen, not a dialog above it.

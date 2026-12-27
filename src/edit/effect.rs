@@ -1,4 +1,5 @@
-// Blur, pixelate and sharpen (round 3, task 27), on the whole image or only on a selected part.
+// Blur, pixelate and sharpen (round 3, task 27), on the whole image or only on a selected part; and the selective focus:
+// everything but the selected part is blurred.
 //
 // The same code makes the saved image and the preview: the preview runs on the picture of the canvas, with the
 // strength scaled by the zoom. So it is quick for every image size and shows the part the user is looking at.
@@ -17,14 +18,18 @@ pub enum EffectKind {
     Blur,
     Pixelate,
     Sharpen,
+    /// The selected part stays sharp, the rest is blurred.
+    Focus,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Effect {
     pub kind: EffectKind,
-    /// Blur: radius in image pixels. Pixelate: side of a block in image pixels. Sharpen: percent.
+    /// Blur and focus: radius in image pixels. Pixelate: side of a block in image pixels. Sharpen: percent.
     pub strength: f32,
-    /// None: the whole image.
+    /// Focus: how wide the way from sharp to blurred is, percent of half the smaller side of the area.
+    pub edge: f32,
+    /// None: the whole image; for the focus an ellipse in the middle.
     pub area: Option<Selection>,
     /// Of the area.
     pub shape: Shape,
@@ -37,11 +42,13 @@ pub struct EffectSettings {
     pub blur: f32,
     pub pixelate: f32,
     pub sharpen: f32,
+    pub focus: f32,
+    pub edge: f32,
 }
 
 impl Default for EffectSettings {
     fn default() -> Self {
-        Self { blur: 10.0, pixelate: 16.0, sharpen: 50.0 }
+        Self { blur: 10.0, pixelate: 16.0, sharpen: 50.0, focus: 12.0, edge: 50.0 }
     }
 }
 
@@ -55,6 +62,12 @@ pub fn apply_effect(img: &DynamicImage, effect: &Effect) -> DynamicImage {
     let area = effect.area.unwrap_or(Selection { x: 0, y: 0, w: img.width(), h: img.height() });
     let (l, t) = (f64::from(area.x), f64::from(area.y));
     let place = (l, t, l + f64::from(area.w), t + f64::from(area.h));
+    if effect.kind == EffectKind::Focus {
+        let whole = (0.0, 0.0, w as f64, h as f64);
+        let sharp = effect.area.map(|_| (place, &effect.shape));
+        focus_on(&mut rgba, w, h, (f64::from(effect.strength), f64::from(effect.edge)), whole, sharp, 1.0);
+        return same_kind(img, rgba);
+    }
     effect_in(&mut rgba, w, h, effect.kind, f64::from(effect.strength), place, 1.0, &effect.shape);
     same_kind(img, rgba)
 }
@@ -77,6 +90,8 @@ pub fn effect_on(
     }
     let part = (x0, y0, x1, y1);
     match kind {
+        // (It needs the whole image: focus_on.)
+        EffectKind::Focus => {}
         EffectKind::Pixelate => pixelate(data, w, part, strength * scale, (place.0, place.1)),
         EffectKind::Blur => {
             let soft = Soft::blurred(data, w, part, strength * scale);
@@ -128,6 +143,54 @@ pub fn effect_in(
             (0..4).for_each(|c| new[c] = mixed(old[c], new[c], *inside));
         }
     }
+}
+
+type Place = (f64, f64, f64, f64);
+
+/// Blurs the image that lies at `whole` in these pixels, but not the part `sharp` (None: an ellipse in the middle).
+/// `(radius, edge)`: of the blur in image pixels; the way from sharp to blurred in percent of half the smaller side of
+/// the part. That way lies outside of the part, so all of it stays sharp.
+pub fn focus_on(
+    data: &mut [u8],
+    w: usize,
+    h: usize,
+    (radius, edge): (f64, f64),
+    whole: Place,
+    sharp: Option<(Place, &Shape)>,
+    scale: f64,
+) {
+    let cut = |v: f64, max: usize| v.round().clamp(0.0, max as f64) as usize;
+    let part = (cut(whole.0, w), cut(whole.1, h), cut(whole.2, w), cut(whole.3, h));
+    let (x0, y0, x1, y1) = part;
+    if x1 <= x0 || y1 <= y0 || radius <= 0.0 {
+        return;
+    }
+    let (side_x, side_y) = (whole.2 - whole.0, whole.3 - whole.1);
+    let middle =
+        (whole.0 + side_x * 0.25, whole.1 + side_y * 0.2, whole.2 - side_x * 0.25, whole.3 - side_y * 0.2);
+    let (place, shape) = sharp.unwrap_or((middle, &Shape::Ellipse));
+    let mask = shape.mask(place, part);
+    // How far the way from sharp to blurred goes, everywhere the same distance from the edge of the form. The blurred
+    // form is half full at the edge: twice of that is full there and gets less outside.
+    let way = (place.2 - place.0).min(place.3 - place.1) / 2.0 * edge / 100.0;
+    let (width, height) = (x1 - x0, y1 - y0);
+    // (The three averages reach 1.5 times as far as the radius says.)
+    let soft = (way >= 1.0).then(|| {
+        Soft::made(width, height, way / 1.5, |x, y| [f32::from(mask[y * width + x]), 0.0, 0.0, 0.0])
+    });
+    let blurred = Soft::blurred(data, w, part, radius * scale);
+    let rows = &mut data[y0 * w * 4..y1 * w * 4];
+    par_rows(rows, w * 4, |y, row| {
+        let to = row[x0 * 4..x1 * 4].as_chunks_mut::<4>().0;
+        for (x, pixel) in to.iter_mut().enumerate() {
+            let inside = f32::from(mask[y * width + x]) / 255.0;
+            let sharp = soft.as_ref().map_or(inside, |soft| inside.max(soft.at(x, y)[0] / 127.5).min(1.0));
+            if sharp < 0.999 {
+                let (old, new) = (premultiplied(pixel), blurred.at(x, y));
+                *pixel = plain([0, 1, 2, 3].map(|c| new[c] + (old[c] - new[c]) * sharp));
+            }
+        }
+    });
 }
 
 /// Colours premultiplied by alpha (so transparent pixels do not darken their neighbours), all 0..255.
@@ -232,11 +295,14 @@ impl Soft {
         (x0, y0, x1, y1): (usize, usize, usize, usize),
         radius: f64,
     ) -> Soft {
-        let (w, h) = (x1 - x0, y1 - y0);
-        let across = Soft::rows(w, h, radius, |x, y| {
+        Soft::made(x1 - x0, y1 - y0, radius, |x, y| {
             let i = ((y0 + y) * stride + x0 + x) * 4;
             premultiplied(&[data[i], data[i + 1], data[i + 2], data[i + 3]])
-        });
+        })
+    }
+
+    fn made(w: usize, h: usize, radius: f64, source: impl Fn(usize, usize) -> [f32; 4] + Sync) -> Soft {
+        let across = Soft::rows(w, h, radius, source);
         let down = Soft::rows(h, w, radius, |y, x| across.at(x, y));
         drop(across);
         let mut px = vec![[0u16; 4]; w * h];
@@ -301,7 +367,7 @@ mod tests {
     }
 
     fn effect(kind: EffectKind, strength: f32, area: Option<Selection>) -> Effect {
-        Effect { kind, strength, area, shape: Shape::Rectangle }
+        Effect { kind, strength, edge: 0.0, area, shape: Shape::Rectangle }
     }
 
     #[test]
@@ -362,6 +428,64 @@ mod tests {
         for at in [(12, 12), (13, 12), (2, 2), (3, 2), (68, 67)] {
             assert_eq!(done.get_pixel(at.0, at.1), img.to_rgb8().get_pixel(at.0, at.1), "{at:?}");
         }
+    }
+
+    /// Lines of one pixel: grey where it is blurred.
+    #[test]
+    fn everything_but_the_selected_part_is_blurred() {
+        let img = DynamicImage::ImageRgb8(RgbImage::from_fn(200, 160, |x, _| {
+            Rgb([if x % 2 == 0 { 255 } else { 0 }; 3])
+        }));
+        let before = img.to_rgb8();
+        let area = Some(Selection { x: 60, y: 40, w: 80, h: 80 });
+        let grey = |p: &Rgb<u8>| (118..138).contains(&p[0]);
+        for (shape, edge) in [(Shape::Rectangle, 0.0), (Shape::Rectangle, 60.0), (Shape::Ellipse, 60.0)] {
+            let focus = Effect { shape: shape.clone(), edge, ..effect(EffectKind::Focus, 12.0, area) };
+            let done = apply_effect(&img, &focus).to_rgb8();
+            // All of the part is as before, up to its edge.
+            for at in [(100, 80), (61, 80), (138, 80), (100, 41), (100, 118)] {
+                assert_eq!(
+                    done.get_pixel(at.0, at.1),
+                    before.get_pixel(at.0, at.1),
+                    "{shape:?} {edge} {at:?}"
+                );
+            }
+            for at in [(24, 3), (24, 80), (176, 80), (100, 4), (176, 157)] {
+                assert!(grey(done.get_pixel(at.0, at.1)), "{shape:?} {edge} {at:?}");
+            }
+            // The way between: with a soft edge it is neither the one nor the other.
+            let near = done.get_pixel(148, 80);
+            assert_eq!(grey(near), edge == 0.0, "{shape:?} {edge} {near:?}");
+            assert_ne!(near, before.get_pixel(148, 80));
+        }
+        // A form with a notch: in the notch it is blurred, however near it is to both of its arms.
+        let notch: Vec<(f64, f64)> = vec![
+            (30.0, 30.0),
+            (170.0, 30.0),
+            (170.0, 130.0),
+            (130.0, 130.0),
+            (130.0, 70.0),
+            (70.0, 70.0),
+            (70.0, 130.0),
+            (30.0, 130.0),
+        ];
+        let (area, shape) = crate::view::around(&notch, 200, 160).unwrap();
+        let focus = Effect { shape, edge: 30.0, ..effect(EffectKind::Focus, 12.0, Some(area)) };
+        let done = apply_effect(&img, &focus).to_rgb8();
+        assert!(grey(done.get_pixel(100, 110)));
+        for at in [(50, 110), (150, 110), (100, 50)] {
+            assert_eq!(done.get_pixel(at.0, at.1), before.get_pixel(at.0, at.1), "{at:?}");
+        }
+        // Without a selection the middle stays sharp.
+        let done = apply_effect(&img, &effect(EffectKind::Focus, 12.0, None)).to_rgb8();
+        assert_eq!(done.get_pixel(100, 80), before.get_pixel(100, 80));
+        assert!(grey(done.get_pixel(24, 80)));
+        // On a canvas: what is around the image is not touched, and an image outside of it does no harm.
+        let mut canvas = RgbaImage::from_pixel(50, 40, Rgba([9, 8, 7, 255]));
+        focus_on(&mut canvas, 50, 40, (5.0, 50.0), (10.0, 10.0, 30.0, 30.0), None, 1.0);
+        assert_eq!(*canvas.get_pixel(5, 5), Rgba([9, 8, 7, 255]));
+        focus_on(&mut canvas, 50, 40, (5.0, 50.0), (-90.0, -90.0, -10.0, -10.0), None, 1.0);
+        focus_on(&mut canvas, 50, 40, (500.0, 100.0), (-500.0, -90.0, 900.0, 910.0), None, 20.0);
     }
 
     #[test]

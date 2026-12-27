@@ -2,7 +2,7 @@
 // rename it over the target. A failure never leaves a half-written target or a temporary file behind.
 
 use std::fs;
-use std::io::{Cursor, Write};
+use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -229,10 +229,17 @@ pub fn save_image_with_progress(
 /// A link is followed: the file it leads to is replaced. Permissions and the desktop's notes on the old file (tags,
 /// rating and comment of Dolphin) go to the new one.
 pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), SaveError> {
+    write_atomic_from(path, data)
+}
+
+/// The same with everything that `source` gives; it is closed before the old file is replaced (it may be read from it).
+pub fn write_atomic_from(path: &Path, mut source: impl Read) -> Result<(), SaveError> {
     let real = if path.is_symlink() { path.canonicalize()? } else { path.to_path_buf() };
     let path = real.as_path();
     let tmp = temp_path(path);
-    let result = fs::write(&tmp, data).and_then(|_| {
+    let copied = fs::File::create(&tmp).and_then(|mut file| std::io::copy(&mut source, &mut file));
+    drop(source);
+    let result = copied.and_then(|_| {
         keep_file_notes(path, &tmp);
         fs::rename(&tmp, path)
     });

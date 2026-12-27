@@ -3284,3 +3284,60 @@ msgstr "{} braucht eine neuere Version des Programms."
 
 msgid "{} cannot be used: {}"
 msgstr "{} kann nicht verwendet werden: {}"
+
+msgid "Change bytes"
+msgstr "Bytes ändern"
+
+msgid "Type over"
+msgstr "Überschreiben"
+
+msgid "Put in between"
+msgstr "Einfügen"
+
+msgid "Saving…"
+msgstr "Speichern…"
+
+msgid "Nothing is changed yet."
+msgstr "Noch nichts geändert."
+
+msgid "Changed, {} bytes longer"
+msgstr "Geändert, {} Bytes länger"
+
+msgid "Changed, {} bytes shorter"
+msgstr "Geändert, {} Bytes kürzer"
+
+msgid "Changed, the size is the same"
+msgstr "Geändert, gleich groß"
+
+msgid "These are too many bytes at once."
+msgstr "Das sind zu viele Bytes auf einmal."
+
+msgid "There are no bytes like FF D8 FF on the clipboard. In the column of the text it is pasted as text."
+msgstr "In der Zwischenablage sind keine Bytes (zum Beispiel FF D8 FF). In der Textspalte wird der Inhalt als Text eingefügt."
+
+msgid "Overwrite {}? With wrong bytes a program may no longer be able to open it. A new file leaves the original as it is."
+msgstr "{} überschreiben? Mit falschen Bytes lässt sich die Datei vielleicht nicht mehr öffnen. Eine neue Datei lässt das Original unverändert."
+
+msgid "The changes of the bytes are not saved."
+msgstr "Die geänderten Bytes sind nicht gespeichert."
+
+msgid "{} was changed by another program meanwhile. The changes made here do not fit it any more."
+msgstr "{} wurde inzwischen von einem anderen Programm geändert. Die Änderungen hier passen nicht mehr dazu."
+
+msgid "Selective focus"
+msgstr "Selektiver Fokus"
+
+msgid "Selective focus…"
+msgstr "Selektiver Fokus…"
+
+msgid "Soft edge:"
+msgstr "Weicher Übergang:"
+
+msgid "The selected part stays sharp, the rest is blurred."
+msgstr "Der ausgewählte Teil bleibt scharf, der Rest wird unscharf."
+
+msgid "The middle of the image stays sharp. Drag with Shift + the right mouse button to choose another part."
+msgstr "Die Bildmitte bleibt scharf. Für einen anderen Teil ziehen Sie mit Umschalt und der rechten Maustaste."
+
+msgid "The middle of the image stays sharp. Drag with the right mouse button to choose another part."
+msgstr "Die Bildmitte bleibt scharf. Für einen anderen Teil ziehen Sie mit der rechten Maustaste."

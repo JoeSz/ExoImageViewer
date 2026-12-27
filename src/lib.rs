@@ -27,6 +27,7 @@ mod clipboard;
 mod fileops;
 mod guide;
 mod hex;
+mod hex_edit;
 mod hotkey;
 mod platform;
 mod portal;

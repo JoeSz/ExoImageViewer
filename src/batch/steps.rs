@@ -388,6 +388,7 @@ fn run_step(
         edit(EditOp::Effect(Effect {
             kind,
             strength: strength as f32,
+            edge: 0.0,
             area: None,
             shape: Default::default(),
         }))

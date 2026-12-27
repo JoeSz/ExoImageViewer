@@ -1,10 +1,10 @@
 // The bytes of a file, without its window (round 4, task 48): reading a few of them, finding the parts of an image
 // file (header, EXIF, colour profile, picture data ...) and searching. Only what is asked for is read, so a file of
-// several gigabytes needs no more memory than a small one. Nothing is ever written.
+// several gigabytes needs no more memory than a small one. Changing them: src/hex_edit.rs.
 
-use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
-use std::path::Path;
+
+pub use crate::hex_edit::{Content, Edits, HexFile};
 
 /// Bytes in one line of the view.
 pub const PER_ROW: u64 = 16;
@@ -35,27 +35,6 @@ pub struct Part {
     pub len: u64,
     /// So many of the same kind, one after the other, are one part here.
     pub count: u32,
-}
-
-pub struct HexFile {
-    file: File,
-    pub len: u64,
-}
-
-impl HexFile {
-    pub fn open(path: &Path) -> io::Result<HexFile> {
-        let file = File::open(path)?;
-        let len = file.metadata()?.len();
-        Ok(HexFile { file, len })
-    }
-
-    /// The bytes from `start` on, fewer at the end of the file.
-    pub fn read(&mut self, start: u64, count: usize) -> io::Result<Vec<u8>> {
-        let mut data = Vec::with_capacity(count);
-        self.file.seek(SeekFrom::Start(start))?;
-        (&mut self.file).take(count as u64).read_to_end(&mut data)?;
-        Ok(data)
-    }
 }
 
 /// "FF D8 FF" (with room for every byte, so that the columns stay in place).
@@ -107,7 +86,7 @@ pub fn find(
                 return Ok(None);
             }
             let count = (PIECE + wanted.len() - 1).min((end - at) as usize);
-            let data = file.read(at, count)?;
+            let data = file.read_at(at, count)?;
             if let Some(found) = position(&data, wanted, any_case) {
                 return Ok(Some(at + found as u64));
             }
@@ -167,9 +146,8 @@ impl Parts {
 
 /// The parts of a JPEG, PNG, WebP, BMP or HEIC / AVIF / MP4 like file; empty for others. What was found before a
 /// damaged place is still told.
-pub fn parts(path: &Path) -> io::Result<Vec<Part>> {
-    let file = File::open(path)?;
-    let len = file.metadata()?.len();
+pub fn parts(file: HexFile) -> io::Result<Vec<Part>> {
+    let len = file.len;
     let mut file = BufReader::with_capacity(1 << 16, file);
     let mut head = Vec::new();
     (&mut file).take(32).read_to_end(&mut head)?;
@@ -194,7 +172,7 @@ fn bytes<const N: usize>(file: &mut impl Read) -> Option<[u8; N]> {
     Some(data)
 }
 
-fn jpeg(file: &mut BufReader<File>, len: u64, parts: &mut Parts) -> Option<()> {
+fn jpeg(file: &mut BufReader<HexFile>, len: u64, parts: &mut Parts) -> Option<()> {
     parts.add("SOI", Kind::Structure, 0, 2);
     let mut at = 2;
     file.seek(SeekFrom::Start(at)).ok()?;
@@ -260,7 +238,7 @@ fn jpeg(file: &mut BufReader<File>, len: u64, parts: &mut Parts) -> Option<()> {
 
 /// The small picture for overviews is a JPEG of its own at the end of the EXIF part.
 fn exif_with_preview(
-    file: &mut BufReader<File>,
+    file: &mut BufReader<HexFile>,
     name: &str,
     at: u64,
     len: u64,
@@ -279,7 +257,7 @@ fn exif_with_preview(
 }
 
 /// Bytes of picture data up to the next marker (or the end of the file).
-fn until_marker(file: &mut BufReader<File>) -> Option<u64> {
+fn until_marker(file: &mut BufReader<HexFile>) -> Option<u64> {
     let (mut count, mut after_ff) = (0u64, false);
     loop {
         let data = io::BufRead::fill_buf(file).ok()?;
@@ -299,7 +277,7 @@ fn until_marker(file: &mut BufReader<File>) -> Option<u64> {
     }
 }
 
-fn png(file: &mut BufReader<File>, len: u64, parts: &mut Parts) -> Option<()> {
+fn png(file: &mut BufReader<HexFile>, len: u64, parts: &mut Parts) -> Option<()> {
     parts.add("PNG", Kind::Structure, 0, 8);
     let mut at = 8;
     while at < len {
@@ -323,7 +301,7 @@ fn png(file: &mut BufReader<File>, len: u64, parts: &mut Parts) -> Option<()> {
     Some(())
 }
 
-fn webp(file: &mut BufReader<File>, len: u64, parts: &mut Parts) -> Option<()> {
+fn webp(file: &mut BufReader<HexFile>, len: u64, parts: &mut Parts) -> Option<()> {
     let [_, _, _, _, a, b, c, d] = bytes(file)?;
     let end = (u64::from(u32::from_le_bytes([a, b, c, d])) + 8).min(len);
     parts.add("RIFF", Kind::Structure, 0, 12);
@@ -355,7 +333,7 @@ fn bmp(head: &[u8], len: u64, parts: &mut Parts) -> Option<()> {
 }
 
 /// HEIC, AVIF, JPEG XL, CR3 and films are made of boxes, some with further boxes inside.
-fn boxes(file: &mut BufReader<File>, start: u64, end: u64, depth: u8, parts: &mut Parts) -> Option<()> {
+fn boxes(file: &mut BufReader<HexFile>, start: u64, end: u64, depth: u8, parts: &mut Parts) -> Option<()> {
     let mut at = start;
     while at + 8 <= end {
         file.seek(SeekFrom::Start(at)).ok()?;
@@ -407,6 +385,11 @@ mod tests {
     use super::*;
     use crate::test_fixtures::{temp_dir, write_image, write_jpeg_with_orientation};
     use std::fs;
+    use std::path::Path;
+
+    fn parts(path: &Path) -> io::Result<Vec<Part>> {
+        super::parts(HexFile::open(path)?)
+    }
 
     /// The parts lie one behind the other from the first to the last byte.
     fn whole(parts: &[Part], len: u64) {

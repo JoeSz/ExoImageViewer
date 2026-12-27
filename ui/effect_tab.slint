@@ -1,4 +1,4 @@
-// The "Effects" tab of the sidebar: blur, pixelate and sharpen. The result is on the canvas at once; it stays with
+// The "Effects" tab of the sidebar: blur, pixelate, sharpen and the selective focus. The result is on the canvas at once; it stays with
 // "Apply" only.
 import { Theme } from "tr.slint";
 import { Button, Slider } from "std-widgets.slint";
@@ -8,9 +8,11 @@ export component EffectTab inherits Rectangle {
     // One of them is being set.
     in property <bool> active;
     in property <bool> enabled;
-    // 0 blur, 1 pixelate, 2 sharpen
+    // 0 blur, 1 pixelate, 2 sharpen, 3 selective focus
     in property <int> kind;
     in-out property <float> strength;
+    // How soft the edge of the sharp part is, percent.
+    in-out property <float> edge;
     in property <float> maximum;
     in property <bool> has-selection;
     // The right button alone moves the image then.
@@ -24,16 +26,21 @@ export component EffectTab inherits Rectangle {
         padding: 10px;
         spacing: 10px;
         alignment: start;
-        HorizontalLayout {
+        VerticalLayout {
             spacing: 4px;
-            for name[index] in [@tr("Blur"), @tr("Pixelate"), @tr("Sharpen")]: Chip {
-                height: 28px;
-                horizontal-stretch: 1;
-                opacity: root.enabled ? 1 : 0.5;
-                text: name;
-                checked: root.active && root.kind == index;
-                clicked => {
-                    root.chosen(index);
+            for line in 2: HorizontalLayout {
+                spacing: 4px;
+                for column in 2: Chip {
+                    property <int> index: line * 2 + column;
+                    height: 28px;
+                    preferred-width: 0px;
+                    horizontal-stretch: 1;
+                    opacity: root.enabled ? 1 : 0.5;
+                    text: self.index == 0 ? @tr("Blur") : self.index == 1 ? @tr("Pixelate") : self.index == 2 ? @tr("Sharpen") : @tr("Selective focus");
+                    checked: root.active && root.kind == self.index;
+                    clicked => {
+                        root.chosen(self.index);
+                    }
                 }
             }
         }
@@ -45,7 +52,7 @@ export component EffectTab inherits Rectangle {
         if root.active: HorizontalLayout {
             spacing: 8px;
             Text {
-                text: root.kind == 0 ? @tr("Radius:") : root.kind == 1 ? @tr("Block size:") : @tr("Strength:");
+                text: root.kind == 0 || root.kind == 3 ? @tr("Radius:") : root.kind == 1 ? @tr("Block size:") : @tr("Strength:");
                 color: Theme.foreground;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -65,14 +72,44 @@ export component EffectTab inherits Rectangle {
                 root.changed();
             }
         }
-        Text {
+        if root.active && root.kind == 3: HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: @tr("Soft edge:");
+                color: Theme.foreground;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: round(root.edge) + "%";
+                color: Theme.foreground;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        if root.active && root.kind == 3: Slider {
+            minimum: 0;
+            maximum: 200;
+            value <=> root.edge;
+            changed => {
+                root.changed();
+            }
+        }
+        if root.active && root.kind == 3: Text {
+            text: root.has-selection ? @tr("The selected part stays sharp, the rest is blurred.")
+                : root.drawing ? @tr("The middle of the image stays sharp. Drag with Shift + the right mouse button to choose another part.")
+                : @tr("The middle of the image stays sharp. Drag with the right mouse button to choose another part.");
+            color: Theme.foreground;
+            wrap: word-wrap;
+        }
+        if !root.active || root.kind != 3: Text {
             text: root.has-selection ? @tr("Only the selected part is changed.")
                 : root.drawing ? @tr("The whole image is changed. Drag with Shift + the right mouse button to select a part.")
                 : @tr("The whole image is changed. Drag with the right mouse button to select a part.");
             color: Theme.foreground;
             wrap: word-wrap;
         }
-        if root.active && root.kind != 2: Text {
+        if root.active && root.kind < 2: Text {
             text: @tr("Not safe for passwords and names: blurred or pixelated text can sometimes be recovered. To hide something, use Draw → Redact (solid colour).");
             color: Theme.foreground;
             font-weight: 700;

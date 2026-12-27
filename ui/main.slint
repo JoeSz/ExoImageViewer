@@ -1007,6 +1007,7 @@ export component MainWindow inherits Window {
     // 0 blur, 1 pixelate, 2 sharpen
     in property <int> effect-kind;
     in-out property <float> effect-strength;
+    in-out property <float> effect-edge;
     in property <float> effect-max: 100;
     callback open-effect(int);
     callback effect-changed();
@@ -1892,6 +1893,13 @@ export component MainWindow inherits Window {
                 enabled: root.is-picture;
                 activated => {
                     root.open-effect(0);
+                }
+            }
+            MenuItem {
+                title: @tr("Selective focus…");
+                enabled: root.is-picture;
+                activated => {
+                    root.open-effect(3);
                 }
             }
             MenuItem {
@@ -3301,6 +3309,13 @@ export component MainWindow inherits Window {
                                     }
                                 }
                                 MenuItem {
+                                    title: @tr("Selective focus…");
+                                    enabled: root.is-picture;
+                                    activated => {
+                                        root.open-effect(3);
+                                    }
+                                }
+                                MenuItem {
                                     title: @tr("Pixelate…");
                                     enabled: root.is-picture;
                                     activated => {
@@ -4075,6 +4090,7 @@ export component MainWindow inherits Window {
                     active: root.effect-open;
                     kind: root.effect-kind;
                     strength <=> root.effect-strength;
+                    edge <=> root.effect-edge;
                     maximum: root.effect-max;
                     has-selection: root.has-selection;
                     chosen(index) => {

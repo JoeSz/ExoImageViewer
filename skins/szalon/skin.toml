@@ -1,0 +1,24 @@
+api = 1
+name = "Szalon"
+names = { de = "Salon" }
+
+[light]
+window = "#e6e9ee"
+text = "#1e2229"
+field = "#fafbfc"
+button = "#ffffff"
+accent = "#456da7"
+border = "#dadfe7"
+canvas = "#dde1e8"
+
+[dark]
+window = "#14161b"
+text = "#e6e8ec"
+field = "#1a1c22"
+button = "#1e2128"
+accent = "#6aa6ff"
+border = "#30343f"
+canvas = "#0b0c0e"
+
+[icons]
+one-color = true

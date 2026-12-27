@@ -49,7 +49,7 @@ shows the times on your own computer.
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
-- The bytes of a file (HEX), with its parts in colour
+- The bytes of a file (HEX), with its parts in colour; they can also be changed
 
 **Editing**
 
@@ -57,7 +57,7 @@ shows the times on your own computer.
 - Light, contrast, colours, levels, curves, or improve with one click
 - Draw arrows, lines, frames, text, speech bubbles, numbers and other pictures; hide something for good with a solid bar
 - Put any program on the toolbar as a button of your own
-- Other colours and icons with skins; fifteen come with it, and making one needs no programming ([docs/skins.md](docs/skins.md))
+- Other colours and icons with skins; sixteen come with it, and making one needs no programming ([docs/skins.md](docs/skins.md))
 - Filters, watermark, red-eye removal, optimizing a photographed document (straight, flat, white), developing RAW
 - Make an animation from pictures, or change one
 - Write description, tags and rating into the file

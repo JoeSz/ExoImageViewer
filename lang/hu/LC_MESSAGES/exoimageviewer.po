@@ -3284,3 +3284,60 @@ msgstr "A(z) {} skinhez a program újabb változata kell."
 
 msgid "{} cannot be used: {}"
 msgstr "A(z) {} nem használható: {}"
+
+msgid "Change bytes"
+msgstr "Bájtok átírása"
+
+msgid "Type over"
+msgstr "Felülírás"
+
+msgid "Put in between"
+msgstr "Beszúrás"
+
+msgid "Saving…"
+msgstr "Mentés…"
+
+msgid "Nothing is changed yet."
+msgstr "Még semmi sem változott."
+
+msgid "Changed, {} bytes longer"
+msgstr "Módosítva, {} bájttal hosszabb"
+
+msgid "Changed, {} bytes shorter"
+msgstr "Módosítva, {} bájttal rövidebb"
+
+msgid "Changed, the size is the same"
+msgstr "Módosítva, a mérete ugyanakkora"
+
+msgid "These are too many bytes at once."
+msgstr "Ez egyszerre túl sok bájt."
+
+msgid "There are no bytes like FF D8 FF on the clipboard. In the column of the text it is pasted as text."
+msgstr "A vágólapon nincsenek bájtok (például FF D8 FF). A szöveg oszlopába kattintva szövegként illesztheted be."
+
+msgid "Overwrite {}? With wrong bytes a program may no longer be able to open it. A new file leaves the original as it is."
+msgstr "Felülírod ezt: {}? Ha rossz bájt került bele, lehet, hogy többé nem nyílik meg. Új fájlba mentve az eredeti megmarad."
+
+msgid "The changes of the bytes are not saved."
+msgstr "A bájtok módosítása nincs elmentve."
+
+msgid "{} was changed by another program meanwhile. The changes made here do not fit it any more."
+msgstr "Ezt közben egy másik program megváltoztatta: {}. Az itteni módosítások már nem illenek hozzá."
+
+msgid "Selective focus"
+msgstr "Szelektív fókusz"
+
+msgid "Selective focus…"
+msgstr "Szelektív fókusz…"
+
+msgid "Soft edge:"
+msgstr "Átmenet:"
+
+msgid "The selected part stays sharp, the rest is blurred."
+msgstr "A kijelölt rész éles marad, a többi elmosódik."
+
+msgid "The middle of the image stays sharp. Drag with Shift + the right mouse button to choose another part."
+msgstr "A kép közepe marad éles. Más részhez húzz a Shift és a jobb egérgomb nyomva tartásával."
+
+msgid "The middle of the image stays sharp. Drag with the right mouse button to choose another part."
+msgstr "A kép közepe marad éles. Más részhez húzz a jobb egérgombbal."

@@ -1,19 +1,21 @@
-// Blur, pixelate and sharpen in the window (round 3, task 27): the "Effects" tab of the sidebar, the result on the
+// Blur, pixelate, sharpen and the selective focus in the window (round 3, task 27): the "Effects" tab of the sidebar, the result on the
 // canvas. The selection can be made or changed meanwhile.
 
 use super::*;
-use crate::edit::{effect_in, Effect, EffectKind, EffectSettings};
+use crate::edit::{effect_in, focus_on, Effect, EffectKind, EffectSettings};
 
 /// Place of the tab in the sidebar.
 const TAB: i32 = 2;
 
-const KINDS: [EffectKind; 3] = [EffectKind::Blur, EffectKind::Pixelate, EffectKind::Sharpen];
+const KINDS: [EffectKind; 4] =
+    [EffectKind::Blur, EffectKind::Pixelate, EffectKind::Sharpen, EffectKind::Focus];
 
 fn last_value(settings: &mut EffectSettings, kind: EffectKind) -> &mut f32 {
     match kind {
         EffectKind::Blur => &mut settings.blur,
         EffectKind::Pixelate => &mut settings.pixelate,
         EffectKind::Sharpen => &mut settings.sharpen,
+        EffectKind::Focus => &mut settings.focus,
     }
 }
 
@@ -21,7 +23,7 @@ fn last_value(settings: &mut EffectSettings, kind: EffectKind) -> &mut f32 {
 fn largest(kind: EffectKind, longer_side: u32) -> f32 {
     let side = longer_side as f32;
     match kind {
-        EffectKind::Blur => (side / 20.0).clamp(30.0, 300.0).round(),
+        EffectKind::Blur | EffectKind::Focus => (side / 20.0).clamp(30.0, 300.0).round(),
         EffectKind::Pixelate => (side / 12.0).clamp(40.0, 400.0).round(),
         EffectKind::Sharpen => 200.0,
     }
@@ -64,6 +66,7 @@ pub fn connect(ui: &MainWindow) {
             st.effect_sidebar |= hidden;
             let strength = last_value(&mut st.settings.effect, kind).clamp(1.0, max);
             ui.set_effect_strength(strength);
+            ui.set_effect_edge(st.settings.effect.edge.clamp(0.0, 200.0));
             ui.set_effect_open(true);
             st.effect = Some((kind, strength));
             redraw(&ui, st);
@@ -73,6 +76,7 @@ pub fn connect(ui: &MainWindow) {
         with_state(|st| {
             if let Some((_, strength)) = st.effect.as_mut() {
                 *strength = ui.get_effect_strength().round();
+                st.settings.effect.edge = ui.get_effect_edge().round();
                 redraw(ui, st);
             }
         });
@@ -89,7 +93,8 @@ pub fn accept(ui: &MainWindow) {
     let effect = with_state(|st| {
         let (kind, strength) = st.effect.take()?;
         *last_value(&mut st.settings.effect, kind) = strength;
-        Some(Effect { kind, strength, area: st.selection, shape: st.shape_in_use() })
+        let edge = st.settings.effect.edge;
+        Some(Effect { kind, strength, edge, area: st.selection, shape: st.shape_in_use() })
     });
     close(ui);
     ui.invoke_focus_canvas();
@@ -117,8 +122,14 @@ pub fn close(ui: &MainWindow) {
 pub fn preview(st: &AppState, view: &ViewState, buffer: &mut slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
     let Some((kind, strength)) = st.effect else { return };
     let (w, h) = (buffer.width() as usize, buffer.height() as usize);
-    let area = st.selection.unwrap_or(Selection { x: 0, y: 0, w: view.img_w, h: view.img_h });
-    let place = area.screen_rect(view);
+    let whole = Selection { x: 0, y: 0, w: view.img_w, h: view.img_h };
+    let place = st.selection.unwrap_or(whole).screen_rect(view);
     let shape = st.shape_in_use();
+    if kind == EffectKind::Focus {
+        let sharp = st.selection.map(|_| (place, &shape));
+        let values = (f64::from(strength), f64::from(st.settings.effect.edge));
+        focus_on(buffer.make_mut_bytes(), w, h, values, whole.screen_rect(view), sharp, view.zoom);
+        return;
+    }
     effect_in(buffer.make_mut_bytes(), w, h, kind, f64::from(strength), place, view.zoom, &shape);
 }

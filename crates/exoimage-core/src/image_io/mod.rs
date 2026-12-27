@@ -33,7 +33,7 @@ pub use metadata::{
 pub use notes::{clean_tag, is_ai_tag, place, read_notes, shown_tag, write_notes, Notes, NotesEdit, Place};
 pub use resolution::set_dpi;
 pub use save::{
-    copy_atomic, encode, format_for_path, save_image, save_image_with_progress, write_atomic, PngLevel,
-    SaveError, SaveOptions,
+    copy_atomic, encode, format_for_path, save_image, save_image_with_progress, write_atomic,
+    write_atomic_from, PngLevel, SaveError, SaveOptions,
 };
 pub use svg::SvgImage;
