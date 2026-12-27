@@ -1,9 +1,8 @@
 // Descriptions from a language model in the "Description" card: where the model runs, what is done now and how long it takes
 // (src/app/assistant.rs).
 
-import { Palette } from "std-widgets.slint";
 import { LinkChip } from "info_card.slint";
-import { Tr } from "tr.slint";
+import { Tr, Theme } from "tr.slint";
 
 export struct AssistantStep {
     // "search", "picture", "load", "describe", "answer", "name", "translate"
@@ -70,7 +69,7 @@ export component PlaceChip inherits Rectangle {
         Text {
             text: root.place == "here" ? @tr("This computer") : root.place == "network" ? (root.server == "" ? @tr("Own network") : @tr("Own network: {}", root.server))
                 : root.server == "" ? "Internet" : @tr("Internet: {}", root.server);
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-size: 11px;
             max-width: 210px;
             overflow: elide;
@@ -79,7 +78,7 @@ export component PlaceChip inherits Rectangle {
 }
 
 component Line inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     font-size: 11px;
     wrap: word-wrap;
 }
@@ -96,9 +95,9 @@ component StepLine inherits HorizontalLayout {
             viewbox-width: 12;
             viewbox-height: 12;
             commands: root.step.state == 2 ? "M 1.5 6.5 L 4.7 9.8 L 10.5 2.5" : root.step.state == 1 ? "M 3 1.5 L 10 6 L 3 10.5 Z" : "M 6 4.5 A 1.5 1.5 0 1 1 5.99 4.5 Z";
-            stroke: root.step.state == 2 ? #2e9e44 : root.step.state == 1 ? Palette.accent-background : Palette.foreground.with-alpha(45%);
+            stroke: root.step.state == 2 ? #2e9e44 : root.step.state == 1 ? Theme.accent-background : Theme.foreground.with-alpha(45%);
             stroke-width: root.step.state == 2 ? 2px : 1px;
-            fill: root.step.state == 1 ? Palette.accent-background : transparent;
+            fill: root.step.state == 1 ? Theme.accent-background : transparent;
         }
     }
     VerticalLayout {
@@ -149,7 +148,7 @@ export component AssistantPart inherits VerticalLayout {
         step: step;
     }
     if root.works && root.view.text != "": Rectangle {
-        background: Palette.background;
+        background: Theme.background;
         border-radius: 5px;
         VerticalLayout {
             padding: 6px;

@@ -1,7 +1,8 @@
 // The page of the AI assistant in the settings: which server and which models, how far it may go, what the model is asked
 // (src/app/assistant.rs).
 
-import { Button, LineEdit, Palette, TextEdit } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, LineEdit, TextEdit } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { PlaceChip } from "assistant.slint";
 
@@ -10,7 +11,7 @@ component Row inherits HorizontalLayout {
     spacing: 8px;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         horizontal-stretch: 1;
         wrap: word-wrap;
@@ -20,7 +21,7 @@ component Row inherits HorizontalLayout {
 }
 
 component Hint inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     opacity: 0.75;
     wrap: word-wrap;
 }
@@ -181,7 +182,7 @@ export component AssistantSettings inherits VerticalLayout {
     }
     Text {
         text: @tr("What the model is asked (the words in curly brackets are filled in):");
-        color: Palette.foreground;
+        color: Theme.foreground;
         wrap: word-wrap;
     }
     TextEdit {

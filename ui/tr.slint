@@ -1,8 +1,37 @@
 import { Palette } from "std-widgets.slint";
 
-// Light / dark for the styles that can switch by themselves (Windows, macOS). 0 = system, 1 = light, 2 = dark.
+// The colours of a skin (src/skin.rs); a transparent one: as without a skin.
+export struct SkinColors {
+    window: color,
+    text: color,
+    alternate: color,
+    button: color,
+    accent: color,
+    accent-text: color,
+    border: color,
+    canvas: color,
+}
+
+// The colours of all windows: those of the skin, or else those of the system. (They have the names of Slint's Palette.)
 export global Theme {
-    out property <bool> is-dark: Palette.color-scheme == ColorScheme.dark;
+    in property <SkinColors> skin;
+    out property <brush> background: root.skin.window.alpha > 0 ? root.skin.window : Palette.background;
+    out property <brush> foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.foreground;
+    out property <brush> alternate-background: root.skin.alternate.alpha > 0 ? root.skin.alternate : Palette.alternate-background;
+    out property <brush> alternate-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.alternate-foreground;
+    out property <brush> control-background: root.skin.button.alpha > 0 ? root.skin.button : Palette.control-background;
+    out property <brush> control-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.control-foreground;
+    out property <brush> accent-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.accent-background;
+    out property <brush> accent-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.accent-foreground;
+    out property <brush> selection-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.selection-background;
+    out property <brush> selection-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.selection-foreground;
+    out property <brush> border: root.skin.border.alpha > 0 ? root.skin.border : Palette.border;
+    // Around the image.
+    out property <brush> canvas: root.skin.canvas.alpha > 0 ? root.skin.canvas : root.alternate-background;
+    property <color> below: Palette.background;
+    // Whether the system's own colours are dark.
+    out property <bool> is-dark: root.below.red + root.below.green + root.below.blue < 384;
+    // Light / dark for the styles that can switch by themselves (Windows, macOS). 0 = system, 1 = light, 2 = dark.
     public function apply(choice: int) {
         Palette.color-scheme = choice == 1 ? ColorScheme.light : choice == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }

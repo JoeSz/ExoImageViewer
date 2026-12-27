@@ -1,0 +1,6 @@
+api = 1
+name = "Line icons"
+names = { hu = "Vonalas ikonok", de = "Linien-Symbole" }
+
+[icons]
+one-color = true

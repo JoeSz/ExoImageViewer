@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+ <!-- ExoImageViewer, line icons, GPL-3.0-or-later -->
+ <path d="M3.500 6.500H12M17 6.500H20.500M3.500 12H6M11 12H20.500M3.500 17.500H13M18 17.500H20.500"/>
+ <circle cx="14.500" cy="6.500" r="2.200"/>
+ <circle cx="8.500" cy="12" r="2.200"/>
+ <circle cx="15.500" cy="17.500" r="2.200"/>
+</svg>

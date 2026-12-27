@@ -44,6 +44,12 @@ main() {
     install -m 644 plugins/text-documents/plugin.toml "$folder/plugins/text-documents/"
     files+=(exoimageviewer/plugins/text-documents/plugin.toml)
 
+    # The skins: only colours and pictures.
+    for file in skins/*/skin.toml skins/*/icons/*.svg; do
+        install -D -m 644 "$file" "$folder/$file"
+        files+=("exoimageviewer/$file")
+    done
+
     tar --create --format=ustar --owner=0 --group=0 --numeric-owner -C "$OUTPUT" "${files[@]}" | gzip -9 > "$archive.new"
     mv -f "$archive.new" "$archive"
     ls -l "$folder" "$archive"

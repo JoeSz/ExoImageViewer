@@ -1,6 +1,8 @@
 // The left sidebar: the folders of the computer as a tree. Rust gives the rows that are open (src/app/tree.rs).
 
-import { ListView, Palette } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { ListView } from "std-widgets.slint";
 
 export struct TreeRow {
     name: string,
@@ -57,7 +59,7 @@ export component FolderTree inherits Rectangle {
         }
     }
 
-    background: Palette.background;
+    background: Theme.background;
     clip: true;
     accessible-role: tree;
     accessible-label: @tr("Folders");
@@ -71,8 +73,8 @@ export component FolderTree inherits Rectangle {
         for row[index] in root.rows: Rectangle {
             height: root.row-height;
             border-radius: 3px;
-            background: row.chosen ? Palette.accent-background.transparentize(0.65)
-                : touch.has-hover || sign.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
+            background: row.chosen ? Theme.accent-background.transparentize(0.65)
+                : touch.has-hover || sign.has-hover ? Theme.accent-background.transparentize(0.85) : transparent;
             property <length> left: 4px + row.level * 14px;
             accessible-role: list-item;
             accessible-label: row.name;
@@ -90,7 +92,7 @@ export component FolderTree inherits Rectangle {
                 x: 6px;
                 width: parent.width - 12px;
                 height: 1px;
-                background: Palette.border;
+                background: Theme.border;
             }
             touch := TouchArea {
                 clicked => {
@@ -111,7 +113,7 @@ export component FolderTree inherits Rectangle {
                 viewbox-width: 8;
                 viewbox-height: 8;
                 commands: row.state == 2 ? "M 0.5 2 L 4 6 L 7.5 2" : "M 2 0.5 L 6 4 L 2 7.5";
-                stroke: Palette.foreground;
+                stroke: Theme.foreground;
                 stroke-width: 1.5px;
             }
             sign := TouchArea {
@@ -127,18 +129,18 @@ export component FolderTree inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 16px;
                 height: 16px;
-                source: row.kind == 1 ? @image-url("icons/color/folder-favorite.svg")
-                    : row.kind == 2 ? @image-url("icons/color/folder-home.svg")
-                    : row.kind == 3 ? @image-url("icons/color/folder-pictures.svg")
-                    : row.kind == 4 ? @image-url("icons/color/drive.svg")
-                    : @image-url("icons/color/folder.svg");
+                source: row.kind == 1 ? Icons.folder-favorite
+                    : row.kind == 2 ? Icons.folder-home
+                    : row.kind == 3 ? Icons.folder-pictures
+                    : row.kind == 4 ? Icons.drive
+                    : Icons.folder;
             }
             Text {
                 x: parent.left + 40px;
                 width: max(0px, parent.width - self.x - 4px);
                 height: 100%;
                 text: row.name;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: row.chosen ? 600 : 400;
                 vertical-alignment: center;
                 overflow: elide;
@@ -150,7 +152,7 @@ export component FolderTree inherits Rectangle {
     Rectangle {
         x: parent.width - self.width;
         width: edge.has-hover || edge.pressed ? 3px : 1px;
-        background: edge.has-hover || edge.pressed ? Palette.accent-background : Palette.border;
+        background: edge.has-hover || edge.pressed ? Theme.accent-background : Theme.border;
     }
     edge := TouchArea {
         x: parent.width - self.width;

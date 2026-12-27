@@ -1,20 +1,22 @@
 // What the empty canvas shows: a dashed field to drop a picture on, or to click for the file dialog.
 // The mouse is handled by the canvas in main.slint, so that right click and dropping work here as everywhere.
 
-import { Palette } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+
 
 export component StartPage inherits Rectangle {
     // Replaces the first line ("No images in this folder").
     in property <string> message;
     // The colour of text on the canvas.
-    in property <color> ink: Palette.foreground;
+    in property <color> ink: Theme.foreground;
     // The mouse, or a dragged file, is over the field.
     in property <bool> lit;
     callback open();
 
     property <string> title: root.message != "" ? root.message : @tr("Choose an image or drop it here");
     border-radius: 14px;
-    background: root.lit ? Palette.accent-background.transparentize(0.88) : root.ink.transparentize(0.97);
+    background: root.lit ? Theme.accent-background.transparentize(0.88) : root.ink.transparentize(0.97);
     clip: true;
     accessible-role: button;
     accessible-label: root.title;
@@ -31,7 +33,7 @@ export component StartPage inherits Rectangle {
         height: 100%;
         viewbox-width: root.width / 1px;
         viewbox-height: root.height / 1px;
-        stroke: root.lit ? Palette.accent-background : root.ink.transparentize(0.55);
+        stroke: root.lit ? Theme.accent-background : root.ink.transparentize(0.55);
         stroke-width: 1.5px;
         stroke-dash-array: [7px, 5px];
         MoveTo { x: 15; y: 2; }
@@ -54,10 +56,10 @@ export component StartPage inherits Rectangle {
         if root.height >= 220px: HorizontalLayout {
             alignment: center;
             Image {
-                source: @image-url("icons/own/open-picture.svg");
+                source: Icons.open-picture;
                 width: 56px;
                 height: 56px;
-                colorize: root.lit ? Palette.accent-background : root.ink.transparentize(0.3);
+                colorize: root.lit ? Theme.accent-background : root.ink.transparentize(0.3);
             }
         }
         Text {
@@ -80,8 +82,8 @@ export component StartPage inherits Rectangle {
             Rectangle {
                 border-width: 1px;
                 border-radius: 6px;
-                border-color: root.lit ? Palette.accent-background : root.ink.transparentize(0.6);
-                background: root.lit ? Palette.accent-background : transparent;
+                border-color: root.lit ? Theme.accent-background : root.ink.transparentize(0.6);
+                background: root.lit ? Theme.accent-background : transparent;
                 HorizontalLayout {
                     padding: 8px;
                     padding-left: 18px;
@@ -89,11 +91,11 @@ export component StartPage inherits Rectangle {
                     spacing: 10px;
                     Text {
                         text: @tr("Browse…");
-                        color: root.lit ? Palette.accent-foreground : root.ink;
+                        color: root.lit ? Theme.accent-foreground : root.ink;
                     }
                     Text {
                         text: @tr("Ctrl+O");
-                        color: (root.lit ? Palette.accent-foreground : root.ink).transparentize(0.4);
+                        color: (root.lit ? Theme.accent-foreground : root.ink).transparentize(0.4);
                     }
                 }
             }

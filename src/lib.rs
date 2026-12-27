@@ -59,6 +59,7 @@ mod settings;
 #[allow(dead_code)]
 mod shared_memory;
 mod single_instance;
+mod skin;
 mod theme;
 mod thumbs;
 mod toolbar;

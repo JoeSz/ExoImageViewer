@@ -1,7 +1,8 @@
 // Help > About. The picture on top is drawn here, not a file: a photo in a viewfinder, the sun and the moon go round,
 // the logo is written into the sky (by src/app/about.rs), and a penguin on the ice looks at the mouse. A click takes a photo.
 
-import { Button, Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button } from "std-widgets.slint";
 
 // One corner of the viewfinder.
 component Corner inherits Path {
@@ -462,8 +463,8 @@ export component AboutDialog inherits Rectangle {
     box := Rectangle {
         width: min(parent.width - 40px, 460px);
         height: content.preferred-height;
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 10px;
 
@@ -484,13 +485,13 @@ export component AboutDialog inherits Rectangle {
                 spacing: 10px;
                 Text {
                     text: "ExoImageViewer";
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     font-size: 20px;
                     font-weight: 700;
                 }
                 Text {
                     text: @tr("Version {}", root.version);
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     opacity: 0.75;
                     vertical-alignment: center;
                     horizontal-stretch: 1;
@@ -498,17 +499,17 @@ export component AboutDialog inherits Rectangle {
             }
             Text {
                 text: @tr("Fast image viewer: look at pictures, crop, draw on them, improve and convert them, and take screenshots of all monitors.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 wrap: word-wrap;
             }
             Text {
                 text: "© 2026 Joe Szalai  ·  GPL-3.0-or-later  ·  Rust + Slint";
-                color: Palette.foreground;
+                color: Theme.foreground;
                 opacity: 0.75;
             }
             if root.repository != "": Text {
                 text: root.repository;
-                color: Palette.accent-background;
+                color: Theme.accent-background;
                 overflow: elide;
                 TouchArea {
                     mouse-cursor: pointer;
@@ -519,7 +520,7 @@ export component AboutDialog inherits Rectangle {
             }
             if root.news != "": Text {
                 text: root.news;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: root.newer ? 700 : 400;
                 wrap: word-wrap;
             }

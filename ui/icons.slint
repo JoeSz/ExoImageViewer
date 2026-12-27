@@ -1,0 +1,88 @@
+// The icons of the program. A skin may bring its own (src/app/skins.rs); the numbers are the places in ICONS there.
+
+export global Icons {
+    // Those of the skin; an empty one, or none: the built-in one.
+    in property <[image]> skin;
+    public pure function or(other: image, built-in: image) -> image {
+        other.width > 0 ? other : built-in
+    }
+    // Four for the small pictures in the list of skins (SAMPLES in src/app/skins.rs), never those of a skin.
+    public pure function built-in-sample(place: int) -> image {
+        place == 0 ? @image-url("icons/color/document-open.svg")
+            : place == 1 ? @image-url("icons/color/zoom-in.svg")
+            : place == 2 ? @image-url("icons/color/object-rotate-right.svg")
+            : @image-url("icons/color/transform-crop.svg")
+    }
+    pure function pick(place: int, built-in: image) -> image {
+        root.or(root.skin[place], built-in)
+    }
+    out property <image> batch: root.pick(0, @image-url("icons/color/batch.svg"));
+    out property <image> color-picker: root.pick(1, @image-url("icons/color/color-picker.svg"));
+    out property <image> document-edit: root.pick(2, @image-url("icons/color/document-edit.svg"));
+    out property <image> document-open: root.pick(3, @image-url("icons/color/document-open.svg"));
+    out property <image> document-print: root.pick(4, @image-url("icons/color/document-print.svg"));
+    out property <image> document-save: root.pick(5, @image-url("icons/color/document-save.svg"));
+    out property <image> document-save-as: root.pick(6, @image-url("icons/color/document-save-as.svg"));
+    out property <image> draw-area: root.pick(7, @image-url("icons/draw/area.svg"));
+    out property <image> draw-arrow: root.pick(8, @image-url("icons/draw/arrow.svg"));
+    out property <image> draw-bubble: root.pick(9, @image-url("icons/draw/bubble.svg"));
+    out property <image> draw-ellipse: root.pick(10, @image-url("icons/draw/ellipse.svg"));
+    out property <image> draw-eraser: root.pick(11, @image-url("icons/draw/eraser.svg"));
+    out property <image> draw-fill: root.pick(12, @image-url("icons/draw/fill.svg"));
+    out property <image> draw-line: root.pick(13, @image-url("icons/draw/line.svg"));
+    out property <image> draw-marker: root.pick(14, @image-url("icons/draw/marker.svg"));
+    out property <image> draw-number: root.pick(15, @image-url("icons/draw/number.svg"));
+    out property <image> draw-pen: root.pick(16, @image-url("icons/draw/pen.svg"));
+    out property <image> draw-picture: root.pick(17, @image-url("icons/draw/picture.svg"));
+    out property <image> draw-rect: root.pick(18, @image-url("icons/draw/rect.svg"));
+    out property <image> draw-redact: root.pick(19, @image-url("icons/draw/redact.svg"));
+    out property <image> draw-select: root.pick(20, @image-url("icons/draw/select.svg"));
+    out property <image> draw-text: root.pick(21, @image-url("icons/draw/text.svg"));
+    out property <image> drive: root.pick(22, @image-url("icons/color/drive.svg"));
+    out property <image> edit-delete: root.pick(23, @image-url("icons/papirus/edit-delete.svg"));
+    out property <image> edit-redo: root.pick(24, @image-url("icons/color/edit-redo.svg"));
+    // (In one colour, for the drawing panel.)
+    out property <image> edit-redo-plain: root.pick(24, @image-url("icons/papirus/edit-redo.svg"));
+    out property <image> edit-undo: root.pick(25, @image-url("icons/color/edit-undo.svg"));
+    // (In one colour, for the drawing panel.)
+    out property <image> edit-undo-plain: root.pick(25, @image-url("icons/papirus/edit-undo.svg"));
+    out property <image> folder: root.pick(26, @image-url("icons/color/folder.svg"));
+    out property <image> folder-favorite: root.pick(27, @image-url("icons/color/folder-favorite.svg"));
+    out property <image> folder-home: root.pick(28, @image-url("icons/color/folder-home.svg"));
+    out property <image> folder-pictures: root.pick(29, @image-url("icons/color/folder-pictures.svg"));
+    out property <image> folder-tree: root.pick(30, @image-url("icons/color/folder-tree.svg"));
+    out property <image> go-next: root.pick(31, @image-url("icons/color/go-next.svg"));
+    out property <image> go-previous: root.pick(32, @image-url("icons/color/go-previous.svg"));
+    out property <image> image-draw: root.pick(33, @image-url("icons/color/image-draw.svg"));
+    out property <image> magnifier: root.pick(34, @image-url("icons/color/magnifier.svg"));
+    out property <image> state-no: root.pick(35, @image-url("icons/own/no.svg"));
+    out property <image> object-flip-horizontal: root.pick(36, @image-url("icons/color/object-flip-horizontal.svg"));
+    out property <image> object-flip-vertical: root.pick(37, @image-url("icons/color/object-flip-vertical.svg"));
+    out property <image> object-rotate-left: root.pick(38, @image-url("icons/color/object-rotate-left.svg"));
+    out property <image> object-rotate-right: root.pick(39, @image-url("icons/color/object-rotate-right.svg"));
+    out property <image> only-picture: root.pick(40, @image-url("icons/color/only-picture.svg"));
+    out property <image> open-picture: root.pick(41, @image-url("icons/own/open-picture.svg"));
+    out property <image> pencil: root.pick(42, @image-url("icons/own/pencil.svg"));
+    out property <image> place-here: root.pick(43, @image-url("icons/color/place-here.svg"));
+    out property <image> place-internet: root.pick(44, @image-url("icons/color/place-internet.svg"));
+    out property <image> place-network: root.pick(45, @image-url("icons/color/place-network.svg"));
+    out property <image> program: root.pick(46, @image-url("icons/color/program.svg"));
+    out property <image> screenshot-all-monitors: root.pick(47, @image-url("icons/color/screenshot-all-monitors.svg"));
+    out property <image> select-shape: root.pick(48, @image-url("icons/color/select-shape.svg"));
+    out property <image> settings: root.pick(49, @image-url("icons/color/settings.svg"));
+    out property <image> show-menubar: root.pick(50, @image-url("icons/color/show-menubar.svg"));
+    out property <image> sidebar: root.pick(51, @image-url("icons/color/sidebar.svg"));
+    out property <image> thumbnail-strip: root.pick(52, @image-url("icons/color/thumbnail-strip.svg"));
+    out property <image> transform-crop: root.pick(53, @image-url("icons/color/transform-crop.svg"));
+    out property <image> transform-rotate: root.pick(54, @image-url("icons/color/transform-rotate.svg"));
+    out property <image> transform-scale: root.pick(55, @image-url("icons/color/transform-scale.svg"));
+    out property <image> view-compare: root.pick(56, @image-url("icons/color/view-compare.svg"));
+    out property <image> view-fullscreen: root.pick(57, @image-url("icons/color/view-fullscreen.svg"));
+    out property <image> view-refresh: root.pick(58, @image-url("icons/color/view-refresh.svg"));
+    out property <image> state-yes: root.pick(59, @image-url("icons/own/yes.svg"));
+    out property <image> zoom-fit-best: root.pick(60, @image-url("icons/color/zoom-fit-best.svg"));
+    out property <image> zoom-fit-width: root.pick(61, @image-url("icons/color/zoom-fit-width.svg"));
+    out property <image> zoom-in: root.pick(62, @image-url("icons/color/zoom-in.svg"));
+    out property <image> zoom-original: root.pick(63, @image-url("icons/color/zoom-original.svg"));
+    out property <image> zoom-out: root.pick(64, @image-url("icons/color/zoom-out.svg"));
+}

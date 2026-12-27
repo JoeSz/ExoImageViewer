@@ -1,9 +1,9 @@
 // Two images side by side, or in turn at one place (round 3, task 32). Rust draws both pictures and decides what the
 // mouse and the keys do; the keys are handled in main.slint.
 
-import { Palette, Slider } from "std-widgets.slint";
+import { Slider } from "std-widgets.slint";
 import { Chip } from "fields.slint";
-import { Pixels } from "tr.slint";
+import { Pixels, Theme } from "tr.slint";
 
 export struct CompareSide {
     picture: image,
@@ -47,7 +47,7 @@ export component CompareView inherits Rectangle {
     callback trash(int);
     callback closed();
 
-    background: Palette.background;
+    background: Theme.background;
 
     // Nothing gets through to what is below.
     TouchArea {
@@ -109,7 +109,7 @@ export component CompareView inherits Rectangle {
             }
             Text {
                 text: root.zoom;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 font-size: 12px;
                 horizontal-stretch: 1;
@@ -129,7 +129,7 @@ export component CompareView inherits Rectangle {
             spacing: 6px;
             Text {
                 text: @tr("Tolerance:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 font-size: 12px;
             }
@@ -145,7 +145,7 @@ export component CompareView inherits Rectangle {
             }
             Text {
                 text: round(root.tolerance) + "%" + (root.share != "" ? "   " + @tr("{} % differ", root.share) : "");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 font-size: 12px;
             }
@@ -169,7 +169,7 @@ export component CompareView inherits Rectangle {
                 width: panes.pane-width;
                 height: panes.height;
                 clip: true;
-                background: Palette.alternate-background;
+                background: Theme.alternate-background;
                 Image {
                     x: 0px;
                     y: 0px;
@@ -179,11 +179,11 @@ export component CompareView inherits Rectangle {
                     image-rendering: pixelated;
                 }
                 if side.message != "": Rectangle {
-                    background: Palette.alternate-background.transparentize(0.2);
+                    background: Theme.alternate-background.transparentize(0.2);
                     Text {
                         width: parent.width - 20px;
                         text: side.message;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         horizontal-alignment: center;
                         wrap: word-wrap;
                     }
@@ -227,7 +227,7 @@ export component CompareView inherits Rectangle {
                 min-width: 100px;
                 border-radius: 4px;
                 border-width: 1px;
-                border-color: index == root.active ? Palette.accent-background : Palette.border;
+                border-color: index == root.active ? Theme.accent-background : Theme.border;
                 TouchArea {
                     clicked => {
                         root.pressed(index);
@@ -238,19 +238,19 @@ export component CompareView inherits Rectangle {
                     spacing: 3px;
                     Text {
                         text: side.name;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-weight: 700;
                         overflow: elide;
                     }
                     Text {
                         text: side.details;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-size: 12px;
                         overflow: elide;
                     }
                     Text {
                         text: side.different;
-                        color: Palette.accent-background;
+                        color: Theme.accent-background;
                         font-size: 12px;
                         overflow: elide;
                     }

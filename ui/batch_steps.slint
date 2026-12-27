@@ -1,7 +1,8 @@
 // The "Operations" tab of the batch window (round 3, task 38): the steps as a list that can be switched and reordered,
 // next to it the values of the chosen one. The numbers of the steps are the order of crate::batch::StepKind::ALL.
 
-import { Button, CheckBox, LineEdit, Palette, ScrollView, SpinBox } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, ScrollView, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
 import { AdjustRow } from "edit_dialogs.slint";
 
@@ -160,7 +161,7 @@ export global StepText {
 }
 
 component PlainText inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
 }
 
@@ -169,7 +170,7 @@ component Label inherits PlainText {
 }
 
 component Hint inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     opacity: 0.7;
     wrap: word-wrap;
 }
@@ -209,7 +210,7 @@ component ColorLine inherits HorizontalLayout {
             border-radius: 3px;
             background: swatch.color;
             border-width: swatch.name == root.value ? 3px : 1px;
-            border-color: swatch.name == root.value ? Palette.accent-background : Palette.border;
+            border-color: swatch.name == root.value ? Theme.accent-background : Theme.border;
             TouchArea {
                 mouse-cursor: pointer;
                 clicked => {
@@ -228,13 +229,13 @@ component AnchorPicker inherits Rectangle {
     width: 66px;
     height: 66px;
     border-width: 1px;
-    border-color: Palette.border;
+    border-color: Theme.border;
     for i in 9: Rectangle {
         x: 2px + mod(i, 3) * 21px;
         y: 2px + floor(i / 3) * 21px;
         width: 20px;
         height: 20px;
-        background: i == root.value ? Palette.accent-background : touch.has-hover ? Palette.border : Palette.alternate-background;
+        background: i == root.value ? Theme.accent-background : touch.has-hover ? Theme.border : Theme.alternate-background;
         touch := TouchArea {
             mouse-cursor: pointer;
             clicked => {
@@ -428,7 +429,7 @@ export component StepsTab inherits VerticalLayout {
             Rectangle {
                 min-height: 196px;
                 vertical-stretch: 1;
-                border-color: Palette.border;
+                border-color: Theme.border;
                 border-width: 1px;
                 ScrollView {
                     x: 1px;
@@ -439,12 +440,12 @@ export component StepsTab inherits VerticalLayout {
                     content-height: root.order.length * root.row-height;
                     for kind[index] in root.order: Rectangle {
                         property <bool> on: StepText.is-on(kind, root.form);
-                        property <color> ink: kind == root.step ? Palette.selection-foreground : Palette.foreground;
+                        property <color> ink: kind == root.step ? Theme.selection-foreground : Theme.foreground;
                         x: 0;
                         y: index * root.row-height;
                         width: parent.width;
                         height: root.row-height;
-                        background: kind == root.step ? Palette.selection-background : transparent;
+                        background: kind == root.step ? Theme.selection-background : transparent;
                         touch := TouchArea {
                             mouse-cursor: root.dragged >= 0 ? grabbing : default;
                             pointer-event(event) => {
@@ -482,8 +483,8 @@ export component StepsTab inherits VerticalLayout {
                                     height: 16px;
                                     border-width: 1px;
                                     border-radius: 3px;
-                                    border-color: parent-on ? Palette.accent-background : Palette.foreground.transparentize(0.4);
-                                    background: parent-on ? Palette.accent-background : Palette.background;
+                                    border-color: parent-on ? Theme.accent-background : Theme.foreground.transparentize(0.4);
+                                    background: parent-on ? Theme.accent-background : Theme.background;
                                     property <bool> parent-on: on;
                                     accessible-role: checkbox;
                                     accessible-label: StepText.name(kind);
@@ -498,7 +499,7 @@ export component StepsTab inherits VerticalLayout {
                                         viewbox-width: 10;
                                         viewbox-height: 8;
                                         commands: "M 1 4 L 4 7 L 9 1";
-                                        stroke: Palette.accent-foreground;
+                                        stroke: Theme.accent-foreground;
                                         stroke-width: 2px;
                                     }
                                     TouchArea {
@@ -571,7 +572,7 @@ export component StepsTab inherits VerticalLayout {
             alignment: start;
             Text {
                 text: StepText.name(root.step);
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
             }
             if root.step == 0: Line {

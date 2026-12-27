@@ -79,8 +79,8 @@ fn main_window() -> Option<MainWindow> {
     WINDOW.with(|cell| cell.borrow().as_ref().and_then(slint::Weak::upgrade))
 }
 
-pub fn set_theme(index: i32) {
-    with_window(|w| w.global::<Theme>().invoke_apply(index));
+pub fn dress() {
+    with_window(skins::dress);
 }
 
 pub fn is_running() -> bool {
@@ -103,7 +103,7 @@ pub fn open() {
                 let saved = with_state(|st| st.settings.batch.clone());
                 fill(&window, &saved);
                 connect(&window);
-                theme_new_window(&window.global::<Theme>());
+                skins::dress(&window);
                 BATCH_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
             }
             Err(err) => {

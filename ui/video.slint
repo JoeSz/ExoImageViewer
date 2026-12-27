@@ -1,7 +1,8 @@
 // The controls of a video over the lower edge of the image area: play, stop, the whole video as one line, the sound and
 // the button for the shown frame. They are there while the mouse moves over the image and while nothing runs.
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
 
 // A sound or subtitles of the video, by the number of mpv.
 export struct VideoTrack {
@@ -72,7 +73,7 @@ component BarLine inherits TouchArea {
             x: 0px;
             width: parent.width * root.shown;
             border-radius: self.height / 2;
-            background: Palette.accent-background;
+            background: Theme.accent-background;
         }
     }
     Rectangle {
@@ -170,6 +171,7 @@ export component VideoBar inherits Rectangle {
             vertical-alignment: center;
             horizontal-alignment: right;
             widest := Text {
+                color: Theme.foreground;
                 visible: false;
                 text: root.length-text + " / " + root.length-text;
             }

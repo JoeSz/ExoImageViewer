@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+ <!-- ExoImageViewer, line icons, GPL-3.0-or-later -->
+ <path d="M4 6.500H20M9 6.500V4.500A1 1 0 0 1 10 3.500H14A1 1 0 0 1 15 4.500V6.500"/>
+ <path d="M6 6.500L6.900 19.100A1.500 1.500 0 0 0 8.400 20.500H15.600A1.500 1.500 0 0 0 17.100 19.100L18 6.500M10 10.500V16.500M14 10.500V16.500"/>
+</svg>

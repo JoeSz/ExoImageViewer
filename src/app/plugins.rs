@@ -418,13 +418,17 @@ pub fn tell(ui: &MainWindow, title: &str, problem: Problem) {
     }
 }
 
+pub fn dress() {
+    TEXT_WINDOW.with_borrow(|window| window.iter().for_each(skins::dress));
+}
+
 /// A window with a text to read and copy.
 pub fn show_text(ui: &MainWindow, title: &str, text: &str) {
     if TEXT_WINDOW.with(|cell| cell.borrow().is_none()) {
         match TextWindow::new() {
             Ok(window) => {
                 crate::theme::name_window(window.window(), "text");
-                theme_new_window(&window.global::<Theme>());
+                skins::dress(&window);
                 let weak = window.as_weak();
                 window.on_copy(move || {
                     if weak.upgrade().is_some() {

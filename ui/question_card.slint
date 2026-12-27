@@ -1,6 +1,8 @@
 // A question about the picture, and the answer of a language model (src/app/assistant.rs).
 
-import { LineEdit, Palette } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { LineEdit } from "std-widgets.slint";
 import { AssistantPart, AssistantStep, AssistantView } from "assistant.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
 
@@ -35,9 +37,9 @@ export component QuestionCard inherits InfoCard {
         alignment: start;
         spacing: 6px;
         if !root.assistant.works && !root.assistant.busy: LinkChip {
-            icon: root.assistant.place == "internet" ? @image-url("icons/color/place-internet.svg")
-                : root.assistant.place == "network" ? @image-url("icons/color/place-network.svg")
-                : root.assistant.place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+            icon: root.assistant.place == "internet" ? Icons.place-internet
+                : root.assistant.place == "network" ? Icons.place-network
+                : root.assistant.place == "here" ? Icons.place-here : @image-url("");
             text: root.assistant.place == "internet" ? @tr("Ask the AI (internet)") : @tr("Ask the AI");
             clicked => {
                 root.ask(root.question);
@@ -65,14 +67,14 @@ export component QuestionCard inherits InfoCard {
         spacing: 4px;
         Text {
             text: root.asked;
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-size: 11px;
             font-weight: 700;
             wrap: word-wrap;
         }
         Text {
             text: root.answer;
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-size: 11px;
             wrap: word-wrap;
         }

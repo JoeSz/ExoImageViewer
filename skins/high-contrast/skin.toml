@@ -1,0 +1,21 @@
+api = 1
+name = "High contrast"
+names = { hu = "Nagy kontraszt", de = "Hoher Kontrast" }
+
+[light]
+window = "#ffffff"
+text = "#000000"
+field = "#ffffff"
+button = "#ffffff"
+accent = "#0033cc"
+border = "#000000"
+canvas = "#ffffff"
+
+[dark]
+window = "#000000"
+text = "#ffffff"
+field = "#000000"
+button = "#000000"
+accent = "#ffd800"
+border = "#ffffff"
+canvas = "#000000"

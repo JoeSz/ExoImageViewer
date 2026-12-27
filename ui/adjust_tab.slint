@@ -1,7 +1,8 @@
 // The "Adjust" tab of the sidebar (round 3, task 30): histogram, levels, curve, colour correction. The result is live on
 // the canvas; "Apply" makes one step of it.
 
-import { Button, Palette, ScrollView } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, ScrollView } from "std-widgets.slint";
 import { AdjustRow } from "edit_dialogs.slint";
 import { Chip } from "fields.slint";
 
@@ -18,7 +19,7 @@ component Chart inherits Rectangle {
 }
 
 component Heading inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     font-weight: 700;
     vertical-alignment: center;
 }
@@ -91,7 +92,7 @@ export component AdjustTab inherits Rectangle {
                         for name[index] in ["RGB", @tr("Red"), @tr("Green"), @tr("Blue")]: Chip {
                             text: name;
                             horizontal-stretch: 1;
-                            tint: index == 1 ? #e23c3c : index == 2 ? #28a546 : index == 3 ? #3c78eb : Palette.foreground;
+                            tint: index == 1 ? #e23c3c : index == 2 ? #28a546 : index == 3 ? #3c78eb : Theme.foreground;
                             checked: root.channel == index;
                             clicked => {
                                 root.channel-chosen(index);
@@ -101,22 +102,22 @@ export component AdjustTab inherits Rectangle {
                     // Grey: the image as it is; coloured: with the settings.
                     Rectangle {
                         height: 70px;
-                        background: Palette.alternate-background;
+                        background: Theme.alternate-background;
                         clip: true;
                         Chart {
                             values: root.before;
-                            tint: Palette.foreground.transparentize(root.pending ? 0.75 : 0.45);
+                            tint: Theme.foreground.transparentize(root.pending ? 0.75 : 0.45);
                         }
                         Chart {
                             values: root.after;
-                            tint: Palette.accent-background.transparentize(0.35);
+                            tint: Theme.accent-background.transparentize(0.35);
                         }
                         // Where the black and the white point are.
                         for at in [root.black, root.white]: Rectangle {
                             visible: root.black > 0 || root.white < 255;
                             x: at / 255 * (parent.width - 1px);
                             width: 1px;
-                            background: Palette.accent-background;
+                            background: Theme.accent-background;
                         }
                     }
                     Heading {
@@ -204,7 +205,7 @@ export component AdjustTab inherits Rectangle {
                     Rectangle {
                         width: root.curve-side;
                         height: root.curve-side;
-                        background: Palette.alternate-background;
+                        background: Theme.alternate-background;
                         Image {
                             width: 100%;
                             height: 100%;
@@ -235,7 +236,7 @@ export component AdjustTab inherits Rectangle {
                     }
                     Text {
                         text: @tr("Click: new point. Double click on a point: delete.");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         opacity: 0.65;
                         font-size: 11px;
                         wrap: word-wrap;
@@ -359,7 +360,7 @@ export component AdjustTab inherits Rectangle {
         // Always in sight, however far the tab is scrolled.
         Rectangle {
             height: 1px;
-            background: Palette.border;
+            background: Theme.border;
         }
         HorizontalLayout {
             padding: 8px;
@@ -417,7 +418,7 @@ export component AdjustTab inherits Rectangle {
 
     // No image, or a dialog works on it.
     if !root.enabled: Rectangle {
-        background: Palette.background.transparentize(0.35);
+        background: Theme.background.transparentize(0.35);
         TouchArea { }
     }
 }

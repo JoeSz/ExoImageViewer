@@ -1,0 +1,12 @@
+api = 1
+name = "Midnight"
+names = { hu = "Éjkék", de = "Nachtblau" }
+
+[dark]
+window = "#141a26"
+text = "#e6ebf5"
+field = "#0e131c"
+button = "#1f2838"
+accent = "#4c8dff"
+border = "#33405a"
+canvas = "#0a0e15"

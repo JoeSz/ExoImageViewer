@@ -418,6 +418,8 @@ pub struct Settings {
     pub theme: ThemeChoice,
     /// Linux: the style of buttons and lists, as Qt names it ("Breeze", "Fusion" …); "" = as the system.
     pub look: String,
+    /// The folder of the skin (docs/skins.md); "" = without.
+    pub skin: String,
     /// Linux: the menus let a little of what is behind them through.
     pub see_through_menus: bool,
     /// The wheel alone zooms and Ctrl + wheel pages (normally the other way round).
@@ -537,6 +539,7 @@ impl Default for Settings {
             transparency: Transparency::Checker,
             theme: ThemeChoice::System,
             look: String::new(),
+            skin: String::new(),
             see_through_menus: true,
             wheel_zooms: false,
             single_instance: false,
@@ -896,6 +899,7 @@ mod tests {
             window_mode: WindowMode::Fixed,
             transparency: Transparency::Black,
             theme: ThemeChoice::Dark,
+            skin: "midnight".to_string(),
             see_through_menus: false,
             wheel_zooms: true,
             single_instance: true,

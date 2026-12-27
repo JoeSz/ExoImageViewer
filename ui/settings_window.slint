@@ -2,19 +2,129 @@
 // The values are filled in and read back by Rust (src/app.rs); OK saves them, Cancel / Esc / close drops them.
 // The system integration button acts at once (it is not a setting but two files).
 
-import { Button, CheckBox, LineEdit, ScrollView, SpinBox, Palette, TabWidget } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, ScrollView, SpinBox, TabWidget } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
 import { ToolInfo, ToolList, ToolRow } from "toolbar.slint";
 import { Page, PageEntry, PageList } from "page_list.slint";
 import { AssistantSettings } from "assistant_settings.slint";
 
 // A label and its control in one line.
+// A skin in the list: its name, its colours (without gaps) and some of its icons.
+export struct SkinRow {
+    name: string,
+    window: color,
+    text: color,
+    field: color,
+    button: color,
+    accent: color,
+    border: color,
+    canvas: color,
+    icons: [image],
+}
+
+// A small picture of the program in the colours of the skin, with the name below it.
+component SkinCard inherits Rectangle {
+    in property <SkinRow> shown;
+    in property <bool> chosen;
+    callback clicked();
+    width: 130px;
+    height: 106px;
+    border-radius: 6px;
+    border-width: root.chosen ? 2px : touch.has-hover ? 1px : 0px;
+    border-color: Theme.accent-background;
+    accessible-role: radio-button;
+    accessible-label: root.shown.name;
+    accessible-checked: root.chosen;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Rectangle {
+        x: 5px;
+        y: 5px;
+        width: 120px;
+        height: 72px;
+        clip: true;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: root.shown.border;
+        background: root.shown.window;
+        for i in 4: Image {
+            x: 6px + i * 22px;
+            y: 5px;
+            width: 16px;
+            height: 16px;
+            source: Icons.or(root.shown.icons[i], Icons.built-in-sample(i));
+        }
+        Rectangle {
+            x: 1px;
+            y: 26px;
+            width: 70px;
+            height: 45px;
+            background: root.shown.canvas;
+            Rectangle {
+                width: 38px;
+                height: 25px;
+                background: @linear-gradient(180deg, #7db7e8 0%, #cfe3ee 55%, #6d9a5b 56%, #4d7a43 100%);
+            }
+        }
+        Rectangle {
+            x: 71px;
+            y: 26px;
+            width: 48px;
+            height: 45px;
+            background: root.shown.field;
+            Rectangle {
+                x: 0px;
+                y: 4px;
+                height: 9px;
+                background: root.shown.accent;
+            }
+            for line in 2: Rectangle {
+                x: 4px;
+                y: 18px + line * 7px;
+                width: line == 0 ? 36px : 26px;
+                height: 2px;
+                background: root.shown.text;
+            }
+            Rectangle {
+                x: 20px;
+                y: 33px;
+                width: 24px;
+                height: 9px;
+                border-radius: 2px;
+                border-width: 1px;
+                border-color: root.shown.border;
+                background: root.shown.button;
+            }
+        }
+    }
+    Text {
+        x: 4px;
+        y: 80px;
+        width: parent.width - 8px;
+        height: 22px;
+        text: root.shown.name;
+        color: Theme.foreground;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
 component SettingRow inherits HorizontalLayout {
     in property <string> label;
     spacing: 8px;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         horizontal-stretch: 1;
         wrap: word-wrap;
@@ -56,7 +166,7 @@ component KeysRow inherits HorizontalLayout {
     spacing: 8px;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         horizontal-stretch: 1;
         wrap: word-wrap;
@@ -123,7 +233,7 @@ component PixelBox inherits HorizontalLayout {
     horizontal-stretch: 0;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         horizontal-stretch: 0;
     }
@@ -213,13 +323,13 @@ component StatusLine inherits HorizontalLayout {
             y: 1px;
             width: 16px;
             height: 16px;
-            source: root.entry.state == 0 ? @image-url("icons/own/yes.svg") : @image-url("icons/own/no.svg");
+            source: root.entry.state == 0 ? Icons.state-yes : Icons.state-no;
         }
     }
     Text {
         width: 190px;
         text: root.entry.name;
-        color: Palette.foreground;
+        color: Theme.foreground;
         font-weight: 700;
         wrap: word-wrap;
     }
@@ -227,12 +337,12 @@ component StatusLine inherits HorizontalLayout {
         spacing: 4px;
         Text {
             text: root.entry.text;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         if root.entry.help != "": Text {
             text: root.entry.help;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
     }
@@ -265,7 +375,7 @@ component MpvLoad inherits VerticalLayout {
         }
         if root.percent >= 0: Text {
             text: root.percent + " %";
-            color: Palette.foreground;
+            color: Theme.foreground;
             vertical-alignment: center;
         }
     }
@@ -348,8 +458,8 @@ component TypeTab inherits VerticalLayout {
                 visible: self.here;
                 height: self.here ? max(28px, line.preferred-height) : 0px;
                 border-radius: 3px;
-                background: index == root.chosen ? Palette.accent-background.transparentize(0.75)
-                    : area.has-hover ? Palette.accent-background.transparentize(0.9) : transparent;
+                background: index == root.chosen ? Theme.accent-background.transparentize(0.75)
+                    : area.has-hover ? Theme.accent-background.transparentize(0.9) : transparent;
                 area := TouchArea {
                     clicked => {
                         root.choose(index);
@@ -369,7 +479,7 @@ component TypeTab inherits VerticalLayout {
                     Text {
                         horizontal-stretch: 1;
                         text: type.more == "" ? type.types : type.types + "  +  " + type.more;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         opacity: 0.7;
                         vertical-alignment: center;
                         wrap: word-wrap;
@@ -382,7 +492,7 @@ component TypeTab inherits VerticalLayout {
         spacing: 8px;
         Text {
             text: root.chosen < 0 ? @tr("Further endings:") : @tr("Further endings for {}:", root.rows[root.chosen].name);
-            color: Palette.foreground;
+            color: Theme.foreground;
             vertical-alignment: center;
         }
         field := LineEdit {
@@ -398,7 +508,7 @@ component TypeTab inherits VerticalLayout {
     Text {
         text: root.chosen >= 0 && root.known != "" ? @tr("Already there: {}", root.known)
             : @tr("Files with these endings are treated like the type itself.");
-        color: root.chosen >= 0 && root.known != "" ? #d43c3c : Palette.foreground;
+        color: root.chosen >= 0 && root.known != "" ? #d43c3c : Theme.foreground;
         opacity: root.chosen >= 0 && root.known != "" ? 1 : 0.7;
         wrap: word-wrap;
     }
@@ -407,6 +517,7 @@ component TypeTab inherits VerticalLayout {
 }
 
 export component SettingsWindow inherits Window {
+    background: Theme.background;
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
     preferred-width: 900px;
@@ -422,6 +533,22 @@ export component SettingsWindow inherits Window {
     in-out property <int> wheel-index;
     // 0 = as the system, 1 light, 2 dark.
     in-out property <int> theme-index;
+    // The skins; the first row is "without". Chosen: seen at once in all windows, but kept only with "OK".
+    in property <[SkinRow]> skins;
+    in property <int> skin-index;
+    // The skin has only colours for: 1 light, 2 dark.
+    in property <int> skin-always;
+    in property <[string]> skin-problems;
+    in property <string> skin-folder;
+    callback skin-chosen(int);
+    callback open-skin-folder();
+    callback look-for-skins();
+    public pure function without-skin() -> string {
+        @tr("Without")
+    }
+    public pure function skin-problem(name: string, too-new: bool, why: string) -> string {
+        too-new ? @tr("{} needs a newer version of the program.", name) : @tr("{} cannot be used: {}", name, why)
+    }
     // Linux: the styles of Qt; the first line is "as the system".
     in property <bool> look-offered;
     in property <[string]> looks;
@@ -578,7 +705,7 @@ export component SettingsWindow inherits Window {
     callback browse-program(int);
     // (7 was the stand-by, now a part of "System".)
     pure function page-title(page: int) -> string {
-        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 2 ? @tr("Toolbar") : page == 3 ? @tr("File types")
+        page == 0 ? @tr("General") : page == 1 ? @tr("View") : page == 12 ? @tr("Appearance") : page == 2 ? @tr("Toolbar") : page == 3 ? @tr("File types")
             : page == 4 ? @tr("Programs") : page == 5 ? @tr("Saving") : page == 6 ? @tr("Screenshot")
             : page == 8 ? @tr("Favourite folders") : page == 9 ? @tr("System") : page == 10 ? @tr("Plugins") : page < 100 ? @tr("Status")
             : root.plugins[page - 100].name
@@ -598,6 +725,9 @@ export component SettingsWindow inherits Window {
     }
     public function show-status() {
         list.page = 11;
+    }
+    public function show-appearance() {
+        list.page = 12;
     }
     public function show-screenshots() {
         list.page = 6;
@@ -680,7 +810,7 @@ export component SettingsWindow inherits Window {
                 list := PageList {
                     entries: [
                         { title: @tr("Program"), page: -1 }, { title: root.page-title(0), page: 0 },
-                        { title: root.page-title(1), page: 1 }, { title: root.page-title(2), page: 2 },
+                        { title: root.page-title(1), page: 1 }, { title: root.page-title(12), page: 12 }, { title: root.page-title(2), page: 2 },
                         { title: @tr("Files"), page: -1 }, { title: root.page-title(3), page: 3 },
                         { title: root.page-title(5), page: 5 }, { title: root.page-title(8), page: 8 },
                         { title: root.page-title(4), page: 4 }, { title: @tr("More"), page: -1 },
@@ -695,7 +825,7 @@ export component SettingsWindow inherits Window {
                     Text {
                         height: 26px;
                         text: root.page-title(list.page);
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-size: 17px;
                         font-weight: 700;
                     }
@@ -788,7 +918,7 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: "×";
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         vertical-alignment: center;
                                     }
                                     SpinBox {
@@ -818,24 +948,6 @@ export component SettingsWindow inherits Window {
                                         model: [@tr("Squares"), @tr("White"), @tr("Black"), @tr("As around the image")];
                                         current-index <=> root.transparency-index;
                                     }
-                                }
-                                SettingRow {
-                                    label: @tr("Colours of the program");
-                                    ChoiceBox {
-                                        model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
-                                        current-index <=> root.theme-index;
-                                    }
-                                }
-                                if root.look-offered: SettingRow {
-                                    label: @tr("Look of buttons and lists");
-                                    ChoiceBox {
-                                        model: root.looks;
-                                        current-index <=> root.look-index;
-                                    }
-                                }
-                                if root.look-offered: CheckBox {
-                                    text: @tr("Slightly see-through menus");
-                                    checked <=> root.see-through-menus;
                                 }
                                 SettingRow {
                                     label: @tr("Width of the magnifier (pixels)");
@@ -874,6 +986,98 @@ export component SettingsWindow inherits Window {
                         }
 
                         Page {
+                            number: 12;
+                            shown: list.page;
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 10px;
+                                SettingRow {
+                                    label: @tr("Colours of the program");
+                                    ChoiceBox {
+                                        model: [@tr("As the system"), @tr("Light"), @tr("Dark")];
+                                        enabled: root.skin-always == 0;
+                                        current-index <=> root.theme-index;
+                                    }
+                                }
+                                if root.look-offered: SettingRow {
+                                    label: @tr("Look of buttons and lists");
+                                    ChoiceBox {
+                                        model: root.looks;
+                                        current-index <=> root.look-index;
+                                    }
+                                }
+                                if root.look-offered: CheckBox {
+                                    text: @tr("Slightly see-through menus");
+                                    checked <=> root.see-through-menus;
+                                }
+                                Text {
+                                    text: @tr("Skin: other colours and icons");
+                                    color: Theme.foreground;
+                                    font-weight: 700;
+                                }
+                                if root.skin-always != 0: Text {
+                                    text: root.skin-always == 1 ? @tr("This skin is always light.") : @tr("This skin is always dark.");
+                                    color: Theme.foreground;
+                                    opacity: 0.7;
+                                }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    min-height: 236px;
+                                    content-width: cards.width;
+                                    content-height: cards.height;
+                                    cards := Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        property <int> columns: 4;
+                                        property <length> step-x: 140px;
+                                        property <length> step-y: 116px;
+                                        width: self.columns * self.step-x;
+                                        height: ceil(root.skins.length / self.columns) * self.step-y;
+                                        for skin[index] in root.skins: SkinCard {
+                                            x: mod(index, cards.columns) * cards.step-x;
+                                            y: floor(index / cards.columns) * cards.step-y;
+                                            shown: skin;
+                                            chosen: index == root.skin-index;
+                                            clicked => {
+                                                root.skin-chosen(index);
+                                            }
+                                        }
+                                    }
+                                }
+                                for wrong in root.skin-problems: Text {
+                                    text: wrong;
+                                    color: #d43c3c;
+                                    wrap: word-wrap;
+                                }
+                                Text {
+                                    text: @tr("A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:");
+                                    color: Theme.foreground;
+                                    wrap: word-wrap;
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    LineEdit {
+                                        read-only: true;
+                                        horizontal-stretch: 1;
+                                        text: root.skin-folder;
+                                    }
+                                    Button {
+                                        text: @tr("Open folder");
+                                        clicked => {
+                                            root.open-skin-folder();
+                                        }
+                                    }
+                                    Button {
+                                        text: @tr("Check again");
+                                        clicked => {
+                                            root.look-for-skins();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Page {
                             number: 2;
                             shown: list.page;
                             VerticalLayout {
@@ -886,7 +1090,7 @@ export component SettingsWindow inherits Window {
                                 Text {
                                     visible: !root.own-open;
                                     text: @tr("Drag the rows to put them in order.");
-                                    color: Palette.foreground.transparentize(0.3);
+                                    color: Theme.foreground.transparentize(0.3);
                                 }
                                 Rectangle {
                                     vertical-stretch: 1;
@@ -921,7 +1125,7 @@ export component SettingsWindow inherits Window {
                                     spacing: 10px;
                                     Text {
                                         text: root.own-row < 0 ? @tr("A new button") : @tr("Change the button");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-weight: 700;
                                     }
                                     SettingRow {
@@ -956,7 +1160,7 @@ export component SettingsWindow inherits Window {
                                         Text {
                                             width: 400px;
                                             text: @tr("{} = the shown file, {} = its folder. Without them the program starts without a file.", "{file}", "{folder}");
-                                            color: Palette.foreground;
+                                            color: Theme.foreground;
                                             opacity: 0.7;
                                             wrap: word-wrap;
                                         }
@@ -974,7 +1178,7 @@ export component SettingsWindow inherits Window {
                                             Text {
                                                 horizontal-stretch: 1;
                                                 text: root.own-program == "" && root.own-icon == "" ? "" : root.own-icon != "" ? @tr("Own picture") : root.own-picture.width > 0 ? @tr("From the program") : @tr("The program has none");
-                                                color: Palette.foreground;
+                                                color: Theme.foreground;
                                                 vertical-alignment: center;
                                                 overflow: elide;
                                             }
@@ -1023,7 +1227,7 @@ export component SettingsWindow inherits Window {
                                 spacing: 8px;
                                 Text {
                                     text: @tr("Only the chosen types are shown when you page through a folder. A file you open yourself is always shown.");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 TabWidget {
@@ -1104,7 +1308,7 @@ export component SettingsWindow inherits Window {
                                 spacing: 6px;
                                 Text {
                                     text: @tr("The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file.");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 HorizontalLayout {
@@ -1112,19 +1316,19 @@ export component SettingsWindow inherits Window {
                                     Text {
                                         text: @tr("Name");
                                         width: 110px;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-weight: 700;
                                     }
                                     Text {
                                         text: @tr("Command");
                                         horizontal-stretch: 1;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-weight: 700;
                                     }
                                     Text {
                                         text: @tr("File types (jpg png)");
                                         width: 246px;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-weight: 700;
                                     }
                                 }
@@ -1213,7 +1417,7 @@ export component SettingsWindow inherits Window {
                                             }
                                             Text {
                                                 text: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
-                                                color: Palette.foreground;
+                                                color: Theme.foreground;
                                                 opacity: 0.7;
                                                 wrap: word-wrap;
                                             }
@@ -1301,12 +1505,12 @@ export component SettingsWindow inherits Window {
                                 }
                                 if root.shot-method-offered && root.shot-method == 4: Text {
                                     text: @tr("{{file}} = where to save, {{what}} = all, monitor, window or area");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 Text {
                                     text: @tr("After a screenshot:");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                 }
                                 CheckBox {
                                     text: @tr("Show it here");
@@ -1358,7 +1562,7 @@ export component SettingsWindow inherits Window {
                                     spacing: 8px;
                                     Text {
                                         text: @tr("Fixed rectangle");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         vertical-alignment: center;
                                         horizontal-stretch: 1;
                                         wrap: word-wrap;
@@ -1384,7 +1588,7 @@ export component SettingsWindow inherits Window {
                                     spacing: 8px;
                                     Text {
                                         text: root.no-selection ? @tr("There is no selection in the picture.") : @tr("In pixels, on the picture of all monitors: take one, select the part, and press the button.");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         opacity: root.no-selection ? 1 : 0.7;
                                         vertical-alignment: center;
                                         horizontal-stretch: 1;
@@ -1399,7 +1603,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("Series (--screenshot all --series, or timed from the menu):");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 SettingRow {
@@ -1429,7 +1633,7 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 Text {
                                     text: @tr("Favourite folders: Ctrl+number copies the image there, Alt+number moves it.");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 for folder[index] in root.favorites: HorizontalLayout {
@@ -1437,7 +1641,7 @@ export component SettingsWindow inherits Window {
                                     Text {
                                         text: index == 9 ? "0" : (index + 1);
                                         width: 16px;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         vertical-alignment: center;
                                     }
                                     LineEdit {
@@ -1467,12 +1671,12 @@ export component SettingsWindow inherits Window {
                                     alignment: start;
                                     Text {
                                         text: root.integration-info;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         wrap: word-wrap;
                                     }
                                     if root.integration-available: Text {
                                         text: root.integration-status;
-                                        color: root.integration-installed ? Palette.accent-background : Palette.foreground;
+                                        color: root.integration-installed ? Theme.accent-background : Theme.foreground;
                                         font-weight: 700;
                                         wrap: word-wrap;
                                     }
@@ -1487,7 +1691,7 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: @tr("These settings are kept in this file:");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         wrap: word-wrap;
                                     }
                                     HorizontalLayout {
@@ -1506,13 +1710,13 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: @tr("Stand-by");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-size: 15px;
                                         font-weight: 700;
                                     }
                                     Text {
                                         text: @tr("Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it.");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         wrap: word-wrap;
                                     }
                                     for combination[index] in root.standby-keys: KeysRow {
@@ -1527,7 +1731,7 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: @tr("Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one.");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         opacity: 0.7;
                                         wrap: word-wrap;
                                     }
@@ -1537,7 +1741,7 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: @tr("The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         opacity: 0.7;
                                         wrap: word-wrap;
                                     }
@@ -1553,7 +1757,7 @@ export component SettingsWindow inherits Window {
                                 spacing: 10px;
                                 Text {
                                     text: @tr("Plugins add functions to Tools → Plugins or open further files. Each one is a folder with a plugin.toml inside this folder:");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 HorizontalLayout {
@@ -1578,7 +1782,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 Text {
                                     text: @tr("A plugin can do everything that any other program can: switch on only what you trust.");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 if root.plugins.length > 8: LineEdit {
@@ -1595,7 +1799,7 @@ export component SettingsWindow inherits Window {
                                         spacing: 6px;
                                         if root.plugins.length == 0: Text {
                                             text: @tr("There is no plugin yet.");
-                                            color: Palette.foreground;
+                                            color: Theme.foreground;
                                             opacity: 0.7;
                                         }
                                         for plugin[index] in root.plugins: Rectangle {
@@ -1607,7 +1811,7 @@ export component SettingsWindow inherits Window {
                                                 if !plugin.load.there: Text {
                                                     width: 220px;
                                                     text: plugin.name;
-                                                    color: Palette.foreground;
+                                                    color: Theme.foreground;
                                                     vertical-alignment: center;
                                                     wrap: word-wrap;
                                                 }
@@ -1626,7 +1830,7 @@ export component SettingsWindow inherits Window {
                                                     spacing: 2px;
                                                     Text {
                                                         text: root.about-plugin(plugin);
-                                                        color: plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                                        color: plugin.problem != "" ? #d43c3c : Theme.foreground;
                                                         wrap: word-wrap;
                                                     }
                                                     if plugin.load.problem != "": Text {
@@ -1692,19 +1896,19 @@ export component SettingsWindow inherits Window {
                                     }
                                     Text {
                                         text: root.shown-plugin.version == "" ? "" : @tr("Version {}", root.shown-plugin.version);
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         opacity: 0.7;
                                         vertical-alignment: center;
                                     }
                                 }
                                 Text {
                                     text: root.about-plugin(root.shown-plugin);
-                                    color: root.shown-plugin.problem != "" ? #d43c3c : Palette.foreground;
+                                    color: root.shown-plugin.problem != "" ? #d43c3c : Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 if root.shown-plugin.offers != "" && root.models.length == 0 && root.shown-plugin.id != "ai-assistant": Text {
                                     text: @tr("In the menu Tools → Plugins: {}", root.shown-plugin.offers);
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 if root.shown-plugin.id == "video-player" && root.shown-plugin.own: VerticalLayout {
@@ -1770,7 +1974,7 @@ export component SettingsWindow inherits Window {
                                     spacing: 6px;
                                     Text {
                                         text: root.models[0].offered ? @tr("Models, loaded from the internet only when you press the button:") : @tr("The models of this plugin cannot run on this kind of computer.");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-weight: 700;
                                         wrap: word-wrap;
                                     }
@@ -1788,14 +1992,14 @@ export component SettingsWindow inherits Window {
                                                     Text {
                                                         horizontal-stretch: 1;
                                                         text: model.name;
-                                                        color: Palette.foreground;
+                                                        color: Theme.foreground;
                                                         vertical-alignment: center;
                                                         overflow: elide;
                                                     }
                                                     Text {
                                                         width: 70px;
                                                         text: model.size;
-                                                        color: Palette.foreground;
+                                                        color: Theme.foreground;
                                                         horizontal-alignment: right;
                                                         vertical-alignment: center;
                                                     }
@@ -1810,7 +2014,7 @@ export component SettingsWindow inherits Window {
                                                             width: 100%;
                                                             height: 100%;
                                                             text: model.license;
-                                                            color: model.has-page ? Palette.accent-background : Palette.foreground;
+                                                            color: model.has-page ? Theme.accent-background : Theme.foreground;
                                                             vertical-alignment: center;
                                                             overflow: elide;
                                                         }
@@ -1818,7 +2022,7 @@ export component SettingsWindow inherits Window {
                                                     Text {
                                                         width: 90px;
                                                         text: model.state == 1 ? @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
-                                                        color: model.state == 1 ? #2e9e44 : Palette.foreground;
+                                                        color: model.state == 1 ? #2e9e44 : Theme.foreground;
                                                         vertical-alignment: center;
                                                     }
                                                     Button {
@@ -1883,7 +2087,7 @@ export component SettingsWindow inherits Window {
                                 alignment: start;
                                 Text {
                                     text: @tr("What the program uses from the system, and whether it is there:");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     wrap: word-wrap;
                                 }
                                 for row in root.status-rows: StatusLine {

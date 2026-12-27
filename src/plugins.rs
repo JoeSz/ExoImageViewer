@@ -202,26 +202,31 @@ fn is_on(id: &str, own: bool, switched: &Switched) -> bool {
 
 /// The one where the user puts plugins: beside the settings.
 pub fn own_folder() -> Option<PathBuf> {
-    Some(crate::settings::Settings::path().parent()?.join("plugins"))
+    own_folder_of("plugins")
+}
+
+/// The same for `kind`: "plugins" or "skins".
+pub fn own_folder_of(kind: &str) -> Option<PathBuf> {
+    Some(crate::settings::Settings::path().parent()?.join(kind))
 }
 
 /// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files).
-fn program_folders() -> Vec<PathBuf> {
+fn program_folders(kind: &str) -> Vec<PathBuf> {
     let (program, running) = (crate::integrate::program_file(), crate::integrate::running_file());
-    let beside = |file: &Path| Some(file.parent()?.join("plugins"));
+    let beside = |file: &Path| Some(file.parent()?.join(kind));
     let mut folders: Vec<PathBuf> = [beside(&program), beside(&running)].into_iter().flatten().collect();
     if cfg!(target_os = "macos") {
         folders.extend(
-            running.parent().and_then(Path::parent).map(|contents| contents.join("Resources/plugins")),
+            running.parent().and_then(Path::parent).map(|contents| contents.join("Resources").join(kind)),
         );
     }
     folders
 }
 
-/// The user's own one first.
-fn folders() -> Vec<PathBuf> {
+/// The user's own one first. `kind`: "plugins" or "skins".
+pub fn folders(kind: &str) -> Vec<PathBuf> {
     let mut folders: Vec<PathBuf> = Vec::new();
-    for folder in own_folder().into_iter().chain(program_folders()) {
+    for folder in own_folder_of(kind).into_iter().chain(program_folders(kind)) {
         if !folders.contains(&folder) {
             folders.push(folder);
         }
@@ -231,7 +236,7 @@ fn folders() -> Vec<PathBuf> {
 
 /// Everything that is there, by name.
 pub fn all() -> Vec<Found> {
-    all_in(&folders(), &program_folders())
+    all_in(&folders("plugins"), &program_folders("plugins"))
 }
 
 fn came_with_the_program(id: &str, folder: &Path, program: &[PathBuf]) -> bool {
@@ -257,7 +262,7 @@ fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
 
 /// Only the files of those that are switched on are read.
 pub fn switched_on(switched: &Switched) -> Vec<Plugin> {
-    switched_on_in(switched, &folders(), &program_folders())
+    switched_on_in(switched, &folders("plugins"), &program_folders("plugins"))
 }
 
 fn switched_on_in(switched: &Switched, folders: &[PathBuf], program: &[PathBuf]) -> Vec<Plugin> {

@@ -3260,3 +3260,27 @@ msgstr "Az arcokon nem találtam vörös szemet. Ha mégis van, kattints a pupil
 
 msgid "it was made for an older version of this program"
 msgstr "a program egy régebbi változatához készült"
+
+msgid "Appearance"
+msgstr "Megjelenés"
+
+msgid "Skin: other colours and icons"
+msgstr "Skin: más színek és ikonok"
+
+msgid "This skin is always light."
+msgstr "Ez a skin mindig világos."
+
+msgid "This skin is always dark."
+msgstr "Ez a skin mindig sötét."
+
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
+msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül:"
+
+msgid "Without"
+msgstr "Skin nélkül"
+
+msgid "{} needs a newer version of the program."
+msgstr "A(z) {} skinhez a program újabb változata kell."
+
+msgid "{} cannot be used: {}"
+msgstr "A(z) {} nem használható: {}"

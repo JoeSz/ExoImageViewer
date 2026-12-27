@@ -154,7 +154,7 @@ pub fn install(own: &Path, file: &Download, version: &str, progress: &dyn Fn(u8)
 }
 
 /// The files in the archive take the places of `own` and of those beside it: the program, for Linux its second file, and
-/// the plugins that come with it.
+/// the plugins and skins that come with it.
 fn install_archive(own: &Path, archive: &Path, file: &Download, version: &str) -> Result<PathBuf, String> {
     // Tried together, under their real names.
     let trial = archive.with_extension("trial");
@@ -197,17 +197,20 @@ fn broken(err: impl std::fmt::Display) -> String {
 }
 
 /// Which file of an archive this is, seen from the folder of the program: the program, or
-/// "exoimageviewer/plugins/NAME/FILE". None: nothing for here.
+/// "exoimageviewer/plugins/NAME/FILE", or a file of a skin. None: nothing for here.
 fn wanted(path: &str) -> Option<PathBuf> {
     let plain = |name: &&str| {
-        !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        !name.is_empty()
+            && !name.starts_with('.')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
     };
     match path.strip_prefix("./").unwrap_or(path).split('/').collect::<Vec<_>>()[..] {
         ["exoimageviewer", name] if [STARTER, PROGRAM, WINDOWS_PROGRAM].contains(&name) => Some(name.into()),
-        ["exoimageviewer", "plugins", plugin, file]
-            if [plugin, file].iter().all(|name| !name.is_empty() && plain(name)) =>
-        {
-            Some(["plugins", plugin, file].iter().collect())
+        ["exoimageviewer", kind @ ("plugins" | "skins"), name, file] if [name, file].iter().all(plain) => {
+            Some([kind, name, file].iter().collect())
+        }
+        ["exoimageviewer", "skins", name, "icons", file] if [name, file].iter().all(plain) => {
+            Some(["skins", name, "icons", file].iter().collect())
         }
         _ => None,
     }
@@ -686,7 +689,14 @@ mod tests {
             place("./exoimageviewer/plugins/video-player/video-player.exe").as_deref(),
             Some("plugins/video-player/video-player.exe")
         );
+        for file in ["skins/paper/skin.toml", "skins/line-icons/icons/zoom-in.svg"] {
+            assert_eq!(place(&format!("exoimageviewer/{file}")).as_deref(), Some(file));
+        }
         for foreign in [
+            "exoimageviewer/skins/a/other/b.svg",
+            "exoimageviewer/plugins/a/icons/b.svg",
+            "exoimageviewer/skins/../icons/b.svg",
+            "exoimageviewer/skins/a/icons/",
             "exoimageviewer/LICENSE",
             "exoimageviewer.exe",
             "exoimageviewer/plugins/x",

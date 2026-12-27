@@ -210,6 +210,10 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL,
 
 További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a letöltött fájlja a `plugins/text-documents/downloaded` mappába kerül. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
 
+### Lehet más színeket és ikonokat?
+
+Igen: **Beállítások → Megjelenés**. A programmal négy skin jön: az **Éjkék** (sötét), a **Papír** (világos), a **Nagy kontraszt** és a **Vonalas ikonok**. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md) (angolul). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
+
 ### Mi van valójában egy fájlban?
 
 Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (`FF D8`), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz. A fájlban itt semmit nem lehet megváltoztatni.

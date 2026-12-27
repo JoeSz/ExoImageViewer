@@ -1,7 +1,9 @@
 // The panel under the canvas while drawing on the image (round 3, task 28): tools, look, OK. The elements themselves
 // are drawn by Rust into the picture of the canvas.
 
-import { Button, CheckBox, LineEdit, Palette, Slider, SpinBox } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, Slider, SpinBox } from "std-widgets.slint";
 
 component PanelButton inherits Rectangle {
     in property <image> icon;
@@ -16,10 +18,10 @@ component PanelButton inherits Rectangle {
     height: 30px;
     border-radius: 4px;
     border-width: (touch.has-hover || root.checked) && root.enabled ? 1px : 0px;
-    border-color: Palette.accent-background;
+    border-color: Theme.accent-background;
     background: !root.enabled ? transparent
-        : root.checked ? Palette.accent-background.transparentize(0.7)
-        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+        : root.checked ? Theme.accent-background.transparentize(0.7)
+        : touch.has-hover ? Theme.accent-background.transparentize(0.85)
         : transparent;
     accessible-role: button;
     accessible-label: root.hint;
@@ -32,7 +34,7 @@ component PanelButton inherits Rectangle {
         source: root.icon;
         width: 22px;
         height: 22px;
-        colorize: root.plain ? Palette.foreground : transparent;
+        colorize: root.plain ? Theme.foreground : transparent;
         opacity: root.enabled ? 1 : 0.35;
     }
 
@@ -58,7 +60,7 @@ component PercentSlider inherits HorizontalLayout {
     Text {
         text: root.label;
         max-width: self.preferred-width;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
     }
     Slider {
@@ -74,7 +76,7 @@ component PercentSlider inherits HorizontalLayout {
     Text {
         text: round(root.value) + "%";
         width: 40px;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
     }
 }
@@ -127,8 +129,8 @@ export component DrawPanel inherits Rectangle {
     callback accepted();
     callback cancelled();
 
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     VerticalLayout {
@@ -137,19 +139,19 @@ export component DrawPanel inherits Rectangle {
         HorizontalLayout {
             spacing: 0px;
             for entry in [
-                { number: 0, icon: @image-url("icons/draw/select.svg"), hint: @tr("Select and move") },
-                { number: 1, icon: @image-url("icons/draw/arrow.svg"), hint: @tr("Arrow") },
-                { number: 2, icon: @image-url("icons/draw/line.svg"), hint: @tr("Line") },
-                { number: 3, icon: @image-url("icons/draw/rect.svg"), hint: @tr("Rectangle") },
-                { number: 4, icon: @image-url("icons/draw/ellipse.svg"), hint: @tr("Ellipse") },
-                { number: 5, icon: @image-url("icons/draw/marker.svg"), hint: @tr("Highlighter") },
-                { number: 6, icon: @image-url("icons/draw/pen.svg"), hint: @tr("Freehand") },
-                { number: 7, icon: @image-url("icons/draw/text.svg"), hint: @tr("Text") },
-                { number: 12, icon: @image-url("icons/draw/bubble.svg"), hint: @tr("Speech bubble") },
-                { number: 8, icon: @image-url("icons/draw/number.svg"), hint: @tr("Number (counts itself)") },
-                { number: 9, icon: @image-url("icons/draw/redact.svg"), hint: @tr("Redact (solid colour)") },
-                { number: 10, icon: @image-url("icons/draw/eraser.svg"), hint: @tr("Eraser (makes transparent)") },
-                { number: 11, icon: @image-url("icons/draw/fill.svg"), hint: @tr("Fill an area") },
+                { number: 0, icon: Icons.draw-select, hint: @tr("Select and move") },
+                { number: 1, icon: Icons.draw-arrow, hint: @tr("Arrow") },
+                { number: 2, icon: Icons.draw-line, hint: @tr("Line") },
+                { number: 3, icon: Icons.draw-rect, hint: @tr("Rectangle") },
+                { number: 4, icon: Icons.draw-ellipse, hint: @tr("Ellipse") },
+                { number: 5, icon: Icons.draw-marker, hint: @tr("Highlighter") },
+                { number: 6, icon: Icons.draw-pen, hint: @tr("Freehand") },
+                { number: 7, icon: Icons.draw-text, hint: @tr("Text") },
+                { number: 12, icon: Icons.draw-bubble, hint: @tr("Speech bubble") },
+                { number: 8, icon: Icons.draw-number, hint: @tr("Number (counts itself)") },
+                { number: 9, icon: Icons.draw-redact, hint: @tr("Redact (solid colour)") },
+                { number: 10, icon: Icons.draw-eraser, hint: @tr("Eraser (makes transparent)") },
+                { number: 11, icon: Icons.draw-fill, hint: @tr("Fill an area") },
             ]: PanelButton {
                 icon: entry.icon;
                 hint: entry.hint;
@@ -159,14 +161,14 @@ export component DrawPanel inherits Rectangle {
                 }
             }
             PanelButton {
-                icon: @image-url("icons/draw/picture.svg");
+                icon: Icons.draw-picture;
                 hint: @tr("Insert picture… (Ctrl+V: from the clipboard)");
                 clicked => {
                     root.insert-picture();
                 }
             }
             PanelButton {
-                icon: @image-url("icons/draw/area.svg");
+                icon: Icons.draw-area;
                 hint: @tr("Select an area (Shift + right mouse button)");
                 checked: root.area;
                 clicked => {
@@ -178,11 +180,11 @@ export component DrawPanel inherits Rectangle {
                 Rectangle {
                     width: 1px;
                     height: 22px;
-                    background: Palette.border;
+                    background: Theme.border;
                 }
             }
             PanelButton {
-                icon: @image-url("icons/papirus/edit-undo.svg");
+                icon: Icons.edit-undo-plain;
                 plain: true;
                 hint: @tr("Undo") + " (Ctrl+Z)";
                 enabled: root.can-undo;
@@ -191,7 +193,7 @@ export component DrawPanel inherits Rectangle {
                 }
             }
             PanelButton {
-                icon: @image-url("icons/papirus/edit-redo.svg");
+                icon: Icons.edit-redo-plain;
                 plain: true;
                 hint: @tr("Redo") + " (Ctrl+Y)";
                 enabled: root.can-redo;
@@ -200,7 +202,7 @@ export component DrawPanel inherits Rectangle {
                 }
             }
             PanelButton {
-                icon: @image-url("icons/papirus/edit-delete.svg");
+                icon: Icons.edit-delete;
                 plain: true;
                 hint: @tr("Delete element") + " (Del)";
                 enabled: root.has-selected;
@@ -234,19 +236,19 @@ export component DrawPanel inherits Rectangle {
             spacing: 6px;
             if root.look == 0: Text {
                 text: @tr("Click an element to select it, then drag it or its handles. The round one turns it.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.look < 0: Text {
                 text: @tr("Drag on the image to select an area: an effect of the sidebar then changes only this part.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.look == 13: Text {
                 text: @tr("Drag the picture or its corners (Shift: without keeping its proportions). The round handle turns it.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -262,7 +264,7 @@ export component DrawPanel inherits Rectangle {
                         border-radius: 3px;
                         background: swatch;
                         border-width: swatch == root.chosen-color ? 3px : 1px;
-                        border-color: swatch == root.chosen-color ? Palette.accent-background : Palette.border;
+                        border-color: swatch == root.chosen-color ? Theme.accent-background : Theme.border;
                         TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
@@ -281,7 +283,7 @@ export component DrawPanel inherits Rectangle {
             }
             if root.look > 0 && root.look != 9 && root.look != 13: Text {
                 text: root.writes || root.look == 8 ? @tr("Size:") : root.look == 11 ? @tr("Tolerance:") : @tr("Thickness:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.look > 0 && root.look != 9 && root.look != 13: Slider {
@@ -297,18 +299,18 @@ export component DrawPanel inherits Rectangle {
             if root.look > 0 && root.look != 9 && root.look != 13: Text {
                 text: round(root.size) + (root.look == 11 ? "%" : "");
                 width: root.look == 11 ? 36px : 26px;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.look == 10: Text {
                 text: @tr("Erases the image too. In a JPEG the background colour appears there.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.look == 11: Text {
                 text: @tr("Click into the area to fill.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -333,13 +335,13 @@ export component DrawPanel inherits Rectangle {
             }
             if root.look == 7 && !root.has-selected: Text {
                 text: @tr("Click on the image where the text should be.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.look == 12 && !root.has-selected: Text {
                 text: @tr("Press on what you explain, and pull away.");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -385,7 +387,7 @@ export component DrawPanel inherits Rectangle {
             }
             if root.can-turn: Text {
                 text: @tr("Angle:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.can-turn: SpinBox {

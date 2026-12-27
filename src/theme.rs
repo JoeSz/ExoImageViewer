@@ -146,15 +146,15 @@ mod qt {
         })
     }
 
-    /// `choice`: 0 as the system, 1 light, 2 dark.
-    pub fn apply(choice: i32) {
+    /// `choice`: 0 as the system, 1 light, 2 dark. True: the colours are dark now.
+    pub fn apply(choice: i32) -> bool {
         let (roles, count) = (BREEZE.as_ptr().cast::<u32>(), BREEZE.len());
         let disabled = DISABLED.as_ptr();
         // SAFETY: called on the UI thread after the window was made, so the QApplication exists (checked anyway). The
         // two tables are read only here.
         cpp!(unsafe [choice as "int", roles as "const quint32 *", count as "size_t",
-                     disabled as "const quint32 *"] {
-            if (!qApp) return;
+                     disabled as "const quint32 *"] -> bool as "bool" {
+            if (!qApp) return false;
             // Back to the system's colours first, then the desktop is asked (Qt 6.8 and newer): so the window frame can
             // follow too, where it plays along.
             QApplication::setPalette(QPalette());
@@ -162,7 +162,7 @@ mod qt {
                 QGuiApplication::styleHints()->setColorScheme(static_cast<Qt::ColorScheme>(choice));
             #endif
             const bool dark_now = QApplication::palette().color(QPalette::Window).lightness() < 128;
-            if (choice == 0 || dark_now == (choice == 2)) return;
+            if (choice == 0 || dark_now == (choice == 2)) return dark_now;
             // It did not (yet): our own colours.
             QPalette p;
             for (size_t i = 0; i < count; ++i)
@@ -170,6 +170,40 @@ mod qt {
             for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
                 p.setColor(QPalette::Disabled, role, QColor(QRgb(disabled[choice - 1])));
             QApplication::setPalette(p);
+            return choice == 2;
+        })
+    }
+
+    /// The colours of a skin on top of those that `apply` has set: [role, colour] each.
+    pub fn add_colors(roles: &[[u32; 2]], disabled: Option<u32>) {
+        let (list, count) = (roles.as_ptr().cast::<u32>(), roles.len());
+        let (grey, has_grey) = (disabled.unwrap_or_default(), disabled.is_some());
+        // SAFETY: like `apply`.
+        cpp!(unsafe [list as "const quint32 *", count as "size_t", grey as "quint32", has_grey as "bool"] {
+            if (!qApp || (!count && !has_grey)) return;
+            QPalette p = QApplication::palette();
+            for (size_t i = 0; i < count; ++i)
+                // (An older Qt does not have all of the roles.)
+                if (list[2 * i] < quint32(QPalette::NColorRoles))
+                    p.setColor(QPalette::All, static_cast<QPalette::ColorRole>(list[2 * i]), QColor(QRgb(list[2 * i + 1])));
+            if (has_grey)
+                for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+                    p.setColor(QPalette::Disabled, role, QColor(QRgb(grey)));
+            QApplication::setPalette(p);
+        })
+    }
+
+    /// `changed` is called when the desktop goes from light to dark, or back (Qt 6.5 and newer).
+    pub fn on_system_change(changed: extern "C" fn()) {
+        let call = changed as *const std::ffi::c_void;
+        // SAFETY: called on the UI thread; the function lives as long as the program. (The macro cannot write the type
+        // of a function, so its address goes over.)
+        cpp!(unsafe [call as "const void *"] {
+            if (!qApp) return;
+            const auto changed = reinterpret_cast<void (*)()>(const_cast<void *>(call));
+            #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+                QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, qApp, [changed] { changed(); });
+            #endif
         })
     }
 
@@ -238,7 +272,10 @@ mod qt {
 }
 
 #[cfg(target_os = "linux")]
-pub use qt::{apply as apply_qt, keep_above, looks, name_window, pixel_ratio, see_through_menus, set_look};
+pub use qt::{
+    add_colors, apply as apply_qt, keep_above, looks, name_window, on_system_change, pixel_ratio,
+    see_through_menus, set_look,
+};
 
 #[cfg(not(target_os = "linux"))]
 pub fn looks() -> Vec<String> {
@@ -252,7 +289,16 @@ pub fn set_look(_name: &str) {}
 pub fn see_through_menus(_on: bool) {}
 
 #[cfg(not(target_os = "linux"))]
-pub fn apply_qt(_choice: i32) {}
+pub fn apply_qt(_choice: i32) -> bool {
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn add_colors(_roles: &[[u32; 2]], _disabled: Option<u32>) {}
+
+/// (There Slint tells it, see `system-colors-changed` in ui/main.slint.)
+#[cfg(not(target_os = "linux"))]
+pub fn on_system_change(_changed: extern "C" fn()) {}
 
 #[cfg(not(target_os = "linux"))]
 pub fn name_window(_window: &slint::Window, _name: &str) {}

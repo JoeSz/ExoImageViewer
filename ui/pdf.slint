@@ -1,7 +1,8 @@
 // The parts of the window for a PDF (round 3, task 35): the page field in the status bar, the scroll bar, the question
 // for the password, and the choice before saving a page as a picture. The pages themselves are drawn by Rust.
 
-import { Button, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, LineEdit, SpinBox } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { SmallButton } from "animation_bar.slint";
 
@@ -38,15 +39,15 @@ export component PdfBar inherits HorizontalLayout {
         height: 22px;
         border-width: 1px;
         border-radius: 3px;
-        border-color: input.has-focus ? Palette.accent-background : Palette.border;
-        background: Palette.control-background;
+        border-color: input.has-focus ? Theme.accent-background : Theme.border;
+        background: Theme.control-background;
         input := TextInput {
             x: 4px;
             width: parent.width - 8px;
             height: 100%;
             text: root.page;
             input-type: InputType.number;
-            color: Palette.control-foreground;
+            color: Theme.control-foreground;
             horizontal-alignment: right;
             vertical-alignment: center;
             accessible-role: text-input;
@@ -71,7 +72,7 @@ export component PdfBar inherits HorizontalLayout {
     Text {
         text: "/ " + root.pages;
         horizontal-stretch: 0;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
     }
     SmallButton {
@@ -130,8 +131,8 @@ component Box inherits Rectangle {
     Rectangle {
         width: min(parent.width - 40px, root.box-width);
         height: inner.preferred-height;
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 6px;
         inner := VerticalLayout {
@@ -150,12 +151,12 @@ export component PdfPasswordDialog inherits Box {
     callback cancelled();
     Text {
         text: @tr("Password");
-        color: Palette.foreground;
+        color: Theme.foreground;
         font-weight: 700;
     }
     Text {
         text: root.wrong ? @tr("This password is wrong. {} can only be opened with the right one.", root.file) : @tr("{} is protected by a password.", root.file);
-        color: Palette.foreground;
+        color: Theme.foreground;
         wrap: word-wrap;
     }
     LineEdit {
@@ -196,7 +197,7 @@ export component PdfSaveDialog inherits Box {
     callback cancelled();
     Text {
         text: @tr("Save page {} as a picture", root.page);
-        color: Palette.foreground;
+        color: Theme.foreground;
         font-weight: 700;
     }
     GridLayout {
@@ -204,7 +205,7 @@ export component PdfSaveDialog inherits Box {
         Row {
             Text {
                 text: @tr("Format:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             ChoiceBox {
@@ -215,7 +216,7 @@ export component PdfSaveDialog inherits Box {
         Row {
             Text {
                 text: @tr("Resolution (DPI):");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             SpinBox {
@@ -227,7 +228,7 @@ export component PdfSaveDialog inherits Box {
     }
     Text {
         text: @tr("96: as on the screen, 150: for reading, 300: for printing.");
-        color: Palette.foreground;
+        color: Theme.foreground;
         opacity: 0.7;
         wrap: word-wrap;
     }

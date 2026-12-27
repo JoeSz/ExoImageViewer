@@ -1,9 +1,10 @@
 // The card of the properties panel with all data of the file and the camera. "Edit" turns those that can be changed into fields;
 // nothing is written before "Save" (src/app/details.rs).
 
-import { Button, LineEdit, Palette } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Button, LineEdit } from "std-widgets.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
-import { Tr } from "tr.slint";
+import { Tr, Theme } from "tr.slint";
 
 // One line: a heading ("camera") or a label key with its value. The key is translated by Tr.info-label, so Rust only sends keys
 // and values.
@@ -26,7 +27,7 @@ export struct DetailRow {
 }
 
 component Small inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     font-size: 11px;
     wrap: word-wrap;
 }
@@ -94,7 +95,7 @@ export component DetailsCard inherits InfoCard {
         alignment: start;
         spacing: 6px;
         LinkChip {
-            icon: @image-url("icons/color/document-edit.svg");
+            icon: Icons.document-edit;
             text: @tr("Edit");
             clicked => {
                 root.edit();
@@ -117,14 +118,14 @@ export component DetailsCard inherits InfoCard {
         padding-top: row.heading ? 8px : 1px;
         Text {
             text: Tr.info-label(row.key);
-            color: row.heading ? Palette.accent-background : Palette.foreground;
+            color: row.heading ? Theme.accent-background : Theme.foreground;
             opacity: row.heading ? 1 : 0.65;
             font-weight: row.heading ? 700 : 400;
             font-size: row.heading ? 12px : 11px;
         }
         if !row.heading: Text {
             text: row.value;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
             // Double click: the value to the clipboard (like the old EXIF window).
             TouchArea {
@@ -152,7 +153,7 @@ export component DetailsCard inherits InfoCard {
                 spacing: 3px;
                 if row.heading: Text {
                     text: Tr.info-label(row.key);
-                    color: Palette.accent-background;
+                    color: Theme.accent-background;
                     font-weight: 700;
                     font-size: 12px;
                 }

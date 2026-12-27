@@ -1,7 +1,8 @@
 // A small number field with two arrows: typed (Enter or leaving the field takes it over), the arrows or the up and
 // down keys step.
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
 
 // The main window must not take the keys as shortcuts while a number is typed (Delete = trash).
 export global NumberEditing {
@@ -30,8 +31,8 @@ export component NumberBox inherits Rectangle {
     height: 22px;
     border-width: 1px;
     border-radius: 3px;
-    border-color: input.has-focus ? Palette.accent-background : Palette.border;
-    background: Palette.control-background;
+    border-color: input.has-focus ? Theme.accent-background : Theme.border;
+    background: Theme.control-background;
 
     // Comma and point, whatever the language.
     pure function is-number(text: string) -> bool {
@@ -75,7 +76,7 @@ export component NumberBox inherits Rectangle {
         horizontal-alignment: right;
         vertical-alignment: center;
         single-line: true;
-        color: Palette.control-foreground;
+        color: Theme.control-foreground;
         accessible-label: root.label;
         edited => {
             root.waiting = true;
@@ -124,7 +125,7 @@ export component NumberBox inherits Rectangle {
             viewbox-width: 6;
             viewbox-height: 4;
             commands: "M 0 4 L 6 4 L 3 0 Z";
-            fill: up.has-hover ? Palette.accent-background : Palette.control-foreground;
+            fill: up.has-hover ? Theme.accent-background : Theme.control-foreground;
         }
     }
 
@@ -145,7 +146,7 @@ export component NumberBox inherits Rectangle {
             viewbox-width: 6;
             viewbox-height: 4;
             commands: "M 0 0 L 6 0 L 3 4 Z";
-            fill: down.has-hover ? Palette.accent-background : Palette.control-foreground;
+            fill: down.has-hover ? Theme.accent-background : Theme.control-foreground;
         }
     }
 

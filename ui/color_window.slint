@@ -4,11 +4,14 @@
 // theme). While "following" it shows the colour under the mouse on the image; a click on the image holds it, the
 // next click follows again. Esc closes it. Everything is handled in Rust (src/app.rs).
 
-import { Button, LineEdit, Palette } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { Button, LineEdit } from "std-widgets.slint";
 
 export component ColorWindow inherits Window {
+    background: Theme.background;
     title: @tr("Color");
-    icon: @image-url("icons/color/color-picker.svg");
+    icon: Icons.color-picker;
     always-on-top: true;
     preferred-width: 320px;
     forward-focus: keys;
@@ -58,7 +61,7 @@ export component ColorWindow inherits Window {
                     text: root.frozen
                         ? @tr("Held. Click on the image to follow the mouse again.")
                         : @tr("Follows the mouse. Click on the image to hold the color.");
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     wrap: word-wrap;
                 }
 
@@ -67,7 +70,7 @@ export component ColorWindow inherits Window {
                     Text {
                         text: "HEX";
                         width: 40px;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     LineEdit {
@@ -89,7 +92,7 @@ export component ColorWindow inherits Window {
                     Text {
                         text: "RGB";
                         width: 40px;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     LineEdit {

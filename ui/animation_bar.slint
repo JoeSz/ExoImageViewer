@@ -1,6 +1,7 @@
 // The buttons of an animation in the status bar: back, play / stop, on, and the place (task 34a).
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
 
 export component SmallButton inherits Rectangle {
     in property <string> name;
@@ -10,8 +11,8 @@ export component SmallButton inherits Rectangle {
     height: 22px;
     border-width: 1px;
     border-radius: 3px;
-    border-color: Palette.border;
-    background: touch.has-hover ? Palette.border : Palette.control-background;
+    border-color: Theme.border;
+    background: touch.has-hover ? Theme.border : Theme.control-background;
     accessible-role: button;
     accessible-label: root.name;
     accessible-action-default => {
@@ -23,7 +24,7 @@ export component SmallButton inherits Rectangle {
         viewbox-width: 12;
         viewbox-height: 12;
         commands: root.commands;
-        fill: Palette.control-foreground;
+        fill: Theme.control-foreground;
     }
     touch := TouchArea {
         clicked => {
@@ -65,6 +66,7 @@ export component AnimationBar inherits HorizontalLayout {
     Rectangle {
         width: longest.preferred-width + 8px;
         longest := Text {
+            color: Theme.foreground;
             visible: false;
             text: @tr("frame {} / {}", root.frames, root.frames);
         }
@@ -72,7 +74,7 @@ export component AnimationBar inherits HorizontalLayout {
             x: 5px;
             height: parent.height;
             text: @tr("frame {} / {}", root.frame, root.frames);
-            color: Palette.foreground;
+            color: Theme.foreground;
             vertical-alignment: center;
         }
     }
@@ -186,7 +188,7 @@ export component AnimationSlider inherits Rectangle {
                 x: 0px;
                 width: parent.width * root.part;
                 border-radius: self.height / 2;
-                background: Palette.accent-background;
+                background: Theme.accent-background;
             }
         }
         Rectangle {
@@ -206,6 +208,7 @@ export component AnimationSlider inherits Rectangle {
     }
     // So that the line keeps its length while it plays.
     widest := Text {
+        color: Theme.foreground;
         visible: false;
         text: root.frames + " / " + root.frames;
     }

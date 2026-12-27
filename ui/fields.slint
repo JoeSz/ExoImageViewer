@@ -1,6 +1,7 @@
 // Fields that have to fit in with every look (Qt's style on Linux, Fluent on Windows, Aqua on the Mac).
 
-import { ComboBox, Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { ComboBox } from "std-widgets.slint";
 
 // A list to choose from, wide enough for its longest text: Qt's own list does not ask for that and cuts it.
 export component ChoiceBox inherits VerticalLayout {
@@ -20,6 +21,7 @@ export component ChoiceBox inherits VerticalLayout {
         texts := VerticalLayout {
             width: self.preferred-width;
             for entry in root.model.length > 40 ? [] : root.model: Text {
+                color: Theme.foreground;
                 text: entry;
             }
         }
@@ -37,8 +39,8 @@ export component SignButton inherits Rectangle {
     min-height: 26px;
     border-width: 1px;
     border-radius: 4px;
-    border-color: keys.has-focus ? Palette.accent-background : Palette.border;
-    background: root.enabled && touch.has-hover ? Palette.border : Palette.control-background;
+    border-color: keys.has-focus ? Theme.accent-background : Theme.border;
+    background: root.enabled && touch.has-hover ? Theme.border : Theme.control-background;
     accessible-role: button;
     accessible-label: root.accessible-name;
     accessible-enabled: root.enabled;
@@ -49,7 +51,7 @@ export component SignButton inherits Rectangle {
     }
     Text {
         text: root.text;
-        color: Palette.control-foreground;
+        color: Theme.control-foreground;
         opacity: root.enabled ? 1 : 0.4;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -79,16 +81,16 @@ export component SignButton inherits Rectangle {
 export component Chip inherits Rectangle {
     in property <string> text;
     in property <bool> checked;
-    in property <color> tint: Palette.foreground;
+    in property <color> tint: Theme.foreground;
     out property <bool> pressed: touch.pressed;
     callback clicked();
     height: 24px;
     min-width: label.preferred-width + 14px;
     border-radius: 4px;
     border-width: 1px;
-    border-color: root.checked ? Palette.accent-background : Palette.border;
-    background: root.checked ? Palette.accent-background.transparentize(0.7)
-        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+    border-color: root.checked ? Theme.accent-background : Theme.border;
+    background: root.checked ? Theme.accent-background.transparentize(0.7)
+        : touch.has-hover ? Theme.accent-background.transparentize(0.85)
         : transparent;
     accessible-role: button;
     accessible-label: root.text;

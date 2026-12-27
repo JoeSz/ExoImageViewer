@@ -57,6 +57,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Fény, kontraszt, színek, szintek, görbék, vagy javítás egy kattintással
 - Nyilak, vonalak, keretek, szöveg, szövegbuborékok, számok és más képek rárajzolása; végleges kitakarás tömör sávval
 - Bármely program saját gombként az eszköztárra tehető
+- Más színek és ikonok skinekkel; négy a programmal jön, és sajátot programozás nélkül is készíthetsz ([docs/skins.md](docs/skins.md), angolul)
 - Szűrők, vízjel, vörösszem-javítás, lefotózott dokumentum optimalizálása (egyenes, sima, fehér), RAW előhívása
 - Animáció készítése képekből, vagy meglévő módosítása
 - Leírás, címkék és értékelés beírása a fájlba

@@ -1,10 +1,11 @@
 // Timed series of screenshots (round 2, task 22): what, how often, how many.
 
-import { Button, CheckBox, Palette, SpinBox } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, SpinBox } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 
 component Label inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
 }
 
@@ -26,8 +27,8 @@ export component SeriesDialog inherits Rectangle {
     Rectangle {
         width: min(parent.width - 40px, 460px);
         height: series-box.preferred-height;
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 6px;
 
@@ -36,7 +37,7 @@ export component SeriesDialog inherits Rectangle {
             spacing: 10px;
             Text {
                 text: @tr("Series of screenshots");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
             }
             GridLayout {
@@ -78,7 +79,7 @@ export component SeriesDialog inherits Rectangle {
             }
             Text {
                 text: @tr("Saved in {}. Stop it in the status bar or in the menu Tools → Screenshot. A key that starts and stops it: Settings → Stand-by.", root.folder);
-                color: Palette.foreground;
+                color: Theme.foreground;
                 opacity: 0.7;
                 wrap: word-wrap;
             }

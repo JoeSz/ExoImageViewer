@@ -38,8 +38,8 @@ pub fn connect(ui: &MainWindow) {
     });
 }
 
-pub fn set_theme(index: i32) {
-    with_window(|window| window.global::<Theme>().invoke_apply(index));
+pub fn dress() {
+    with_window(skins::dress);
 }
 
 /// Closes the window; nothing is printed.
@@ -130,7 +130,7 @@ fn create(ui: &MainWindow) -> Result<PrintWindow, slint::PlatformError> {
     crate::theme::name_window(ui.window(), "");
     let window = PrintWindow::new()?;
     crate::theme::name_window(window.window(), "print");
-    theme_new_window(&window.global::<Theme>());
+    skins::dress(&window);
 
     // Runs `f` with both windows.
     let both = |f: fn(&MainWindow, &PrintWindow)| {

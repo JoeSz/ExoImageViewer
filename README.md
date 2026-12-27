@@ -57,6 +57,7 @@ shows the times on your own computer.
 - Light, contrast, colours, levels, curves, or improve with one click
 - Draw arrows, lines, frames, text, speech bubbles, numbers and other pictures; hide something for good with a solid bar
 - Put any program on the toolbar as a button of your own
+- Other colours and icons with skins; four come with it, and making one needs no programming ([docs/skins.md](docs/skins.md))
 - Filters, watermark, red-eye removal, optimizing a photographed document (straight, flat, white), developing RAW
 - Make an animation from pictures, or change one
 - Write description, tags and rating into the file
@@ -129,6 +130,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
 - `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`) and the AI assistant (`plugins/ai-assistant`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `skins/`: the skins that come with the program, only colours and SVG icons; how to make one: [docs/skins.md](docs/skins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 
 ## License

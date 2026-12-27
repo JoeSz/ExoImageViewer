@@ -64,8 +64,8 @@ pub fn connect(ui: &MainWindow) {
     ui.on_open_hex(when_free(ui, open));
 }
 
-pub fn set_theme(index: i32) {
-    with_window(|window| window.global::<Theme>().invoke_apply(index));
+pub fn dress() {
+    with_window(skins::dress);
 }
 
 fn with_window<R>(f: impl FnOnce(&HexWindow) -> R) -> Option<R> {
@@ -114,7 +114,7 @@ pub fn follow() {
 fn create() -> Result<HexWindow, slint::PlatformError> {
     let window = HexWindow::new()?;
     crate::theme::name_window(window.window(), "hex");
-    theme_new_window(&window.global::<Theme>());
+    skins::dress(&window);
     window.set_letters(crate::fonts::mono_font().into());
 
     // Changes what is shown, then draws it anew.

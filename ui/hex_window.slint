@@ -1,7 +1,7 @@
 // The bytes of the file on the screen (round 4, task 48): only for looking, searching and copying. Rust sends just the
 // lines that are to be seen; the scroll bar is made here because a big file has more lines than a list can hold.
 
-import { Button, LineEdit, ListView, Palette } from "std-widgets.slint";
+import { Button, LineEdit, ListView } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { Theme } from "tr.slint";
 
@@ -46,7 +46,7 @@ export component HexWindow inherits Window {
     preferred-height: 620px;
     min-width: 700px;
     min-height: 300px;
-    background: Palette.background;
+    background: Theme.background;
     forward-focus: keys;
 
     // --- set by Rust ---
@@ -109,6 +109,7 @@ export component HexWindow inherits Window {
         height: 0;
     }
     measure := Text {
+        color: Theme.foreground;
         visible: false;
         text: "00000000000000000000";
         font-family: root.letters;
@@ -230,8 +231,8 @@ export component HexWindow inherits Window {
                 Rectangle {
                     width: min(root.table-width, root.width - 16px - (list.visible ? 164px : 0px));
                     border-width: 1px;
-                    border-color: Palette.border;
-                    background: Palette.alternate-background;
+                    border-color: Theme.border;
+                    background: Theme.alternate-background;
 
                     view := Rectangle {
                         x: 8px;
@@ -248,7 +249,7 @@ export component HexWindow inherits Window {
                                 x: 0;
                                 width: 100%;
                                 height: 100%;
-                                property <brush> paint: span.kind < 0 ? Palette.accent-background.with-alpha(0.75) : HexColours.parts[span.kind];
+                                property <brush> paint: span.kind < 0 ? Theme.accent-background.with-alpha(0.75) : HexColours.parts[span.kind];
                                 Rectangle {
                                     x: root.bytes-x + span.from * root.letter - 2px;
                                     width: span.width * root.letter + 4px;
@@ -272,7 +273,7 @@ export component HexWindow inherits Window {
                                 text: column.text;
                                 font-family: root.letters;
                                 font-size: 14px;
-                                color: Palette.alternate-foreground;
+                                color: Theme.alternate-foreground;
                                 opacity: column.faint ? 0.6 : 1;
                             }
                         }
@@ -312,7 +313,7 @@ export component HexWindow inherits Window {
                             width: 7px;
                             height: bar.knob-height;
                             border-radius: 3.5px;
-                            background: Palette.foreground;
+                            background: Theme.foreground;
                             opacity: bar-touch.pressed ? 0.6 : bar-touch.has-hover ? 0.45 : 0.3;
                         }
                         bar-touch := TouchArea {
@@ -347,14 +348,14 @@ export component HexWindow inherits Window {
                     horizontal-stretch: 1;
                     min-width: 0px;
                     border-width: 1px;
-                    border-color: Palette.border;
-                    background: Palette.alternate-background;
+                    border-color: Theme.border;
+                    background: Theme.alternate-background;
                     clip: true;
                     if root.parts.length == 0: Text {
                         x: 10px;
                         width: parent.width - 20px;
                         text: @tr("The parts of this file type are not known.");
-                        color: Palette.alternate-foreground;
+                        color: Theme.alternate-foreground;
                         opacity: 0.7;
                         wrap: word-wrap;
                         horizontal-alignment: center;
@@ -366,8 +367,8 @@ export component HexWindow inherits Window {
                         height: parent.height - 2px;
                         for part[index] in root.parts: Rectangle {
                             height: 42px;
-                            background: index == root.current-part ? Palette.accent-background.with-alpha(0.25)
-                                : part-touch.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+                            background: index == root.current-part ? Theme.accent-background.with-alpha(0.25)
+                                : part-touch.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
                             Rectangle {
                                 x: 6px;
                                 width: 6px;
@@ -380,7 +381,7 @@ export component HexWindow inherits Window {
                                 y: 4px;
                                 width: parent.width - 30px;
                                 text: part.name + " · " + HexColours.name(part.kind);
-                                color: Palette.alternate-foreground;
+                                color: Theme.alternate-foreground;
                                 overflow: elide;
                             }
                             Text {
@@ -388,7 +389,7 @@ export component HexWindow inherits Window {
                                 y: 22px;
                                 width: parent.width - 30px;
                                 text: part.place;
-                                color: Palette.alternate-foreground;
+                                color: Theme.alternate-foreground;
                                 font-size: 12px;
                                 opacity: 0.7;
                                 overflow: elide;
@@ -411,7 +412,7 @@ export component HexWindow inherits Window {
                     min-width: 0px;
                     text: root.message != "" ? root.message : root.searching ? @tr("Searching…")
                         : root.not-found ? @tr("Not found") : root.chosen;
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                     overflow: elide;
                 }

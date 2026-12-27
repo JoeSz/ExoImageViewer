@@ -1,6 +1,8 @@
 // Plugins (src/app/plugins.rs): the note over the image while one runs, and the window for a text that one gives.
 
-import { Button, HorizontalBox, Palette, TextEdit, VerticalBox } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { Button, HorizontalBox, TextEdit, VerticalBox } from "std-widgets.slint";
 
 // An entry of the menus "Plugins" and "AI"; `file`: it only needs a file, not a picture; `index`: its number for Rust.
 export struct PluginAction {
@@ -59,6 +61,7 @@ export component PluginNote inherits Rectangle {
 }
 
 export component TextWindow inherits Window {
+    background: Theme.background;
     in property <string> heading;
     in-out property <string> text;
     // It is too long: only the beginning is here.
@@ -78,7 +81,6 @@ export component TextWindow inherits Window {
     icon: @image-url("icons/own/exoimageviewer.svg");
     preferred-width: 560px;
     preferred-height: 360px;
-    background: Palette.background;
     forward-focus: keys;
     keys := FocusScope {
         key-pressed(event) => {
@@ -97,20 +99,20 @@ export component TextWindow inherits Window {
         }
         if root.cut: Text {
             text: @tr("Only the beginning is shown. \"Copy\" and \"Save as…\" take all of it.");
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         if root.translate-state != "": Text {
             text: root.translate-state;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         HorizontalBox {
             padding: 0px;
             if root.translate-offered && !root.translating && !root.translated: Button {
-                icon: root.translate-place == "internet" ? @image-url("icons/color/place-internet.svg")
-                    : root.translate-place == "network" ? @image-url("icons/color/place-network.svg")
-                    : root.translate-place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+                icon: root.translate-place == "internet" ? Icons.place-internet
+                    : root.translate-place == "network" ? Icons.place-network
+                    : root.translate-place == "here" ? Icons.place-here : @image-url("");
                 text: root.translate-place == "internet" ? @tr("Translate (internet)") : @tr("Translate");
                 enabled: root.text != "";
                 clicked => {

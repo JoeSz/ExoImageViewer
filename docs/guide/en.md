@@ -209,6 +209,10 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG X
 
 Additional functions, in **Tools → Plugins**, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. **Text documents** can be loaded with a button on the page "Manage", and removed there; the loaded file goes into the folder `plugins/text-documents/downloaded`. Others are made by other people: such a plugin is a folder that you put into the folder shown in **Settings → Plugins**; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md).
 
+### Can it have other colours and icons?
+
+Yes: **Settings → Appearance**. Four skins come with the program: **Midnight** (dark), **Paper** (light), **High contrast** and **Line icons**. A click shows one at once, but it is only kept with **OK**. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that **Open folder** shows. How to make one: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.
+
 ### What is really in a file?
 
 **Tools → Bytes of the file (HEX)…** (**Ctrl+Shift+H**) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (`FF D8`), go to an address, and select with the mouse and copy. Nothing in the file can be changed here.

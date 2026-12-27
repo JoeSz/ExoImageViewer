@@ -3260,3 +3260,27 @@ msgstr "In den Gesichtern wurde kein rotes Auge gefunden. Wenn doch eines da ist
 
 msgid "it was made for an older version of this program"
 msgstr "es wurde für eine ältere Version dieses Programms gemacht"
+
+msgid "Appearance"
+msgstr "Darstellung"
+
+msgid "Skin: other colours and icons"
+msgstr "Skin: andere Farben und Symbole"
+
+msgid "This skin is always light."
+msgstr "Dieser Skin ist immer hell."
+
+msgid "This skin is always dark."
+msgstr "Dieser Skin ist immer dunkel."
+
+msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
+msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:"
+
+msgid "Without"
+msgstr "Ohne Skin"
+
+msgid "{} needs a newer version of the program."
+msgstr "{} braucht eine neuere Version des Programms."
+
+msgid "{} cannot be used: {}"
+msgstr "{} kann nicht verwendet werden: {}"

@@ -111,8 +111,8 @@ fn with_data<R>(f: impl FnOnce(&mut Data) -> R) -> R {
     DATA.with(|data| f(&mut data.borrow_mut()))
 }
 
-pub fn set_theme(index: i32) {
-    with_window(|w| w.global::<Theme>().invoke_apply(index));
+pub fn dress() {
+    with_window(skins::dress);
 }
 
 pub fn is_running() -> bool {
@@ -133,7 +133,7 @@ pub fn open() {
             Ok(window) => {
                 fill(&window, &with_state(|st| st.settings.animation));
                 connect(&window);
-                theme_new_window(&window.global::<Theme>());
+                skins::dress(&window);
                 ANIMATION_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
             }
             Err(err) => {

@@ -1,6 +1,7 @@
 // The "Effects" tab of the sidebar: blur, pixelate and sharpen. The result is on the canvas at once; it stays with
 // "Apply" only.
-import { Button, Palette, Slider } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, Slider } from "std-widgets.slint";
 import { Chip } from "fields.slint";
 
 export component EffectTab inherits Rectangle {
@@ -38,20 +39,20 @@ export component EffectTab inherits Rectangle {
         }
         if !root.active: Text {
             text: @tr("Choose one: the result is seen at once, and stays only with “Apply”.");
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         if root.active: HorizontalLayout {
             spacing: 8px;
             Text {
                 text: root.kind == 0 ? @tr("Radius:") : root.kind == 1 ? @tr("Block size:") : @tr("Strength:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
             Text {
                 text: round(root.strength) + (root.kind == 2 ? "%" : " px");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 horizontal-alignment: right;
                 vertical-alignment: center;
             }
@@ -68,12 +69,12 @@ export component EffectTab inherits Rectangle {
             text: root.has-selection ? @tr("Only the selected part is changed.")
                 : root.drawing ? @tr("The whole image is changed. Drag with Shift + the right mouse button to select a part.")
                 : @tr("The whole image is changed. Drag with the right mouse button to select a part.");
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         if root.active && root.kind != 2: Text {
             text: @tr("Not safe for passwords and names: blurred or pixelated text can sometimes be recovered. To hide something, use Draw → Redact (solid colour).");
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-weight: 700;
             wrap: word-wrap;
         }

@@ -31,6 +31,7 @@ mod plugins;
 mod print_window;
 mod redeye;
 mod series;
+mod skins;
 mod standby;
 mod status;
 mod straighten;
@@ -528,9 +529,10 @@ pub fn run(
         filetypes::choose(&st.settings.types_off, &st.settings.types_on, &st.settings.types_more);
         show_canvas_color(&ui, st.settings.canvas_color);
     });
-    let (transparency, theme) = with_state(|st| (st.settings.transparency, st.settings.theme));
+    let (transparency, theme, skinned) =
+        with_state(|st| (st.settings.transparency, st.settings.theme, !st.settings.skin.is_empty()));
     set_transparency(&ui, transparency);
-    if theme != ThemeChoice::System {
+    if theme != ThemeChoice::System || skinned {
         set_theme(&ui, theme);
     }
     // Also with the theme of the system, where nothing has to be set.
@@ -3381,7 +3383,12 @@ fn open_settings(ui: &MainWindow) {
                 apply_settings_window(&ui);
             }
         });
+        window.window().on_close_requested(|| {
+            skins::leave_settings(false);
+            slint::CloseRequestResponse::HideWindow
+        });
         window.on_cancel(|| {
+            skins::leave_settings(false);
             SETTINGS_WINDOW.with(|cell| {
                 if let Some(window) = cell.borrow().as_ref() {
                     let _ = window.hide();
@@ -3465,13 +3472,14 @@ fn open_settings(ui: &MainWindow) {
                 let _ = with_state(|st| st.platform.open_url(&folder.display().to_string()));
             }
         });
-        theme_new_window(&window.global::<Theme>());
+        skins::dress(&window);
         editors::connect_settings(&window);
         status::connect_settings(&window);
         plugins::connect_settings(&window);
         models::connect_settings(&window);
         assistant::connect_settings(&window);
         toolbar::connect_settings(&window);
+        skins::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
     }
     // Favourites into the shared model.
@@ -3492,6 +3500,7 @@ fn open_settings(ui: &MainWindow) {
         let Some(window) = cell.as_ref() else { return };
         editors::fill_settings(window);
         toolbar::fill_settings(&settings.toolbar);
+        skins::fill_settings(window);
         window.set_language_index(match settings.language.as_deref() {
             Some("en") => 1,
             Some("hu") => 2,
@@ -3781,8 +3790,9 @@ fn apply_settings_window(ui: &MainWindow) {
         with_state(|st| st.settings.wheel_zooms = wheel == 1);
         let theme = THEMES.get(theme.max(0) as usize).copied().unwrap_or_default();
         let look = SETTINGS_WINDOW.with(|cell| cell.borrow().as_ref().map(chosen_look)).unwrap_or_default();
+        let skin_changed = skins::leave_settings(true);
         let changed = with_state(|st| {
-            let changed = theme != st.settings.theme || look != st.settings.look;
+            let changed = skin_changed || theme != st.settings.theme || look != st.settings.look;
             st.settings.look = look;
             changed
         });
@@ -4432,7 +4442,7 @@ fn create_color_window(ui: &MainWindow) -> Result<ColorWindow, slint::PlatformEr
     crate::theme::name_window(ui.window(), "");
     let window = ColorWindow::new()?;
     crate::theme::name_window(window.window(), "color");
-    theme_new_window(&window.global::<Theme>());
+    skins::dress(&window);
 
     let weak = ui.as_weak();
     window.on_escape(move || {
@@ -4726,18 +4736,7 @@ fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
         st.settings.look.clone()
     });
     crate::theme::set_look(&look);
-    if !cfg!(target_os = "linux") {
-        ui.global::<Theme>().invoke_apply(index);
-        COLOR_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.global::<Theme>().invoke_apply(index)));
-        SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.global::<Theme>().invoke_apply(index)));
-        batch_window::set_theme(index);
-        animation_window::set_theme(index);
-        print_window::set_theme(index);
-        hex_window::set_theme(index);
-        return;
-    }
-    crate::theme::apply_qt(index);
-    crate::theme::see_through_menus(with_state(|st| st.settings.see_through_menus));
+    skins::show(ui);
     if timing() {
         let dark = is_dark(ui.get_canvas_background().color());
         log_timing(&format!("theme {choice:?}: dark {dark}"));
@@ -4746,14 +4745,6 @@ fn set_theme(ui: &MainWindow, choice: ThemeChoice) {
 
 fn is_dark(c: slint::Color) -> bool {
     u32::from(c.red()) + u32::from(c.green()) + u32::from(c.blue()) < 3 * 128
-}
-
-/// The theme for a window that is just being made (Windows, macOS; on Linux Qt has it for all windows).
-fn theme_new_window(theme: &Theme) {
-    if !cfg!(target_os = "linux") {
-        let choice = with_state(|st| st.settings.theme);
-        theme.invoke_apply(THEMES.iter().position(|t| *t == choice).unwrap_or(0) as i32);
-    }
 }
 
 /// Extra physical pixels rendered on every side of the canvas while panning: small moves then only shift the

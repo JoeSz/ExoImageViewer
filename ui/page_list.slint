@@ -1,6 +1,7 @@
 // The list at the left of the settings: the pages in groups, as in the programs of KDE. Up and down move through it.
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
 
 export struct PageEntry {
     title: string,
@@ -17,8 +18,8 @@ component PageRow inherits Rectangle {
 
     height: root.entry.page < 0 ? (root.first ? 22px : 32px) : 27px;
     border-radius: 3px;
-    background: root.entry.page < 0 ? transparent : root.chosen ? Palette.selection-background
-        : touch.has-hover ? Palette.selection-background.transparentize(0.8) : transparent;
+    background: root.entry.page < 0 ? transparent : root.chosen ? Theme.selection-background
+        : touch.has-hover ? Theme.selection-background.transparentize(0.8) : transparent;
     changed chosen => {
         if (root.chosen) {
             root.came();
@@ -41,7 +42,7 @@ component PageRow inherits Rectangle {
         padding-bottom: root.entry.page < 0 ? 3px : 0px;
         Text {
             text: root.entry.title;
-            color: root.chosen ? Palette.selection-foreground : Palette.control-foreground;
+            color: root.chosen ? Theme.selection-foreground : Theme.control-foreground;
             opacity: root.entry.page < 0 ? 0.65 : 1;
             font-size: root.entry.page < 0 ? 11px : 13px;
             vertical-alignment: root.entry.page < 0 ? bottom : center;
@@ -63,9 +64,9 @@ export component PageList inherits Rectangle {
     in property <[PageEntry]> more;
     in-out property <int> page;
     forward-focus: keys;
-    background: Palette.control-background;
+    background: Theme.control-background;
     border-width: 1px;
-    border-color: keys.has-focus ? Palette.accent-background : Palette.border;
+    border-color: keys.has-focus ? Theme.accent-background : Theme.border;
     border-radius: 4px;
     min-width: max(150px, rows.preferred-width);
     max-width: 230px;

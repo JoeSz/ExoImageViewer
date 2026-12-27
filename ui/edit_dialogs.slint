@@ -1,6 +1,7 @@
 // Image editing dialogs of round 2: fine rotation (task 14) and colour correction (task 15).
 
-import { Button, CheckBox, LineEdit, Palette, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, Slider, SpinBox, TextEdit } from "std-widgets.slint";
 import { ChoiceBox, Chip } from "fields.slint";
 import { NumberBox } from "number_box.slint";
 
@@ -40,7 +41,7 @@ export component RotatePreview inherits Rectangle {
         y: (root.height - self.height) / 2;
         background: root.transparent ? #00000000 : root.fill;
         border-width: 1px;
-        border-color: Palette.accent-background;
+        border-color: Theme.accent-background;
     }
 
     Image {
@@ -65,7 +66,7 @@ export component RotatePreview inherits Rectangle {
             width: parent.width - 2 * parent.rim;
             height: parent.height - 2 * parent.rim;
             border-width: 1px;
-            border-color: Palette.accent-background;
+            border-color: Theme.accent-background;
         }
     }
 
@@ -99,8 +100,8 @@ export component RotatePanel inherits Rectangle {
     callback accepted(float);
     callback cancelled();
 
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     // The slider covers -45..45 (straightening); bigger angles are typed. A property of its own, so setting it
@@ -133,7 +134,7 @@ export component RotatePanel inherits Rectangle {
             spacing: 6px;
             Text {
                 text: @tr("Fine rotation");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
                 vertical-alignment: center;
             }
@@ -159,7 +160,7 @@ export component RotatePanel inherits Rectangle {
             }
             Text {
                 text: "°";
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             for step in [-1, -0.1, 0.1, 1]: Button {
@@ -188,7 +189,7 @@ export component RotatePanel inherits Rectangle {
             }
             Text {
                 text: @tr("Corner colour:");
-                color: root.transparent ? Palette.foreground.transparentize(0.5) : Palette.foreground;
+                color: root.transparent ? Theme.foreground.transparentize(0.5) : Theme.foreground;
                 vertical-alignment: center;
             }
             Rectangle {
@@ -197,7 +198,7 @@ export component RotatePanel inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 background: root.fill;
                 border-width: 1px;
-                border-color: Palette.border;
+                border-color: Theme.border;
                 opacity: root.transparent ? 0.4 : 1;
             }
             LineEdit {
@@ -253,7 +254,7 @@ export component AdjustRow inherits HorizontalLayout {
         text: root.label;
         width: root.label-width;
         overflow: elide;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
     }
     Slider {
@@ -360,10 +361,10 @@ export component OverlayPanel inherits Rectangle {
     callback cancelled();
 
     property <bool> is-text: root.form.mode == 0 || root.form.source == 1;
-    property <color> dim: Palette.foreground.transparentize(0.5);
+    property <color> dim: Theme.foreground.transparentize(0.5);
 
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     TouchArea { }
@@ -376,7 +377,7 @@ export component OverlayPanel inherits Rectangle {
             spacing: 8px;
             Text {
                 text: root.form.mode == 0 ? @tr("Text") : @tr("Watermark");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
                 vertical-alignment: center;
             }
@@ -437,7 +438,7 @@ export component OverlayPanel inherits Rectangle {
             }
             Text {
                 text: "px";
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             CheckBox {
@@ -456,7 +457,7 @@ export component OverlayPanel inherits Rectangle {
             }
             Text {
                 text: @tr("Colour:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             LineEdit {
@@ -475,7 +476,7 @@ export component OverlayPanel inherits Rectangle {
             spacing: 8px;
             Text {
                 text: @tr("Place:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             ChoiceBox {
@@ -491,7 +492,7 @@ export component OverlayPanel inherits Rectangle {
             }
             Text {
                 text: @tr("Margin:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             SpinBox {
@@ -505,7 +506,7 @@ export component OverlayPanel inherits Rectangle {
             }
             if root.form.mode == 1: Text {
                 text: @tr("Width %:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.form.mode == 1: SpinBox {
@@ -519,7 +520,7 @@ export component OverlayPanel inherits Rectangle {
             }
             if root.form.mode == 1: Text {
                 text: @tr("Opacity %:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.form.mode == 1: SpinBox {
@@ -539,7 +540,7 @@ export component OverlayPanel inherits Rectangle {
             spacing: 8px;
             if root.is-text: Text {
                 text: @tr("Background:");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 vertical-alignment: center;
             }
             if root.is-text: ChoiceBox {
@@ -607,8 +608,8 @@ export component EnhanceDialog inherits Rectangle {
     Rectangle {
         width: min(parent.width - 40px, 960px);
         height: enhance-box.preferred-height;
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 6px;
 
@@ -617,7 +618,7 @@ export component EnhanceDialog inherits Rectangle {
             spacing: 10px;
             Text {
                 text: @tr("Improve image");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
             }
             HorizontalLayout {
@@ -626,7 +627,7 @@ export component EnhanceDialog inherits Rectangle {
                     spacing: 4px;
                     Text {
                         text: index == 0 ? @tr("Original") : @tr("New");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         horizontal-alignment: center;
                     }
                     Image {
@@ -713,8 +714,8 @@ export component StraightenPanel inherits Rectangle {
     callback accepted();
     callback cancelled();
 
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     HorizontalLayout {
@@ -727,7 +728,7 @@ export component StraightenPanel inherits Rectangle {
                     : root.flat ? @tr("The page is flat. Drag the corners if something at the edge is to go, and choose the look.")
                     : root.found ? @tr("The paper was found. Drag the corners if they are not exactly on it.")
                     : @tr("Drag the four corners onto the corners of the paper.");
-                color: root.usable ? Palette.foreground : #e03030;
+                color: root.usable ? Theme.foreground : #e03030;
                 font-weight: 700;
                 wrap: word-wrap;
             }
@@ -736,7 +737,7 @@ export component StraightenPanel inherits Rectangle {
                 Text {
                     text: @tr("Shape:");
                     width: 60px;
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 for name[index] in [@tr("Automatic"), @tr("A4 portrait"), @tr("A4 landscape"), @tr("Free")]: Chip {
@@ -757,7 +758,7 @@ export component StraightenPanel inherits Rectangle {
                 padding-left: 66px;
                 Text {
                     text: @tr("Width : height");
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 LineEdit {
@@ -769,7 +770,7 @@ export component StraightenPanel inherits Rectangle {
                 }
                 Text {
                     text: ":";
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 LineEdit {
@@ -788,7 +789,7 @@ export component StraightenPanel inherits Rectangle {
                 Text {
                     text: @tr("Look:");
                     width: 60px;
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 for name[index] in [@tr("Photo"), @tr("Document"), @tr("Black and white")]: Chip {
@@ -850,7 +851,7 @@ export component StraightenPanel inherits Rectangle {
             }
             Text {
                 text: root.size;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 horizontal-alignment: center;
                 font-size: 11px;
             }

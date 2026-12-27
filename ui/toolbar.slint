@@ -1,7 +1,9 @@
 // The toolbar's buttons: icon and name of each (the keys are those of src/toolbar.rs), and the list in the settings
 // where they are chosen (task 43).
 
-import { Button, CheckBox, Palette, ScrollView } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, ScrollView } from "std-widgets.slint";
 
 // One line of the list: a button, or "-", a line between two groups.
 export struct ToolRow {
@@ -25,116 +27,116 @@ export struct ToolEntry {
 export global ToolInfo {
     // Of a button of the user: its picture, or that of any program.
     public pure function own-icon(picture: image) -> image {
-        picture.width > 0 ? picture : @image-url("icons/color/program.svg")
+        picture.width > 0 ? picture : Icons.program
     }
     public pure function icon(key: string) -> image {
         if (key == "open") {
-            return @image-url("icons/color/document-open.svg");
+            return Icons.document-open;
         }
         if (key == "save") {
-            return @image-url("icons/color/document-save.svg");
+            return Icons.document-save;
         }
         if (key == "save-as") {
-            return @image-url("icons/color/document-save-as.svg");
+            return Icons.document-save-as;
         }
         if (key == "print") {
-            return @image-url("icons/color/document-print.svg");
+            return Icons.document-print;
         }
         if (key == "edit") {
-            return @image-url("icons/color/document-edit.svg");
+            return Icons.document-edit;
         }
         if (key == "undo") {
-            return @image-url("icons/color/edit-undo.svg");
+            return Icons.edit-undo;
         }
         if (key == "redo") {
-            return @image-url("icons/color/edit-redo.svg");
+            return Icons.edit-redo;
         }
         if (key == "previous") {
-            return @image-url("icons/color/go-previous.svg");
+            return Icons.go-previous;
         }
         if (key == "next") {
-            return @image-url("icons/color/go-next.svg");
+            return Icons.go-next;
         }
         if (key == "refresh") {
-            return @image-url("icons/color/view-refresh.svg");
+            return Icons.view-refresh;
         }
         if (key == "zoom-in") {
-            return @image-url("icons/color/zoom-in.svg");
+            return Icons.zoom-in;
         }
         if (key == "zoom-out") {
-            return @image-url("icons/color/zoom-out.svg");
+            return Icons.zoom-out;
         }
         if (key == "fit-window") {
-            return @image-url("icons/color/zoom-fit-best.svg");
+            return Icons.zoom-fit-best;
         }
         if (key == "fit-width") {
-            return @image-url("icons/color/zoom-fit-width.svg");
+            return Icons.zoom-fit-width;
         }
         if (key == "actual-size") {
-            return @image-url("icons/color/zoom-original.svg");
+            return Icons.zoom-original;
         }
         if (key == "full-screen") {
-            return @image-url("icons/color/view-fullscreen.svg");
+            return Icons.view-fullscreen;
         }
         if (key == "magnifier") {
-            return @image-url("icons/color/magnifier.svg");
+            return Icons.magnifier;
         }
         if (key == "rotate-left") {
-            return @image-url("icons/color/object-rotate-left.svg");
+            return Icons.object-rotate-left;
         }
         if (key == "rotate-right") {
-            return @image-url("icons/color/object-rotate-right.svg");
+            return Icons.object-rotate-right;
         }
         if (key == "rotate-fine") {
-            return @image-url("icons/color/transform-rotate.svg");
+            return Icons.transform-rotate;
         }
         if (key == "flip-h") {
-            return @image-url("icons/color/object-flip-horizontal.svg");
+            return Icons.object-flip-horizontal;
         }
         if (key == "flip-v") {
-            return @image-url("icons/color/object-flip-vertical.svg");
+            return Icons.object-flip-vertical;
         }
         if (key == "crop") {
-            return @image-url("icons/color/transform-crop.svg");
+            return Icons.transform-crop;
         }
         if (key == "select-shape") {
-            return @image-url("icons/color/select-shape.svg");
+            return Icons.select-shape;
         }
         if (key == "resize") {
-            return @image-url("icons/color/transform-scale.svg");
+            return Icons.transform-scale;
         }
         if (key == "draw") {
-            return @image-url("icons/color/image-draw.svg");
+            return Icons.image-draw;
         }
         if (key == "picker") {
-            return @image-url("icons/color/color-picker.svg");
+            return Icons.color-picker;
         }
         if (key == "compare") {
-            return @image-url("icons/color/view-compare.svg");
+            return Icons.view-compare;
         }
         if (key == "screenshot") {
-            return @image-url("icons/color/screenshot-all-monitors.svg");
+            return Icons.screenshot-all-monitors;
         }
         if (key == "batch") {
-            return @image-url("icons/color/batch.svg");
+            return Icons.batch;
         }
         if (key == "settings") {
-            return @image-url("icons/color/settings.svg");
+            return Icons.settings;
         }
         if (key == "only-picture") {
-            return @image-url("icons/color/only-picture.svg");
+            return Icons.only-picture;
         }
         if (key == "menu-bar") {
-            return @image-url("icons/color/show-menubar.svg");
+            return Icons.show-menubar;
         }
         if (key == "folders") {
-            return @image-url("icons/color/folder-tree.svg");
+            return Icons.folder-tree;
         }
         if (key == "thumbnails") {
-            return @image-url("icons/color/thumbnail-strip.svg");
+            return Icons.thumbnail-strip;
         }
         if (key == "properties") {
-            return @image-url("icons/color/sidebar.svg");
+            return Icons.sidebar;
         }
         @image-url("")
     }
@@ -258,7 +260,7 @@ component RowSign inherits Rectangle {
     callback clicked();
     width: 26px;
     border-radius: 4px;
-    background: touch.has-hover ? Palette.accent-background.transparentize(0.7) : transparent;
+    background: touch.has-hover ? Theme.accent-background.transparentize(0.7) : transparent;
     accessible-role: button;
     accessible-label: root.hint;
     accessible-action-default => {
@@ -268,7 +270,7 @@ component RowSign inherits Rectangle {
         source: root.icon;
         width: 16px;
         height: 16px;
-        colorize: Palette.foreground;
+        colorize: Theme.foreground;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
@@ -330,8 +332,8 @@ export component ToolList inherits HorizontalLayout {
                 height: root.line-height;
                 border-radius: 4px;
                 clip: true;
-                background: index == root.current ? Palette.accent-background.transparentize(0.75)
-                    : area.has-hover ? Palette.accent-background.transparentize(0.9) : transparent;
+                background: index == root.current ? Theme.accent-background.transparentize(0.75)
+                    : area.has-hover ? Theme.accent-background.transparentize(0.9) : transparent;
                 accessible-role: list-item;
                 accessible-label: row.own ? row.name : ToolInfo.name(row.key);
                 area := TouchArea {
@@ -363,14 +365,14 @@ export component ToolList inherits HorizontalLayout {
                     for line in 3: Rectangle {
                         height: 2px;
                         border-radius: 1px;
-                        background: Palette.foreground.transparentize(area.has-hover || index == root.current ? 0.35 : 0.65);
+                        background: Theme.foreground.transparentize(area.has-hover || index == root.current ? 0.35 : 0.65);
                     }
                 }
                 if row.key == "-": Rectangle {
                     x: 62px;
                     width: parent.width - 82px;
                     height: 1px;
-                    background: Palette.foreground.transparentize(0.5);
+                    background: Theme.foreground.transparentize(0.5);
                 }
                 if row.key != "-": HorizontalLayout {
                     padding-left: 32px;
@@ -395,19 +397,19 @@ export component ToolList inherits HorizontalLayout {
                     Text {
                         horizontal-stretch: 1;
                         text: row.own ? row.name : ToolInfo.name(row.key);
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                         overflow: elide;
                     }
                     if row.own: RowSign {
-                        icon: @image-url("icons/own/pencil.svg");
+                        icon: Icons.pencil;
                         hint: @tr("Edit");
                         clicked => {
                             root.edit(index);
                         }
                     }
                     if row.own: RowSign {
-                        icon: @image-url("icons/papirus/edit-delete.svg");
+                        icon: Icons.edit-delete;
                         hint: @tr("Remove");
                         clicked => {
                             root.remove-line(index);

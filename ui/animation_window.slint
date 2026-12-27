@@ -2,7 +2,8 @@
 // (dragging on it cuts all frames), times, size and format; then the progress. Filled and read by Rust
 // (src/app/animation_window.rs).
 
-import { Button, CheckBox, ListView, Palette, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, ListView, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
 
 export struct AnimationRow {
@@ -30,13 +31,13 @@ export struct AnimationForm {
 }
 
 component Label inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
     wrap: word-wrap;
 }
 
 component Heading inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     font-weight: 700;
 }
 
@@ -47,8 +48,8 @@ component Panel inherits Rectangle {
     Rectangle {
         width: min(parent.width - 40px, 460px);
         height: min(parent.height - 40px, box.preferred-height);
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 6px;
         clip: true;
@@ -61,6 +62,7 @@ component Panel inherits Rectangle {
 }
 
 export component AnimationWindow inherits Window {
+    background: Theme.background;
     title: @tr("Make an animation");
     icon: @image-url("icons/own/exoimageviewer.svg");
     preferred-width: 1040px;
@@ -203,7 +205,7 @@ export component AnimationWindow inherits Window {
                     Rectangle {
                         vertical-stretch: 1;
                         border-width: 1px;
-                        border-color: Palette.border;
+                        border-color: Theme.border;
                         DropArea {
                             can-drop(event) => {
                                 return event.proposed-action;
@@ -227,12 +229,12 @@ export component AnimationWindow inherits Window {
                             height: parent.height - 2px;
                             for row[index] in root.rows: Rectangle {
                                 height: 58px;
-                                background: row.selected ? Palette.selection-background : transparent;
-                                property <brush> ink: row.selected ? Palette.selection-foreground : Palette.foreground;
+                                background: row.selected ? Theme.selection-background : transparent;
+                                property <brush> ink: row.selected ? Theme.selection-foreground : Theme.foreground;
                                 Rectangle {
                                     x: 0;
                                     width: 3px;
-                                    background: index == root.shown ? Palette.accent-background : transparent;
+                                    background: index == root.shown ? Theme.accent-background : transparent;
                                 }
                                 Image {
                                     x: 8px;
@@ -332,7 +334,7 @@ export component AnimationWindow inherits Window {
                         vertical-stretch: 1;
                         horizontal-stretch: 1;
                         min-width: 160px;
-                        background: Palette.alternate-background;
+                        background: Theme.alternate-background;
                         clip: true;
                         property <float> zoom: min((self.width - 16px) / 1px / max(1, root.canvas-width), (self.height - 16px) / 1px / max(1, root.canvas-height), 3);
                         if root.has-frames && root.canvas-width > 0: Rectangle {

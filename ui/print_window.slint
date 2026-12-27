@@ -1,7 +1,8 @@
 // Printing (round 2, task 18; round 4, task 42): how the image is laid on the paper, with a preview, then the system's
 // print dialog (or quick print on the default printer). The printer is chosen in the system's dialog.
 
-import { Button, CheckBox, LineEdit, Palette, SpinBox } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, Chip } from "fields.slint";
 
 // A place on the paper, as parts of the paper (0..1).
@@ -30,7 +31,7 @@ component Line inherits HorizontalLayout {
     spacing: 8px;
     Text {
         text: root.label;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         width: 120px;
         wrap: word-wrap;
@@ -52,7 +53,7 @@ component NumberField inherits HorizontalLayout {
     if root.label != "": Text {
         text: root.label;
         width: root.label-width;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
     }
     LineEdit {
@@ -66,6 +67,7 @@ component NumberField inherits HorizontalLayout {
 }
 
 export component PrintWindow inherits Window {
+    background: Theme.background;
     title: @tr("Print");
     icon: @image-url("icons/own/exoimageviewer.svg");
     always-on-top: true;
@@ -225,7 +227,7 @@ export component PrintWindow inherits Window {
                     }
                     Text {
                         text: "×";
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberField {
@@ -236,7 +238,7 @@ export component PrintWindow inherits Window {
                     }
                     Text {
                         text: root.unit;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     Rest { }
@@ -246,7 +248,7 @@ export component PrintWindow inherits Window {
                     Text {
                         horizontal-stretch: 1;
                         text: root.size-text;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         opacity: 0.8;
                         wrap: word-wrap;
                     }
@@ -258,7 +260,7 @@ export component PrintWindow inherits Window {
                         width: 76px;
                         height: 76px;
                         border-width: 1px;
-                        border-color: Palette.border;
+                        border-color: Theme.border;
                         border-radius: 3px;
                         for index in 9: Rectangle {
                             property <bool> chosen: root.place == index;
@@ -267,9 +269,9 @@ export component PrintWindow inherits Window {
                             width: 22px;
                             height: 22px;
                             border-radius: 2px;
-                            background: self.chosen ? Palette.accent-background
-                                : spot.has-hover ? Palette.accent-background.transparentize(0.7)
-                                : Palette.foreground.transparentize(0.9);
+                            background: self.chosen ? Theme.accent-background
+                                : spot.has-hover ? Theme.accent-background.transparentize(0.7)
+                                : Theme.foreground.transparentize(0.9);
                             accessible-role: button;
                             accessible-label: @tr("Position {} of 9", index + 1);
                             accessible-action-default => {
@@ -378,7 +380,7 @@ export component PrintWindow inherits Window {
                 }
                 Text {
                     text: @tr("The printer is chosen in the system's print dialog. If another paper is chosen there, the image is fitted to that one.");
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     opacity: 0.7;
                     wrap: word-wrap;
                 }

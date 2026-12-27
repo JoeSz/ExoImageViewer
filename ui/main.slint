@@ -1,12 +1,13 @@
 // Main window: menu bar, toolbar, image canvas and status bar.
 // The canvas only shows a finished pixel buffer from Rust; Rust also decides what every key and mouse action does.
 
-import { Button, CheckBox, LineEdit, Palette, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
+import { Icons } from "icons.slint";
+import { Button, CheckBox, LineEdit, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { SlidePanel } from "slide.slint";
-import { Pixels, Theme, Tr } from "tr.slint";
+import { Pixels, SkinColors, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ModelRow, ProgramRow, RectField, PluginRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
+import { ModelRow, ProgramRow, RectField, PluginRow, SettingsWindow, SkinRow, StatusRow, TypeRow } from "settings_window.slint";
 import { PageEntry } from "page_list.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
@@ -39,7 +40,7 @@ import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 export struct SelNumbers {
     x: float,
@@ -80,7 +81,7 @@ component Histogram inherits Rectangle {
         width: max(root.width / root.values.length - 1px, 1px);
         height: max(value * root.height, 1px);
         y: root.height - self.height;
-        background: Palette.accent-background;
+        background: Theme.accent-background;
         border-radius: 1px;
     }
 }
@@ -104,11 +105,11 @@ component ToolButton inherits Rectangle {
     height: 30px;
     border-radius: 4px;
     border-width: (touch.has-hover || root.checked) && root.enabled ? 1px : 0px;
-    border-color: Palette.accent-background;
+    border-color: Theme.accent-background;
     background: !root.enabled ? transparent
-        : touch.pressed ? Palette.accent-background.transparentize(0.6)
-        : root.checked ? Palette.accent-background.transparentize(0.7)
-        : touch.has-hover ? Palette.accent-background.transparentize(0.85)
+        : touch.pressed ? Theme.accent-background.transparentize(0.6)
+        : root.checked ? Theme.accent-background.transparentize(0.7)
+        : touch.has-hover ? Theme.accent-background.transparentize(0.85)
         : transparent;
     accessible-role: button;
     accessible-label: root.hint;
@@ -145,7 +146,7 @@ component ToolSeparator inherits Rectangle {
     height: 30px;
     Rectangle {
         height: 22px;
-        background: Palette.border;
+        background: Theme.border;
     }
 }
 
@@ -158,7 +159,7 @@ component ToolArrow inherits Rectangle {
     width: 14px;
     height: 30px;
     border-radius: 4px;
-    background: area.has-hover ? Palette.accent-background.transparentize(0.85) : transparent;
+    background: area.has-hover ? Theme.accent-background.transparentize(0.85) : transparent;
     accessible-role: button;
     accessible-label: root.hint;
     accessible-action-default => {
@@ -170,13 +171,13 @@ component ToolArrow inherits Rectangle {
         height: 5px;
         viewbox-width: 8;
         viewbox-height: 5;
-        fill: Palette.foreground;
+        fill: Theme.foreground;
         commands: "M 0 0 L 8 0 L 4 5 Z";
     }
     if root.double: Text {
         text: "»";
         font-size: 18px;
-        color: Palette.foreground;
+        color: Theme.foreground;
     }
     area := TouchArea {
         clicked => {
@@ -192,6 +193,7 @@ component ToolArrow inherits Rectangle {
 
 // Not to be seen: a name of the menu bar, to know its width. (linux-menu/menu.slint draws it with 8 px on both sides.)
 component MenuWidth inherits Text {
+    color: Theme.foreground;
     out property <length> place: self.preferred-width + 16px;
     x: 0px;
     y: 0px;
@@ -199,6 +201,7 @@ component MenuWidth inherits Text {
 }
 
 export component MainWindow inherits Window {
+    background: Theme.background;
     title: root.window-title;
     icon: @image-url("icons/own/exoimageviewer.svg");
     preferred-width: 1000px;
@@ -818,12 +821,18 @@ export component MainWindow inherits Window {
     // The colour around the image: that of the program, or an own one (settings).
     in property <bool> canvas-colored;
     in property <color> canvas-color;
-    property <color> canvas-ink: !root.canvas-colored ? Palette.foreground
+    property <color> canvas-ink: !root.canvas-colored ? Theme.foreground
         : root.canvas-color.to-hsv().value < 0.6 ? white : black;
-    out property <brush> canvas-background: root.canvas-colored ? root.canvas-color : Palette.alternate-background;
+    out property <brush> canvas-background: root.canvas-colored ? root.canvas-color : Theme.canvas;
     // Another theme: the picture on the canvas holds the old colour around the image.
     changed canvas-background => {
         root.canvas-resized();
+    }
+    // The system went from light to dark, or back: a skin may have colours for both.
+    property <bool> system-dark: Theme.is-dark;
+    callback system-colors-changed();
+    changed system-dark => {
+        root.system-colors-changed();
     }
     // Behind transparent areas: 0 squares, 1 white, 2 black, 3 as around the image.
     in-out property <int> transparency;
@@ -3602,7 +3611,7 @@ export component MainWindow inherits Window {
                     width: root.image-w + 2px;
                     height: root.image-h + 2px;
                     border-width: 1px;
-                    border-color: Palette.foreground.transparentize(0.5);
+                    border-color: Theme.foreground.transparentize(0.5);
                 }
 
                 // Selection like in the old JSImageViewer: a faint overlay in the highlight colour with a frame
@@ -3613,9 +3622,9 @@ export component MainWindow inherits Window {
                     width: root.sel-w;
                     height: root.sel-h;
                     // (Clear while blur, pixelate or sharpen shows its result inside.)
-                    background: root.effect-open || root.sel-outline != "" ? transparent : Palette.accent-background.transparentize(0.7);
+                    background: root.effect-open || root.sel-outline != "" ? transparent : Theme.accent-background.transparentize(0.7);
                     border-width: 1px;
-                    border-color: root.sel-outline != "" ? Palette.accent-background.transparentize(0.55) : Palette.accent-background;
+                    border-color: root.sel-outline != "" ? Theme.accent-background.transparentize(0.55) : Theme.accent-background;
 
                     if root.sel-outline != "": Path {
                         width: 100%;
@@ -3623,8 +3632,8 @@ export component MainWindow inherits Window {
                         viewbox-width: self.width / 1px;
                         viewbox-height: self.height / 1px;
                         commands: root.sel-outline;
-                        fill: root.effect-open ? transparent : Palette.accent-background.transparentize(0.7);
-                        stroke: Palette.accent-background;
+                        fill: root.effect-open ? transparent : Theme.accent-background.transparentize(0.7);
+                        stroke: Theme.accent-background;
                         stroke-width: 1px;
                     }
 
@@ -3638,7 +3647,7 @@ export component MainWindow inherits Window {
                         height: 8px;
                         background: #ffffff;
                         border-width: 1px;
-                        border-color: Palette.accent-background;
+                        border-color: Theme.accent-background;
                     }
                 }
 
@@ -3916,12 +3925,12 @@ export component MainWindow inherits Window {
                     easing: ease-in-out;
                 }
                 clip: true;
-                background: Palette.background;
+                background: Theme.background;
 
                 Rectangle {
                     x: 0;
                     width: 1px;
-                    background: Palette.border;
+                    background: Theme.border;
                 }
 
                 for name[index] in [@tr("Information"), @tr("Adjust"), @tr("Effects")]: Rectangle {
@@ -3929,7 +3938,7 @@ export component MainWindow inherits Window {
                     y: 0;
                     width: 299px / 3;
                     height: 30px;
-                    background: tab-touch.has-hover && root.sidebar-tab != index ? Palette.alternate-background : transparent;
+                    background: tab-touch.has-hover && root.sidebar-tab != index ? Theme.alternate-background : transparent;
                     accessible-role: tab;
                     accessible-label: name;
                     accessible-item-selected: root.sidebar-tab == index;
@@ -3939,13 +3948,13 @@ export component MainWindow inherits Window {
                     Text {
                         // The dot: something is set there and not yet applied.
                         text: name + ((index == 1 && root.tone-pending) || (index == 2 && root.effect-open) ? " •" : "");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-weight: root.sidebar-tab == index ? 700 : 400;
                     }
                     Rectangle {
                         y: parent.height - self.height;
                         height: root.sidebar-tab == index ? 3px : 1px;
-                        background: root.sidebar-tab == index ? Palette.accent-background : Palette.border;
+                        background: root.sidebar-tab == index ? Theme.accent-background : Theme.border;
                     }
                     tab-touch := TouchArea {
                         clicked => {
@@ -3963,12 +3972,12 @@ export component MainWindow inherits Window {
                     y: 30px;
                     width: 299px;
                     height: locked-text.preferred-height + 16px;
-                    background: Palette.accent-background.transparentize(0.75);
+                    background: Theme.accent-background.transparentize(0.75);
                     locked-text := Text {
                         x: 10px;
                         width: parent.width - 20px;
                         text: @tr("Finish the current change first (OK or Cancel), then this can be used.");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         wrap: word-wrap;
                     }
                 }
@@ -4110,7 +4119,7 @@ export component MainWindow inherits Window {
                                 spacing: 6px;
                                 Text {
                                     text: @tr("Properties");
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     font-weight: 700;
                                     vertical-alignment: center;
                                     horizontal-stretch: 1;
@@ -4130,7 +4139,7 @@ export component MainWindow inherits Window {
                                 title: root.info-camera-title;
                                 if root.info-camera-sub != "": Text {
                                     text: root.info-camera-sub;
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     opacity: 0.65;
                                     font-size: 11px;
                                     wrap: word-wrap;
@@ -4139,7 +4148,7 @@ export component MainWindow inherits Window {
                                     spacing: 4px;
                                     alignment: start;
                                     for chip in root.info-chips: Rectangle {
-                                        background: Palette.background;
+                                        background: Theme.background;
                                         border-radius: 9px;
                                         HorizontalLayout {
                                             padding-left: 7px;
@@ -4148,7 +4157,7 @@ export component MainWindow inherits Window {
                                             padding-bottom: 2px;
                                             Text {
                                                 text: chip;
-                                                color: Palette.foreground;
+                                                color: Theme.foreground;
                                                 font-size: 11px;
                                             }
                                         }
@@ -4159,7 +4168,7 @@ export component MainWindow inherits Window {
                                 title: root.info-file-title;
                                 for text in root.info-file-lines: Text {
                                     text: text;
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     opacity: 0.65;
                                     font-size: 11px;
                                     wrap: word-wrap;
@@ -4237,7 +4246,7 @@ export component MainWindow inherits Window {
                                 title: Tr.info-label("gps");
                                 Text {
                                     text: root.info-gps;
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     font-size: 11px;
                                     wrap: word-wrap;
                                 }
@@ -4249,7 +4258,7 @@ export component MainWindow inherits Window {
                                 }
                                 if root.map-image.width > 0: Text {
                                     text: "© OpenStreetMap contributors";
-                                    color: Palette.foreground;
+                                    color: Theme.foreground;
                                     opacity: 0.6;
                                     font-size: 9px;
                                 }
@@ -4266,7 +4275,7 @@ export component MainWindow inherits Window {
                                     }
                                     if root.map-failed: Text {
                                         text: @tr("No connection to the map server");
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         font-size: 11px;
                                         vertical-alignment: center;
                                     }
@@ -4392,7 +4401,7 @@ export component MainWindow inherits Window {
                 // The place of the mouse changes its width all the time: everything on its right stands still.
                 Text {
                     text: root.status-right;
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 if root.series-running: Text {
@@ -4406,11 +4415,11 @@ export component MainWindow inherits Window {
                     height: 22px;
                     border-width: 1px;
                     border-radius: 3px;
-                    border-color: Palette.border;
-                    background: stop-area.has-hover ? Palette.border : Palette.control-background;
+                    border-color: Theme.border;
+                    background: stop-area.has-hover ? Theme.border : Theme.control-background;
                     stop-label := Text {
                         text: @tr("Stop");
-                        color: Palette.control-foreground;
+                        color: Theme.control-foreground;
                     }
                     stop-area := TouchArea {
                         clicked => {
@@ -4450,7 +4459,7 @@ export component MainWindow inherits Window {
                     alignment: end;
                     Text {
                         text: "X";
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
@@ -4467,7 +4476,7 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "Y";
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
@@ -4499,7 +4508,7 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "×";
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
@@ -4549,8 +4558,8 @@ export component MainWindow inherits Window {
                     height: 22px;
                     border-width: 1px;
                     border-radius: 3px;
-                    border-color: zoom-input.has-focus ? Palette.accent-background : Palette.border;
-                    background: Palette.control-background;
+                    border-color: zoom-input.has-focus ? Theme.accent-background : Theme.border;
+                    background: Theme.control-background;
                     opacity: root.has-image && !root.video-open ? 1 : 0.5;
 
                     zoom-input := TextInput {
@@ -4559,7 +4568,7 @@ export component MainWindow inherits Window {
                         height: parent.height;
                         vertical-alignment: center;
                         text <=> root.zoom-text;
-                        color: Palette.control-foreground;
+                        color: Theme.control-foreground;
                         enabled: root.has-image && !root.video-open;
                         single-line: true;
                         changed has-focus => {
@@ -4586,7 +4595,7 @@ export component MainWindow inherits Window {
                             viewbox-width: 8;
                             viewbox-height: 5;
                             commands: "M 0 0 L 8 0 L 4 5 Z";
-                            fill: Palette.control-foreground;
+                            fill: Theme.control-foreground;
                         }
                     }
 
@@ -4602,21 +4611,21 @@ export component MainWindow inherits Window {
                         height: root.zoom-choices.length * 22px + 4px;
 
                         Rectangle {
-                            background: Palette.background;
+                            background: Theme.background;
                             border-width: 1px;
-                            border-color: Palette.border;
+                            border-color: Theme.border;
                             border-radius: 3px;
 
                             VerticalLayout {
                                 padding: 2px;
                                 for choice in root.zoom-choices: Rectangle {
                                     height: 22px;
-                                    background: item-touch.has-hover ? Palette.accent-background.transparentize(0.7)
+                                    background: item-touch.has-hover ? Theme.accent-background.transparentize(0.7)
                                         : transparent;
                                     Text {
                                         x: 6px;
                                         text: choice;
-                                        color: Palette.foreground;
+                                        color: Theme.foreground;
                                         vertical-alignment: center;
                                         font-weight: choice == root.zoom-text ? 700 : 400;
                                     }
@@ -4702,8 +4711,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 520px);
                 height: ask-box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -4712,7 +4721,7 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: root.ask-text;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {
@@ -4749,8 +4758,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 360px);
                 height: saving-box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -4765,7 +4774,7 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: Tr.saving(root.saving-name, root.saving-percent);
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -4780,8 +4789,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 440px);
                 height: save-box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -4790,7 +4799,7 @@ export component MainWindow inherits Window {
                     spacing: 10px;
                     Text {
                         text: root.save-file-name;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-weight: 700;
                         overflow: elide;
                     }
@@ -4798,7 +4807,7 @@ export component MainWindow inherits Window {
                         spacing: 8px;
                         Text {
                             text: @tr("JPEG quality");
-                            color: Palette.foreground;
+                            color: Theme.foreground;
                             vertical-alignment: center;
                         }
                         SpinBox {
@@ -4811,7 +4820,7 @@ export component MainWindow inherits Window {
                         spacing: 8px;
                         Text {
                             text: @tr("PNG compression");
-                            color: Palette.foreground;
+                            color: Theme.foreground;
                             vertical-alignment: center;
                         }
                         ChoiceBox {
@@ -4829,7 +4838,7 @@ export component MainWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: @tr("WebP quality");
-                                color: Palette.foreground;
+                                color: Theme.foreground;
                                 vertical-alignment: center;
                             }
                             SpinBox {
@@ -4841,7 +4850,7 @@ export component MainWindow inherits Window {
                     }
                     if root.save-format == "other": Text {
                         text: @tr("This format has no options.");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                     }
                     HorizontalLayout {
                         alignment: end;
@@ -4876,8 +4885,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 460px);
                 height: rename-box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -4886,7 +4895,7 @@ export component MainWindow inherits Window {
                     spacing: 10px;
                     Text {
                         text: @tr("New file name");
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-weight: 700;
                     }
                     rename-edit := LineEdit {
@@ -4903,16 +4912,16 @@ export component MainWindow inherits Window {
                     }
                     if root.assistant-name-state != "": Text {
                         text: root.assistant-name-state;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         opacity: 0.8;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {
                         spacing: 8px;
                         if root.assistant.offered && root.is-picture: Button {
-                            icon: root.assistant.place == "internet" ? @image-url("icons/color/place-internet.svg")
-                                : root.assistant.place == "network" ? @image-url("icons/color/place-network.svg")
-                                : root.assistant.place == "here" ? @image-url("icons/color/place-here.svg") : @image-url("");
+                            icon: root.assistant.place == "internet" ? Icons.place-internet
+                                : root.assistant.place == "network" ? Icons.place-network
+                                : root.assistant.place == "here" ? Icons.place-here : @image-url("");
                             text: root.assistant.place == "internet" ? @tr("Name from AI (internet)") : @tr("Name from AI");
                             clicked => {
                                 root.assistant-name();
@@ -4952,8 +4961,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 420px);
                 height: resize-box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -4962,7 +4971,7 @@ export component MainWindow inherits Window {
                     spacing: 10px;
                     Text {
                         text: @tr("Resize image") + "  (" + root.orig-w + " × " + root.orig-h + ")";
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         font-weight: 700;
                     }
                     GridLayout {
@@ -4970,7 +4979,7 @@ export component MainWindow inherits Window {
                         Row {
                             Text {
                                 text: @tr("Width");
-                                color: Palette.foreground;
+                                color: Theme.foreground;
                                 vertical-alignment: center;
                             }
                             SpinBox {
@@ -4987,7 +4996,7 @@ export component MainWindow inherits Window {
                         Row {
                             Text {
                                 text: @tr("Height");
-                                color: Palette.foreground;
+                                color: Theme.foreground;
                                 vertical-alignment: center;
                             }
                             SpinBox {
@@ -5152,8 +5161,8 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(parent.width - 40px, 520px);
                 height: box.preferred-height;
-                background: Palette.background;
-                border-color: Palette.border;
+                background: Theme.background;
+                border-color: Theme.border;
                 border-width: 1px;
                 border-radius: 6px;
 
@@ -5162,7 +5171,7 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Text {
                         text: root.info-text;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {

@@ -2,7 +2,8 @@
 // recipes (saved settings, round 3, task 38), the operations (batch_steps.slint), the name pattern and the output on tabs; then the question before the start, the progress and
 // the report as panels over the window. Filled and read by Rust (src/app/batch_window.rs).
 
-import { Button, CheckBox, LineEdit, ListView, Palette, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, CheckBox, LineEdit, ListView, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { BatchForm, StepText, StepsTab } from "batch_steps.slint";
 
@@ -24,18 +25,18 @@ export struct BatchReportRow {
 
 // A label in front of a field, all labels of a tab the same width.
 component FieldLabel inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
     min-width: 150px;
 }
 
 component PlainText inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     vertical-alignment: center;
 }
 
 component Hint inherits Text {
-    color: Palette.foreground;
+    color: Theme.foreground;
     opacity: 0.7;
     wrap: word-wrap;
 }
@@ -53,8 +54,8 @@ component Overlay inherits Rectangle {
     Rectangle {
         width: min(parent.width - 40px, root.panel-width);
         height: min(parent.height - 40px, box.preferred-height);
-        background: Palette.background;
-        border-color: Palette.border;
+        background: Theme.background;
+        border-color: Theme.border;
         border-width: 1px;
         border-radius: 6px;
         clip: true;
@@ -67,6 +68,7 @@ component Overlay inherits Rectangle {
 }
 
 export component BatchWindow inherits Window {
+    background: Theme.background;
     title: @tr("Batch processing");
     icon: @image-url("icons/own/exoimageviewer.svg");
     preferred-width: 940px;
@@ -240,7 +242,7 @@ export component BatchWindow inherits Window {
                 wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: center;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 opacity: 0.7;
                 text: root.recipe-index > 0 && root.recipe-changed ? @tr("changed, not saved")
                     : root.recipe-index > 0 ? "" : @tr("All settings of this window under a name");
@@ -251,7 +253,7 @@ export component BatchWindow inherits Window {
         Rectangle {
             vertical-stretch: 1;
             min-height: 160px;
-            border-color: Palette.border;
+            border-color: Theme.border;
             border-width: 1px;
             VerticalLayout {
                 padding: 1px;
@@ -263,7 +265,7 @@ export component BatchWindow inherits Window {
                     Text {
                         text: @tr("File");
                         font-weight: 700;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         horizontal-stretch: 1;
                         preferred-width: 1px;
                         overflow: elide;
@@ -272,7 +274,7 @@ export component BatchWindow inherits Window {
                     Text {
                         text: @tr("New name");
                         font-weight: 700;
-                        color: Palette.foreground;
+                        color: Theme.foreground;
                         horizontal-stretch: 1;
                         preferred-width: 1px;
                         overflow: elide;
@@ -282,7 +284,7 @@ export component BatchWindow inherits Window {
                 if root.rows.length == 0: Text {
                     vertical-stretch: 1;
                     text: @tr("Add images with the buttons above.");
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     opacity: 0.6;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -291,7 +293,7 @@ export component BatchWindow inherits Window {
                     vertical-stretch: 1;
                     for row[index] in root.rows: Rectangle {
                         height: 24px;
-                        background: index == root.selected ? Palette.selection-background : transparent;
+                        background: index == root.selected ? Theme.selection-background : transparent;
                         TouchArea {
                             clicked => {
                                 root.selected = index;
@@ -303,7 +305,7 @@ export component BatchWindow inherits Window {
                             spacing: 8px;
                             Text {
                                 text: row.old-name;
-                                color: index == root.selected ? Palette.selection-foreground : Palette.foreground;
+                                color: index == root.selected ? Theme.selection-foreground : Theme.foreground;
                                 horizontal-stretch: 1;
                                 preferred-width: 1px;
                                 overflow: elide;
@@ -313,7 +315,7 @@ export component BatchWindow inherits Window {
                                 text: row.problem == 0 ? row.new-name
                                     : row.problem == 2 ? root.problem-text(2)
                                     : row.new-name + "  (" + root.problem-text(row.problem) + ")";
-                                color: row.problem != 0 ? #e03030 : index == root.selected ? Palette.selection-foreground : Palette.foreground;
+                                color: row.problem != 0 ? #e03030 : index == root.selected ? Theme.selection-foreground : Theme.foreground;
                                 horizontal-stretch: 1;
                                 preferred-width: 1px;
                                 overflow: elide;
@@ -645,7 +647,7 @@ export component BatchWindow inherits Window {
             Text {
                 text: root.error-text != "" ? root.error-text
                     : @tr("Files: {}", root.rows.length) + (root.problem-count > 0 ? "   " + @tr("Problems: {}", root.problem-count) : "");
-                color: root.problem-count > 0 || root.error-text != "" ? #e03030 : Palette.foreground;
+                color: root.problem-count > 0 || root.error-text != "" ? #e03030 : Theme.foreground;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
@@ -671,7 +673,7 @@ export component BatchWindow inherits Window {
     if root.stage == 1: Overlay {
         Text {
             text: @tr("Process {} files?", root.rows.length);
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-weight: 700;
         }
         if root.form.fix-orientation: PlainText {
@@ -684,7 +686,7 @@ export component BatchWindow inherits Window {
                     property <string> detail: StepText.detail(kind, root.form);
                     height: 22px;
                     text: "• " + StepText.name(kind) + (self.detail != "" ? ": " + self.detail : "");
-                    color: Palette.foreground;
+                    color: Theme.foreground;
                     overflow: elide;
                     vertical-alignment: center;
                 }
@@ -701,12 +703,12 @@ export component BatchWindow inherits Window {
         }
         if root.form.artist != "": Text {
             text: "• " + @tr("Artist:") + " " + root.form.artist;
-            color: Palette.foreground;
+            color: Theme.foreground;
             overflow: elide;
         }
         if root.form.copyright != "": Text {
             text: "• " + @tr("Copyright:") + " " + root.form.copyright;
-            color: Palette.foreground;
+            color: Theme.foreground;
             overflow: elide;
         }
         if root.form.file-time: PlainText {
@@ -717,7 +719,7 @@ export component BatchWindow inherits Window {
         }
         if !root.form.overwrite-originals: Text {
             text: "• " + @tr("Output folder:") + " " + (root.form.folder != "" ? root.form.folder : @tr("“exo-batch” next to each image"));
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         if !root.form.overwrite-originals && root.form.trash-originals: PlainText {
@@ -799,7 +801,7 @@ export component BatchWindow inherits Window {
         Text {
             text: @tr("Done: {}", root.ok-count) + "   " + @tr("Skipped: {}", root.skipped-count) + "   " + @tr("Failed: {}", root.failed-count)
                 + (root.not-started-count > 0 ? "   " + @tr("Not started: {}", root.not-started-count) : "");
-            color: root.failed-count > 0 ? #e03030 : Palette.foreground;
+            color: root.failed-count > 0 ? #e03030 : Theme.foreground;
             font-weight: 700;
         }
         if root.report.length > 0: ListView {
@@ -818,7 +820,7 @@ export component BatchWindow inherits Window {
                         : row.kind == 9 ? @tr("only the first picture of the animation or of the pages; the original stays")
                         : row.kind == 7 ? @tr("the file date could not be set")
                         : @tr("skipped") + ", " + root.problem-text(row.kind));
-                    color: row.kind == 0 ? #e03030 : Palette.foreground;
+                    color: row.kind == 0 ? #e03030 : Theme.foreground;
                     overflow: elide;
                     vertical-alignment: center;
                 }
@@ -840,7 +842,7 @@ export component BatchWindow inherits Window {
         panel-width: 460px;
         Text {
             text: @tr("Save the settings as a recipe");
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-weight: 700;
         }
         HorizontalLayout {
@@ -867,7 +869,7 @@ export component BatchWindow inherits Window {
         Hint {
             text: root.recipe-exists ? @tr("There is a recipe with this name: it is replaced.")
                 : @tr("Everything set in this window is saved, but not the list of images.");
-            color: root.recipe-exists ? #e03030 : Palette.foreground;
+            color: root.recipe-exists ? #e03030 : Theme.foreground;
         }
         HorizontalLayout {
             spacing: 8px;
@@ -893,7 +895,7 @@ export component BatchWindow inherits Window {
         panel-width: 420px;
         Text {
             text: @tr("Remove the recipe “{}”? The settings in the window stay.", root.recipes[root.recipe-index]);
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
         }
         HorizontalLayout {

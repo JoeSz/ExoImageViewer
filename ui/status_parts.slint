@@ -1,7 +1,8 @@
 // The text on the left of the status bar: name, place in the folder, size ... Each part says what it is when the mouse
 // rests on it.
 
-import { Palette } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+
 
 // `kind`: "name", "place", "size", "pixels", "ratio", "paper", "date"; anything else explains itself.
 export struct StatusPart {
@@ -41,7 +42,7 @@ export component StatusParts inherits Rectangle {
         width: 100%;
         height: 100%;
         text: root.text;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -54,6 +55,7 @@ export component StatusParts inherits Rectangle {
         for part[index] in root.parts: Rectangle {
             width: ruler.preferred-width;
             ruler := Text {
+                color: Theme.foreground;
                 visible: false;
                 text: index == 0 ? part.text : " | " + part.text;
             }

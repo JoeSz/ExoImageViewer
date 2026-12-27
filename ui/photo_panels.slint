@@ -1,6 +1,7 @@
 // Panels under the canvas for photos: developing a RAW file (task 36), removing red eyes (task 37) and objects (task 50).
 
-import { Button, Palette, Slider } from "std-widgets.slint";
+import { Theme } from "tr.slint";
+import { Button, Slider } from "std-widgets.slint";
 
 component Value inherits HorizontalLayout {
     in property <string> name;
@@ -14,7 +15,7 @@ component Value inherits HorizontalLayout {
     Text {
         text: root.name;
         width: 96px;
-        color: Palette.foreground;
+        color: Theme.foreground;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -32,7 +33,7 @@ component Value inherits HorizontalLayout {
     Text {
         text: root.shown;
         width: 40px;
-        color: Palette.foreground;
+        color: Theme.foreground;
         horizontal-alignment: right;
         vertical-alignment: center;
     }
@@ -51,8 +52,8 @@ export component DevelopPanel inherits Rectangle {
     pure function signed(value: float) -> string {
         (value > 0 ? "+" : "") + value
     }
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     VerticalLayout {
@@ -62,14 +63,14 @@ export component DevelopPanel inherits Rectangle {
             spacing: 8px;
             Text {
                 text: @tr("Develop RAW");
-                color: Palette.foreground;
+                color: Theme.foreground;
                 font-weight: 700;
                 vertical-alignment: center;
             }
             Text {
                 text: root.busy ? @tr("Working…") : @tr("Zero everywhere: as the camera set it.");
                 horizontal-stretch: 1;
-                color: Palette.foreground;
+                color: Theme.foreground;
                 opacity: 0.7;
                 vertical-alignment: center;
                 overflow: elide;
@@ -164,8 +165,8 @@ export component RedEyePanel inherits Rectangle {
     callback automatic();
     callback undo();
     callback closed();
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     HorizontalLayout {
@@ -173,7 +174,7 @@ export component RedEyePanel inherits Rectangle {
         spacing: 8px;
         Text {
             text: @tr("Red-eye removal");
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-weight: 700;
             vertical-alignment: center;
         }
@@ -184,7 +185,7 @@ export component RedEyePanel inherits Rectangle {
                 : root.count > 0 ? @tr("Eyes corrected: {}. Click on the next one, or close the panel.", root.count)
                 : @tr("Click on the red pupil, or draw a frame around it with the right mouse button.");
             horizontal-stretch: 1;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
             vertical-alignment: center;
         }
@@ -221,8 +222,8 @@ export component ClearPanel inherits Rectangle {
     callback accepted();
     callback undo();
     callback closed();
-    background: Palette.background;
-    border-color: Palette.border;
+    background: Theme.background;
+    border-color: Theme.border;
     border-width: 1px;
 
     HorizontalLayout {
@@ -230,7 +231,7 @@ export component ClearPanel inherits Rectangle {
         spacing: 8px;
         Text {
             text: @tr("Remove an object");
-            color: Palette.foreground;
+            color: Theme.foreground;
             font-weight: 700;
             vertical-alignment: center;
         }
@@ -239,13 +240,13 @@ export component ClearPanel inherits Rectangle {
                 : @tr("Paint over it with the left mouse button, or draw a line around it.");
             min-width: 60px;
             horizontal-stretch: 2;
-            color: Palette.foreground;
+            color: Theme.foreground;
             wrap: word-wrap;
             vertical-alignment: center;
         }
         Text {
             text: @tr("Brush");
-            color: Palette.foreground;
+            color: Theme.foreground;
             vertical-alignment: center;
         }
         Slider {
