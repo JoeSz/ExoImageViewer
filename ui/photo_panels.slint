@@ -155,7 +155,13 @@ export component DevelopPanel inherits Rectangle {
 
 export component RedEyePanel inherits Rectangle {
     in property <int> count;
-    in property <bool> missed;
+    // Nothing was found: 1 at this place, 2 no face, 3 no red eye in the faces.
+    in property <int> missed;
+    // The button for the search, and whether its model is here.
+    in property <bool> automatic-offered;
+    in property <bool> automatic-ready;
+    in property <bool> busy;
+    callback automatic();
     callback undo();
     callback closed();
     background: Palette.background;
@@ -172,7 +178,9 @@ export component RedEyePanel inherits Rectangle {
             vertical-alignment: center;
         }
         Text {
-            text: root.missed ? @tr("No red pupil was found there. Zoom in, or draw a frame around it with the right mouse button.")
+            text: root.missed == 2 ? @tr("No face was found. Click on the red pupil, or draw a frame around it with the right mouse button.")
+                : root.missed == 3 ? @tr("No red eye was found in the faces. If there is one, click on its pupil.")
+                : root.missed == 1 ? @tr("No red pupil was found there. Zoom in, or draw a frame around it with the right mouse button.")
                 : root.count > 0 ? @tr("Eyes corrected: {}. Click on the next one, or close the panel.", root.count)
                 : @tr("Click on the red pupil, or draw a frame around it with the right mouse button.");
             horizontal-stretch: 1;
@@ -180,9 +188,16 @@ export component RedEyePanel inherits Rectangle {
             wrap: word-wrap;
             vertical-alignment: center;
         }
+        if root.automatic-offered: Button {
+            text: root.automatic-ready ? @tr("Automatic (AI)") : @tr("Automatic (AI)…");
+            enabled: !root.busy;
+            clicked => {
+                root.automatic();
+            }
+        }
         Button {
             text: @tr("Undo");
-            enabled: root.count > 0;
+            enabled: root.count > 0 && !root.busy;
             clicked => {
                 root.undo();
             }

@@ -58,6 +58,14 @@ labels = { de = "Rauschen und JPEG-Fehler (stark)", hu = "Zaj és JPEG-hibák (e
 input = "selection"
 needs = ["noise"]
 
+# (Not in the menu: the button "Automatic" of the red-eye removal uses it.)
+[[action]]
+id = "find-eyes"
+label = "Red eyes"
+labels = { de = "Rote Augen", hu = "Vörös szemek" }
+output = "text"
+needs = ["eyes"]
+
 [[action]]
 id = "read-text"
 label = "Read the text"
@@ -249,3 +257,16 @@ name = "uvdoc_grid_v1.onnx"
 address = "https://huggingface.co/PaddlePaddle/UVDoc_grid_v1_onnx/resolve/5bc4999aa3f5f2f47297bed660bba01e3782bda9/inference.onnx"
 size = 31664242
 sha256 = "2b1d1dbb0340f2f5bb855d840993a21baece3b141a5e0ba6d76b0f0ed506a96b"
+
+[[model]]
+id = "eyes"
+name = "Find red eyes"
+names = { de = "Rote Augen finden", hu = "Vörös szemek keresése" }
+license = "MIT"
+page = "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet"
+
+[[model.file]]
+name = "face_detection_yunet_2026may.onnx"
+address = "https://media.githubusercontent.com/media/opencv/opencv_zoo/eb9f4f2d4b79b58e5513b5d25d5f0243a8357bf4/models/face_detection_yunet/face_detection_yunet_2026may.onnx"
+size = 229738
+sha256 = "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"

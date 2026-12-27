@@ -1,5 +1,5 @@
 // Red eyes of flash photos (round 3, task 37): finds the red pupil at a click or in a frame and makes it dark; the
-// glint of the light stays. A later automatic search (faces) can call the same two functions with a frame.
+// glint of the light stays. The automatic search (src/app/redeye.rs) says where eyes are, and the same is done there.
 
 use image::DynamicImage;
 
@@ -10,6 +10,13 @@ use crate::view::Selection;
 pub enum EyeAt {
     Point(u32, u32),
     Frame(Selection),
+    /// Found by a program: the middle of the eye, and how far from there the pupil can be. Most eyes are not red, so this one
+    /// has to be sure.
+    Found {
+        x: u32,
+        y: u32,
+        reach: u32,
+    },
 }
 
 /// A red pupil: its place, and for each pixel how strongly it is changed.
@@ -21,6 +28,12 @@ pub struct Pupil {
 
 /// Redder than this can be a pupil. Skin has about 1 to 1.7 (`redness`), a red pupil 2 to 15.
 const RED: f32 = 1.9;
+/// The same if nobody has said that this eye is red.
+const SURELY_RED: f32 = 2.4;
+/// Redder than this belongs to the pupil in any case, however red its reddest place is.
+const VERY_RED: f32 = 3.0;
+/// Darker than this in all colours: the pupil in the middle of a brown iris.
+const DARK: u8 = 70;
 
 /// How much stronger red is than the two other colours; dark noise counts little.
 fn redness([r, g, b]: [u8; 3]) -> f32 {
@@ -32,12 +45,32 @@ fn redness([r, g, b]: [u8; 3]) -> f32 {
 struct Patch {
     area: Selection,
     red: Vec<f32>,
+    /// The same of each pixel alone.
+    own: Vec<f32>,
+    dark: Vec<bool>,
 }
 
 impl Patch {
     fn of(img: &DynamicImage, area: Selection) -> Patch {
         let picture = img.crop_imm(area.x, area.y, area.w, area.h).to_rgb8();
-        Patch { area, red: picture.pixels().map(|p| redness(p.0)).collect() }
+        // Each pixel with its neighbours: a flash photo is noisy, and one pixel says little.
+        let mean = |x: u32, y: u32| {
+            let mut sum = [0_u32; 3];
+            let mut count = 0;
+            for near_y in y.saturating_sub(1)..=(y + 1).min(area.h - 1) {
+                for near_x in x.saturating_sub(1)..=(x + 1).min(area.w - 1) {
+                    let near = picture.get_pixel(near_x, near_y).0;
+                    sum.iter_mut().zip(near).for_each(|(sum, value)| *sum += u32::from(value));
+                    count += 1;
+                }
+            }
+            sum.map(|sum| (sum / count) as u8)
+        };
+        let pixels: Vec<[u8; 3]> =
+            (0..area.h).flat_map(|y| (0..area.w).map(move |x| (x, y))).map(|(x, y)| mean(x, y)).collect();
+        let dark = pixels.iter().map(|p| p.iter().all(|v| *v < DARK)).collect();
+        let own = picture.pixels().map(|p| redness(p.0)).collect();
+        Patch { area, red: pixels.into_iter().map(redness).collect(), own, dark }
     }
 
     fn width(&self) -> usize {
@@ -114,10 +147,13 @@ impl Patch {
 pub fn find_pupil(img: &DynamicImage, at: EyeAt) -> Option<Pupil> {
     let (width, height) = (img.width(), img.height());
     let framed = matches!(at, EyeAt::Frame(_));
-    // A click: a pupil is at most about a thirtieth of the photo wide.
-    let reach = (width.max(height) / 30).max(16);
+    let (reach, sure) = match at {
+        EyeAt::Found { reach, .. } => (reach.max(4), true),
+        // A click: a pupil is at most about a thirtieth of the photo wide.
+        _ => ((width.max(height) / 30).max(16), false),
+    };
     let (area, near) = match at {
-        EyeAt::Point(x, y) => {
+        EyeAt::Point(x, y) | EyeAt::Found { x, y, .. } => {
             if x >= width || y >= height {
                 return None;
             }
@@ -135,22 +171,23 @@ pub fn find_pupil(img: &DynamicImage, at: EyeAt) -> Option<Pupil> {
     let w = patch.width();
 
     // Begins at the reddest place: anywhere in the frame, or close to the click (it may have hit the glint).
-    let close = f64::from(reach) / 3.0;
+    // (Not as far as the corner of the eye, which is reddish in every face.)
+    let close = if sure { f64::from(reach) * 0.6 } else { (f64::from(reach) / 3.0).max(6.0) };
     let candidates = (0..patch.red.len()).filter(|at| match near {
         Some((x, y)) => {
             let (dx, dy) = ((at % w) as f64 - f64::from(x), (at / w) as f64 - f64::from(y));
-            dx.hypot(dy) <= close.max(6.0)
+            dx.hypot(dy) <= close
         }
         None => true,
     });
     let seed = candidates.max_by(|a, b| patch.red[*a].total_cmp(&patch.red[*b]))?;
     let reddest = patch.red[seed];
-    if reddest < RED {
+    if reddest < if sure { SURELY_RED } else { RED } {
         return None;
     }
 
     // As much as is red; where that runs out into red skin or cloth, only the redder part.
-    let mut least = RED.max(reddest * 0.15);
+    let mut least = (reddest * 0.15).clamp(RED, VERY_RED);
     let mut region = loop {
         let region = patch.region(seed, least);
         let [left, right, top, bottom] = patch.bounds(&region);
@@ -165,7 +202,17 @@ pub fn find_pupil(img: &DynamicImage, at: EyeAt) -> Option<Pupil> {
             return None;
         }
     };
+    let red = region.clone();
     patch.fill_holes(&mut region);
+    if sure {
+        let [left, right, top, bottom] = patch.bounds(&region);
+        let too_large = (right - left).max(bottom - top) as u32 > reach;
+        let all = region.iter().filter(|inside| **inside).count();
+        let hole = (0..region.len()).filter(|at| region[*at] && !red[*at] && patch.dark[*at]).count();
+        if too_large || hole * 10 > all {
+            return None;
+        }
+    }
     // Single red points are noise.
     if region.iter().filter(|inside| **inside).count() < 4 {
         return None;
@@ -178,7 +225,8 @@ impl Patch {
     fn pupil(&self, region: &[bool], least: f32) -> Pupil {
         let (w, h) = (self.width(), self.height());
         let [left, right, top, bottom] = self.bounds(region);
-        let wide = ((right - left + 1) / 12).clamp(1, 6);
+        // (One more, and there each pixel counts for itself, too: next to other colours, also around the glint, the mean is less red.)
+        let wide = ((right - left + 1) / 12).clamp(1, 6) + 1;
         let (left, top) = (left.saturating_sub(wide), top.saturating_sub(wide));
         let (right, bottom) = ((right + wide).min(w - 1), (bottom + wide).min(h - 1));
         let mut mask = Vec::with_capacity((right - left + 1) * (bottom - top + 1));
@@ -197,7 +245,7 @@ impl Patch {
                     // From skin to pupil without a visible border.
                     let from = RED * 0.7;
                     if touches {
-                        ((self.red[at] - from) / (least.max(RED) - from)).clamp(0.0, 1.0)
+                        ((self.red[at].max(self.own[at]) - from) / (least.max(RED) - from)).clamp(0.0, 1.0)
                     } else {
                         0.0
                     }
@@ -318,6 +366,70 @@ mod tests {
         let inside = Selection { x: 298, y: 200, w: 5, h: 5 };
         assert!(find_pupil(&img, EyeAt::Frame(inside)).is_some());
         assert!(find_pupil(&img, EyeAt::Frame(Selection { x: 590, y: 390, w: 50, h: 50 })).is_none());
+    }
+
+    /// Found by the program: only a red pupil, not a brown eye, a red corner of the eye or a red cheek.
+    #[test]
+    fn a_found_eye_has_to_be_red() {
+        let found = |img: &DynamicImage| find_pupil(img, EyeAt::Found { x: 302, y: 199, reach: 34 });
+        for red in [[200, 40, 45], [235, 110, 100], [120, 20, 25]] {
+            let area = found(&eye(red)).unwrap_or_else(|| panic!("{red:?}")).area;
+            assert!(area.w < 26 && area.h < 26, "{area:?}");
+        }
+        assert_eq!(found(&eye([30, 28, 26])), None, "a dark pupil");
+        let painted = |colour: [u8; 3], inside: fn(f64, f64) -> bool| {
+            let mut img = eye([30, 28, 26]).to_rgb8();
+            for (x, y, pixel) in img.enumerate_pixels_mut() {
+                if inside(f64::from(x) - 300.0, f64::from(y) - 200.0) {
+                    pixel.0 = colour;
+                }
+            }
+            DynamicImage::ImageRgb8(img)
+        };
+        let brown = painted([125, 62, 35], |x, y| (9.0..17.0).contains(&x.hypot(y)));
+        assert!(brown.to_rgb8().pixels().any(|p| redness(p.0) > SURELY_RED));
+        assert_eq!(found(&brown), None, "a brown iris");
+        assert_eq!(
+            found(&painted([200, 70, 70], |x, y| (x - 28.0).hypot(y) < 4.0)),
+            None,
+            "the corner of the eye"
+        );
+        assert_eq!(found(&painted([190, 40, 50], |x, y| x.hypot(y) > 17.0)), None, "red around it");
+        let all_red = DynamicImage::ImageRgb8(RgbImage::from_pixel(600, 400, Rgb([190, 30, 40])));
+        assert_eq!(found(&all_red), None);
+    }
+
+    /// As with a high ISO number: all of the pupil gets dark at the first time, not some dots of it.
+    #[test]
+    fn noise_does_not_break_the_pupil_up() {
+        for red in [[214, 46, 48], [235, 100, 95], [130, 25, 28]] {
+            let mut img = eye(red).to_rgb8();
+            for (x, y, pixel) in img.enumerate_pixels_mut() {
+                let mixed =
+                    (x.wrapping_mul(374_761_393) ^ y.wrapping_mul(668_265_263)).wrapping_mul(1_274_126_177);
+                let mixed = (mixed ^ (mixed >> 15)).wrapping_mul(2_246_822_519).to_le_bytes();
+                for (value, dot) in pixel.0.iter_mut().zip(mixed) {
+                    *value = (i32::from(*value) + i32::from(dot) / 4 - 32).clamp(0, 255) as u8;
+                }
+            }
+            let img = DynamicImage::ImageRgb8(img);
+            for place in [EyeAt::Point(303, 202), EyeAt::Found { x: 302, y: 199, reach: 34 }] {
+                let pupil = find_pupil(&img, place).unwrap_or_else(|| panic!("{red:?} {place:?}"));
+                assert!(pupil.area.w < 28 && pupil.area.h < 28, "{:?}", pupil.area);
+                let done = apply_red_eye(&img, &pupil).to_rgb8();
+                let still_red = done.enumerate_pixels().filter(|(x, y, p)| {
+                    let away = (f64::from(*x) - 300.0).hypot(f64::from(*y) - 200.0);
+                    away < 8.0 && i32::from(p[0]) - i32::from(p[1].max(p[2])) > 60
+                });
+                assert_eq!(still_red.count(), 0, "{red:?} {place:?}");
+                let done = DynamicImage::ImageRgb8(done);
+                assert_eq!(
+                    find_pupil(&done, EyeAt::Found { x: 302, y: 199, reach: 34 }),
+                    None,
+                    "a second time"
+                );
+            }
+        }
     }
 
     #[test]

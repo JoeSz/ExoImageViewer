@@ -3245,3 +3245,15 @@ msgstr "Auswahl: Freihand. Umfahren Sie den Teil mit der rechten Maustaste."
 
 msgid "Selection: rectangle. Drag with the right mouse button, with Shift it becomes a square."
 msgstr "Auswahl: Rechteck. Ziehen Sie mit der rechten Maustaste, mit Umschalt wird es ein Quadrat."
+
+msgid "Automatic (AI)"
+msgstr "Automatisch (KI)"
+
+msgid "Automatic (AI)…"
+msgstr "Automatisch (KI)…"
+
+msgid "No face was found. Click on the red pupil, or draw a frame around it with the right mouse button."
+msgstr "Es wurde kein Gesicht gefunden. Klicken Sie auf die rote Pupille, oder ziehen Sie mit der rechten Maustaste einen Rahmen darum."
+
+msgid "No red eye was found in the faces. If there is one, click on its pupil."
+msgstr "In den Gesichtern wurde kein rotes Auge gefunden. Wenn doch eines da ist, klicken Sie auf die Pupille."

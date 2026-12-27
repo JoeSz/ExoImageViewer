@@ -1,8 +1,15 @@
 // Red-eye removal in the window (round 3, task 37): while the panel is open, a click on a red pupil (or a frame drawn
-// around it with the right button) makes it dark at once; every eye is one step of the undo history.
+// around it with the right button) makes it dark at once; every eye is one step of the undo history. "Automatic": a plugin says
+// where eyes are, and the red ones are done one after the other.
 
 use super::*;
 use crate::edit::{find_pupil, EyeAt};
+use crate::plugins::Answer;
+
+/// What the panel says after a search without a result (`redeye-missed`).
+const NOTHING_THERE: i32 = 1;
+const NO_FACE: i32 = 2;
+const NO_RED_EYE: i32 = 3;
 
 pub fn connect(ui: &MainWindow) {
     ui.on_open_redeye(action(ui, |ui| {
@@ -21,14 +28,15 @@ pub fn connect(ui: &MainWindow) {
             redraw(ui, st);
         });
         ui.set_redeye_count(0);
-        ui.set_redeye_missed(false);
+        ui.set_redeye_missed(0);
         ui.set_redeye_open(true);
     }));
+    ui.on_redeye_automatic(action(ui, automatic));
     ui.on_redeye_undo(action(ui, |ui| {
         let count = ui.get_redeye_count();
         if ui.get_redeye_open() && count > 0 {
             ui.set_redeye_count(count - 1);
-            ui.set_redeye_missed(false);
+            ui.set_redeye_missed(0);
             edit(ui, |history| {
                 history.undo();
             });
@@ -56,7 +64,7 @@ pub fn target(st: &mut AppState, press: &Press, point: (f64, f64)) -> Option<Eye
 
 pub fn fix(ui: &MainWindow, at: EyeAt) {
     let pupil = with_state(|st| st.current_image().and_then(|img| find_pupil(img, at)));
-    ui.set_redeye_missed(pupil.is_none());
+    ui.set_redeye_missed(if pupil.is_none() { NOTHING_THERE } else { 0 });
     match pupil {
         Some(pupil) => {
             ui.set_redeye_count(ui.get_redeye_count() + 1);
@@ -64,5 +72,69 @@ pub fn fix(ui: &MainWindow, at: EyeAt) {
         }
         // The frame is gone.
         None => with_state(|st| redraw(ui, st)),
+    }
+}
+
+/// Looks for faces, and in them for red pupils; without the model: where it can be loaded.
+fn automatic(ui: &MainWindow) {
+    if !ui.get_redeye_open() {
+        return;
+    }
+    let Some((plugin, place)) = plugins::eye_finder() else {
+        return plugins::show_settings(ui, crate::plugins::IMAGE_AI);
+    };
+    let Some(image) = with_state(|st| plugins::shown_image(st)) else { return };
+    let seen = Arc::clone(&image);
+    plugins::start(ui, &plugin, place, Some(image), move |ui, title, result| {
+        let same = ui.get_redeye_open()
+            && with_state(|st| {
+                let now = plugins::shown_image(st).filter(|_| st.waiting.is_none());
+                now.is_some_and(|now| Arc::ptr_eq(&now, &seen))
+            });
+        match result {
+            Ok((Answer::Text(eyes), _)) if same => {
+                let eyes = places(&eyes);
+                let pupils: Vec<_> = eyes.iter().filter_map(|eye| find_pupil(&seen, *eye)).collect();
+                ui.set_redeye_missed(match (eyes.is_empty(), pupils.is_empty()) {
+                    (true, _) => NO_FACE,
+                    (_, true) => NO_RED_EYE,
+                    _ => 0,
+                });
+                if !pupils.is_empty() {
+                    ui.set_redeye_count(ui.get_redeye_count() + pupils.len() as i32);
+                    edit(ui, |history| {
+                        pupils.into_iter().for_each(|pupil| history.push(EditOp::RedEye(pupil)));
+                    });
+                }
+            }
+            // The panel was closed meanwhile, or it is another image.
+            Ok(_) => {}
+            Err(problem) => plugins::tell(ui, title, problem),
+        }
+    });
+}
+
+/// The eyes in the answer of the plugin: a line for each, "x y reach".
+fn places(answer: &str) -> Vec<EyeAt> {
+    let eye = |line: &str| {
+        let mut numbers = line.split_whitespace().map(str::parse::<u32>);
+        match (numbers.next()?, numbers.next()?, numbers.next()?) {
+            (Ok(x), Ok(y), Ok(reach)) => Some(EyeAt::Found { x, y, reach }),
+            // (An eye beyond the edge of the picture.)
+            _ => None,
+        }
+    };
+    answer.lines().filter_map(eye).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_answer_is_read() {
+        let eyes = places("12 34 5\n-3 20 5\n\nnonsense\n70 80 9");
+        assert_eq!(eyes, [EyeAt::Found { x: 12, y: 34, reach: 5 }, EyeAt::Found { x: 70, y: 80, reach: 9 }]);
+        assert!(places("").is_empty());
     }
 }

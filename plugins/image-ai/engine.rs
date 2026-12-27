@@ -101,8 +101,20 @@ impl Engine {
         inputs: &[([usize; 4], &[f32])],
         output: &mut Vec<f32>,
     ) -> Result<Vec<usize>, Stop> {
+        self.run_all(model, inputs, &[], std::slice::from_mut(output))
+    }
+
+    /// The same for a model with several results: those with these names go into `outputs`; no names: the first one.
+    pub fn run_all(
+        &mut self,
+        model: Network,
+        inputs: &[([usize; 4], &[f32])],
+        names: &[&str],
+        outputs: &mut [Vec<f32>],
+    ) -> Result<Vec<usize>, Stop> {
         loop {
-            let result = self.open(model).and_then(|loaded| Ok(once(&mut loaded.session, inputs, output)?));
+            let result =
+                self.open(model).and_then(|loaded| Ok(once(&mut loaded.session, inputs, names, outputs)?));
             let on_graphics = self.loaded.get(model.file).is_some_and(|loaded| loaded.graphics);
             match result {
                 // Too little memory on the card, a driver that gives up: the processor can do it, too.
@@ -173,7 +185,8 @@ fn threads() -> usize {
 fn once(
     session: &mut Session,
     inputs: &[([usize; 4], &[f32])],
-    output: &mut Vec<f32>,
+    names: &[&str],
+    outputs: &mut [Vec<f32>],
 ) -> Result<Vec<usize>, String> {
     let mut given = Vec::new();
     for (shape, values) in inputs {
@@ -181,10 +194,20 @@ fn once(
         given.push(ort::session::SessionInputValue::from(value));
     }
     let result = session.run(&given[..]).map_err(|err| err.to_string())?;
-    let (shape, values) = result[0].try_extract_tensor::<f32>().map_err(|err| err.to_string())?;
-    output.clear();
-    output.extend_from_slice(values);
-    Ok(shape.iter().map(|side| usize::try_from(*side).unwrap_or(0)).collect())
+    let mut first = Vec::new();
+    for (number, output) in outputs.iter_mut().enumerate() {
+        let value = match names.get(number) {
+            Some(name) => result.get(*name).ok_or_else(|| name.to_string())?,
+            None => &result[number],
+        };
+        let (shape, values) = value.try_extract_tensor::<f32>().map_err(|err| err.to_string())?;
+        output.clear();
+        output.extend_from_slice(values);
+        if number == 0 {
+            first = shape.iter().map(|side| usize::try_from(*side).unwrap_or(0)).collect();
+        }
+    }
+    Ok(first)
 }
 
 /// The messages of the engine are long: the end says what happened.

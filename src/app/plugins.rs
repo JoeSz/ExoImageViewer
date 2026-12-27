@@ -12,6 +12,8 @@ const NO_CARD: &str = "no graphics card found";
 const READ_TEXT: &str = "read-text";
 /// The one that flattens a bent page.
 const FLATTEN: &str = "flatten-page";
+/// The one that says where eyes are: a button of the red-eye panel, not in the menu.
+const FIND_EYES: &str = "find-eyes";
 /// More of a text is not put into its window (it can be copied and saved whole).
 const LONGEST_SHOWN: usize = 200_000;
 
@@ -124,7 +126,9 @@ pub fn offer(ui: &MainWindow) -> bool {
                 index: actions.len() as i32,
             };
             let ai = !plugin.models.is_empty() || plugin.id == crate::plugins::ASSISTANT;
-            if ai { &mut with_models } else { &mut rows }.push(row);
+            if action.id != FIND_EYES {
+                if ai { &mut with_models } else { &mut rows }.push(row);
+            }
             actions.push((Arc::clone(&plugin), place));
         }
     }
@@ -133,6 +137,7 @@ pub fn offer(ui: &MainWindow) -> bool {
     ui.set_ai_actions(ModelRc::new(VecModel::from(with_models)));
     ui.set_straighten_flatten_offered(with_models_on);
     ui.set_straighten_flatten_ready(flattener().is_some());
+    ui.set_redeye_automatic_ready(eye_finder().is_some());
     // (Later: this may be called while the state is in use.)
     let _ = slint::invoke_from_event_loop(|| editors::window().iter().for_each(assistant::show));
     other
@@ -299,7 +304,16 @@ pub fn in_background<T: Send + 'static>(
 
 /// The action that flattens a page, if its model is here.
 pub fn flattener() -> Option<(Arc<Plugin>, usize)> {
-    let is_it = |(plugin, place): &&(Arc<Plugin>, usize)| plugin.actions[*place].id == FLATTEN;
+    ready_action(FLATTEN)
+}
+
+/// The same for the one that finds eyes.
+pub fn eye_finder() -> Option<(Arc<Plugin>, usize)> {
+    ready_action(FIND_EYES)
+}
+
+fn ready_action(id: &str) -> Option<(Arc<Plugin>, usize)> {
+    let is_it = |(plugin, place): &&(Arc<Plugin>, usize)| plugin.actions[*place].id == id;
     ACTIONS.with(|all| all.borrow().iter().find(is_it).cloned())
 }
 

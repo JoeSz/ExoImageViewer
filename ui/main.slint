@@ -956,7 +956,9 @@ export component MainWindow inherits Window {
     // Red eyes (task 37): panel under the canvas, the eyes are clicked on the canvas.
     in-out property <bool> redeye-open;
     in-out property <int> redeye-count;
-    in property <bool> redeye-missed;
+    in property <int> redeye-missed;
+    in property <bool> redeye-automatic-ready;
+    callback redeye-automatic();
     callback open-redeye();
     callback redeye-undo();
     callback redeye-closed();
@@ -3761,6 +3763,12 @@ export component MainWindow inherits Window {
                 if redeye-slide.shown: RedEyePanel {
                     count: root.redeye-count;
                     missed: root.redeye-missed;
+                    automatic-offered: root.straighten-flatten-offered;
+                    automatic-ready: root.redeye-automatic-ready;
+                    busy: root.plugin-note != "";
+                    automatic => {
+                        root.redeye-automatic();
+                    }
                     undo => {
                         root.redeye-undo();
                     }

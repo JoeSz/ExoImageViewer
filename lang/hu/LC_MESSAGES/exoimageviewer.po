@@ -3245,3 +3245,15 @@ msgstr "Kijelölés: szabadkézi. Rajzold körbe a jobb egérgombbal."
 
 msgid "Selection: rectangle. Drag with the right mouse button, with Shift it becomes a square."
 msgstr "Kijelölés: téglalap. Húzd a jobb egérgombbal, Shifttel négyzet lesz."
+
+msgid "Automatic (AI)"
+msgstr "Automatikus (AI)"
+
+msgid "Automatic (AI)…"
+msgstr "Automatikus (AI)…"
+
+msgid "No face was found. Click on the red pupil, or draw a frame around it with the right mouse button."
+msgstr "Nem találtam arcot. Kattints a vörös pupillára, vagy rajzolj köré keretet a jobb egérgombbal."
+
+msgid "No red eye was found in the faces. If there is one, click on its pupil."
+msgstr "Az arcokon nem találtam vörös szemet. Ha mégis van, kattints a pupillájára."

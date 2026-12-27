@@ -1271,6 +1271,28 @@ label = "Mirror"
             let left = away(&clean.to_rgb8()) / before;
             assert!(left < most, "{action}: {left}");
         }
+        // Two drawn faces: the eyes of both, each with the room in which the pupil can be.
+        let faces = image::load_from_memory(include_bytes!("../plugins/image-ai/faces.jpg")).unwrap();
+        let set = job.set.clone();
+        let job = Job {
+            action: "find-eyes".into(),
+            image: Some(Arc::new(faces)),
+            part: None,
+            path: "".into(),
+            set,
+        };
+        let Ok(Answer::Text(eyes)) = run(&plugin, &job, &progress) else { panic!("find-eyes") };
+        let eyes: Vec<Vec<i32>> = eyes
+            .lines()
+            .map(|line| line.split(' ').map(|number| number.parse().unwrap()).collect())
+            .collect();
+        assert_eq!(eyes.len(), 4, "{eyes:?}");
+        for (x, y) in [(121, 135), (159, 135), (316, 149), (346, 149)] {
+            let near = |eye: &Vec<i32>| {
+                (eye[0] - x).abs() < 6 && (eye[1] - y).abs() < 6 && (8..20).contains(&eye[2])
+            };
+            assert!(eyes.iter().any(near), "{x} {y}: {eyes:?}");
+        }
         end_kept(|id| id != IMAGE_AI);
     }
 }
