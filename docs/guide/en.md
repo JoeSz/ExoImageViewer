@@ -211,7 +211,7 @@ Additional functions, in **Tools → Plugins**, or further kinds of files. The v
 
 ### Can it have other colours and icons?
 
-Yes: **Settings → Appearance**. Four skins come with the program: **Midnight** (dark), **Paper** (light), **High contrast** and **Line icons**. A click shows one at once, but it is only kept with **OK**. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that **Open folder** shows. How to make one: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.
+Yes: **Settings → Appearance**. Fifteen skins come with the program. **Midnight** (dark), **Paper** (light) and **High contrast** change the colours, **Line icons** the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. A click shows one at once, but it is only kept with **OK**. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that **Open folder** shows. How to make one: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.
 
 ### What is really in a file?
 

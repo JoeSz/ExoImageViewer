@@ -105,6 +105,15 @@ impl Colors {
         Some(self.field?.mix(self.window?, 0.5))
     }
 
+    /// The accent as the colour of a text: it goes towards the colour of the texts until it can be read.
+    pub fn accent_ink(&self) -> Option<Rgb> {
+        let accent = self.accent?;
+        let below: Vec<Rgb> = [self.window, self.button].into_iter().flatten().collect();
+        let ink = self.text.or(below.first().map(|color| color.ink()))?;
+        let steps = (0..=10).map(|step| accent.mix(ink, step as f32 / 10.0));
+        steps.into_iter().find(|color| below.iter().all(|other| color.contrast(*other) >= 4.5)).or(Some(ink))
+    }
+
     /// The colours of a palette of Qt that differ: number of the role (QPalette::ColorRole), colour.
     pub fn qt_roles(&self) -> Vec<(u32, Rgb)> {
         let mut roles = Vec::new();
@@ -690,5 +699,17 @@ mod tests {
         // Nothing about buttons, borders and what is chosen.
         assert!([1, 3, 5, 12, 13, 14, 21].iter().all(|role| !roles.contains_key(role)));
         assert_eq!(colors.disabled().unwrap().to_u32() >> 16, 0x75);
+
+        // A pale accent gets darker as a text, one that can be read stays.
+        let pale = Colors {
+            window: given(0xeaf2f8),
+            text: given(0x24323d),
+            accent: given(0x8cc6e8),
+            ..Colors::default()
+        };
+        let ink = pale.accent_ink().unwrap();
+        assert!(ink.contrast(Rgb::from_u32(0xeaf2f8)) >= 4.5 && ink != Rgb::from_u32(0x24323d), "{ink:?}");
+        let clear = Colors { accent: given(0x0033cc), window: given(0xffffff), ..Colors::default() };
+        assert_eq!((clear.accent_ink(), Colors::default().accent_ink()), (given(0x0033cc), None));
     }
 }

@@ -40,10 +40,13 @@ export global Icons {
     out property <image> draw-text: root.pick(21, @image-url("icons/draw/text.svg"));
     out property <image> drive: root.pick(22, @image-url("icons/color/drive.svg"));
     out property <image> edit-delete: root.pick(23, @image-url("icons/papirus/edit-delete.svg"));
+    out property <bool> edit-delete-of-skin: root.skin[23].width > 0;
     out property <image> edit-redo: root.pick(24, @image-url("icons/color/edit-redo.svg"));
+    out property <bool> edit-redo-of-skin: root.skin[24].width > 0;
     // (In one colour, for the drawing panel.)
     out property <image> edit-redo-plain: root.pick(24, @image-url("icons/papirus/edit-redo.svg"));
     out property <image> edit-undo: root.pick(25, @image-url("icons/color/edit-undo.svg"));
+    out property <bool> edit-undo-of-skin: root.skin[25].width > 0;
     // (In one colour, for the drawing panel.)
     out property <image> edit-undo-plain: root.pick(25, @image-url("icons/papirus/edit-undo.svg"));
     out property <image> folder: root.pick(26, @image-url("icons/color/folder.svg"));
@@ -63,6 +66,7 @@ export global Icons {
     out property <image> only-picture: root.pick(40, @image-url("icons/color/only-picture.svg"));
     out property <image> open-picture: root.pick(41, @image-url("icons/own/open-picture.svg"));
     out property <image> pencil: root.pick(42, @image-url("icons/own/pencil.svg"));
+    out property <bool> pencil-of-skin: root.skin[42].width > 0;
     out property <image> place-here: root.pick(43, @image-url("icons/color/place-here.svg"));
     out property <image> place-internet: root.pick(44, @image-url("icons/color/place-internet.svg"));
     out property <image> place-network: root.pick(45, @image-url("icons/color/place-network.svg"));

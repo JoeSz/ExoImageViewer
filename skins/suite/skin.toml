@@ -1,0 +1,20 @@
+api = 1
+name = "Suite"
+
+[light]
+window = "#eef1fd"
+text = "#2a3150"
+field = "#fbfcff"
+button = "#dfe5fb"
+accent = "#a9baf5"
+border = "#c6cff0"
+canvas = "#e0e5f7"
+
+[dark]
+window = "#252a3d"
+text = "#e9edfb"
+field = "#1c2030"
+button = "#343b55"
+accent = "#8ea4f0"
+border = "#4a5376"
+canvas = "#161a27"

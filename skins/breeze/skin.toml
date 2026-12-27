@@ -1,0 +1,23 @@
+api = 1
+name = "Breeze"
+
+[light]
+window = "#eaf2f8"
+text = "#24323d"
+field = "#fafdff"
+button = "#dcebf5"
+accent = "#8cc6e8"
+border = "#bdd5e4"
+canvas = "#dbe7f0"
+
+[dark]
+window = "#232b32"
+text = "#e6eff5"
+field = "#1a2026"
+button = "#303b44"
+accent = "#6fb3dc"
+border = "#435360"
+canvas = "#151a1f"
+
+[icons]
+one-color = true

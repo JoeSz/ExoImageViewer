@@ -230,6 +230,7 @@ fn for_slint(colors: &Colors) -> SkinColors {
         button: shown(colors.button),
         accent: shown(colors.accent),
         accent_text: shown(colors.accent.map(Rgb::ink)),
+        accent_ink: shown(colors.accent_ink()),
         border: shown(colors.border),
         canvas: shown(colors.canvas),
     }
@@ -369,6 +370,46 @@ fn row(name: SharedString, colors: &Colors, dark: bool, icons: ModelRc<Image>) -
 mod tests {
     use super::*;
 
+    /// The names that only ExoImageBrowser and ExoMotion use: our skins have these icons, too (docs/skins.md).
+    const SISTERS: [&str; 36] = [
+        "edit-find",
+        "folder-new",
+        "folder-subfolders",
+        "go-up",
+        "journal",
+        "list-add",
+        "marked",
+        "quick-sort",
+        "rating",
+        "rating-empty",
+        "similar-pictures",
+        "theme-dark",
+        "theme-light",
+        "view-columns",
+        "view-grid",
+        "view-list",
+        "view-more",
+        "view-panes",
+        "view-rows",
+        "view-sort",
+        "window-close",
+        "audio-volume-high",
+        "audio-volume-muted",
+        "audio-x-generic",
+        "media-playback-pause",
+        "media-playback-start",
+        "media-playback-stop",
+        "media-playlist-repeat",
+        "media-playlist-repeat-song",
+        "media-playlist-shuffle",
+        "media-record",
+        "media-seek-backward",
+        "media-seek-forward",
+        "media-skip-backward",
+        "media-skip-forward",
+        "view-media-playlist",
+    ];
+
     /// The number of an icon in ui/icons.slint is its place in the list here.
     #[test]
     fn the_two_lists_of_icons_agree() {
@@ -388,6 +429,7 @@ mod tests {
             let line = about.lines().find(|line| line.starts_with(&format!("| {} |", names[0])));
             assert!(line.is_some_and(|line| names.iter().all(|name| line.contains(name))), "{name}");
         }
+        assert!(SISTERS.iter().all(|name| about.contains(&format!("| `{name}` |"))));
         // One file is one icon.
         let mut all: Vec<&str> = ICONS.iter().flat_map(|name| names_of(name)).collect();
         let count = all.len();
@@ -401,10 +443,12 @@ mod tests {
     fn our_own_skins_are_right() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("skins");
         let found = crate::skin::find(std::slice::from_ref(&folder));
-        assert_eq!(found.len(), 4);
+        assert_eq!(found.len(), 15);
         for found in found {
             let skin = found.skin.unwrap_or_else(|problem| panic!("{}: {problem:?}", found.id));
-            assert!(skin.name("hu") != skin.name("en") && skin.name("de") != skin.name("en"), "{}", found.id);
+            // (Those that are named after their icon set have the same name everywhere.)
+            let named = folder.join(&found.id).join("LICENSE.txt").is_file() && found.id != "line-icons";
+            assert!(named || skin.name("hu") != skin.name("en") && skin.name("de") != skin.name("en"));
             for dark in [false, true] {
                 let colors = skin.colors(dark);
                 // Everything or nothing, and texts that can be read.
@@ -418,7 +462,7 @@ mod tests {
             let Ok(files) = std::fs::read_dir(folder.join(&found.id).join("icons")) else { continue };
             for file in files.flatten() {
                 let name = file.path().file_stem().unwrap().to_string_lossy().into_owned();
-                assert!(ICONS.contains(&name.as_str()), "{name}");
+                assert!(ICONS.contains(&name.as_str()) || SISTERS.contains(&name.as_str()), "{name}");
                 let svg = skin.icon(&[&name], Rgb([255; 3])).unwrap();
                 assert!(Image::load_from_svg_data(&svg).is_ok(), "{name}");
             }

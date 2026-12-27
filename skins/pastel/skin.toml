@@ -1,0 +1,20 @@
+api = 1
+name = "Pastel"
+
+[light]
+window = "#f8f0f7"
+text = "#43344a"
+field = "#fffcfe"
+button = "#f1e2f1"
+accent = "#cdb4f2"
+border = "#e2cfe4"
+canvas = "#efe2ee"
+
+[dark]
+window = "#2e2836"
+text = "#f5edf8"
+field = "#231e2a"
+button = "#40374c"
+accent = "#b79be8"
+border = "#5a4d68"
+canvas = "#1a1620"

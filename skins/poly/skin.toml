@@ -1,0 +1,20 @@
+api = 1
+name = "Poly"
+
+[light]
+window = "#fdeeec"
+text = "#452b2b"
+field = "#fffafa"
+button = "#fadcd8"
+accent = "#f6b0a8"
+border = "#eccac5"
+canvas = "#f6dfdc"
+
+[dark]
+window = "#302425"
+text = "#f9eae8"
+field = "#241b1c"
+button = "#433233"
+accent = "#e6938a"
+border = "#5f494a"
+canvas = "#1b1415"

@@ -1,0 +1,23 @@
+api = 1
+name = "Fluent"
+
+[light]
+window = "#edf5f0"
+text = "#25352d"
+field = "#fbfefc"
+button = "#dff0e6"
+accent = "#9ed8b8"
+border = "#c2dccd"
+canvas = "#dfebe4"
+
+[dark]
+window = "#242d29"
+text = "#e7f2ec"
+field = "#1b221f"
+button = "#323e38"
+accent = "#82c7a2"
+border = "#465850"
+canvas = "#151b18"
+
+[icons]
+one-color = true

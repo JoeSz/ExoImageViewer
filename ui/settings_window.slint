@@ -1676,7 +1676,7 @@ export component SettingsWindow inherits Window {
                                     }
                                     if root.integration-available: Text {
                                         text: root.integration-status;
-                                        color: root.integration-installed ? Theme.accent-background : Theme.foreground;
+                                        color: root.integration-installed ? Theme.accent-ink : Theme.foreground;
                                         font-weight: 700;
                                         wrap: word-wrap;
                                     }
@@ -2014,7 +2014,7 @@ export component SettingsWindow inherits Window {
                                                             width: 100%;
                                                             height: 100%;
                                                             text: model.license;
-                                                            color: model.has-page ? Theme.accent-background : Theme.foreground;
+                                                            color: model.has-page ? Theme.accent-ink : Theme.foreground;
                                                             vertical-alignment: center;
                                                             overflow: elide;
                                                         }

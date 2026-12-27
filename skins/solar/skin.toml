@@ -1,0 +1,23 @@
+api = 1
+name = "Solar"
+
+[light]
+window = "#fdf3ea"
+text = "#43301f"
+field = "#fffcf8"
+button = "#fbe6d3"
+accent = "#f7bf8f"
+border = "#ecd2ba"
+canvas = "#f5e5d5"
+
+[dark]
+window = "#302720"
+text = "#f8ede2"
+field = "#241d18"
+button = "#41352b"
+accent = "#e9a870"
+border = "#5e4d3f"
+canvas = "#1b1612"
+
+[icons]
+one-color = true

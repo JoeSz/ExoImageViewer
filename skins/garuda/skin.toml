@@ -1,0 +1,20 @@
+api = 1
+name = "Garuda"
+
+[light]
+window = "#f6eefb"
+text = "#3a2a47"
+field = "#fefbff"
+button = "#eddff7"
+accent = "#d9a7f0"
+border = "#dcc8ea"
+canvas = "#ebdff3"
+
+[dark]
+window = "#2a2233"
+text = "#f3eaf9"
+field = "#1f1926"
+button = "#3a2f47"
+accent = "#c58be6"
+border = "#56466a"
+canvas = "#18131e"

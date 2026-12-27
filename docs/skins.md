@@ -45,6 +45,7 @@ one-color = true          # all icons of the skin are drawn in the colour of the
 - **Everything but `api` and `name` can be left out.** A colour or an icon that is missing stays as it is without a skin.
 - With `[light]` and `[dark]` the program follows its setting "Colours of the program". With only one of them it always has that one.
 - With neither of them the skin only changes icons.
+- A pale `accent` is no problem: where it is the colour of a text, the program makes it darker (or lighter) until it can be read.
 - Colours are written `#rrggbb`. The text on `accent` is black or white, whichever can be read better.
 - If the user has chosen a colour of their own around the image, that one is used and not `canvas`.
 - A key that the program does not know is ignored. A skin with an `api` that is too new is not used, and the settings say so.
@@ -64,7 +65,7 @@ damaged is no problem: the program takes its own icon.
 - Files that the program does not know do no harm.
 - If the icons of the set are all grey, write `one-color = true`, or they can hardly be seen on dark windows.
 - A name may end in `-symbolic`, as with GNOME. If there are both, the one without it is taken.
-- Mind the licence of the set if you pass the skin on.
+- Mind the licence of the set if you pass the skin on, and put its name and licence into a file `LICENSE.txt` beside `skin.toml`.
 
 The icons are shown between 16 and 48 pixels, so draw them on a square of 24 or 32 and leave out small details.
 
@@ -141,8 +142,49 @@ The icons of ExoImageViewer:
 | `zoom-original` | actual size | |
 | `zoom-out` | zoom out | |
 
+ExoImageBrowser and ExoMotion also have these (and share many of those above: `folder`, `settings`, `edit-undo`, `document-open` …):
+
+| File (without `.svg`) | Where | Program | Usual other names |
+|---|---|---|---|
+| `edit-find` | search | browser | `system-search`, `search` |
+| `folder-new` | new folder | browser | `folder-add` |
+| `folder-subfolders` | with the folders inside | browser | `view-list-tree`, `folder-open` |
+| `go-up` | one folder up | browser | |
+| `journal` | journal: what was done | browser | `view-history`, `document-open-recent` |
+| `list-add` | add | motion | `add` |
+| `marked` | only the marked ones | browser | `emblem-favorite`, `bookmark-new`, `bookmarks` |
+| `quick-sort` | quick sorting | browser | `view-task`, `mail-move`, `document-send` |
+| `rating` | a star of the rating | browser | `starred`, `emblem-favorite`, `rating-full` |
+| `rating-empty` | a star that is not given | browser | `non-starred`, `rating-unrated` |
+| `similar-pictures` | pictures that are alike | browser | `edit-copy`, `edit-duplicate` |
+| `theme-dark` | dark colours | browser | `weather-clear-night` |
+| `theme-light` | light colours | browser | `weather-clear` |
+| `view-columns` | pictures in columns | browser | `view-column`, `view-dual`, `view-split-left-right` |
+| `view-grid` | pictures of the same size | browser | `view-list-icons`, `view-app-grid` |
+| `view-list` | list | browser | `view-list-details`, `view-list-text` |
+| `view-more` | menu | browser | `overflow-menu`, `view-more-horizontal`, `open-menu` |
+| `view-panes` | two panes | browser | `view-split-left-right`, `view-dual` |
+| `view-rows` | pictures in rows | browser | `view-list-compact`, `view-split-top-bottom` |
+| `view-sort` | order | browser | `view-sort-ascending`, `view-sort-descending` |
+| `window-close` | close, take away | both | `dialog-close`, `gtk-close` |
+| `audio-volume-high` | sound | motion | |
+| `audio-volume-muted` | muted | motion | |
+| `audio-x-generic` | a file without a picture | motion | `folder-music` |
+| `media-playback-pause` | pause | motion | |
+| `media-playback-start` | play | motion | |
+| `media-playback-stop` | stop | motion | |
+| `media-playlist-repeat` | repeat all | motion | |
+| `media-playlist-repeat-song` | repeat one | motion | `media-playlist-repeat-one`, `media-repeat-single` |
+| `media-playlist-shuffle` | shuffle | motion | |
+| `media-record` | record | motion | |
+| `media-seek-backward` | back a little | motion | |
+| `media-seek-forward` | forward a little | motion | |
+| `media-skip-backward` | previous file | motion | |
+| `media-skip-forward` | next file | motion | |
+| `view-media-playlist` | the list of files | motion | `playlist`, `media-playlist-append`, `amarok_playlist` |
+
 `place-here`, `place-network`, `place-internet`, `state-yes` and `state-no` say something with their colour, so a skin with `one-color = true` should leave them out.
-The drawing tools are shown in the colour of the text where they are small, whatever colours they have. The logo of the program is not replaced.
+The logo of the program is not replaced.
 
 ## Trying it
 

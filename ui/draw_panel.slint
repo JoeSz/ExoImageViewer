@@ -185,7 +185,7 @@ export component DrawPanel inherits Rectangle {
             }
             PanelButton {
                 icon: Icons.edit-undo-plain;
-                plain: true;
+                plain: !Icons.edit-undo-of-skin;
                 hint: @tr("Undo") + " (Ctrl+Z)";
                 enabled: root.can-undo;
                 clicked => {
@@ -194,7 +194,7 @@ export component DrawPanel inherits Rectangle {
             }
             PanelButton {
                 icon: Icons.edit-redo-plain;
-                plain: true;
+                plain: !Icons.edit-redo-of-skin;
                 hint: @tr("Redo") + " (Ctrl+Y)";
                 enabled: root.can-redo;
                 clicked => {
@@ -203,7 +203,7 @@ export component DrawPanel inherits Rectangle {
             }
             PanelButton {
                 icon: Icons.edit-delete;
-                plain: true;
+                plain: !Icons.edit-delete-of-skin;
                 hint: @tr("Delete element") + " (Del)";
                 enabled: root.has-selected;
                 clicked => {

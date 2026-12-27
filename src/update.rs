@@ -206,6 +206,9 @@ fn wanted(path: &str) -> Option<PathBuf> {
     };
     match path.strip_prefix("./").unwrap_or(path).split('/').collect::<Vec<_>>()[..] {
         ["exoimageviewer", name] if [STARTER, PROGRAM, WINDOWS_PROGRAM].contains(&name) => Some(name.into()),
+        ["exoimageviewer", "skins", file] if plain(&file) && file.ends_with(".zip") => {
+            Some(["skins", file].iter().collect())
+        }
         ["exoimageviewer", kind @ ("plugins" | "skins"), name, file] if [name, file].iter().all(plain) => {
             Some([kind, name, file].iter().collect())
         }
@@ -689,11 +692,14 @@ mod tests {
             place("./exoimageviewer/plugins/video-player/video-player.exe").as_deref(),
             Some("plugins/video-player/video-player.exe")
         );
-        for file in ["skins/paper/skin.toml", "skins/line-icons/icons/zoom-in.svg"] {
+        for file in ["skins/paper/skin.toml", "skins/line-icons/icons/zoom-in.svg", "skins/garuda.zip"] {
             assert_eq!(place(&format!("exoimageviewer/{file}")).as_deref(), Some(file));
         }
         for foreign in [
             "exoimageviewer/skins/a/other/b.svg",
+            "exoimageviewer/skins/a.txt",
+            "exoimageviewer/skins/../a.zip",
+            "exoimageviewer/skins/.zip",
             "exoimageviewer/plugins/a/icons/b.svg",
             "exoimageviewer/skins/../icons/b.svg",
             "exoimageviewer/skins/a/icons/",

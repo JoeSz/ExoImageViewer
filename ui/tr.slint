@@ -8,6 +8,7 @@ export struct SkinColors {
     button: color,
     accent: color,
     accent-text: color,
+    accent-ink: color,
     border: color,
     canvas: color,
 }
@@ -26,6 +27,8 @@ export global Theme {
     out property <brush> selection-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.selection-background;
     out property <brush> selection-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.selection-foreground;
     out property <brush> border: root.skin.border.alpha > 0 ? root.skin.border : Palette.border;
+    // The accent as the colour of a text: a pale one is made darker until it can be read.
+    out property <brush> accent-ink: root.skin.accent-ink.alpha > 0 ? root.skin.accent-ink : Palette.accent-background;
     // Around the image.
     out property <brush> canvas: root.skin.canvas.alpha > 0 ? root.skin.canvas : root.alternate-background;
     property <color> below: Palette.background;

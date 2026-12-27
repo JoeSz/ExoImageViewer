@@ -256,6 +256,7 @@ export global ToolInfo {
 // A small button in a row.
 component RowSign inherits Rectangle {
     in property <image> icon;
+    in property <bool> plain;
     in property <string> hint;
     callback clicked();
     width: 26px;
@@ -270,7 +271,7 @@ component RowSign inherits Rectangle {
         source: root.icon;
         width: 16px;
         height: 16px;
-        colorize: Theme.foreground;
+        colorize: root.plain ? Theme.foreground : transparent;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
@@ -403,6 +404,7 @@ export component ToolList inherits HorizontalLayout {
                     }
                     if row.own: RowSign {
                         icon: Icons.pencil;
+                        plain: !Icons.pencil-of-skin;
                         hint: @tr("Edit");
                         clicked => {
                             root.edit(index);
@@ -410,6 +412,7 @@ export component ToolList inherits HorizontalLayout {
                     }
                     if row.own: RowSign {
                         icon: Icons.edit-delete;
+                        plain: !Icons.edit-delete-of-skin;
                         hint: @tr("Remove");
                         clicked => {
                             root.remove-line(index);

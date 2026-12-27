@@ -212,7 +212,7 @@ További funkciók az **Eszközök → Bővítmények** menüben, vagy további 
 
 ### Lehet más színeket és ikonokat?
 
-Igen: **Beállítások → Megjelenés**. A programmal négy skin jön: az **Éjkék** (sötét), a **Papír** (világos), a **Nagy kontraszt** és a **Vonalas ikonok**. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md) (angolul). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
+Igen: **Beállítások → Megjelenés**. A programmal tizenöt skin jön. Az **Éjkék** (sötét), a **Papír** (világos) és a **Nagy kontraszt** a színeket cseréli, a **Vonalas ikonok** az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md) (angolul). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
 
 ### Mi van valójában egy fájlban?
 
