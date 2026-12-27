@@ -472,6 +472,9 @@ export global Tr {
             : kind == 2 ? @tr("Selection: freehand. Draw around it with the right mouse button.")
             : @tr("Selection: rectangle. Drag with the right mouse button, with Shift it becomes a square.")
     }
+    public pure function subject-selected(found: bool) -> string {
+        found ? @tr("The subject is selected. Correct it with Ctrl + the right mouse button: begun outside, the line adds something, begun inside it takes away.") : @tr("No subject was found. Draw a rectangle around it and try again.")
+    }
     public pure function plugin-see-through() -> string {
         @tr("Transparent: save it as PNG or WebP.")
     }

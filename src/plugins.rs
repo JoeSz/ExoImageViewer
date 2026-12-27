@@ -541,11 +541,28 @@ pub fn command(path: &Path, folder: &Path) -> Command {
     command
 }
 
+/// Starts it. A file that was just written (a plugin that was loaded down) can be "busy" on Linux: another thread that starts a
+/// program at the same moment holds it open until that one runs. This passes after some milliseconds.
+pub fn spawn(command: &mut Command) -> std::io::Result<Child> {
+    let begun = Instant::now();
+    loop {
+        match command.spawn() {
+            Err(err)
+                if err.kind() == std::io::ErrorKind::ExecutableFileBusy
+                    && begun.elapsed() < Duration::from_secs(3) =>
+            {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            result => return result,
+        }
+    }
+}
+
 fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
     let mut command = command(path, folder);
     command.stdin(Stdio::piped()).stdout(Stdio::piped());
     let said = |err: std::io::Error| Problem::Said(format!("{}: {err}", path.display()));
-    let mut child = command.spawn().map_err(said)?;
+    let mut child = spawn(&mut command).map_err(said)?;
     let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
         return Err(Problem::Ended);
     };
@@ -890,6 +907,23 @@ label = "Mirror"
         let plugin = found[0].plugin.as_ref().unwrap();
         assert_eq!((plugin.kind, plugin.keep_running, plugin.id.as_str()), (Kind::Program, false, "good"));
         assert_eq!((plugin.actions[0].input, plugin.actions[0].output), (Input::Image, Output::Image));
+    }
+
+    /// A program that somebody still holds open for writing is started as soon as that ends.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_program_that_was_just_written() {
+        let program = temp_dir("plugins-busy").join("true");
+        std::fs::copy("/bin/true", &program).unwrap();
+        let open = std::fs::OpenOptions::new().append(true).open(&program).unwrap();
+        assert!(Command::new(&program).spawn().is_err(), "busy");
+        let waits = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            drop(open);
+        });
+        assert!(spawn(&mut Command::new(&program)).unwrap().wait().unwrap().success());
+        waits.join().unwrap();
+        assert!(spawn(&mut Command::new(program.with_file_name("missing"))).is_err());
     }
 
     /// The one that comes with the program is on until it is switched off, another one is off until it is switched on.

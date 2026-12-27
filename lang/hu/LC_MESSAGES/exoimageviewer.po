@@ -3539,3 +3539,15 @@ msgstr "A programmal jön. Jelszóval titkosít fájlokat és mappákat, és ké
 
 msgid "Hidden."
 msgstr "Elrejtve."
+
+msgid "Select the subject (AI)"
+msgstr "Tárgy kijelölése (AI)"
+
+msgid "The subject is selected. Correct it with Ctrl + the right mouse button: begun outside, the line adds something, begun inside it takes away."
+msgstr "A tárgy ki van jelölve. Javítani a Ctrl + jobb egérgombbal lehet: kívülről indulva hozzáad, belülről indulva kivesz."
+
+msgid "No subject was found. Draw a rectangle around it and try again."
+msgstr "Nem találtam tárgyat. Rajzolj köré egy téglalapot, és próbáld újra."
+
+msgid "Select the subject"
+msgstr "Tárgy kijelölése"

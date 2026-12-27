@@ -20,6 +20,10 @@ export component EffectTab inherits Rectangle {
     callback chosen(int);
     callback changed();
     callback accepted();
+    // The AI can select what the picture shows; something of it runs already.
+    in property <bool> subject-offered;
+    in property <bool> busy;
+    callback select-subject();
     callback cancelled();
 
     VerticalLayout {
@@ -108,6 +112,13 @@ export component EffectTab inherits Rectangle {
                 : @tr("The whole image is changed. Drag with the right mouse button to select a part.");
             color: Theme.foreground;
             wrap: word-wrap;
+        }
+        if root.active && root.subject-offered: Button {
+            text: @tr("Select the subject (AI)");
+            enabled: !root.busy;
+            clicked => {
+                root.select-subject();
+            }
         }
         if root.active && root.kind < 2: Text {
             text: @tr("Not safe for passwords and names: blurred or pixelated text can sometimes be recovered. To hide something, use Draw → Redact (solid colour).");

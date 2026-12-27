@@ -58,6 +58,15 @@ labels = { de = "Rauschen und JPEG-Fehler (stark)", hu = "Zaj és JPEG-hibák (e
 input = "selection"
 needs = ["noise"]
 
+# (Its lines become the selection: src/app/subject.rs.)
+[[action]]
+id = "select-subject"
+label = "Select the subject"
+labels = { de = "Motiv auswählen", hu = "Tárgy kijelölése" }
+input = "selection"
+output = "data"
+needs = ["background"]
+
 # (For the button "Automatic" of the red-eye removal.)
 [[action]]
 id = "find-eyes"

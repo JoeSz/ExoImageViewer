@@ -172,7 +172,11 @@ pub fn focus_on(
     let mask = shape.mask(place, part);
     // How far the way from sharp to blurred goes, everywhere the same distance from the edge of the form. The blurred
     // form is half full at the edge: twice of that is full there and gets less outside.
-    let way = (place.2 - place.0).min(place.3 - place.1) / 2.0 * edge / 100.0;
+    let mut way = (place.2 - place.0).min(place.3 - place.1) / 2.0 * edge / 100.0;
+    if matches!(shape, Shape::Freehand(_)) {
+        // An outline is close to the thing: a wide edge would leave a sharp ring of the background around it.
+        way /= 4.0;
+    }
     let (width, height) = (x1 - x0, y1 - y0);
     // (The three averages reach 1.5 times as far as the radius says.)
     let soft = (way >= 1.0).then(|| {

@@ -14,6 +14,7 @@ const READ_TEXT: &str = "read-text";
 const FLATTEN: &str = "flatten-page";
 /// The one that says where eyes are, for the button of the red-eye panel.
 const FIND_EYES: &str = "find-eyes";
+const SELECT_SUBJECT: &str = "select-subject";
 /// More of a text is not put into its window (it can be copied and saved whole).
 const LONGEST_SHOWN: usize = 200_000;
 
@@ -139,6 +140,7 @@ pub fn offer(ui: &MainWindow) -> bool {
     ui.set_straighten_flatten_offered(with_models_on);
     ui.set_straighten_flatten_ready(flattener().is_some());
     ui.set_redeye_automatic_ready(eye_finder().is_some());
+    ui.set_subject_offered(subject_finder().is_some());
     // (Later: this may be called while the state is in use.)
     let _ = slint::invoke_from_event_loop(|| editors::window().iter().for_each(assistant::show));
     other
@@ -312,6 +314,11 @@ pub fn flattener() -> Option<(Arc<Plugin>, usize)> {
 /// The same for the one that finds eyes.
 pub fn eye_finder() -> Option<(Arc<Plugin>, usize)> {
     ready_action(FIND_EYES)
+}
+
+/// The same for the one that finds what the picture shows.
+pub fn subject_finder() -> Option<(Arc<Plugin>, usize)> {
+    ready_action(SELECT_SUBJECT)
 }
 
 fn ready_action(id: &str) -> Option<(Arc<Plugin>, usize)> {

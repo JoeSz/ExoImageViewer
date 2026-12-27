@@ -37,6 +37,7 @@ mod standby;
 mod status;
 mod straighten;
 mod strip;
+mod subject;
 mod tone;
 mod toolbar;
 mod tree;
@@ -191,6 +192,8 @@ struct AppState {
     /// The form of it, and the line that is being drawn by hand (image pixels).
     shape: Shape,
     way: Vec<(f64, f64)>,
+    /// The selection as it was before something is added to it (true) or taken away.
+    changing: Option<(Selection, Shape, bool)>,
     press: Option<Press>,
     /// Last mouse position over the canvas, in physical pixels.
     pointer: Option<(f64, f64)>,
@@ -443,6 +446,7 @@ pub fn run(
             selection: None,
             shape: Shape::default(),
             way: Vec::new(),
+            changing: None,
             press: None,
             pointer: None,
             wheel_sum: 0.0,
@@ -710,6 +714,7 @@ fn connect_callbacks(ui: &MainWindow) {
         }
     });
     ui.set_selection_shape(with_state(|st| st.settings.selection_shape.number()));
+    ui.on_select_subject(when_free(ui, subject::select));
     ui.on_undo(when_free(ui, tone::undo));
     ui.on_redo(when_free(ui, tone::redo));
     ui.on_open_resize(when_free(ui, |ui| {
@@ -4172,6 +4177,7 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             }
             (Some(view), RIGHT) => {
                 st.way = vec![view.screen_to_image(point.0, point.1)];
+                st.changing = to_change(ui, st.selection, &st.shape, st.way[0]);
                 Gesture::Select { start: point }
             }
             (Some(_), MIDDLE) => Gesture::Pan { last: point },
@@ -4179,7 +4185,9 @@ fn pointer_down(ui: &MainWindow, button: i32, x: f32, y: f32) {
             (Some(view), LEFT) => {
                 let handle_px = 6.0 * place::scale(ui.window());
                 let hit = |sel: Selection| sel.hit_test(view, point.0, point.1, handle_px).map(|h| (sel, h));
-                match st.selection.and_then(hit) {
+                let first = view.screen_to_image(point.0, point.1);
+                st.changing = to_change(ui, st.selection, &st.shape, first).filter(|_| area);
+                match st.selection.filter(|_| st.changing.is_none()).and_then(hit) {
                     Some((original, handle)) => Gesture::Handle {
                         handle,
                         start_img: view.screen_to_image(point.0, point.1),
@@ -4255,7 +4263,12 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
                 // (The frame around an eye is always a rectangle.)
                 let kind =
                     if ui.get_redeye_open() { ShapeKind::Rectangle } else { st.settings.selection_shape };
-                if kind == ShapeKind::Freehand {
+                if st.changing.is_some() {
+                    // (While the line is drawn, not so exactly: it has to follow the mouse.)
+                    st.way.push(view.screen_to_image(point.0, point.1));
+                    let size = (view.img_w, view.img_h);
+                    change_selection(st, size, 700.0);
+                } else if kind == ShapeKind::Freehand {
                     st.way.push(view.screen_to_image(point.0, point.1));
                     let drawn = crate::view::around(&st.way, view.img_w, view.img_h);
                     st.selection = drawn.as_ref().map(|(selection, _)| *selection);
@@ -4283,6 +4296,28 @@ fn pointer_moved(ui: &MainWindow, x: f32, y: f32) {
             _ => update_status(ui, st),
         }
     });
+}
+
+/// With Ctrl a line is drawn that changes the selection: begun inside of it, it takes away, begun outside it adds.
+fn to_change(
+    ui: &MainWindow,
+    selection: Option<Selection>,
+    shape: &Shape,
+    (x, y): (f64, f64),
+) -> Option<(Selection, Shape, bool)> {
+    let sel = selection.filter(|_| ui.get_ctrl_held() && !ui.get_redeye_open())?;
+    Some((sel, shape.clone(), !shape.holds(sel, x, y)))
+}
+
+/// The selection as it was, with what the mouse has gone around added or taken away.
+fn change_selection(st: &mut AppState, size: (u32, u32), longest: f64) {
+    let Some((sel, shape, add)) = &st.changing else { return };
+    let changed = match crate::view::around(&st.way, size.0, size.1) {
+        Some((other, line)) => crate::view::combined((*sel, shape), (other, &line), *add, longest),
+        None => Some((*sel, shape.clone())),
+    };
+    st.selection = changed.as_ref().map(|(selection, _)| *selection);
+    st.shape = changed.map(|(_, shape)| shape).unwrap_or_default();
 }
 
 /// The end of a square from `start`, in the direction of `end`.
@@ -4350,6 +4385,13 @@ fn pointer_up(ui: &MainWindow, button: i32, x: f32, y: f32) {
         on_video = st.video.is_some() && button == LEFT && way < 6.0 * place::scale(ui.window());
         match press.gesture {
             // Right click without moving: remove the selection, or (without one) open the context menu.
+            Gesture::Select { .. } if !press.moved && st.changing.is_some() => {}
+            Gesture::Select { .. } if st.changing.is_some() => {
+                if let Some(size) = st.view.as_ref().map(|view| (view.img_w, view.img_h)) {
+                    change_selection(st, size, 2048.0);
+                    selection_changed(ui, st);
+                }
+            }
             Gesture::Select { .. } | Gesture::Idle if !press.moved && button == RIGHT => {
                 if st.selection.take().is_some() {
                     redraw(ui, st);

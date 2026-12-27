@@ -13,7 +13,8 @@ const SIDE: usize = 1024;
 const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const SPREAD: [f32; 3] = [0.229, 0.224, 0.225];
 
-pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<(), Stop> {
+/// The picture as the model has seen it, and its mask.
+pub fn look(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<(Plane, Plane), Stop> {
     let small = shrink(picture, SIDE, SIDE);
     talk.progress(0.05)?;
     let input: Vec<f32> = (0..3)
@@ -32,9 +33,12 @@ pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<()
         return Err(Stop::Failed(format!("{}: {shape:?}", MODEL.file)));
     }
     let values = output.iter().map(|value| 1.0 / (1.0 + (-value).exp())).collect();
-    let mask = Plane { width: SIDE, height: SIDE, channels: 1, values };
     talk.progress(0.8)?;
+    Ok((small, Plane { width: SIDE, height: SIDE, channels: 1, values }))
+}
 
+pub fn run(engine: &mut Engine, talk: &mut Talk, picture: &Picture) -> Result<(), Stop> {
+    let (small, mask) = look(engine, talk, picture)?;
     let room = talk.room(picture.width, picture.height, 4)?;
     // SAFETY: the viewer reads it only after "done".
     let target = unsafe { room.bytes_mut(0, picture.width * picture.height * 4) };
@@ -59,10 +63,7 @@ fn cut_out(picture: &Picture, small: &Plane, mask: &Plane, target: &mut [u8]) {
         let source = picture.bytes[y * width * picture.channels..].chunks_exact(picture.channels);
         for (x, (to, from)) in line.as_chunks_mut::<4>().0.iter_mut().zip(source).enumerate() {
             let colour = [from[0], from[1], from[2]].map(|value| f32::from(value) / 255.0);
-            let edge = &rows[0][x * 4..][..4];
-            let part = (edge[0] * brightness(&colour) + edge[1]).clamp(edge[2], edge[3].max(edge[2]));
-            // (The ends are made clean: no veil over the background, no holes in the middle.)
-            let part = ((part - 0.03) / 0.94).clamp(0.0, 1.0);
+            let part = exact(&rows[0][x * 4..][..4], &colour);
             for c in 0..3 {
                 // At the edge a pixel is a mixture with the background; only its own colour stays.
                 let (own, behind) = (rows[1][x * 3 + c], rows[2][x * 3 + c]);
@@ -72,6 +73,27 @@ fn cut_out(picture: &Picture, small: &Plane, mask: &Plane, target: &mut [u8]) {
             to[3] = byte(part * before);
         }
     }
+}
+
+/// How much of a pixel belongs to the thing, from the four numbers of `follow_edges` and its colour.
+fn exact(edge: &[f32], colour: &[f32]) -> f32 {
+    let part = (edge[0] * brightness(colour) + edge[1]).clamp(edge[2], edge[3].max(edge[2]));
+    // (The ends are made clean: no veil over the background, no holes in the middle.)
+    ((part - 0.03) / 0.94).clamp(0.0, 1.0)
+}
+
+/// The mask in the size of `picture`, with its edge where the picture has one.
+pub fn sharpened(small: &Plane, mask: &Plane, picture: &Plane) -> Vec<f32> {
+    let edge = follow_edges(small, mask);
+    let large = Enlarged::new(&edge, picture.width, picture.height);
+    let mut row = Vec::new();
+    let mut values = Vec::with_capacity(picture.width * picture.height);
+    for (y, line) in picture.values.chunks_exact(picture.width * 3).enumerate() {
+        large.row(y, &mut row);
+        let pixels = line.as_chunks::<3>().0.iter().zip(row.as_chunks::<4>().0);
+        values.extend(pixels.map(|(colour, edge)| exact(edge, colour)));
+    }
+    values
 }
 
 /// A guided filter: near every pixel the mask is written as "slope x brightness + base". Used with the brightness of the

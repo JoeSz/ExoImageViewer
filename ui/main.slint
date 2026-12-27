@@ -631,6 +631,10 @@ export component MainWindow inherits Window {
     in-out property <int> selection-shape;
     // -1 = the next one.
     callback shape-chosen(int);
+    // The outline of what the picture shows becomes the selection.
+    callback select-subject();
+    // Its model is loaded and its plugin switched on.
+    in property <bool> subject-offered;
     in property <SelNumbers> sel-numbers;
     in property <float> sel-max-w;
     in property <float> sel-max-h;
@@ -1037,6 +1041,7 @@ export component MainWindow inherits Window {
     in property <bool> draw-can-redo;
     // Shift is held while the mouse is used on the canvas.
     in-out property <bool> shift-held;
+    in-out property <bool> ctrl-held;
     callback open-draw();
     callback draw-tool-chosen(int);
     callback draw-color-chosen(color);
@@ -1834,7 +1839,14 @@ export component MainWindow inherits Window {
                         root.run-plugin(action.index);
                     }
                 }
-                if root.ai-actions.length > 0: MenuSeparator { }
+                if root.subject-offered: MenuItem {
+                    title: @tr("Select the subject");
+                    enabled: root.is-picture && root.plugin-note == "";
+                    activated => {
+                        root.select-subject();
+                    }
+                }
+                if root.ai-actions.length > 0 || root.subject-offered: MenuSeparator { }
                 if root.plugin-note != "": MenuItem {
                     title: @tr("Stop the running one (Esc)");
                     activated => {
@@ -3523,6 +3535,7 @@ export component MainWindow inherits Window {
                                 : MouseCursor.default;
                             pointer-event(event) => {
                                 root.shift-held = event.modifiers.shift;
+                                root.ctrl-held = event.modifiers.control;
                                 if (event.kind == PointerEventKind.down || event.kind == PointerEventKind.up) {
                                     let button = event.button == PointerEventButton.left ? 0
                                         : event.button == PointerEventButton.right ? 1
@@ -4136,6 +4149,11 @@ export component MainWindow inherits Window {
                     }
                     cancelled => {
                         root.effect-cancelled();
+                    }
+                    subject-offered: root.subject-offered;
+                    busy: root.plugin-note != "";
+                    select-subject => {
+                        root.select-subject();
                     }
                 }
 

@@ -102,7 +102,7 @@ struct Process {
 impl Process {
     fn start(source: &Source) -> std::io::Result<Process> {
         let mut command = crate::plugins::command(&source.program, &source.folder);
-        let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+        let mut child = crate::plugins::spawn(command.stdin(Stdio::piped()).stdout(Stdio::piped()))?;
         let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
             return Err(std::io::ErrorKind::BrokenPipe.into());
         };

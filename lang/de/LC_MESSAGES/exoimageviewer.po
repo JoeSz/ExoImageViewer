@@ -3539,3 +3539,15 @@ msgstr "Wird mitgeliefert. Verschlüsselt Dateien und Ordner mit einem Passwort 
 
 msgid "Hidden."
 msgstr "Versteckt."
+
+msgid "Select the subject (AI)"
+msgstr "Motiv auswählen (KI)"
+
+msgid "The subject is selected. Correct it with Ctrl + the right mouse button: begun outside, the line adds something, begun inside it takes away."
+msgstr "Das Motiv ist ausgewählt. Korrigieren Sie es mit Strg + rechter Maustaste: Außen begonnen fügt die Linie etwas hinzu, innen begonnen nimmt sie etwas weg."
+
+msgid "No subject was found. Draw a rectangle around it and try again."
+msgstr "Es wurde kein Motiv gefunden. Ziehen Sie ein Rechteck darum und versuchen Sie es noch einmal."
+
+msgid "Select the subject"
+msgstr "Motiv auswählen"

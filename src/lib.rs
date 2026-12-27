@@ -49,6 +49,7 @@ mod map;
 mod memory;
 mod messages;
 mod models;
+mod outline;
 mod own_buttons;
 mod pdf;
 mod plugins;

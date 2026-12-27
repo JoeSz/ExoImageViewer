@@ -19,11 +19,14 @@ mod memory;
 mod messages;
 mod noise;
 mod object;
+#[path = "../../src/outline.rs"]
+mod outline;
 mod page;
 mod resample;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
+mod subject;
 mod text;
 mod tiles;
 mod upscale;
@@ -123,6 +126,7 @@ fn run(action: &str, shared: &Shared, engine: &mut Engine, talk: &mut Talk) -> R
         "read-text" => text::run(engine, talk, &picture),
         "flatten-page" => page::run(engine, talk, &picture),
         "remove-background" => background::run(engine, talk, &picture),
+        "select-subject" => subject::run(engine, talk, &picture),
         _ => Err(Stop::Failed("unknown action".into())),
     }
 }

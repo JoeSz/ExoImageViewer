@@ -34,11 +34,11 @@ fn sample(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("samples").join(name)
 }
 
-/// A picture with some noise; a part of it is transparent if wished.
+/// A picture with some noise, always the same; a part of it is transparent if wished.
 fn picture(width: u32, height: u32, hole: bool) -> DynamicImage {
-    let noise: [u8; 32] = random();
     let picture = RgbaImage::from_fn(width, height, |x, y| {
-        let n = noise[((x * 7 + y * 13) % 32) as usize] % 16;
+        let mixed = (x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77)).wrapping_mul(0xC2B2_AE3D);
+        let n = (mixed >> 24) as u8 % 16;
         let opaque = if hole && x < width / 3 && y < height / 3 { 0 } else { 255 };
         Rgba([(x * 2) as u8 ^ n, (y * 2) as u8 ^ n, (x + y) as u8 ^ n, opaque])
     });

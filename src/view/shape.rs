@@ -32,8 +32,9 @@ pub enum Shape {
     #[default]
     Rectangle,
     Ellipse,
-    /// Corners of a closed line, from 0 to 1 across and down the rectangle: so it grows and moves with it.
-    Freehand(Arc<[(f32, f32)]>),
+    /// Corners of closed lines, from 0 to 1 across and down the rectangle: so they grow and move with it. A line inside of another
+    /// one is a hole.
+    Freehand(Arc<[Vec<(f32, f32)>]>),
 }
 
 /// The selection for a line drawn by hand (image pixels), cut to the image. None: it goes around nothing.
@@ -41,23 +42,63 @@ pub fn around(way: &[(f64, f64)], img_w: u32, img_h: u32) -> Option<(Selection, 
     let inside = |(x, y): &(f64, f64)| (x.clamp(0.0, f64::from(img_w)), y.clamp(0.0, f64::from(img_h)));
     let mut points: Vec<(f64, f64)> = way.iter().map(inside).collect();
     points.dedup_by(|a, b| (a.0 - b.0).abs() < 0.5 && (a.1 - b.1).abs() < 0.5);
-    if points.len() < 3 {
+    around_all(&[points])
+}
+
+/// The same for several closed lines inside of the image; one inside of another is a hole.
+pub fn around_all(lines: &[Vec<(f64, f64)>]) -> Option<(Selection, Shape)> {
+    let lines: Vec<_> = lines.iter().filter(|line| line.len() > 2).collect();
+    if lines.is_empty() {
         return None;
     }
     let all = |pick: fn(&(f64, f64)) -> f64| {
-        let values = points.iter().map(pick);
+        let values = lines.iter().flat_map(|line| line.iter()).map(pick);
         values.fold((f64::MAX, f64::MIN), |(low, high), value| (low.min(value), high.max(value)))
     };
     let ((left, right), (top, bottom)) = (all(|p| p.0), all(|p| p.1));
     let (x, y) = (left.floor(), top.floor());
     let (w, h) = ((right.ceil() - x).max(1.0), (bottom.ceil() - y).max(1.0));
-    let corners = points.iter().map(|p| (((p.0 - x) / w) as f32, ((p.1 - y) / h) as f32)).collect();
-    let shape = Shape::Freehand(corners);
+    let corner = |p: &(f64, f64)| (((p.0 - x) / w) as f32, ((p.1 - y) / h) as f32);
+    let shape = Shape::Freehand(lines.iter().map(|line| line.iter().map(corner).collect()).collect());
     // A line there and back is no selection. (Looked at in small: the area as a number is also 0 for an eight.)
     let small = shape.mask((0.0, 0.0, 64.0, 64.0), (0, 0, 64, 64));
     let filled = small.iter().filter(|value| **value > 127).count();
     let sel = Selection { x: x as u32, y: y as u32, w: w as u32, h: h as u32 };
     (filled > 0).then_some((sel, shape))
+}
+
+/// The selection with another one added to it, or without that one. None: nothing is left. `longest`: so many pixels the longer
+/// side of the masks may have in which this is done.
+pub fn combined(
+    (sel, shape): (Selection, &Shape),
+    (other, other_shape): (Selection, &Shape),
+    add: bool,
+    longest: f64,
+) -> Option<(Selection, Shape)> {
+    let ends = |sel: Selection| [sel.x, sel.y, sel.x + sel.w, sel.y + sel.h].map(f64::from);
+    let ([mut left, mut top, mut right, mut bottom], second) = (ends(sel), ends(other));
+    if add {
+        (left, top) = (left.min(second[0]), top.min(second[1]));
+        (right, bottom) = (right.max(second[2]), bottom.max(second[3]));
+    }
+    let scale = (longest / (right - left).max(bottom - top)).min(1.0);
+    let size = |length: f64| (length * scale).ceil().max(1.0) as usize;
+    let (w, h) = (size(right - left), size(bottom - top));
+    let mask = |sel: Selection, shape: &Shape| {
+        let [x0, y0, x1, y1] = ends(sel);
+        let place = |x: f64, y: f64| ((x - left) * scale, (y - top) * scale);
+        let ((x0, y0), (x1, y1)) = (place(x0, y0), place(x1, y1));
+        shape.mask((x0, y0, x1, y1), (0, 0, w, h))
+    };
+    let both = mask(sel, shape).into_iter().zip(mask(other, other_shape));
+    let values: Vec<f32> = both
+        .map(|(one, other)| f32::from(if add { one.max(other) } else { one.min(255 - other) }) / 255.0)
+        .collect();
+    let back = |(x, y): &(f32, f32)| {
+        ((f64::from(*x) / scale + left).min(right), (f64::from(*y) / scale + top).min(bottom))
+    };
+    let lines = crate::outline::around(&values, w, h, 4.0);
+    around_all(&lines.iter().map(|line| line.iter().map(back).collect()).collect::<Vec<_>>())
 }
 
 /// Rows in a row of pixels: so many steps the soft edges have downwards. (Across they are exact.)
@@ -86,12 +127,12 @@ impl Shape {
                     found.extend([cx - half, cx + half]);
                 }
             }
-            Shape::Freehand(corners) => {
+            Shape::Freehand(lines) => {
                 let at = |p: &(f32, f32)| {
                     (left + f64::from(p.0) * (right - left), top + f64::from(p.1) * (bottom - top))
                 };
-                let next = corners.iter().cycle().skip(1);
-                for (a, b) in corners.iter().zip(next).map(|(a, b)| (at(a), at(b))) {
+                let steps = lines.iter().flat_map(|line| line.iter().zip(line.iter().cycle().skip(1)));
+                for (a, b) in steps.map(|(a, b)| (at(a), at(b))) {
                     if (a.1 <= y) != (b.1 <= y) {
                         found.push(a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0));
                     }
@@ -99,6 +140,14 @@ impl Shape {
                 found.sort_by(f64::total_cmp);
             }
         }
+    }
+
+    /// Is this place of the image inside of the form?
+    pub fn holds(&self, sel: Selection, x: f64, y: f64) -> bool {
+        let [left, top, w, h] = [sel.x, sel.y, sel.w, sel.h].map(f64::from);
+        let mut found = Vec::new();
+        self.crossings((left, top, left + w, top + h), y, &mut found);
+        found.as_chunks::<2>().0.iter().any(|span| x >= span[0] && x < span[1])
     }
 
     /// How much of each pixel lies inside (0 to 255), row by row, for the pixels `part` (left, top, right, bottom). `place`: where
@@ -151,11 +200,14 @@ impl Shape {
                     "M 0 {y:.1} A {x:.1} {y:.1} 0 1 1 {w:.1} {y:.1} A {x:.1} {y:.1} 0 1 1 0 {y:.1} Z"
                 );
             }
-            Shape::Freehand(corners) => {
-                for (at, (x, y)) in corners.iter().enumerate() {
-                    let _ = write!(path, "{} {:.1} {:.1} ", if at == 0 { 'M' } else { 'L' }, x * w, y * h);
+            Shape::Freehand(lines) => {
+                for line in lines.iter() {
+                    for (at, (x, y)) in line.iter().enumerate() {
+                        let _ =
+                            write!(path, "{} {:.1} {:.1} ", if at == 0 { 'M' } else { 'L' }, x * w, y * h);
+                    }
+                    path.push_str("Z ");
                 }
-                path.push('Z');
             }
         }
         path
@@ -227,6 +279,44 @@ mod tests {
         let mask = full(&eight, 100, 100);
         assert_eq!((mask[50 * 100 + 90], mask[10 * 100 + 50]), (255, 0));
         assert!(eight.outline(10.0, 10.0).starts_with("M 0.0 0.0 L 10.0 10.0"));
+        // Two things, and a hole in the first one.
+        let square = |x: f64, y: f64, s: f64| vec![(x, y), (x + s, y), (x + s, y + s), (x, y + s)];
+        let lines =
+            [square(20.0, 10.0, 40.0), square(30.0, 20.0, 20.0), square(80.0, 10.0, 20.0), vec![(1.0, 1.0)]];
+        let (sel, several) = around_all(&lines).unwrap();
+        assert_eq!(sel, Selection { x: 20, y: 10, w: 80, h: 40 });
+        let mask = full(&several, 80, 40);
+        let at = |x: usize, y: usize| mask[(y - 10) * 80 + x - 20];
+        assert_eq!([at(25, 30), at(40, 30), at(70, 15), at(90, 15), at(90, 40)], [255, 0, 0, 255, 0]);
+        assert_eq!(several.outline(80.0, 40.0).matches('M').count(), 3);
+        assert_eq!(around_all(&[]), None);
+    }
+
+    #[test]
+    fn adding_and_taking_away() {
+        let square = |x, y, side| Selection { x, y, w: side, h: side };
+        let area = |found: &Option<(Selection, Shape)>| {
+            let (sel, shape) = found.as_ref().unwrap();
+            let mask = full(shape, sel.w as usize, sel.h as usize);
+            mask.iter().map(|value| f64::from(*value)).sum::<f64>() / 255.0
+        };
+        let first = (square(100, 100, 100), &Shape::Rectangle);
+        let more = combined(first, (square(150, 150, 100), &Shape::Rectangle), true, 2048.0);
+        assert_eq!(more.as_ref().unwrap().0, Selection { x: 100, y: 100, w: 150, h: 150 });
+        assert!((area(&more) - 17_500.0).abs() < 60.0, "{}", area(&more));
+        // A hole, and beside it another thing.
+        assert!(Shape::Ellipse.holds(square(100, 100, 100), 150.0, 150.0));
+        assert!(!Shape::Ellipse.holds(square(100, 100, 100), 102.0, 102.0));
+        let less = combined(first, (square(130, 130, 40), &Shape::Ellipse), false, 2048.0);
+        assert!((area(&less) - (10_000.0 - std::f64::consts::PI * 400.0)).abs() < 60.0, "{}", area(&less));
+        let (sel, shape) = less.unwrap();
+        let apart = combined((sel, &shape), (square(300, 100, 50), &Shape::Rectangle), true, 2048.0);
+        assert_eq!(apart.as_ref().unwrap().0, Selection { x: 100, y: 100, w: 250, h: 100 });
+        assert!((area(&apart) - (12_500.0 - std::f64::consts::PI * 400.0)).abs() < 80.0);
+        // In a smaller mask nearly the same; and nothing is left.
+        let rough = combined(first, (square(150, 150, 100), &Shape::Rectangle), true, 50.0);
+        assert!((area(&rough) - 17_500.0).abs() < 500.0, "{}", area(&rough));
+        assert_eq!(combined(first, (square(90, 90, 200), &Shape::Rectangle), false, 2048.0), None);
     }
 
     #[test]
