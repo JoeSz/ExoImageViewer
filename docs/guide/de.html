@@ -19,6 +19,7 @@
 <li><a href="#animationen-dokumente-und-raw">Animationen, Dokumente und RAW</a></li>
 <li><a href="#videos">Videos</a></li>
 <li><a href="#bilder-verbessern-mit-ki">Bilder verbessern mit KI</a></li>
+<li><a href="#verschlüsseln-und-verstecken">Verschlüsseln und verstecken</a></li>
 <li><a href="#drucken">Drucken</a></li>
 <li><a href="#stapelverarbeitung">Stapelverarbeitung</a></li>
 <li><a href="#bildschirmfotos">Bildschirmfotos</a></li>
@@ -158,6 +159,16 @@
 <li><strong>Ein sprechender Dateiname:</strong> <strong>Name von der KI</strong> beim Umbenennen (<strong>F2</strong>). Hat das Bild einen Titel, wird zuerst dieser angeboten. Ist die Aufnahmezeit bekannt, steht der Tag voran, damit die Reihenfolge bleibt. Der Name ändert sich erst, wenn Sie auf <strong>Umbenennen</strong> drücken.</li>
 <li>Beschreibungen und Antworten können falsch sein. Lesen Sie sie, bevor Sie speichern.</li>
 </ul>
+<h2 id="verschlüsseln-und-verstecken">Verschlüsseln und verstecken</h2>
+<p>Unter <strong>Werkzeuge → Verschlüsseln und verstecken</strong> gibt es vier Dinge. Alle laufen auf Ihrem Computer, und die Originale werden nie gelöscht oder überschrieben.</p>
+<ul>
+<li><strong>Dateien verschlüsseln…</strong> Dateien oder ganze Ordner, mit einem Passwort. Jede Datei eines Ordners kann einzeln verschlüsselt werden (neben <code>Fotos</code> entsteht ein gleich aufgebauter Ordner <code>Fotos.age</code>), oder der ganze Ordner wird zu einer einzigen Datei (<code>Fotos.tar.gz.age</code>). Das Format ist <a href="https://age-encryption.org">age</a>; auch andere Programme können es öffnen.</li>
+<li><strong>Dateien entschlüsseln…</strong> öffnet solche Dateien und Ordner wieder.</li>
+<li><strong>Dateien in Bildern verstecken…</strong> Die Datei kommt verschlüsselt und unbemerkt in ein oder mehrere Bilder. Bevor etwas geschrieben wird, sehen Sie, welches Bild wie viel bekommt. Große PNG- und WebP-Bilder nehmen am meisten auf, JPEG weniger. Waren mehrere Bilder nötig, <strong>werden alle gebraucht</strong>, um die Datei zurückzubekommen.</li>
+<li><strong>Versteckte Dateien suchen…</strong> Geben Sie die Bilder oder den Ordner und das Passwort an, den Rest findet das Programm. Es findet auch, was mit dem Werkzeug <code>crypt-tool-stego</code> versteckt wurde.</li>
+</ul>
+<p>Zusätzlich zum Passwort oder statt dessen können Sie eine <strong>Schlüsseldatei</strong> wählen: irgendeine Datei, von der sich kein einziges Byte ändern darf. <strong>Mit einem vergessenen Passwort oder einer verlorenen Schlüsseldatei kann niemand die Datei öffnen.</strong> Das Programm speichert das Passwort nicht.</p>
+<p>Kopieren Sie ein Bild mit verstecktem Inhalt nur als Datei. Speichert ein Messenger oder ein Bildprogramm es neu, ist die versteckte Datei verloren. „Hinter dem Bild“ ist mehr Platz, aber wer sich den Aufbau der Datei ansieht, bemerkt, dass dort etwas ist.</p>
 <h2 id="drucken">Drucken</h2>
 <p><strong>Strg+P</strong> öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:</p>
 <ul>

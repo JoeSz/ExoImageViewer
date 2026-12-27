@@ -158,6 +158,19 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 - **Beszédes fájlnév:** átnevezésnél (**F2**) a **Név AI-val** gomb. Ha a képnek van címe, előbb azt ajánlja fel. Ha tudni, mikor készült, a dátum kerül az elejére, így a sorrend megmarad. A név csak akkor változik, ha megnyomod az **Átnevezés** gombot.
 - A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.
 
+## Titkosítás és rejtés
+
+Az **Eszközök → Titkosítás és rejtés** menüben négy dolog van. Mindegyik a saját gépeden fut, és az eredeti fájlokat soha nem törli és nem írja felül.
+
+- **Fájlok titkosítása…** Fájlok vagy egész mappák jelszóval. Egy mappában külön lehet titkosítani minden fájlt (a `képek` mellé `képek.age` mappa készül, ugyanúgy felépítve), vagy az egész mappa egyetlen fájl lesz (`képek.tar.gz.age`). A formátum az [age](https://age-encryption.org), ezt más programok is megnyitják.
+- **Titkosított fájlok visszafejtése…** Az ilyen fájlokat és mappákat nyitja meg újra.
+- **Fájlok elrejtése képekben…** A fájl titkosítva, észrevétlenül kerül bele egy vagy több képbe. Mielőtt bármi elkészül, látod, melyik képbe mennyi jut. A nagy PNG- és WebP-képekbe fér a legtöbb, a JPEG-be kevesebb. Ha több kép kellett hozzá, **mindegyikre szükség van** a visszaszerzéshez.
+- **Rejtett fájlok keresése…** Add meg a képeket vagy a mappát és a jelszót, a többit megkeresi. A `crypt-tool-stego` eszközzel elrejtett fájlokat is megtalálja.
+
+A jelszó mellé vagy helyett **kulcsfájl** is választható: bármilyen fájl, amelynek egyetlen bájtja sem változhat meg. **Elfelejtett jelszóval vagy elveszett kulcsfájllal senki sem tudja megnyitni a fájlt.** A jelszót a program nem menti el.
+
+A rejtett fájlt tartalmazó képet csak fájlként másold. Ha egy üzenetküldő vagy egy képszerkesztő újra elmenti, a rejtett fájl elveszik. A „kép mögé” rejtés több helyet ad, de aki megnézi a fájl felépítését, látja, hogy van ott valami.
+
 ## Nyomtatás
 
 A **Ctrl+P** ablaka előnézetben mutatja a papírt. Itt állíthatod be:

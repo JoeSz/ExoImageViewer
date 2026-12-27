@@ -2,7 +2,7 @@
 
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
-the user switches it on; only those of this project are on from the start: the video player, the AI image tools, the AI assistant, PDF and DjVu, and the text documents,
+the user switches it on; only those of this project are on from the start: the video player, the AI image tools, the AI assistant, the one that encrypts and hides files, PDF and DjVu, and the text documents,
 whose program is loaded into `plugins/text-documents/downloaded` when the user presses the button.
 
 There are two kinds:

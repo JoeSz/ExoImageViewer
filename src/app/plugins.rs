@@ -96,6 +96,7 @@ pub fn offer(ui: &MainWindow) -> bool {
     ui.set_video_available(crate::video::is_available());
     // Those with models have a menu of their own under "Image"; there only what can be done with the models that are here.
     let with_models_on = on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered());
+    ui.set_secret_offered(on.iter().any(|plugin| plugin.id == crate::plugins::SECRET));
     ui.set_ai_offered(with_models_on || on.iter().any(|plugin| plugin.id == crate::plugins::ASSISTANT));
     let language = shown_language();
     let far = with_state(|st| st.settings.assistant.place == "internet");
@@ -156,6 +157,7 @@ pub fn cancel() -> bool {
 pub fn end() {
     cancel();
     assistant::stop();
+    secret::stop();
     models::end();
     stop_loading();
     crate::plugins::end_kept(|_| false);
@@ -319,7 +321,16 @@ fn ready_action(id: &str) -> Option<(Arc<Plugin>, usize)> {
 
 /// The plugin that writes descriptions, if it is switched on.
 pub fn assistant() -> Option<Arc<Plugin>> {
-    let is_it = |(plugin, _): &&(Arc<Plugin>, usize)| plugin.id == crate::plugins::ASSISTANT;
+    switched_on(crate::plugins::ASSISTANT)
+}
+
+/// The same for the one that encrypts and hides.
+pub fn secret() -> Option<Arc<Plugin>> {
+    switched_on(crate::plugins::SECRET)
+}
+
+fn switched_on(id: &str) -> Option<Arc<Plugin>> {
+    let is_it = |(plugin, _): &&(Arc<Plugin>, usize)| plugin.id == id;
     ACTIONS.with(|all| all.borrow().iter().find(is_it).map(|(plugin, _)| Arc::clone(plugin)))
 }
 

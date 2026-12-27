@@ -19,7 +19,7 @@ main() {
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$OUTPUT"
     cp target/release/exoimageviewer "$app/Contents/MacOS/"
     cp LICENSE "$app/Contents/Resources/"
-    for plugin in video-player image-ai pdf-djvu ai-assistant; do
+    for plugin in video-player image-ai pdf-djvu ai-assistant secret-files; do
         mkdir -p "$app/Contents/Resources/plugins/$plugin"
         cp "target/release/$plugin" "plugins/$plugin/plugin.toml" "$app/Contents/Resources/plugins/$plugin/"
         codesign --force --sign - "$app/Contents/Resources/plugins/$plugin/$plugin"

@@ -3341,3 +3341,201 @@ msgstr "Die Bildmitte bleibt scharf. Für einen anderen Teil ziehen Sie mit Umsc
 
 msgid "The middle of the image stays sharp. Drag with the right mouse button to choose another part."
 msgstr "Die Bildmitte bleibt scharf. Für einen anderen Teil ziehen Sie mit der rechten Maustaste."
+
+msgid "Encrypt and hide"
+msgstr "Verschlüsseln und verstecken"
+
+msgid "The password does not fit."
+msgstr "Das Passwort passt nicht."
+
+msgid "The file is damaged or was changed."
+msgstr "Die Datei ist beschädigt oder wurde verändert."
+
+msgid "This is no file encrypted with age."
+msgstr "Diese Datei ist nicht mit age verschlüsselt."
+
+msgid "This file was encrypted for a key, not with a password."
+msgstr "Diese Datei wurde für einen Schlüssel verschlüsselt, nicht mit einem Passwort."
+
+msgid "The file wants more work than this program does."
+msgstr "Das Öffnen dieser Datei wäre aufwendiger, als dieses Programm zulässt."
+
+msgid "There is not enough room in the pictures."
+msgstr "In den Bildern ist nicht genug Platz."
+
+msgid "There is no file that fits."
+msgstr "Es gibt keine passende Datei."
+
+msgid "Two of the files or folders have the same name."
+msgstr "Zwei der Dateien oder Ordner haben denselben Namen."
+
+msgid "Nothing was found with this password."
+msgstr "Mit diesem Passwort wurde nichts gefunden."
+
+msgid "Pieces are missing: all pictures that belong together are needed."
+msgstr "Es fehlen Teile: Alle zusammengehörenden Bilder werden gebraucht."
+
+msgid "Left out: neither a file nor a folder."
+msgstr "Ausgelassen: weder Datei noch Ordner."
+
+msgid "With hidden files"
+msgstr "Mit versteckten Dateien"
+
+msgid "Beside the original"
+msgstr "Neben das Original"
+
+msgid "Encrypt"
+msgstr "Verschlüsseln"
+
+msgid "Decrypt"
+msgstr "Entschlüsseln"
+
+msgid "Hide in pictures"
+msgstr "In Bildern verstecken"
+
+msgid "Find hidden files"
+msgstr "Versteckte Dateien suchen"
+
+msgid "What to encrypt"
+msgstr "Was verschlüsselt wird"
+
+msgid "Encrypted files"
+msgstr "Verschlüsselte Dateien"
+
+msgid "What to hide"
+msgstr "Was versteckt wird"
+
+msgid "Where to look"
+msgstr "Wo gesucht wird"
+
+msgid "Add files or whole folders, or drop them here."
+msgstr "Fügen Sie Dateien oder ganze Ordner hinzu, oder ziehen Sie sie hierher."
+
+msgid "Add files that end with .age, or folders with them, or drop them here."
+msgstr "Fügen Sie Dateien mit der Endung .age oder Ordner damit hinzu, oder ziehen Sie sie hierher."
+
+msgid "Add the files or folders that nobody shall see, or drop them here."
+msgstr "Fügen Sie die Dateien oder Ordner hinzu, die niemand sehen soll, oder ziehen Sie sie hierher."
+
+msgid "Add the pictures or folders in which something may be hidden, or drop them here."
+msgstr "Fügen Sie die Bilder oder Ordner hinzu, in denen etwas versteckt sein kann, oder ziehen Sie sie hierher."
+
+msgid "Pictures to hide it in"
+msgstr "Bilder als Versteck"
+
+msgid "Add pictures, or drop them here. New files are written; the originals stay as they are. The best are big PNG or WebP pictures."
+msgstr "Fügen Sie Bilder hinzu, oder ziehen Sie sie hierher. Es entstehen neue Dateien, die Originale bleiben unverändert. Am besten eignen sich große PNG- oder WebP-Bilder."
+
+msgid "Changes per color, at most"
+msgstr "Höchstens so viel Änderung je Farbe"
+
+msgid "1 bit (cannot be seen)"
+msgstr "1 Bit (unsichtbar)"
+
+msgid "2 bits"
+msgstr "2 Bit"
+
+msgid "3 bits (usual)"
+msgstr "3 Bit (üblich)"
+
+msgid "4 bits (most room)"
+msgstr "4 Bit (am meisten Platz)"
+
+msgid "A little into each picture"
+msgstr "In jedes Bild ein wenig"
+
+msgid "JPEG may become PNG (much bigger files)"
+msgstr "JPEG darf PNG werden (viel größere Dateien)"
+
+msgid "Also behind the picture, in MP3 and MP4 (more room, but easy to notice)"
+msgstr "Auch hinter das Bild, in MP3 und MP4 (mehr Platz, aber leicht zu bemerken)"
+
+msgid "Looking how much fits…"
+msgstr "Der Platz wird berechnet…"
+
+msgid "Not enough room: {0} to hide, there is room for {1}."
+msgstr "Nicht genug Platz: {0} sind zu verstecken, Platz ist für {1}."
+
+msgid "It would fit if JPEG may become PNG."
+msgstr "Es würde passen, wenn JPEG zu PNG werden darf."
+
+msgid "It would fit behind the picture."
+msgstr "Hinter dem Bild wäre Platz."
+
+msgid "Add more or bigger pictures."
+msgstr "Fügen Sie mehr oder größere Bilder hinzu."
+
+msgid "behind the picture, easy to notice"
+msgstr "hinter dem Bild, leicht zu bemerken"
+
+msgid "inside the JPEG data"
+msgstr "innerhalb der JPEG-Daten"
+
+msgid "bits per color: {}"
+msgstr "Bit je Farbe: {}"
+
+msgid "Show it"
+msgstr "Anzeigen"
+
+msgid "Password again"
+msgstr "Passwort wiederholen"
+
+msgid "not the same"
+msgstr "nicht gleich"
+
+msgid "Key file"
+msgstr "Schlüsseldatei"
+
+msgid "None. (Any file can be one; then it is needed, too.)"
+msgstr "Keine. (Jede Datei kann eine sein; sie wird dann auch zum Öffnen gebraucht.)"
+
+msgid "Where to"
+msgstr "Wohin"
+
+msgid "Every file of a folder on its own (otherwise one file for the whole folder)"
+msgstr "Jede Datei eines Ordners einzeln (sonst eine Datei für den ganzen Ordner)"
+
+msgid "Without the password nobody can open it, not even this program. The originals are not deleted."
+msgstr "Ohne das Passwort kann es niemand öffnen, auch dieses Programm nicht. Die Originale werden nicht gelöscht."
+
+msgid "Encrypted."
+msgstr "Verschlüsselt."
+
+msgid "Decrypted."
+msgstr "Entschlüsselt."
+
+msgid "Hidden. Every one of these files is needed to get it back."
+msgstr "Versteckt. Zum Wiederherstellen wird jede dieser Dateien gebraucht."
+
+msgid "Found."
+msgstr "Gefunden."
+
+msgid "Copy them only as files. A messenger or another program that saves them again destroys what is hidden."
+msgstr "Kopieren Sie sie nur als Dateien. Ein Messenger oder ein anderes Programm, das sie neu speichert, zerstört das Versteckte."
+
+msgid "Open the folder"
+msgstr "Ordner öffnen"
+
+msgid "Hide"
+msgstr "Verstecken"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Encrypt files…"
+msgstr "Dateien verschlüsseln…"
+
+msgid "Decrypt files…"
+msgstr "Dateien entschlüsseln…"
+
+msgid "Hide files in pictures…"
+msgstr "Dateien in Bildern verstecken…"
+
+msgid "Find hidden files…"
+msgstr "Versteckte Dateien suchen…"
+
+msgid "Comes with the program. Encrypts files and folders with a password, and hides them in pictures: Tools → Encrypt and hide."
+msgstr "Wird mitgeliefert. Verschlüsselt Dateien und Ordner mit einem Passwort und versteckt sie in Bildern: Werkzeuge → Verschlüsseln und verstecken."
+
+msgid "Hidden."
+msgstr "Versteckt."

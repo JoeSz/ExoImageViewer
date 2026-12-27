@@ -50,6 +50,7 @@ shows the times on your own computer.
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour; they can also be changed
+- Encrypt files and folders with a password (in the format age), or hide them in pictures
 
 **Editing**
 
@@ -104,7 +105,7 @@ for its system in it, and the program loads the rest itself.
 
 | Plugin | How it gets there |
 |---|---|
-| Video player, AI image tools, AI assistant, PDF and DjVu | in every download, only not in the single `.exe` |
+| Video player, AI image tools, AI assistant, encrypting and hiding files, PDF and DjVu | in every download, only not in the single `.exe` |
 | Text documents (Word, Excel, PowerPoint, e-books …) | **Settings → Plugins → Load down**. The files `text-documents-SYSTEM.zip` on the releases page are for this button, you need not load them yourself |
 | Plugins of others | the one for your system, unpacked into the folder that **Settings → Plugins → Open folder** shows |
 
@@ -129,7 +130,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`) and the AI assistant (`plugins/ai-assistant`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`), the AI assistant (`plugins/ai-assistant`) and the one that encrypts and hides files (`plugins/secret-files`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `skins/`: the skins that come with the program, only colours and SVG icons (from whom they are: `LICENSE.txt` in each folder); how to make one: [docs/skins.md](docs/skins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 

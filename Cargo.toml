@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.34.0"
+version = "0.35.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -11,8 +11,8 @@ default-run = "exoimageviewer"
 
 # The plugins that come with the program are built with it.
 [workspace]
-members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant", "plugins/example-program"]
-default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant"]
+members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant", "plugins/secret-files", "plugins/example-program"]
+default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant", "plugins/secret-files"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]
@@ -124,6 +124,18 @@ slint = { version = "1.19", default-features = false, features = ["renderer-soft
 [build-dependencies]
 slint-build = "1.19"
 cpp_build = "0.5"
+
+# Slow on purpose; without this a test would need a minute for a password.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.scrypt]
+opt-level = 3
+[profile.dev.package.salsa20]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
 
 [profile.release]
 # No debug symbols in the shipped program: much smaller file.

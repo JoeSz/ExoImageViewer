@@ -3341,3 +3341,201 @@ msgstr "A kép közepe marad éles. Más részhez húzz a Shift és a jobb egér
 
 msgid "The middle of the image stays sharp. Drag with the right mouse button to choose another part."
 msgstr "A kép közepe marad éles. Más részhez húzz a jobb egérgombbal."
+
+msgid "Encrypt and hide"
+msgstr "Titkosítás és rejtés"
+
+msgid "The password does not fit."
+msgstr "A jelszó nem jó."
+
+msgid "The file is damaged or was changed."
+msgstr "A fájl sérült, vagy megváltoztatták."
+
+msgid "This is no file encrypted with age."
+msgstr "Ez nem age-dzsel titkosított fájl."
+
+msgid "This file was encrypted for a key, not with a password."
+msgstr "Ezt a fájlt kulccsal titkosították, nem jelszóval."
+
+msgid "The file wants more work than this program does."
+msgstr "A fájl megnyitása több számolást kívánna, mint amennyit ez a program enged."
+
+msgid "There is not enough room in the pictures."
+msgstr "Nincs elég hely a képekben."
+
+msgid "There is no file that fits."
+msgstr "Nincs ide illő fájl."
+
+msgid "Two of the files or folders have the same name."
+msgstr "Két fájlnak vagy mappának ugyanaz a neve."
+
+msgid "Nothing was found with this password."
+msgstr "Ezzel a jelszóval nem találtam semmit."
+
+msgid "Pieces are missing: all pictures that belong together are needed."
+msgstr "Hiányoznak darabok: minden összetartozó kép kell hozzá."
+
+msgid "Left out: neither a file nor a folder."
+msgstr "Kimaradt: se nem fájl, se nem mappa."
+
+msgid "With hidden files"
+msgstr "Rejtett fájlokkal"
+
+msgid "Beside the original"
+msgstr "Az eredeti mellé"
+
+msgid "Encrypt"
+msgstr "Titkosítás"
+
+msgid "Decrypt"
+msgstr "Visszafejtés"
+
+msgid "Hide in pictures"
+msgstr "Elrejtés képekben"
+
+msgid "Find hidden files"
+msgstr "Rejtett fájlok keresése"
+
+msgid "What to encrypt"
+msgstr "Mit titkosítsunk"
+
+msgid "Encrypted files"
+msgstr "Titkosított fájlok"
+
+msgid "What to hide"
+msgstr "Mit rejtsünk el"
+
+msgid "Where to look"
+msgstr "Hol keressük"
+
+msgid "Add files or whole folders, or drop them here."
+msgstr "Adj hozzá fájlokat vagy egész mappákat, vagy húzd ide őket."
+
+msgid "Add files that end with .age, or folders with them, or drop them here."
+msgstr "Adj hozzá .age végű fájlokat vagy ilyeneket tartalmazó mappákat, vagy húzd ide őket."
+
+msgid "Add the files or folders that nobody shall see, or drop them here."
+msgstr "Adj hozzá a fájlokat vagy mappákat, amiket senki se lásson, vagy húzd ide őket."
+
+msgid "Add the pictures or folders in which something may be hidden, or drop them here."
+msgstr "Adj hozzá a képeket vagy mappákat, amikben rejtett fájl lehet, vagy húzd ide őket."
+
+msgid "Pictures to hide it in"
+msgstr "Képek, amikbe rejtjük"
+
+msgid "Add pictures, or drop them here. New files are written; the originals stay as they are. The best are big PNG or WebP pictures."
+msgstr "Adj hozzá képeket, vagy húzd ide őket. Új fájlok készülnek, az eredetik nem változnak. A nagy PNG- vagy WebP-képek a legjobbak."
+
+msgid "Changes per color, at most"
+msgstr "Legfeljebb ennyi változzon színenként"
+
+msgid "1 bit (cannot be seen)"
+msgstr "1 bit (nem látszik)"
+
+msgid "2 bits"
+msgstr "2 bit"
+
+msgid "3 bits (usual)"
+msgstr "3 bit (szokásos)"
+
+msgid "4 bits (most room)"
+msgstr "4 bit (legtöbb hely)"
+
+msgid "A little into each picture"
+msgstr "Minden képbe egy kevés"
+
+msgid "JPEG may become PNG (much bigger files)"
+msgstr "A JPEG-ből PNG lehet (sokkal nagyobb fájl)"
+
+msgid "Also behind the picture, in MP3 and MP4 (more room, but easy to notice)"
+msgstr "A kép mögé is, MP3-ba és MP4-be is (több hely, de könnyű észrevenni)"
+
+msgid "Looking how much fits…"
+msgstr "Megnézem, mennyi fér bele…"
+
+msgid "Not enough room: {0} to hide, there is room for {1}."
+msgstr "Nincs elég hely: {0} az elrejtendő, és {1} fér el."
+
+msgid "It would fit if JPEG may become PNG."
+msgstr "Elférne, ha a JPEG-ből PNG lehetne."
+
+msgid "It would fit behind the picture."
+msgstr "A kép mögött elférne."
+
+msgid "Add more or bigger pictures."
+msgstr "Adj hozzá több vagy nagyobb képet."
+
+msgid "behind the picture, easy to notice"
+msgstr "a kép mögött, könnyű észrevenni"
+
+msgid "inside the JPEG data"
+msgstr "a JPEG adatain belül"
+
+msgid "bits per color: {}"
+msgstr "bit színenként: {}"
+
+msgid "Show it"
+msgstr "Látszódjon"
+
+msgid "Password again"
+msgstr "Jelszó újra"
+
+msgid "not the same"
+msgstr "nem ugyanaz"
+
+msgid "Key file"
+msgstr "Kulcsfájl"
+
+msgid "None. (Any file can be one; then it is needed, too.)"
+msgstr "Nincs. (Bármilyen fájl lehet; akkor az is kell a megnyitáshoz.)"
+
+msgid "Where to"
+msgstr "Hová"
+
+msgid "Every file of a folder on its own (otherwise one file for the whole folder)"
+msgstr "A mappában minden fájl külön (különben az egész mappa egy fájl lesz)"
+
+msgid "Without the password nobody can open it, not even this program. The originals are not deleted."
+msgstr "A jelszó nélkül senki sem tudja megnyitni, ez a program sem. Az eredeti fájlok megmaradnak."
+
+msgid "Encrypted."
+msgstr "Titkosítva."
+
+msgid "Decrypted."
+msgstr "Visszafejtve."
+
+msgid "Hidden. Every one of these files is needed to get it back."
+msgstr "Elrejtve. A visszaszerzéséhez ezek közül minden fájl kell."
+
+msgid "Found."
+msgstr "Megvan."
+
+msgid "Copy them only as files. A messenger or another program that saves them again destroys what is hidden."
+msgstr "Csak fájlként másold őket. Ha egy üzenetküldő vagy más program újra elmenti a képet, a rejtett fájl elveszik."
+
+msgid "Open the folder"
+msgstr "Mappa megnyitása"
+
+msgid "Hide"
+msgstr "Elrejtés"
+
+msgid "Find"
+msgstr "Keresés"
+
+msgid "Encrypt files…"
+msgstr "Fájlok titkosítása…"
+
+msgid "Decrypt files…"
+msgstr "Titkosított fájlok visszafejtése…"
+
+msgid "Hide files in pictures…"
+msgstr "Fájlok elrejtése képekben…"
+
+msgid "Find hidden files…"
+msgstr "Rejtett fájlok keresése…"
+
+msgid "Comes with the program. Encrypts files and folders with a password, and hides them in pictures: Tools → Encrypt and hide."
+msgstr "A programmal jön. Jelszóval titkosít fájlokat és mappákat, és képekbe rejti őket: Eszközök → Titkosítás és rejtés."
+
+msgid "Hidden."
+msgstr "Elrejtve."

@@ -1,0 +1,30 @@
+# Files with a password: encrypted, or hidden in pictures. A plugin that comes with the viewer, built together with it (see
+# [workspace] in the Cargo.toml above).
+[package]
+name = "secret-files"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Plugin of ExoImageViewer: encrypts files with a password (age) and hides files in pictures"
+publish = false
+
+[[bin]]
+name = "secret-files"
+path = "main.rs"
+
+[dependencies]
+# AES-GCM, ChaCha20-Poly1305, HKDF, SHA-256 and the random numbers of the system.
+ring = "0.17"
+# From a password to a key, slow on purpose: hidden files, and the format age.
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+scrypt = { version = "0.11", default-features = false }
+# Many files as one, and smaller.
+tar = { version = "0.4", default-features = false }
+zstd = { version = "0.13", default-features = false }
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+# WebP without loss gets much smaller with libwebp than with the one above.
+webp = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.23"

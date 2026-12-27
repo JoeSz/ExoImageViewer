@@ -157,6 +157,19 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 - **Ein sprechender Dateiname:** **Name von der KI** beim Umbenennen (**F2**). Hat das Bild einen Titel, wird zuerst dieser angeboten. Ist die Aufnahmezeit bekannt, steht der Tag voran, damit die Reihenfolge bleibt. Der Name ändert sich erst, wenn Sie auf **Umbenennen** drücken.
 - Beschreibungen und Antworten können falsch sein. Lesen Sie sie, bevor Sie speichern.
 
+## Verschlüsseln und verstecken
+
+Unter **Werkzeuge → Verschlüsseln und verstecken** gibt es vier Dinge. Alle laufen auf Ihrem Computer, und die Originale werden nie gelöscht oder überschrieben.
+
+- **Dateien verschlüsseln…** Dateien oder ganze Ordner, mit einem Passwort. Jede Datei eines Ordners kann einzeln verschlüsselt werden (neben `Fotos` entsteht ein gleich aufgebauter Ordner `Fotos.age`), oder der ganze Ordner wird zu einer einzigen Datei (`Fotos.tar.gz.age`). Das Format ist [age](https://age-encryption.org); auch andere Programme können es öffnen.
+- **Dateien entschlüsseln…** öffnet solche Dateien und Ordner wieder.
+- **Dateien in Bildern verstecken…** Die Datei kommt verschlüsselt und unbemerkt in ein oder mehrere Bilder. Bevor etwas geschrieben wird, sehen Sie, welches Bild wie viel bekommt. Große PNG- und WebP-Bilder nehmen am meisten auf, JPEG weniger. Waren mehrere Bilder nötig, **werden alle gebraucht**, um die Datei zurückzubekommen.
+- **Versteckte Dateien suchen…** Geben Sie die Bilder oder den Ordner und das Passwort an, den Rest findet das Programm. Es findet auch, was mit dem Werkzeug `crypt-tool-stego` versteckt wurde.
+
+Zusätzlich zum Passwort oder statt dessen können Sie eine **Schlüsseldatei** wählen: irgendeine Datei, von der sich kein einziges Byte ändern darf. **Mit einem vergessenen Passwort oder einer verlorenen Schlüsseldatei kann niemand die Datei öffnen.** Das Programm speichert das Passwort nicht.
+
+Kopieren Sie ein Bild mit verstecktem Inhalt nur als Datei. Speichert ein Messenger oder ein Bildprogramm es neu, ist die versteckte Datei verloren. „Hinter dem Bild“ ist mehr Platz, aber wer sich den Aufbau der Datei ansieht, bemerkt, dass dort etwas ist.
+
 ## Drucken
 
 **Strg+P** öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:

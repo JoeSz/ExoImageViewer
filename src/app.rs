@@ -30,6 +30,7 @@ mod player;
 mod plugins;
 mod print_window;
 mod redeye;
+mod secret;
 mod series;
 mod skins;
 mod standby;
@@ -759,6 +760,7 @@ fn connect_callbacks(ui: &MainWindow) {
     assistant::connect(ui);
     about::connect(ui);
     hex_window::connect(ui);
+    secret::connect(ui);
     editors::connect(ui);
     ui.on_open_batch(when_free(ui, |_| batch_window::open()));
     ui.on_open_animation(when_free(ui, |_| animation_window::open()));

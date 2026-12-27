@@ -1,0 +1,35 @@
+api = 2
+type = "program"
+name = "Encrypt and hide"
+names = { de = "Verschlüsseln und verstecken", hu = "Titkosítás és rejtés" }
+version = "1.0.0"
+file = "secret-files"
+
+# They do not run with a click but from a window (src/app/secret.rs).
+[[action]]
+id = "encrypt"
+label = "Encrypt files…"
+labels = { de = "Dateien verschlüsseln…", hu = "Fájlok titkosítása…" }
+input = "path"
+output = "data"
+
+[[action]]
+id = "decrypt"
+label = "Decrypt files…"
+labels = { de = "Dateien entschlüsseln…", hu = "Titkosított fájlok megnyitása…" }
+input = "path"
+output = "data"
+
+[[action]]
+id = "hide"
+label = "Hide files in pictures…"
+labels = { de = "Dateien in Bildern verstecken…", hu = "Fájlok elrejtése képekben…" }
+input = "path"
+output = "data"
+
+[[action]]
+id = "find"
+label = "Find hidden files…"
+labels = { de = "Versteckte Dateien suchen…", hu = "Rejtett fájlok keresése…" }
+input = "path"
+output = "data"

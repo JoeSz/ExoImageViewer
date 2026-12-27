@@ -196,6 +196,7 @@ fn dress_all(ui: &MainWindow) {
     hex_window::dress();
     plugins::dress();
     print_window::dress();
+    secret::dress();
 }
 
 /// Also for a window that is just being made.

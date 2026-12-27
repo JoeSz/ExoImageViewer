@@ -19,6 +19,7 @@
 <li><a href="#animáció-dokumentumok-és-raw">Animáció, dokumentumok és RAW</a></li>
 <li><a href="#videók">Videók</a></li>
 <li><a href="#képek-javítása-ai-val">Képek javítása AI-val</a></li>
+<li><a href="#titkosítás-és-rejtés">Titkosítás és rejtés</a></li>
 <li><a href="#nyomtatás">Nyomtatás</a></li>
 <li><a href="#kötegelt-feldolgozás">Kötegelt feldolgozás</a></li>
 <li><a href="#képernyőkép">Képernyőkép</a></li>
@@ -159,6 +160,16 @@
 <li><strong>Beszédes fájlnév:</strong> átnevezésnél (<strong>F2</strong>) a <strong>Név AI-val</strong> gomb. Ha a képnek van címe, előbb azt ajánlja fel. Ha tudni, mikor készült, a dátum kerül az elejére, így a sorrend megmarad. A név csak akkor változik, ha megnyomod az <strong>Átnevezés</strong> gombot.</li>
 <li>A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.</li>
 </ul>
+<h2 id="titkosítás-és-rejtés">Titkosítás és rejtés</h2>
+<p>Az <strong>Eszközök → Titkosítás és rejtés</strong> menüben négy dolog van. Mindegyik a saját gépeden fut, és az eredeti fájlokat soha nem törli és nem írja felül.</p>
+<ul>
+<li><strong>Fájlok titkosítása…</strong> Fájlok vagy egész mappák jelszóval. Egy mappában külön lehet titkosítani minden fájlt (a <code>képek</code> mellé <code>képek.age</code> mappa készül, ugyanúgy felépítve), vagy az egész mappa egyetlen fájl lesz (<code>képek.tar.gz.age</code>). A formátum az <a href="https://age-encryption.org">age</a>, ezt más programok is megnyitják.</li>
+<li><strong>Titkosított fájlok visszafejtése…</strong> Az ilyen fájlokat és mappákat nyitja meg újra.</li>
+<li><strong>Fájlok elrejtése képekben…</strong> A fájl titkosítva, észrevétlenül kerül bele egy vagy több képbe. Mielőtt bármi elkészül, látod, melyik képbe mennyi jut. A nagy PNG- és WebP-képekbe fér a legtöbb, a JPEG-be kevesebb. Ha több kép kellett hozzá, <strong>mindegyikre szükség van</strong> a visszaszerzéshez.</li>
+<li><strong>Rejtett fájlok keresése…</strong> Add meg a képeket vagy a mappát és a jelszót, a többit megkeresi. A <code>crypt-tool-stego</code> eszközzel elrejtett fájlokat is megtalálja.</li>
+</ul>
+<p>A jelszó mellé vagy helyett <strong>kulcsfájl</strong> is választható: bármilyen fájl, amelynek egyetlen bájtja sem változhat meg. <strong>Elfelejtett jelszóval vagy elveszett kulcsfájllal senki sem tudja megnyitni a fájlt.</strong> A jelszót a program nem menti el.</p>
+<p>A rejtett fájlt tartalmazó képet csak fájlként másold. Ha egy üzenetküldő vagy egy képszerkesztő újra elmenti, a rejtett fájl elveszik. A „kép mögé” rejtés több helyet ad, de aki megnézi a fájl felépítését, látja, hogy van ott valami.</p>
 <h2 id="nyomtatás">Nyomtatás</h2>
 <p>A <strong>Ctrl+P</strong> ablaka előnézetben mutatja a papírt. Itt állíthatod be:</p>
 <ul>

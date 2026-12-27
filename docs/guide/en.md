@@ -157,6 +157,19 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 - **A telling file name:** **Name from AI** when you rename a file (**F2**). If the picture has a title, that is offered first. If it is known when the picture was taken, the day stands in front, so the order stays. The name only changes when you press **Rename**.
 - Descriptions and answers can be wrong. Read them before you save them.
 
+## Encrypt and hide
+
+There are four things in **Tools → Encrypt and hide**. All of them run on your computer, and the original files are never deleted or overwritten.
+
+- **Encrypt files…** Files or whole folders, with a password. Every file of a folder can be encrypted on its own (next to `photos` there is a folder `photos.age`, built the same way), or the whole folder becomes a single file (`photos.tar.gz.age`). The format is [age](https://age-encryption.org); other programs can open it, too.
+- **Decrypt files…** opens such files and folders again.
+- **Hide files in pictures…** The file goes into one or more pictures, encrypted and unnoticed. Before anything is written you see which picture gets how much. Big PNG and WebP pictures take the most, JPEG less. If several pictures were needed, **all of them are needed** to get the file back.
+- **Find hidden files…** Give the pictures or the folder and the password, and it finds the rest. It also finds what the tool `crypt-tool-stego` has hidden.
+
+Beside or instead of the password you can choose a **key file**: any file, of which not a single byte may change. **With a forgotten password or a lost key file nobody can open the file.** The program does not save the password.
+
+Copy a picture with something hidden only as a file. If a messenger or a picture editor saves it again, the hidden file is lost. Hiding it “behind the picture” gives more room, but whoever looks at how the file is built sees that there is something.
+
 ## Printing
 
 **Ctrl+P** opens a window with a preview of the paper. Choose there:
