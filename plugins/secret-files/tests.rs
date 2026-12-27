@@ -198,6 +198,45 @@ fn hidden_in_every_kind_of_file() {
 }
 
 #[test]
+fn additional_data_is_seen() {
+    let folder = Folder::new("extras");
+    let zip = [b"PK\x03\x04", &[7u8; 500][..]].concat();
+    for (name, format) in [
+        ("a.png", ImageFormat::Png),
+        ("b.webp", ImageFormat::WebP),
+        ("c.jpg", ImageFormat::Jpeg),
+        ("d.gif", ImageFormat::Gif),
+        ("e.bmp", ImageFormat::Bmp),
+    ] {
+        let path = folder.0.join(name);
+        picture(150, 110, false).save_with_format(&path, format).unwrap();
+        let found = examine::examine(&path).unwrap();
+        assert_eq!((found.extras.len(), found.in_numbers), (0, false), "{name}: {found:?}");
+        let mut data = fs::read(&path).unwrap();
+        data.extend_from_slice(&zip);
+        fs::write(&path, data).unwrap();
+        let found = examine::examine(&path).unwrap().extras;
+        assert_eq!(found.len(), 1, "{name}");
+        assert_eq!((found[0].place, found[0].kind, found[0].bytes), ("behind", "zip", 504), "{name}");
+    }
+    // What this plugin itself puts behind a picture.
+    let path = folder.0.join("f.jpg");
+    picture(150, 110, false).save_with_format(&path, ImageFormat::Jpeg).unwrap();
+    let block: Vec<u8> = (0..200).flat_map(|_| random::<32>()).collect();
+    container::write(&path, formats::Format::Jpeg, &block, &path).unwrap();
+    assert_eq!(examine::examine(&path).unwrap().extras[0].kind, "random");
+    assert!(examine::examine(&sample("sample.age")).is_none(), "no picture");
+    // Damaged files are no reason to crash.
+    for name in ["a.png", "b.webp", "c.jpg", "d.gif", "e.bmp"] {
+        let data = fs::read(folder.0.join(name)).unwrap();
+        for cut in (0..data.len()).step_by(data.len() / 40 + 1) {
+            fs::write(&path, &data[..cut]).unwrap();
+            let _ = examine::examine(&path);
+        }
+    }
+}
+
+#[test]
 fn encrypted_and_back() {
     let folder = Folder::new("age");
     let work = quiet();

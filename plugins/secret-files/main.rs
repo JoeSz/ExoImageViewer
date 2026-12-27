@@ -16,6 +16,7 @@
 
 mod age;
 mod container;
+mod examine;
 mod files;
 mod formats;
 mod hide;
@@ -178,6 +179,16 @@ fn run(action: &str, settings: &BTreeMap<String, String>, work: &Work) -> Result
             }
             work.check()?;
             Ok(json!({ "sets": found }))
+        }
+        "examine" => {
+            let files = plan::collect(&files, &[]);
+            let mut rows = Vec::new();
+            for (done, file) in files.iter().enumerate() {
+                work.check()?;
+                rows.push(json!({ "file": FileName::from(&**file), "found": examine::examine(file) }));
+                work.progress((done + 1) as f32 / files.len() as f32);
+            }
+            Ok(json!({ "examined": rows, "noticeable": examine::NOTICEABLE }))
         }
         _ => Err("unknown action".into()),
     }

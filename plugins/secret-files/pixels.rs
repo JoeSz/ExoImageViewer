@@ -148,6 +148,13 @@ impl Pixels {
         Ok(Pixels { data, size, channels, seen, about })
     }
 
+    /// Width and height, and one colour after the other, each in rows.
+    pub fn colours(&self) -> ((usize, usize), Vec<u8>) {
+        let colours = if self.channels > 2 { 3 } else { 1 };
+        let one = |colour: usize| self.data.iter().skip(colour).step_by(self.channels).copied();
+        ((self.size.0 as usize, self.size.1 as usize), (0..colours).flat_map(one).collect())
+    }
+
     fn at(&self, index: u64) -> usize {
         let colours = if self.channels > 2 { 3 } else { 1 };
         let (pixel, colour) = ((index / colours) as usize, (index % colours) as usize);
@@ -270,7 +277,7 @@ fn chunk(name: &[u8; 4], body: &[u8]) -> Vec<u8> {
 }
 
 /// Name and the whole of every chunk.
-fn chunks_of_png(data: &[u8]) -> impl Iterator<Item = (&[u8; 4], &[u8])> {
+pub fn chunks_of_png(data: &[u8]) -> impl Iterator<Item = (&[u8; 4], &[u8])> {
     let mut rest = data.get(8..).unwrap_or_default();
     std::iter::from_fn(move || {
         let length = u32::from_be_bytes(*rest.first_chunk::<4>()?) as usize;

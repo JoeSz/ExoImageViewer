@@ -28,6 +28,13 @@ input = "path"
 output = "data"
 
 [[action]]
+id = "examine"
+label = "Look for hidden data…"
+labels = { de = "Verborgene Daten aufspüren…", hu = "Rejtett adat észlelése…" }
+input = "path"
+output = "data"
+
+[[action]]
 id = "find"
 label = "Find hidden files…"
 labels = { de = "Versteckte Dateien suchen…", hu = "Rejtett fájlok keresése…" }

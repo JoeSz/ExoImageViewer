@@ -6,11 +6,22 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
+use crate::examine::{kind_of, Extra};
 use crate::formats::Format;
 use crate::jpeg;
 use crate::keys::{carrier_keys, random, Head, Key, Kind, BEFORE_PIECE, SALT};
+use crate::pixels::chunks_of_png;
 
 const OWNER: &[u8] = b"AudioData\0";
+/// Parts of a WebP file.
+const KNOWN_PARTS: [&[u8]; 9] =
+    [b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF", b"ICCP", b"EXIF", b"XMP "];
+/// Boxes of an MP4 file, without those that are free.
+const KNOWN_BOXES: [&[u8; 4]; 16] = [
+    b"ftyp", b"moov", b"mdat", b"wide", b"uuid", b"meta", b"moof", b"mfra", b"styp", b"sidx", b"pdin",
+    b"udta", b"prft", b"emsg", b"ssix", b"jumb",
+];
+const USUAL_FREE: u64 = 64 * 1024;
 
 pub fn block(password: &Key, head: &Head, piece: &[u8]) -> Vec<u8> {
     let salt: [u8; SALT] = random();
@@ -105,13 +116,9 @@ pub fn write(from: &Path, format: Format, block: &[u8], to: &Path) -> Result<(),
 pub fn find(path: &Path, format: Format, password: &Key) -> Vec<(Head, Vec<u8>)> {
     let look = || -> Option<Vec<(Head, Vec<u8>)>> {
         if format == Format::Mp4 {
-            let known: [&[u8; 4]; 16] = [
-                b"ftyp", b"moov", b"mdat", b"wide", b"uuid", b"meta", b"moof", b"mfra", b"styp", b"sidx",
-                b"pdin", b"udta", b"prft", b"emsg", b"ssix", b"jumb",
-            ];
             let mut file = File::open(path).ok()?;
             let mut found = Vec::new();
-            for part in boxes(path)?.into_iter().filter(|part| !known.contains(&&part.kind)) {
+            for part in boxes(path)?.into_iter().filter(|part| !KNOWN_BOXES.contains(&&part.kind)) {
                 let size = part.end - part.start;
                 if size < BEFORE_PIECE as u64 || size > room(format) {
                     continue;
@@ -133,9 +140,7 @@ pub fn find(path: &Path, format: Format, password: &Key) -> Vec<(Head, Vec<u8>)>
             Format::Jpeg => vec![&data[jpeg::end(&data)?..]],
             Format::Mp3 => Tag::read(&data)?.private(),
             Format::WebpLossless | Format::WebpLossy => {
-                let known: [&[u8]; 9] =
-                    [b"VP8 ", b"VP8L", b"VP8X", b"ALPH", b"ANIM", b"ANMF", b"ICCP", b"EXIF", b"XMP "];
-                let parts = webp_parts(&data)?.into_iter().filter(|(name, ..)| !known.contains(name));
+                let parts = webp_parts(&data)?.into_iter().filter(|(name, ..)| !KNOWN_PARTS.contains(name));
                 parts.filter_map(|(_, from, size)| data.get(from..from + size)).collect()
             }
             _ => return None,
@@ -143,6 +148,116 @@ pub fn find(path: &Path, format: Format, password: &Key) -> Vec<(Head, Vec<u8>)>
         Some(places.into_iter().filter_map(|place| read_block(password, place)).collect())
     };
     look().unwrap_or_default()
+}
+
+/// Everything in the file that no picture (or film, or song) needs.
+pub fn extras(path: &Path, format: Format) -> Vec<Extra> {
+    let look = || -> Option<Vec<Extra>> {
+        let extra = |place, name: &[u8], data: &[u8]| Extra {
+            place,
+            name: String::from_utf8_lossy(name).trim_end_matches('\0').chars().take(60).collect(),
+            bytes: data.len() as u64,
+            kind: kind_of(data),
+        };
+        let mut found = Vec::new();
+        if format == Format::Mp4 {
+            let mut file = File::open(path).ok()?;
+            for part in boxes(path)? {
+                let (free, size) = (matches!(&part.kind, b"free" | b"skip"), part.end - part.start);
+                // (A little free room is usual: programs leave it for the tags.)
+                if KNOWN_BOXES.contains(&&part.kind) || free && size <= USUAL_FREE {
+                    continue;
+                }
+                let mut start = Vec::new();
+                file.seek(SeekFrom::Start(part.start)).ok()?;
+                (&mut file).take(size.min(65536)).read_to_end(&mut start).ok()?;
+                // (A free box is full of zeros if it is only free.)
+                if !free || start.iter().any(|byte| *byte != 0) {
+                    let place = if free { "free" } else { "part" };
+                    found.push(Extra { bytes: size, ..extra(place, &part.kind, &start) });
+                }
+            }
+            return Some(found);
+        }
+        let data = fs::read(path).ok()?;
+        let mut behind = |end: usize| {
+            // (Some zeros at the end are only there to fill it up.)
+            let rest = data.get(end..).unwrap_or_default();
+            if rest.iter().any(|byte| *byte != 0) {
+                found.push(extra("behind", b"", rest));
+            }
+        };
+        match format {
+            Format::Jpeg => behind(jpeg::end(&data)?),
+            Format::Png => {
+                let known: [&[u8; 4]; 29] = [
+                    b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"cHRM", b"gAMA", b"iCCP", b"sBIT", b"sRGB",
+                    b"cICP", b"mDCV", b"cLLI", b"tEXt", b"zTXt", b"iTXt", b"bKGD", b"hIST", b"pHYs", b"sPLT",
+                    b"eXIf", b"tIME", b"acTL", b"fcTL", b"fdAT", b"oFFs", b"iDOT", b"vpAg", b"caBX",
+                ];
+                let mut end = 8;
+                for (name, whole) in chunks_of_png(&data) {
+                    end += whole.len();
+                    if !known.contains(&name) {
+                        found.push(extra("part", name, &whole[8..whole.len() - 4]));
+                    }
+                    if name == b"IEND" {
+                        break;
+                    }
+                }
+                let rest = data.get(end..).unwrap_or_default();
+                if rest.iter().any(|byte| *byte != 0) {
+                    found.push(extra("behind", b"", rest));
+                }
+            }
+            Format::WebpLossless | Format::WebpLossy | Format::WebpAnimated => {
+                behind(8 + u32::from_le_bytes(*data.get(4..)?.first_chunk::<4>()?) as usize);
+                for (name, from, size) in webp_parts(&data)? {
+                    if !KNOWN_PARTS.contains(&name) {
+                        found.push(extra("part", name, data.get(from..from + size).unwrap_or_default()));
+                    }
+                }
+            }
+            Format::Gif => behind(end_of_gif(&data)?),
+            Format::Bmp => behind(u32::from_le_bytes(*data.get(2..)?.first_chunk::<4>()?) as usize),
+            Format::Mp3 => {
+                for (name, body) in Tag::read(&data)?.fields {
+                    if name == b"PRIV" || name == b"GEOB" {
+                        let end = body.iter().position(|byte| *byte == 0).unwrap_or(0);
+                        found.push(extra(
+                            "field",
+                            if name == b"PRIV" { &body[..end] } else { name },
+                            &body[end..],
+                        ));
+                    }
+                }
+            }
+            Format::Tiff | Format::Mp4 => {}
+        }
+        Some(found)
+    };
+    look().unwrap_or_default()
+}
+
+fn end_of_gif(data: &[u8]) -> Option<usize> {
+    let table = |flags: u8| if flags & 0x80 != 0 { 3 << (flags % 8 + 1) } else { 0 };
+    let mut at = 13 + table(*data.get(10)?);
+    loop {
+        at += match data.get(at)? {
+            0x3B => return Some(at + 1),
+            0x21 => 2,
+            0x2C => 11 + table(*data.get(at + 9)?),
+            _ => return None,
+        };
+        // Blocks with their length in front, the last one is empty.
+        loop {
+            let length = usize::from(*data.get(at)?);
+            at += 1 + length;
+            if length == 0 {
+                break;
+            }
+        }
+    }
 }
 
 /// Name, start and size of every part of a WebP file.

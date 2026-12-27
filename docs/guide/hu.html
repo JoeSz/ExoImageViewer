@@ -162,12 +162,13 @@
 <li>A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.</li>
 </ul>
 <h2 id="titkosítás-és-rejtés">Titkosítás és rejtés</h2>
-<p>Az <strong>Eszközök → Titkosítás és rejtés</strong> menüben négy dolog van. Mindegyik a saját gépeden fut, és az eredeti fájlokat soha nem törli és nem írja felül.</p>
+<p>Az <strong>Eszközök → Titkosítás és rejtés</strong> menüben öt dolog van. Mindegyik a saját gépeden fut, és az eredeti fájlokat soha nem törli és nem írja felül.</p>
 <ul>
 <li><strong>Fájlok titkosítása…</strong> Fájlok vagy egész mappák jelszóval. Egy mappában külön lehet titkosítani minden fájlt (a <code>képek</code> mellé <code>képek.age</code> mappa készül, ugyanúgy felépítve), vagy az egész mappa egyetlen fájl lesz (<code>képek.tar.gz.age</code>). A formátum az <a href="https://age-encryption.org">age</a>, ezt más programok is megnyitják.</li>
 <li><strong>Titkosított fájlok visszafejtése…</strong> Az ilyen fájlokat és mappákat nyitja meg újra.</li>
 <li><strong>Fájlok elrejtése képekben…</strong> A fájl titkosítva, észrevétlenül kerül bele egy vagy több képbe. Mielőtt bármi elkészül, látod, melyik képbe mennyi jut. A nagy PNG- és WebP-képekbe fér a legtöbb, a JPEG-be kevesebb. Ha több kép kellett hozzá, <strong>mindegyikre szükség van</strong> a visszaszerzéshez.</li>
 <li><strong>Rejtett fájlok keresése…</strong> Add meg a képeket vagy a mappát és a jelszót, a többit megkeresi. A <code>crypt-tool-stego</code> eszközzel elrejtett fájlokat is megtalálja.</li>
+<li><strong>Rejtett adat észlelése…</strong> Jelszó nélkül nézi meg, van-e egy fájlban olyasmi, ami egy képhez nem kell: a vége után álló archívum, ismeretlen rész, vagy az egyszerűbb rejtőprogramok nyoma a legalsó bitekben. A képpontok egy-egy bitjét képként is megmutatja. Amit ez a program a képpontokba rejt, azt így nem lehet észrevenni.</li>
 </ul>
 <p>A jelszó mellé vagy helyett <strong>kulcsfájl</strong> is választható: bármilyen fájl, amelynek egyetlen bájtja sem változhat meg. <strong>Elfelejtett jelszóval vagy elveszett kulcsfájllal senki sem tudja megnyitni a fájlt.</strong> A jelszót a program nem menti el.</p>
 <p>A rejtett fájlt tartalmazó képet csak fájlként másold. Ha egy üzenetküldő vagy egy képszerkesztő újra elmenti, a rejtett fájl elveszik. A „kép mögé” rejtés több helyet ad, de aki megnézi a fájl felépítését, látja, hogy van ott valami.</p>

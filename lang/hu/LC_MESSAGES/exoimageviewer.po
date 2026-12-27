@@ -3551,3 +3551,75 @@ msgstr "Nem találtam tárgyat. Rajzolj köré egy téglalapot, és próbáld ú
 
 msgid "Select the subject"
 msgstr "Tárgy kijelölése"
+
+msgid "Examine"
+msgstr "Észlelés"
+
+msgid "What to examine"
+msgstr "Mit vizsgáljunk"
+
+msgid "Look for hidden data…"
+msgstr "Rejtett adat észlelése…"
+
+msgid "Finds additional data in a file, and the traces of simple hiding programs. What this program hides in the pixels leaves no such trace: “nothing noticed” is no proof."
+msgstr "Megtalálja a fájlhoz fűzött adatokat és az egyszerűbb rejtőprogramok nyomát. Amit ez a program a képpontokba rejt, annak nincs ilyen nyoma: a „semmi feltűnő” nem bizonyíték."
+
+msgid "Behind the end of the file: {}"
+msgstr "A fájl vége után: {}"
+
+msgid "A private field “{0}”: {1}"
+msgstr "Egy saját mező („{0}”): {1}"
+
+msgid "A free box that is not empty: {}"
+msgstr "Egy szabadnak jelölt rész, ami nem üres: {}"
+
+msgid "An unknown part “{0}”: {1}"
+msgstr "Ismeretlen rész („{0}”): {1}"
+
+msgid "a ZIP archive"
+msgstr "ZIP-archívum"
+
+msgid "an archive"
+msgstr "tömörített archívum"
+
+msgid "a video (usual for a motion photo)"
+msgstr "videó (mozgó fotónál ez megszokott)"
+
+msgid "another picture (phones store more than one)"
+msgstr "még egy kép (a telefonok többet is eltesznek)"
+
+msgid "a PDF document"
+msgstr "PDF-dokumentum"
+
+msgid "an encrypted file"
+msgstr "titkosított fájl"
+
+msgid "text"
+msgstr "szöveg"
+
+msgid "looks encrypted or compressed"
+msgstr "titkosítottnak vagy tömörítettnek látszik"
+
+msgid "About {}% of the lowest bits seem to be replaced: something may be hidden there."
+msgstr "A legalsó bitek kb. {}%-a kicseréltnek látszik: lehet ott elrejtve valami."
+
+msgid "The lowest bits of the upper {}% of the picture seem to be replaced: something may be hidden there."
+msgstr "A kép felső {}%-ában a legalsó bitek kicseréltnek látszanak: lehet ott elrejtve valami."
+
+msgid "The lowest bits inside the JPEG data seem to be replaced: something may be hidden there."
+msgstr "A JPEG belső adataiban a legalsó bitek kicseréltnek látszanak: lehet ott elrejtve valami."
+
+msgid "Nothing noticed."
+msgstr "Semmi feltűnő."
+
+msgid "This kind of file cannot be examined."
+msgstr "Ezt a fájlfajtát nem lehet megvizsgálni."
+
+msgid "lowest bit"
+msgstr "legalsó bit"
+
+msgid "second bit"
+msgstr "második bit"
+
+msgid "Noise all over it is usual for a photo. A sharp border between noise and something else is suspicious."
+msgstr "Fotónál a mindenhol egyenletes zaj a megszokott. Az éles határ a zaj és valami más között gyanús."

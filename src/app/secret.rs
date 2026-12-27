@@ -4,21 +4,25 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 
+use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+
 use super::*;
 use crate::messages::FileName;
 use crate::plugins::{Answer, Job, Plugin, Problem, Progress};
-use crate::{SecretFile, SecretResult, SecretShare, SecretWindow};
+use crate::{SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow};
 
 /// What the window is for (`task` in ui/secret_window.slint).
 const ENCRYPT: i32 = 0;
 const DECRYPT: i32 = 1;
 const HIDE: i32 = 2;
-const ACTIONS: [&str; 4] = ["encrypt", "decrypt", "hide", "find"];
+const ACTIONS: [&str; 5] = ["encrypt", "decrypt", "hide", "find", "examine"];
+/// The picture of one bit is shown in this size at most. (Pixels are left out, not mixed: mixed noise would be grey.)
+const PLANE_SIDE: u32 = 720;
 
 #[derive(Default)]
 struct Data {
     /// The files of each task.
-    files: [Vec<PathBuf>; 4],
+    files: [Vec<PathBuf>; 5],
     carriers: Vec<PathBuf>,
     key_file: Option<PathBuf>,
     /// None: beside the original.
@@ -29,6 +33,9 @@ struct Data {
     plan: u64,
     /// The first of the new files.
     written: Option<PathBuf>,
+    /// The files that were examined, and the one whose bits are shown.
+    examined: Vec<PathBuf>,
+    shown: Option<(PathBuf, Arc<image::RgbaImage>)>,
 }
 
 thread_local! {
@@ -146,6 +153,12 @@ fn create() -> Result<SecretWindow, slint::PlatformError> {
     });
     window.on_wish_changed(|| {
         with_window(make_plan);
+    });
+    window.on_finding_chosen(|index| {
+        with_window(|window| choose(window, index));
+    });
+    window.on_plane_changed(|| {
+        with_window(show_plane);
     });
     window.on_begin(|| {
         with_window(start);
@@ -411,6 +424,24 @@ fn show_results(window: &SecretWindow, answer: Result<serde_json::Value, String>
     let name = |path: &Path| path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
     match answer {
         Err(why) => problem = short(&why),
+        Ok(data) if data["examined"].is_array() => {
+            let (found, files): (Vec<_>, Vec<_>) = data["examined"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|row| {
+                    let file = path(&row["file"]);
+                    (finding(window, name(&file), &row["found"], data["noticeable"].as_f64()), file)
+                })
+                .unzip();
+            // What is strange first.
+            let mut order: Vec<usize> = (0..files.len()).collect();
+            order.sort_by_key(|at| [2, 1, 0, 3].iter().position(|verdict| *verdict == found[*at].verdict));
+            DATA.with_borrow_mut(|data| data.examined = order.iter().map(|at| files[*at].clone()).collect());
+            let found: Vec<_> = order.iter().map(|at| found[*at].clone()).collect();
+            window.set_findings(ModelRc::new(VecModel::from(found)));
+            choose(window, 0);
+        }
         Ok(data) => {
             let empty = Vec::new();
             let list = |value: &serde_json::Value| value.as_array().unwrap_or(&empty).clone();
@@ -449,4 +480,107 @@ fn show_results(window: &SecretWindow, answer: Result<serde_json::Value, String>
     window.set_results(ModelRc::new(VecModel::from(rows)));
     window.set_problem(problem);
     window.set_done(true);
+}
+
+/// What the plugin has seen in a file, in words.
+fn finding(
+    window: &SecretWindow,
+    name: String,
+    found: &serde_json::Value,
+    noticeable: Option<f64>,
+) -> SecretFinding {
+    let (mut lines, mut verdict) = (Vec::new(), 0);
+    if found.is_null() {
+        lines.push(window.invoke_cannot_text());
+        verdict = 3;
+    }
+    for extra in found["extras"].as_array().into_iter().flatten() {
+        let text = |name: &str| -> SharedString { extra[name].as_str().unwrap_or_default().into() };
+        let size = human_size(extra["bytes"].as_u64().unwrap_or(0));
+        lines.push(window.invoke_extra_text(text("place"), text("name"), size.into(), text("kind")));
+        let usual = matches!(extra["kind"].as_str(), Some("video" | "picture")) || extra["place"] == "field";
+        verdict = verdict.max(if usual { 1 } else { 2 });
+    }
+    let percent = |value: f64| (value * 100.0).round() as i32;
+    let in_order = found["in_order"].as_f64().unwrap_or(0.0);
+    let replaced = found["replaced"].as_f64().filter(|share| *share >= noticeable.unwrap_or(1.0));
+    if in_order > 0.0 {
+        lines.push(window.invoke_in_order_text(percent(in_order)));
+    } else if let Some(share) = replaced {
+        lines.push(window.invoke_replaced_text(percent(share)));
+    }
+    if found["in_numbers"] == true {
+        lines.push(window.invoke_in_numbers_text());
+    }
+    if in_order > 0.0 || replaced.is_some() || found["in_numbers"] == true {
+        verdict = 2;
+    }
+    if lines.is_empty() {
+        lines.push(window.invoke_nothing_text());
+    }
+    SecretFinding { name: name.into(), verdict, lines: ModelRc::new(VecModel::from(lines)) }
+}
+
+/// Another file of those that were examined: its bits are read on a thread of their own.
+fn choose(window: &SecretWindow, index: i32) {
+    window.set_finding(index);
+    window.set_plane(Image::default());
+    let path = DATA.with_borrow_mut(|data| {
+        data.shown = None;
+        data.examined.get(index as usize).cloned()
+    });
+    let Some(path) = path else { return };
+    std::thread::spawn(move || {
+        let Ok(loaded) = crate::image_io::load_image(&path) else { return };
+        let small = every_nth(&loaded.image.to_rgba8(), PLANE_SIDE);
+        let _ = slint::invoke_from_event_loop(move || {
+            with_window(|window| {
+                let wanted = DATA.with_borrow_mut(|data| {
+                    let wanted = data.examined.get(window.get_finding() as usize) == Some(&path);
+                    if wanted {
+                        data.shown = Some((path, Arc::new(small)));
+                    }
+                    wanted
+                });
+                if wanted {
+                    show_plane(window);
+                }
+            });
+        });
+    });
+}
+
+fn every_nth(image: &image::RgbaImage, side: u32) -> image::RgbaImage {
+    let step = image.width().max(image.height()).div_ceil(side).max(1);
+    image::RgbaImage::from_fn(image.width().div_ceil(step), image.height().div_ceil(step), |x, y| {
+        *image.get_pixel(x * step, y * step)
+    })
+}
+
+/// One bit of one colour, black and white.
+fn show_plane(window: &SecretWindow) {
+    let Some(image) = DATA.with_borrow(|data| data.shown.as_ref().map(|(_, image)| Arc::clone(image))) else {
+        return;
+    };
+    let (colour, bit) = (window.get_plane_colour().clamp(0, 2) as usize, window.get_plane_bit().clamp(0, 7));
+    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(image.width(), image.height());
+    for (to, from) in buffer.make_mut_slice().iter_mut().zip(image.pixels()) {
+        let value = if from.0[3] > 0 && from.0[colour] >> bit & 1 == 1 { 255 } else { 0 };
+        *to = Rgba8Pixel { r: value, g: value, b: value, a: 255 };
+    }
+    window.set_plane(Image::from_rgba8(buffer));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pixels_are_left_out_not_mixed() {
+        let image = image::RgbaImage::from_fn(1500, 40, |x, _| image::Rgba([(x % 2) as u8 * 255, 0, 0, 255]));
+        let small = every_nth(&image, 720);
+        assert_eq!(small.dimensions(), (500, 14));
+        assert!(small.pixels().all(|pixel| matches!(pixel.0[0], 0 | 255)));
+        assert_eq!(every_nth(&small, 720), small);
+    }
 }

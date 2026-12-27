@@ -160,12 +160,13 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 
 ## Encrypt and hide
 
-There are four things in **Tools → Encrypt and hide**. All of them run on your computer, and the original files are never deleted or overwritten.
+There are five things in **Tools → Encrypt and hide**. All of them run on your computer, and the original files are never deleted or overwritten.
 
 - **Encrypt files…** Files or whole folders, with a password. Every file of a folder can be encrypted on its own (next to `photos` there is a folder `photos.age`, built the same way), or the whole folder becomes a single file (`photos.tar.gz.age`). The format is [age](https://age-encryption.org); other programs can open it, too.
 - **Decrypt files…** opens such files and folders again.
 - **Hide files in pictures…** The file goes into one or more pictures, encrypted and unnoticed. Before anything is written you see which picture gets how much. Big PNG and WebP pictures take the most, JPEG less. If several pictures were needed, **all of them are needed** to get the file back.
 - **Find hidden files…** Give the pictures or the folder and the password, and it finds the rest. It also finds what the tool `crypt-tool-stego` has hidden.
+- **Look for hidden data…** Without a password it looks whether there is something in a file that no picture needs: an archive behind its end, an unknown part, or the traces of simple hiding programs in the lowest bits. It also shows single bits of the pixels as a picture. What this program hides in the pixels cannot be noticed this way.
 
 Beside or instead of the password you can choose a **key file**: any file, of which not a single byte may change. **With a forgotten password or a lost key file nobody can open the file.** The program does not save the password.
 

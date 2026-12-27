@@ -38,10 +38,10 @@ import { QuestionCard } from "question_card.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
-import { SecretFile, SecretResult, SecretShare, SecretWindow } from "secret_window.slint";
+import { SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow } from "secret_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretResult, SecretShare, SecretWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 export struct SelNumbers {
     x: float,
@@ -1124,7 +1124,7 @@ export component MainWindow inherits Window {
     // Those with models (Image → AI), and whether that menu is there at all.
     in property <[PluginAction]> ai-actions;
     in property <bool> ai-offered;
-    // The window for encrypting and hiding: 0 encrypt, 1 decrypt, 2 hide, 3 find.
+    // The window for encrypting and hiding: 0 encrypt, 1 decrypt, 2 hide, 3 find, 4 examine.
     in property <bool> secret-offered;
     callback open-secret(int);
     in property <string> plugin-note;
@@ -2096,6 +2096,12 @@ export component MainWindow inherits Window {
                     title: @tr("Find hidden files…");
                     activated => {
                         root.open-secret(3);
+                    }
+                }
+                MenuItem {
+                    title: @tr("Look for hidden data…");
+                    activated => {
+                        root.open-secret(4);
                     }
                 }
             }

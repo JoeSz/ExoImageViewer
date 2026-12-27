@@ -161,12 +161,13 @@
 <li>Descriptions and answers can be wrong. Read them before you save them.</li>
 </ul>
 <h2 id="encrypt-and-hide">Encrypt and hide</h2>
-<p>There are four things in <strong>Tools → Encrypt and hide</strong>. All of them run on your computer, and the original files are never deleted or overwritten.</p>
+<p>There are five things in <strong>Tools → Encrypt and hide</strong>. All of them run on your computer, and the original files are never deleted or overwritten.</p>
 <ul>
 <li><strong>Encrypt files…</strong> Files or whole folders, with a password. Every file of a folder can be encrypted on its own (next to <code>photos</code> there is a folder <code>photos.age</code>, built the same way), or the whole folder becomes a single file (<code>photos.tar.gz.age</code>). The format is <a href="https://age-encryption.org">age</a>; other programs can open it, too.</li>
 <li><strong>Decrypt files…</strong> opens such files and folders again.</li>
 <li><strong>Hide files in pictures…</strong> The file goes into one or more pictures, encrypted and unnoticed. Before anything is written you see which picture gets how much. Big PNG and WebP pictures take the most, JPEG less. If several pictures were needed, <strong>all of them are needed</strong> to get the file back.</li>
 <li><strong>Find hidden files…</strong> Give the pictures or the folder and the password, and it finds the rest. It also finds what the tool <code>crypt-tool-stego</code> has hidden.</li>
+<li><strong>Look for hidden data…</strong> Without a password it looks whether there is something in a file that no picture needs: an archive behind its end, an unknown part, or the traces of simple hiding programs in the lowest bits. It also shows single bits of the pixels as a picture. What this program hides in the pixels cannot be noticed this way.</li>
 </ul>
 <p>Beside or instead of the password you can choose a <strong>key file</strong>: any file, of which not a single byte may change. <strong>With a forgotten password or a lost key file nobody can open the file.</strong> The program does not save the password.</p>
 <p>Copy a picture with something hidden only as a file. If a messenger or a picture editor saves it again, the hidden file is lost. Hiding it “behind the picture” gives more room, but whoever looks at how the file is built sees that there is something.</p>

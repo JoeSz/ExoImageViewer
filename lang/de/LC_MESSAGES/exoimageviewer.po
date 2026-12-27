@@ -3551,3 +3551,75 @@ msgstr "Es wurde kein Motiv gefunden. Ziehen Sie ein Rechteck darum und versuche
 
 msgid "Select the subject"
 msgstr "Motiv auswählen"
+
+msgid "Examine"
+msgstr "Aufspüren"
+
+msgid "What to examine"
+msgstr "Was untersucht wird"
+
+msgid "Look for hidden data…"
+msgstr "Verborgene Daten aufspüren…"
+
+msgid "Finds additional data in a file, and the traces of simple hiding programs. What this program hides in the pixels leaves no such trace: “nothing noticed” is no proof."
+msgstr "Findet zusätzliche Daten in einer Datei und die Spuren einfacher Versteckprogramme. Was dieses Programm in den Bildpunkten versteckt, hinterlässt keine solche Spur: „Nichts Auffälliges“ ist kein Beweis."
+
+msgid "Behind the end of the file: {}"
+msgstr "Hinter dem Ende der Datei: {}"
+
+msgid "A private field “{0}”: {1}"
+msgstr "Ein privates Feld („{0}“): {1}"
+
+msgid "A free box that is not empty: {}"
+msgstr "Ein als frei markierter Teil, der nicht leer ist: {}"
+
+msgid "An unknown part “{0}”: {1}"
+msgstr "Ein unbekannter Teil („{0}“): {1}"
+
+msgid "a ZIP archive"
+msgstr "ein ZIP-Archiv"
+
+msgid "an archive"
+msgstr "ein Archiv"
+
+msgid "a video (usual for a motion photo)"
+msgstr "ein Video (bei einem bewegten Foto üblich)"
+
+msgid "another picture (phones store more than one)"
+msgstr "ein weiteres Bild (Telefone speichern mehrere)"
+
+msgid "a PDF document"
+msgstr "ein PDF-Dokument"
+
+msgid "an encrypted file"
+msgstr "eine verschlüsselte Datei"
+
+msgid "text"
+msgstr "Text"
+
+msgid "looks encrypted or compressed"
+msgstr "sieht verschlüsselt oder komprimiert aus"
+
+msgid "About {}% of the lowest bits seem to be replaced: something may be hidden there."
+msgstr "Etwa {}% der untersten Bits scheinen ersetzt zu sein: Dort kann etwas versteckt sein."
+
+msgid "The lowest bits of the upper {}% of the picture seem to be replaced: something may be hidden there."
+msgstr "Die untersten Bits in den oberen {}% des Bildes scheinen ersetzt zu sein: Dort kann etwas versteckt sein."
+
+msgid "The lowest bits inside the JPEG data seem to be replaced: something may be hidden there."
+msgstr "Die untersten Bits in den JPEG-Daten scheinen ersetzt zu sein: Dort kann etwas versteckt sein."
+
+msgid "Nothing noticed."
+msgstr "Nichts Auffälliges."
+
+msgid "This kind of file cannot be examined."
+msgstr "Diese Art von Datei kann nicht untersucht werden."
+
+msgid "lowest bit"
+msgstr "unterstes Bit"
+
+msgid "second bit"
+msgstr "zweites Bit"
+
+msgid "Noise all over it is usual for a photo. A sharp border between noise and something else is suspicious."
+msgstr "Rauschen überall ist bei einem Foto üblich. Eine scharfe Grenze zwischen Rauschen und etwas anderem ist verdächtig."
