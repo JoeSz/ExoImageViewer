@@ -484,6 +484,9 @@ export global Tr {
     public pure function editor-setup-failed(why: string) -> string {
         @tr("Setting up has not worked: {} What has come so far stays, you can try again.", why)
     }
+    public pure function editor-does-not-read(folder: string) -> string {
+        @tr("The model is there, but ComfyUI does not read this folder: {} Add it there (Comfy Desktop: Settings → Folders → Add models folder), then look again.", folder)
+    }
     public pure function editor-setup-done() -> string {
         @tr("ComfyUI is set up. Image → AI → Change a part.")
     }

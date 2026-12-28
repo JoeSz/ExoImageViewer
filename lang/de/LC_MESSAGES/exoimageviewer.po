@@ -3830,3 +3830,24 @@ msgstr "Nein, danke"
 
 msgid "Is being stopped…"
 msgstr "Wird angehalten…"
+
+msgid "Common folder of all AI programs"
+msgstr "Gemeinsamer Ordner aller KI-Programme"
+
+msgid "If there is one (for example ~/.ai/models), models are put there once, and ComfyUI and the others use the same files. Empty: every program has its own."
+msgstr "Wenn es einen gibt (zum Beispiel ~/.ai/models), kommen Modelle einmal dorthin, und ComfyUI und die anderen nutzen dieselben Dateien. Leer: Jedes Programm hat seine eigenen."
+
+msgid "The model is there, but ComfyUI does not read this folder: {} Add it there (Comfy Desktop: Settings → Folders → Add models folder), then look again."
+msgstr "Das Modell ist da, aber ComfyUI liest diesen Ordner nicht: {} Fügen Sie ihn dort hinzu (Comfy Desktop: Settings → Folders → Add models folder), und suchen Sie dann noch einmal."
+
+msgid "ComfyUI runs, but it has no model for this yet. The program can load one: FLUX.2 klein 4B."
+msgstr "ComfyUI läuft, hat aber noch kein Modell dafür. Das Programm kann eines laden: FLUX.2 klein 4B."
+
+msgid "The model FLUX.2 klein 4B (free, Apache 2.0): three files, which ComfyUI reads from its folder for models."
+msgstr "Das Modell FLUX.2 klein 4B (kostenlos, Apache 2.0): drei Dateien, die ComfyUI aus seinem Ordner für Modelle liest."
+
+msgid "The model is loaded…"
+msgstr "Das Modell wird geladen…"
+
+msgid "Folder of the program"
+msgstr "Ordner des Programms"

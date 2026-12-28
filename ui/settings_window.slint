@@ -652,6 +652,8 @@ export component SettingsWindow inherits Window {
     callback plugin-search(string);
     in property <[ModelRow]> models;
     in-out property <string> models-folder;
+    // The common folder of all AI programs; "" = none.
+    in-out property <string> common-models;
     // 0 = the graphics card if possible, 1 = the processor.
     in-out property <int> models-device;
     callback models-folder-edited();
@@ -703,10 +705,14 @@ export component SettingsWindow inherits Window {
     in-out property <int> editor-setup;
     in property <string> editor-setup-card;
     in-out property <int> editor-setup-choice;
+    in-out property <bool> editor-setup-only-model;
     in property <[int]> editor-setup-download;
     in property <[int]> editor-setup-room;
     in property <int> editor-setup-free;
-    in property <string> editor-setup-folder;
+    in-out property <string> editor-setup-folder;
+    in-out property <string> editor-setup-models;
+    callback editor-setup-folders-edited();
+    callback editor-setup-browse(bool);
     in property <int> editor-setup-step;
     in property <float> editor-setup-share;
     in-out property <bool> editor-setup-stopping;
@@ -2001,11 +2007,19 @@ export component SettingsWindow inherits Window {
                                     starts-by-itself <=> root.editor-starts-by-itself;
                                     setup: root.editor-setup;
                                     setup-choice <=> root.editor-setup-choice;
+                                    setup-only-model: root.editor-setup-only-model;
                                     setup-card: root.editor-setup-card;
                                     setup-download: root.editor-setup-download;
                                     setup-room: root.editor-setup-room;
                                     setup-free: root.editor-setup-free;
-                                    setup-folder: root.editor-setup-folder;
+                                    setup-folder <=> root.editor-setup-folder;
+                                    setup-models <=> root.editor-setup-models;
+                                    setup-folders-edited => {
+                                        root.editor-setup-folders-edited();
+                                    }
+                                    setup-browse(of-models) => {
+                                        root.editor-setup-browse(of-models);
+                                    }
                                     setup-step: root.editor-setup-step;
                                     setup-share: root.editor-setup-share;
                                     setup-stopping: root.editor-setup-stopping;
@@ -2170,6 +2184,25 @@ export component SettingsWindow inherits Window {
                                                 root.models-beside();
                                             }
                                         }
+                                    }
+                                    SettingRow {
+                                        label: @tr("Common folder of all AI programs");
+                                        BrowseField {
+                                            width: 330px;
+                                            text <=> root.common-models;
+                                            edited => {
+                                                root.models-folder-edited();
+                                            }
+                                            browse => {
+                                                root.browse(5);
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: @tr("If there is one (for example ~/.ai/models), models are put there once, and ComfyUI and the others use the same files. Empty: every program has its own.");
+                                        color: Theme.foreground;
+                                        opacity: 0.75;
+                                        wrap: word-wrap;
                                     }
                                     SettingRow {
                                         label: @tr("Calculate with");

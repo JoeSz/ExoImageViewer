@@ -143,24 +143,24 @@ fn source() -> ModelFile {
     )
 }
 
-/// Always these states of the files, whatever their owners put there later.
+/// Always these states of the files, whatever their owners put there later. (Their places in a folder for models of ComfyUI.)
 fn model() -> [ModelFile; 3] {
     let parts = "https://huggingface.co/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files";
     [
         file(
-            &format!("models/diffusion_models/{MODEL}"),
+            &format!("diffusion_models/{MODEL}"),
             &format!("https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/5b4408e59397a4a37ccb46afe426d8ed86379441/{MODEL}"),
             4_070_624_520,
             "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6",
         ),
         file(
-            "models/text_encoders/qwen_3_4b_fp4_flux2.safetensors",
+            "text_encoders/qwen_3_4b_fp4_flux2.safetensors",
             &format!("{parts}/text_encoders/qwen_3_4b_fp4_flux2.safetensors"),
             3_848_213_998,
             "3eab03a77adb0ee5304a4e677d5c10ac22f9049c1d7c894adca4f8bb39206ca8",
         ),
         file(
-            "models/vae/flux2-vae.safetensors",
+            "vae/flux2-vae.safetensors",
             &format!("{parts}/vae/flux2-vae.safetensors"),
             336_211_292,
             "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
@@ -174,9 +174,14 @@ pub struct Sizes {
     pub room: u64,
 }
 
-pub fn sizes(card: Card, folder: &Path, with_model: bool) -> Sizes {
-    let missing = |file: &&ModelFile| with_model && !file.is_there(&program(folder));
-    let model: u64 = model().iter().filter(missing).map(|file| file.size).sum();
+/// What is missing of the model in this folder, in bytes.
+pub fn model_size(models: &Path) -> u64 {
+    model().iter().filter(|file| !file.is_there(models)).map(|file| file.size).sum()
+}
+
+/// `models`: where the model goes; None: without one.
+pub fn sizes(card: Card, models: Option<&Path>) -> Sizes {
+    let model = models.map_or(0, model_size);
     let torch = torch(card);
     // (While it is set up the packages are there twice at most in part: they are linked, not copied.)
     Sizes { download: model + torch.download, room: model + torch.installed + 500_000_000 }
@@ -189,6 +194,11 @@ pub fn is_possible() -> bool {
 
 fn program(folder: &Path) -> PathBuf {
     folder.join("app")
+}
+
+/// The folder for its models if nothing else is said.
+pub fn own_models(folder: &Path) -> PathBuf {
+    program(folder).join("models")
 }
 
 /// The file that starts it.
@@ -256,11 +266,35 @@ pub fn is_there(folder: &Path) -> bool {
     mark(folder).is_file() && starter(folder).is_file()
 }
 
+/// The file from which ComfyUI reads that there is another folder for models. (JSON texts are YAML, too.)
+fn paths(models: &Path) -> String {
+    let kinds =
+        ["checkpoints", "diffusion_models", "text_encoders", "vae", "loras", "controlnet", "upscale_models"];
+    let base = serde_json::Value::from(models.display().to_string());
+    let list: String = kinds.iter().map(|kind| format!("    {kind}: {kind}/\n")).collect();
+    format!("# Written by ExoImageViewer.\nexoimageviewer:\n    base_path: {base}\n{list}")
+}
+
+/// The three files of the model. What is there already is not loaded again. Waits: not on the UI thread.
+pub fn load_model(models: &Path, report: &dyn Fn(Step, u64, u64), stop: &AtomicBool) -> Result<(), String> {
+    let files = model();
+    let all = files.iter().map(|file| file.size).sum();
+    let mut before = 0;
+    for file in &files {
+        if !file.is_there(models) {
+            load_onward(file, models, &|loaded| report(Step::Model, before + loaded, all), stop)?;
+        }
+        before += file.size;
+    }
+    Ok(())
+}
+
 /// All of it. What is there already stays; after an interruption it goes on. Waits: not on the UI thread.
-/// `report`: the step, and how many bytes of how many.
+/// `models`: the folder for models; `report`: the step, and how many bytes of how many.
 pub fn run(
     folder: &Path,
     card: Card,
+    models: &Path,
     with_model: bool,
     report: &dyn Fn(Step, u64, u64),
     stop: &AtomicBool,
@@ -286,16 +320,12 @@ pub fn run(
         // Everything in it was only for this.
         let _ = std::fs::remove_dir_all(&work);
     }
+    if *models != own_models(folder) {
+        std::fs::create_dir_all(models).map_err(|err| format!("{}: {err}", models.display()))?;
+        std::fs::write(app.join("extra_model_paths.yaml"), paths(models)).map_err(|err| err.to_string())?;
+    }
     if with_model {
-        let files = model();
-        let all = files.iter().map(|file| file.size).sum();
-        let mut before = 0;
-        for file in &files {
-            if !file.is_there(&app) {
-                load_onward(file, &app, &|loaded| report(Step::Model, before + loaded, all), stop)?;
-            }
-            before += file.size;
-        }
+        load_model(models, report, stop)?;
     }
     Ok(())
 }
@@ -484,6 +514,13 @@ mod tests {
     }
 
     #[test]
+    fn another_folder_for_models() {
+        let text = paths(Path::new("/home/a \"b\"/ai/comfyui"));
+        assert!(text.contains("exoimageviewer:\n    base_path: \"/home/a \\\"b\\\"/ai/comfyui\"\n    checkpoints: checkpoints/\n"));
+        assert!(text.contains("    text_encoders: text_encoders/\n"));
+    }
+
+    #[test]
     fn only_its_own_folder_is_removed() {
         let folder = temp_dir("comfy-remove");
         std::fs::write(folder.join("a"), "x").unwrap();
@@ -496,7 +533,7 @@ mod tests {
     #[test]
     fn sizes_and_room() {
         let folder = temp_dir("comfy-sizes");
-        let sizes = sizes(Card::Nvidia, &folder, true);
+        let sizes = sizes(Card::Nvidia, Some(&folder));
         assert!(sizes.download > 11_000_000_000 && sizes.room > sizes.download);
         assert!(free_room(&folder.join("not/there/yet")).is_some_and(|free| free > 0));
         for file in model().into_iter().chain([source()]).chain(uv()) {
@@ -517,9 +554,11 @@ mod tests {
                 eprintln!("{:4} s  {step:?} {} %", began.elapsed().as_secs(), now.1 * 5);
             }
         };
-        run(&folder, card(), true, &report, &AtomicBool::new(false)).unwrap();
+        let models = std::env::var_os("EXOIMAGEVIEWER_SETUP_MODELS")
+            .map_or_else(|| own_models(&folder), PathBuf::from);
+        run(&folder, card(), &models, true, &report, &AtomicBool::new(false)).unwrap();
         assert!(is_there(&folder) && starter(&folder).is_file() && !folder.join("setup").exists());
-        assert_eq!(sizes(card(), &folder, true).download, torch(card()).download);
+        assert_eq!(sizes(card(), Some(&models)).download, torch(card()).download);
         eprintln!("{} bytes in all", size_of(&folder));
     }
 

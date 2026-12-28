@@ -3355,6 +3355,13 @@ fn browse(window: &SettingsWindow, field: i32) {
                 window.set_image_browser(program.into());
             }
         }
+        // (The common folder of the AI programs.)
+        5 => {
+            if let Some(folder) = folder_field(window.get_common_models()) {
+                window.set_common_models(folder.into());
+                window.invoke_models_folder_edited();
+            }
+        }
         4 => {
             if let Some(folder) = folder_field(window.get_models_folder()) {
                 window.set_models_folder(folder.into());

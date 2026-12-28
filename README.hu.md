@@ -19,6 +19,10 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 |---|---|---|
 | ![Kép javítása](docs/pictures/adjust-hu.webp) | ![Rajzolás a képre](docs/pictures/draw-hu.webp) | ![Sok kép egyszerre](docs/pictures/batch-hu.webp) |
 
+| Mást rajzol a befestett részre, a saját gépeden futó modellel | Tizenhat skin |
+|---|---|
+| ![Mást rajzol a befestett részre, a saját gépeden futó modellel](docs/pictures/change-hu.webp) | ![Tizenhat skin](docs/pictures/skins-hu.webp) |
+
 ## Mennyire gyors?
 
 ![A mért idők](docs/pictures/speed-hu.svg)

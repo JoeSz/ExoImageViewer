@@ -457,6 +457,8 @@ pub struct Settings {
     /// Where the models of the plugins are, relative to the folder of the program if it is in there; "": the usual one beside
     /// the program (src/models.rs).
     pub models_folder: String,
+    /// The common folder of all AI programs (src/shared_models.rs); "": the one that is found, "-": none.
+    pub common_models: String,
     /// The models are run on the processor, also if there is a graphics card.
     pub models_on_processor: bool,
     /// The last values of "Improve image".
@@ -557,6 +559,7 @@ impl Default for Settings {
             plugins: Vec::new(),
             plugins_off: Vec::new(),
             models_folder: String::new(),
+            common_models: String::new(),
             models_on_processor: false,
             enhance: crate::edit::Enhance::default(),
             effect: crate::edit::EffectSettings::default(),
@@ -880,6 +883,7 @@ mod tests {
             plugins: vec!["example-program".into()],
             plugins_off: vec!["video-player".into()],
             models_folder: "/data/models".into(),
+            common_models: "/data/ai".into(),
             models_on_processor: true,
             prefetch_mb: 256,
             escape_quits: false,

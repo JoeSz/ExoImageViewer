@@ -51,8 +51,12 @@ pub fn answers(address: &str) -> bool {
     all.take(3).any(|one| TcpStream::connect_timeout(&one, Duration::from_millis(500)).is_ok())
 }
 
-/// `address`: where it shall answer; "" = where it wants.
-fn command(file: &Path, address: &str) -> Command {
+/// `text`: a file, perhaps with arguments after it: "~/Scripts/comfyui_control.sh start". `address`: where it shall answer;
+/// "" = where it wants.
+fn command(text: &str, address: &str) -> Command {
+    let mut parts = crate::platform::split_command(text).into_iter();
+    let file = crate::settings::expand_home(&parts.next().unwrap_or_default());
+    let file = file.as_path();
     let folder = file.parent().unwrap_or(Path::new("."));
     let ends = |ending: &str| file.extension().is_some_and(|own| own.eq_ignore_ascii_case(ending));
     let mut command = if ends("py") {
@@ -74,13 +78,14 @@ fn command(file: &Path, address: &str) -> Command {
     };
     // (ComfyUI with an AMD card would be many times slower with it: https://github.com/Comfy-Org/ComfyUI/issues/15674.)
     command.env_remove("COMFYUI_ENABLE_MIOPEN");
+    command.args(parts);
     command.current_dir(folder).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     command
 }
 
 impl Started {
-    pub fn new(file: &Path, address: &str) -> Result<Started, String> {
-        let mut command = command(file, address);
+    pub fn new(text: &str, address: &str) -> Result<Started, String> {
+        let mut command = command(text, address);
         // A group of its own: a script starts others, and all of them are ended.
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
@@ -182,8 +187,8 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = format!("http://{}/v1", listener.local_addr().unwrap());
         assert!(answers(&address));
-        drop(listener);
-        assert!(!answers(&address));
+        // (Nothing listens at port 1; the one of the listener could be given to another test at once.)
+        assert!(!answers("http://127.0.0.1:1/v1"));
     }
 
     #[test]
@@ -192,11 +197,20 @@ mod tests {
         let python = folder.0.join("venv/bin/python");
         std::fs::create_dir_all(python.parent().unwrap()).unwrap();
         std::fs::write(&python, "").unwrap();
-        let comfy = command(&folder.0.join("main.py"), "http://127.0.0.1:8000");
+        let comfy = command(&folder.0.join("main.py").display().to_string(), "http://127.0.0.1:8000");
         assert_eq!(comfy.get_program(), python.as_os_str());
         let arguments: Vec<_> = comfy.get_args().skip(1).collect();
         assert_eq!(arguments, ["--port", "8000"]);
-        assert_eq!(command(&folder.0.join("launch.py"), "http://127.0.0.1:8000").get_args().count(), 1);
+        assert_eq!(
+            command(&folder.0.join("launch.py").display().to_string(), "http://127.0.0.1:8000")
+                .get_args()
+                .count(),
+            1
+        );
+        let script = format!("\"{}\" start --quiet", folder.0.join("control.sh").display());
+        let arguments: Vec<_> = command(&script, "").get_args().map(|one| one.to_owned()).collect();
+        // (Before them: the script itself, where a shell runs it.)
+        assert!(arguments.ends_with(&["start".into(), "--quiet".into()]));
     }
 
     #[cfg(unix)]
@@ -205,7 +219,7 @@ mod tests {
         let folder = Folder::new();
         let script = folder.0.join("run.sh");
         std::fs::write(&script, "sleep 61 &\necho $! > child\nwait\n").unwrap();
-        let mut started = Started::new(&script, "").unwrap();
+        let mut started = Started::new(&script.display().to_string(), "").unwrap();
         let child = folder.0.join("child");
         while std::fs::read_to_string(&child).map_or(true, |text| !text.ends_with('\n')) {
             std::thread::sleep(Duration::from_millis(20));
@@ -229,7 +243,7 @@ mod tests {
         assert!(gone());
 
         std::fs::write(&script, "echo no graphics card >&2\nexit 3\n").unwrap();
-        let mut started = Started::new(&script, "").unwrap();
+        let mut started = Started::new(&script.display().to_string(), "").unwrap();
         let why = loop {
             if let Some(why) = started.failed() {
                 break why;

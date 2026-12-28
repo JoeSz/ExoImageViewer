@@ -2,7 +2,7 @@
 // (src/app/image_editor.rs), later by others.
 
 import { Theme } from "tr.slint";
-import { Button, ProgressIndicator } from "std-widgets.slint";
+import { Button, LineEdit, ProgressIndicator } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { Hint, Row } from "assistant_settings.slint";
 
@@ -13,11 +13,21 @@ export component SetUpBox inherits Rectangle {
     in property <string> what;
     // A choice; the sizes belong to its lines (in GB).
     in property <[string]> choices;
+    in property <bool> asks: true;
+    // Instead of the steps, if there is only one.
+    in property <string> one-step;
     in-out property <int> choice;
     in property <[int]> download;
     in property <[int]> room;
     in property <int> free;
-    in property <string> folder;
+    in-out property <string> folder;
+    // Where the models go.
+    in-out property <string> models;
+    // Only a model is loaded: the program is there.
+    in property <bool> only-models;
+    callback folders-edited();
+    // true: that of the models
+    callback browse(bool);
     in property <string> warning;
     in property <string> step;
     in property <float> share;
@@ -57,7 +67,7 @@ export component SetUpBox inherits Rectangle {
                 text: root.what;
                 opacity: 1;
             }
-            ChoiceBox {
+            if root.asks: ChoiceBox {
                 model: root.choices;
                 current-index <=> root.choice;
             }
@@ -67,8 +77,39 @@ export component SetUpBox inherits Rectangle {
                 font-weight: 700;
                 wrap: word-wrap;
             }
-            Hint {
-                text: @tr("Into this folder: {}", root.folder);
+            if !root.only-models: Row {
+                label: @tr("Folder of the program");
+                LineEdit {
+                    width: 340px;
+                    text <=> root.folder;
+                    edited => {
+                        root.folders-edited();
+                    }
+                }
+                Button {
+                    text: "…";
+                    accessible-label: @tr("Browse");
+                    clicked => {
+                        root.browse(false);
+                    }
+                }
+            }
+            if root.only-models || root.choice == 0: Row {
+                label: @tr("Folder of the models");
+                LineEdit {
+                    width: 340px;
+                    text <=> root.models;
+                    edited => {
+                        root.folders-edited();
+                    }
+                }
+                Button {
+                    text: "…";
+                    accessible-label: @tr("Browse");
+                    clicked => {
+                        root.browse(true);
+                    }
+                }
             }
             if root.warning != "": Text {
                 text: root.warning;
@@ -102,7 +143,7 @@ export component SetUpBox inherits Rectangle {
         if root.state == 3: VerticalLayout {
             spacing: 8px;
             Text {
-                text: root.stopping ? @tr("Is being stopped…") : root.step;
+                text: root.stopping ? @tr("Is being stopped…") : root.one-step != "" ? root.one-step : root.step;
                 color: Theme.foreground;
                 wrap: word-wrap;
             }

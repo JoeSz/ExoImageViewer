@@ -151,7 +151,11 @@ Ehhez egy rajzoló modellt futtató program kell: a [Lemonade](https://lemonade-
 
 **A legegyszerűbb:** a **Beállítások → Bővítmények → AI-képszerkesztő** oldalon a **Beállítás helyettem…** gomb. Megmutatja, mennyit tölt le és hova, és az igen után letölti a ComfyUI-t a modellel, beállítja és elindítja. A letöltés megszakítható, a modell letöltése onnan folytatódik, ahol abbamaradt. Egy gombbal törölhető.
 
-Ha már van ilyen programod, indítsd el, és ugyanitt válaszd ki a modellt. Az **Ezzel indítható** sorban megadhatod az indító fájlját is: ha nem fut, a rajzoló panelen **Indítás** gomb lesz, és ha a pipát bekapcsolod, magától is elindul. Amit a néző indított, az vele együtt leáll. A kérés mezője a felső szélénél húzva nagyítható; **Enter**: új sor, **Ctrl+Enter**: rajzolás. A menüpont csak akkor látszik, ha már választottál modellt. A ComfyUI-ban három fájl kell hozzá a `models` mappában: a FLUX.2 klein (`diffusion_models`), a Qwen3 szövegértő (`text_encoders`) és a `flux2-vae` (`vae`). Munkafolyamatot nem kell összeraknod, azt a program küldi. Alapból semmi nem hagyja el a gépedet. Ha engedélyezed az internetet, az OpenAI vagy más, vele egyező szolgáltatás is használható saját kulccsal; az csak a befestett rész környékét kapja meg.
+Ha már van ilyen programod, indítsd el, és ugyanitt válaszd ki a modellt. Az **Ezzel indítható** sorban megadhatod az indító fájlját is: ha nem fut, a rajzoló panelen **Indítás** gomb lesz, és ha a pipát bekapcsolod, magától is elindul. Amit a néző indított, az vele együtt leáll. A kérés mezője a felső szélénél húzva nagyítható; **Enter**: új sor, **Ctrl+Enter**: rajzolás. A menüpont csak akkor látszik, ha már választottál modellt.
+
+**Ha az AI-programjaid közös mappában tartják a modelleket** (például `~/.ai/models`), a néző magától megtalálja, és ő is oda tölt: a ComfyUI modelljeit a `comfyui`, a sajátjait az `exoimageviewer` almappába. Ami ott van, azt nem tölti le újra. A mappa a **Beállítások → Bővítmények → AI-képjavító** oldalon írható át vagy kapcsolható ki. Ha a ComfyUI-d már fut, de nincs hozzá való modellje, a néző csak a modellt tölti le.
+
+A ComfyUI-ban három fájl kell hozzá a `models` mappában: a FLUX.2 klein (`diffusion_models`), a Qwen3 szövegértő (`text_encoders`) és a `flux2-vae` (`vae`). Munkafolyamatot nem kell összeraknod, azt a program küldi. Alapból semmi nem hagyja el a gépedet. Ha engedélyezed az internetet, az OpenAI vagy más, vele egyező szolgáltatás is használható saját kulccsal; az csak a befestett rész környékét kapja meg.
 
 ### Cím, leírás és címkék nyelvi modellel
 

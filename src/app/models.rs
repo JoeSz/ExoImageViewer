@@ -36,7 +36,13 @@ const WAITING: i32 = 3;
 
 /// Where the models of this plugin are.
 pub fn folder_of(plugin: &Plugin) -> PathBuf {
-    with_state(|st| crate::models::folder(&st.settings.models_folder)).join(&plugin.id)
+    with_state(|st| folder_now(st)).join(&plugin.id)
+}
+
+/// The folder for all models as it is set now.
+pub fn folder_now(st: &AppState) -> PathBuf {
+    let common = crate::shared_models::folder(&st.settings.common_models);
+    crate::models::folder(&st.settings.models_folder, common)
 }
 
 pub fn connect_settings(window: &SettingsWindow) {
@@ -111,13 +117,22 @@ pub fn take_folder(window: &SettingsWindow) {
     let typed = window.get_models_folder();
     let folder = crate::models::setting_for(&typed);
     let typed = crate::settings::expand_home(&typed);
-    with_state(|st| {
+    let common = crate::shared_models::setting_for(&window.get_common_models());
+    let moved = with_state(|st| {
+        let before = folder_now(st);
         // (The usual folder stays "the usual one" as long as nobody changes it.)
-        if crate::models::folder(&st.settings.models_folder) != typed {
+        if before != typed {
             st.settings.models_folder = folder;
         }
+        st.settings.common_models = common;
         st.settings.models_on_processor = window.get_models_device() == 1;
+        let now = folder_now(st);
+        (now != before && before == typed).then_some(now)
     });
+    // Another common folder: the usual place has moved with it.
+    if let Some(folder) = moved {
+        window.set_models_folder(folder.display().to_string().into());
+    }
 }
 
 /// The list of the chosen plugin.

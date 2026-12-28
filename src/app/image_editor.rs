@@ -25,6 +25,8 @@ thread_local! {
     static SETUP: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
     /// The program was started by itself for this panel already; if it fails, not again.
     static TRIED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Where the model was just loaded to, for a ComfyUI that was there before.
+    static LOADED: std::cell::Cell<Option<PathBuf>> = const { std::cell::Cell::new(None) };
 }
 
 // How far the setup is: `editor-setup` in settings_window.slint.
@@ -34,9 +36,71 @@ const ASKED: i32 = 2;
 const WORKS: i32 = 3;
 const THERE: i32 = 4;
 
-/// Where ComfyUI is put: with the models, so the user decides on which disk.
+/// Where ComfyUI is put: where the user wants it, else with the models of the plugins.
 fn setup_folder() -> Option<PathBuf> {
-    Some(models::folder_of(&*plugins::image_editor()?).join("comfyui"))
+    let chosen = with_state(|st| st.settings.image_editor.program_folder.clone());
+    if !chosen.is_empty() {
+        return Some(crate::settings::expand_home(&chosen));
+    }
+    usual_setup_folder()
+}
+
+/// Beside the common folder for models, never in it: it is a program of many thousand files, and people save their models.
+fn usual_setup_folder() -> Option<PathBuf> {
+    // (Version 0.41 put it there.)
+    let earlier = models::folder_of(&*plugins::image_editor()?).join("comfyui");
+    let common = with_state(|st| crate::shared_models::folder(&st.settings.common_models));
+    if comfy_setup::is_there(&earlier) || common.is_none() {
+        return Some(earlier);
+    }
+    let own = common
+        .as_deref()
+        .and_then(Path::parent)
+        .filter(|parent| parent.file_name().is_some_and(|name| name == ".ai"));
+    let beside = crate::models::beside_the_program();
+    own.or(beside.parent()).map(|folder| folder.join("comfyui"))
+}
+
+/// The two folders in the question were changed. (The usual ones are not written down: they follow the other settings.)
+fn take_folders(window: &SettingsWindow) {
+    let (program, models) = (window.get_editor_setup_folder(), window.get_editor_setup_models());
+    let typed = |text: &SharedString| crate::settings::expand_home(text.trim());
+    let kept = |text: &SharedString, usual: Option<PathBuf>| {
+        if text.trim().is_empty() || usual == Some(typed(text)) {
+            String::new()
+        } else {
+            text.trim().to_string()
+        }
+    };
+    let program = kept(&program, usual_setup_folder());
+    with_state(|st| st.settings.image_editor.program_folder = program);
+    let usual = setup_folder().map(|folder| usual_models(window, &folder));
+    let models = kept(&models, usual);
+    with_state(|st| st.settings.image_editor.models_folder = models);
+    show_sizes(window);
+}
+
+/// Where the model goes: into the common folder of all AI programs, to the user's own ComfyUI, or to the one that is set up here.
+fn models_for_comfy(window: &SettingsWindow, folder: &Path) -> PathBuf {
+    let chosen = with_state(|st| st.settings.image_editor.models_folder.clone());
+    if chosen.is_empty() {
+        usual_models(window, folder)
+    } else {
+        crate::settings::expand_home(&chosen)
+    }
+}
+
+fn usual_models(window: &SettingsWindow, folder: &Path) -> PathBuf {
+    if let Some(common) = with_state(|st| crate::shared_models::folder(&st.settings.common_models)) {
+        return crate::shared_models::of_comfyui(&common);
+    }
+    let starter = PathBuf::from(window.get_editor_starter().trim());
+    match starter.parent() {
+        Some(own) if window.get_editor_setup_only_model() && starter.ends_with("main.py") => {
+            own.join("models")
+        }
+        _ => comfy_setup::own_models(folder),
+    }
 }
 
 fn show_setup(window: &SettingsWindow) {
@@ -45,6 +109,8 @@ fn show_setup(window: &SettingsWindow) {
         return;
     }
     window.set_editor_setup(match setup_folder() {
+        // ComfyUI runs, only the model is missing.
+        Some(_) if window.get_editor_setup_only_model() => OFFERED,
         Some(folder) if comfy_setup::is_there(&folder) => THERE,
         Some(_) if comfy_setup::is_possible() => OFFERED,
         _ => NOT_POSSIBLE,
@@ -58,9 +124,28 @@ fn gigabytes(bytes: u64) -> i32 {
 /// The question: what, how large, and where.
 fn ask_for_setup(window: &SettingsWindow) {
     let Some(folder) = setup_folder() else { return };
+    let models = models_for_comfy(window, &folder);
+    window.set_editor_setup_folder(folder.display().to_string().into());
+    window.set_editor_setup_models(models.display().to_string().into());
+    window.set_editor_problem(SharedString::new());
+    show_sizes(window);
+    window.set_editor_setup(ASKED);
+}
+
+/// How much that is, and the room that is left there. (Not the texts of the folders: somebody may be typing.)
+fn show_sizes(window: &SettingsWindow) {
+    let Some(folder) = setup_folder() else { return };
     let card = comfy_setup::card();
-    let (all, program) = (comfy_setup::sizes(card, &folder, true), comfy_setup::sizes(card, &folder, false));
-    let free = comfy_setup::free_room(&folder);
+    let models = models_for_comfy(window, &folder);
+    let only = comfy_setup::model_size(&models);
+    let (mut all, program) = (comfy_setup::sizes(card, Some(&models)), comfy_setup::sizes(card, None));
+    let only_model = window.get_editor_setup_only_model();
+    if only_model {
+        all = comfy_setup::Sizes { download: only, room: only };
+        window.set_editor_setup_choice(0);
+    }
+    // (They may lie on different disks: the fuller one counts.)
+    let free = comfy_setup::free_room(&folder).into_iter().chain(comfy_setup::free_room(&models)).min();
     window.set_editor_setup_card(match card {
         Card::Nvidia => "NVIDIA".into(),
         Card::Amd => "AMD".into(),
@@ -71,9 +156,6 @@ fn ask_for_setup(window: &SettingsWindow) {
     window.set_editor_setup_room(ModelRc::from([gigabytes(all.room), gigabytes(program.room)]));
     // (Unknown: the user is not kept from it.)
     window.set_editor_setup_free(free.map_or(i32::MAX, |free| (free / 1_000_000_000) as i32));
-    window.set_editor_setup_folder(folder.display().to_string().into());
-    window.set_editor_problem(SharedString::new());
-    window.set_editor_setup(ASKED);
 }
 
 /// The user has said yes: everything from here on goes by itself.
@@ -89,6 +171,8 @@ fn set_up(window: &SettingsWindow) {
     window.set_editor_setup_stopping(false);
     window.set_editor_setup(WORKS);
     let with_model = window.get_editor_setup_choice() == 0;
+    let only_model = window.get_editor_setup_only_model();
+    let models = models_for_comfy(window, &folder);
     let told = Mutex::new((0, -1));
     let work = move || {
         let report = move |step: Step, loaded: u64, all: u64| {
@@ -109,13 +193,17 @@ fn set_up(window: &SettingsWindow) {
                 });
             }
         };
-        let result = comfy_setup::run(&folder, comfy_setup::card(), with_model, &report, &stop);
-        (folder, result)
+        let result = if only_model {
+            comfy_setup::load_model(&models, &report, &stop)
+        } else {
+            comfy_setup::run(&folder, comfy_setup::card(), &models, with_model, &report, &stop)
+        };
+        (folder, models, result)
     };
-    in_thread(&ui, work, move |ui, (folder, result)| {
+    in_thread(&ui, work, move |ui, (folder, models, result)| {
         SETUP.set(None);
         let failed = result.err();
-        if failed.is_none() {
+        if failed.is_none() && !only_model {
             use_it(ui, &folder, with_model);
         }
         let why = failed.filter(|why| why != crate::models::STOPPED);
@@ -123,7 +211,14 @@ fn set_up(window: &SettingsWindow) {
         SETTINGS_WINDOW.with_borrow(|window| match window {
             Some(window) => {
                 show_setup(window);
+                let done = only_model && text.is_empty();
                 window.set_editor_problem(text);
+                if done {
+                    // If it is not in the list now, ComfyUI does not read that folder.
+                    LOADED.set(Some(models));
+                    look(window);
+                    return;
+                }
                 if window.get_editor_setup() == THERE {
                     window.set_editor_starter(comfy_setup::starter(&folder).display().to_string().into());
                     start_in_settings(window);
@@ -161,6 +256,26 @@ fn connect_setup(window: &SettingsWindow) {
     window.on_editor_setup_ask(on(ask_for_setup));
     window.on_editor_setup_go(on(set_up));
     window.on_editor_setup_refuse(on(show_setup));
+    window.on_editor_setup_folders_edited(on(take_folders));
+    let weak = window.as_weak();
+    window.on_editor_setup_browse(move |of_models| {
+        let Some(window) = weak.upgrade() else { return };
+        let now = if of_models { window.get_editor_setup_models() } else { window.get_editor_setup_folder() };
+        let now = crate::settings::expand_home(&now);
+        let dialog = dialogs::file_dialog();
+        let dialog = match now.ancestors().find(|folder| folder.is_dir()) {
+            Some(folder) => dialog.set_directory(folder),
+            None => dialog,
+        };
+        let Some(folder) = dialog.pick_folder() else { return };
+        let folder = SharedString::from(folder.display().to_string());
+        if of_models {
+            window.set_editor_setup_models(folder)
+        } else {
+            window.set_editor_setup_folder(folder)
+        }
+        take_folders(&window);
+    });
     window.on_editor_setup_halt(on(|window| {
         window.set_editor_setup_stopping(true);
         stop_setup();
@@ -264,7 +379,7 @@ fn why_it_ended() -> Option<Option<String>> {
 
 fn start(file: &str, address: &str) -> Result<(), String> {
     end();
-    let started = Started::new(Path::new(file), address)?;
+    let started = Started::new(file, address)?;
     STARTED.set(Some(started));
     Ok(())
 }
@@ -502,6 +617,14 @@ fn look(window: &SettingsWindow) {
         let wrong =
             all.iter().find(|server| !typed.is_empty() && server.url == asked && !server.problem.is_empty());
         window.set_editor_problem(wrong.map(|server| reason(&server.problem)).unwrap_or_default());
+        // A ComfyUI that runs, but has no model for this: the model alone is offered.
+        let lacks = all.iter().any(|server| server.problem.starts_with("no model for this in ComfyUI"));
+        window.set_editor_setup_only_model(lacks && !all.iter().any(|server| server.problem.is_empty()));
+        if let (true, Some(folder), Some(ui)) = (lacks, LOADED.take(), editors::window()) {
+            let text = tr(&ui).invoke_editor_does_not_read(folder.display().to_string().into());
+            window.set_editor_problem(text);
+        }
+        show_setup(window);
         // A service without a key is shown, too: there is the field for it.
         let usable = |server: &Server| {
             matches!(server.problem.as_str(), "" | "no key") || server.problem.ends_with("wrong key")

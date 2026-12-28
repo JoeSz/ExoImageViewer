@@ -266,7 +266,7 @@ fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, String)> {
     if plugin.models.is_empty() {
         return Vec::new();
     }
-    let folder = crate::models::folder(&st.settings.models_folder).join(&plugin.id);
+    let folder = models::folder_now(st).join(&plugin.id);
     let device = if st.settings.models_on_processor { "processor" } else { "graphics" };
     vec![("models", folder.display().to_string()), ("device", device.into())]
 }
@@ -806,9 +806,12 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     window.set_chosen_plugin(chosen);
     let folder = crate::plugins::own_folder().map(|folder| folder.display().to_string());
     window.set_plugin_folder(folder.unwrap_or_default().into());
-    let (setting, processor) =
-        with_state(|st| (st.settings.models_folder.clone(), st.settings.models_on_processor));
-    window.set_models_folder(crate::models::folder(&setting).display().to_string().into());
+    let (folder, common, processor) = with_state(|st| {
+        let common = crate::shared_models::folder(&st.settings.common_models);
+        (models::folder_now(st), common, st.settings.models_on_processor)
+    });
+    window.set_models_folder(folder.display().to_string().into());
+    window.set_common_models(common.map(|common| common.display().to_string()).unwrap_or_default().into());
     window.set_models_device(i32::from(processor));
     models::fill(window);
     if window.get_page() >= 100 + window.get_plugins().row_count() as i32 {

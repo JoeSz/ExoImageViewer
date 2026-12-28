@@ -19,6 +19,10 @@ one program, without installing anything.
 |---|---|---|
 | ![Improving a picture](docs/pictures/adjust-en.webp) | ![Drawing on a picture](docs/pictures/draw-en.webp) | ![Many pictures at once](docs/pictures/batch-en.webp) |
 
+| Drawing something else into a painted part, with a model on your own computer | Sixteen skins |
+|---|---|
+| ![Drawing something else into a painted part, with a model on your own computer](docs/pictures/change-en.webp) | ![Sixteen skins](docs/pictures/skins-en.webp) |
+
 ## How fast is it?
 
 ![The measured times](docs/pictures/speed-en.svg)

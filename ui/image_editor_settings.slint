@@ -37,10 +37,15 @@ export component ImageEditorSettings inherits VerticalLayout {
     in property <int> setup;
     in property <string> setup-card;
     in-out property <int> setup-choice;
+    // ComfyUI runs, only a model for this is missing.
+    in property <bool> setup-only-model;
     in property <[int]> setup-download;
     in property <[int]> setup-room;
     in property <int> setup-free;
-    in property <string> setup-folder;
+    in-out property <string> setup-folder;
+    in-out property <string> setup-models;
+    callback setup-folders-edited();
+    callback setup-browse(bool);
     in property <int> setup-step;
     in property <float> setup-share;
     in property <bool> setup-stopping;
@@ -55,21 +60,31 @@ export component ImageEditorSettings inherits VerticalLayout {
     if root.looking: Hint {
         text: @tr("Looking for programs with models…");
     }
-    if !root.looking && !root.found && !root.starting: Hint {
+    if !root.looking && !root.found && !root.starting && !root.setup-only-model: Hint {
         text: @tr("Neither Lemonade nor stable-diffusion.cpp nor ComfyUI nor Automatic1111 (Forge, SD.Next) runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B.");
     }
     if root.setup >= 2 || (root.setup == 1 && !root.found && !root.looking && !root.starting): SetUpBox {
         state: root.setup;
-        offer: @tr("Or everything at once: ComfyUI and a model that draws are loaded, set up and started.");
-        what: @tr("ComfyUI (the program in which the model runs), Python and PyTorch for the graphics card, and the model FLUX.2 klein 4B. All of it is free. Nothing else on the computer is changed, and it can be removed again with one button.");
+        offer: root.setup-only-model ? @tr("ComfyUI runs, but it has no model for this yet. The program can load one: FLUX.2 klein 4B.") : @tr("Or everything at once: ComfyUI and a model that draws are loaded, set up and started.");
+        what: root.setup-only-model ? @tr("The model FLUX.2 klein 4B (free, Apache 2.0): three files, which ComfyUI reads from its folder for models.") : @tr("ComfyUI (the program in which the model runs), Python and PyTorch for the graphics card, and the model FLUX.2 klein 4B. All of it is free. Nothing else on the computer is changed, and it can be removed again with one button.");
+        asks: !root.setup-only-model;
         choices: [@tr("With the model FLUX.2 klein 4B (recommended)"), @tr("Without a model: I have one, or choose it later")];
         choice <=> root.setup-choice;
         download: root.setup-download;
         room: root.setup-room;
         free: root.setup-free;
-        folder: root.setup-folder;
+        folder <=> root.setup-folder;
+        models <=> root.setup-models;
+        only-models: root.setup-only-model;
+        folders-edited => {
+            root.setup-folders-edited();
+        }
+        browse(of-models) => {
+            root.setup-browse(of-models);
+        }
         warning: root.setup-card == "" ? @tr("No graphics card was found that helps with it: a picture would take many minutes.") : "";
         step: root.setup-step == 3 ? @tr("Step 3 of 3: the model is loaded…") : root.setup-step == 2 ? @tr("Step 2 of 3: Python and PyTorch are loaded and set up…") : @tr("Step 1 of 3: ComfyUI is loaded…");
+        one-step: root.setup-only-model ? @tr("The model is loaded…") : "";
         share: root.setup-share;
         stopping: root.setup-stopping;
         there: @tr("ComfyUI was set up by this program.");

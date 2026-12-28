@@ -60,6 +60,7 @@ mod prefetch;
 mod print;
 mod screen;
 mod settings;
+mod shared_models;
 // (The one who opens it is the other program.)
 #[allow(dead_code)]
 mod shared_memory;

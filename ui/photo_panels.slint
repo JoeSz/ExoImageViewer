@@ -230,7 +230,7 @@ export component ClearPanel inherits Rectangle {
     in property <bool> changes;
     in-out property <string> wish;
     // Its field can be drawn larger at the upper edge.
-    in-out property <length> wish-height: 48px;
+    in-out property <length> wish-height: 58px;
     // Enough room above for the picture.
     in property <length> most-height: 300px;
     in property <string> place;
@@ -299,7 +299,7 @@ export component ClearPanel inherits Rectangle {
                     }
                 }
                 double-clicked => {
-                    root.wish-height = root.wish-height > 60px ? 48px : min(160px, root.most-height);
+                    root.wish-height = root.wish-height > 70px ? 58px : min(160px, root.most-height);
                 }
                 Rectangle {
                     y: 3px;

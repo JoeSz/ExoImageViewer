@@ -3830,3 +3830,24 @@ msgstr "Nem, köszönöm"
 
 msgid "Is being stopped…"
 msgstr "Leállítom…"
+
+msgid "Common folder of all AI programs"
+msgstr "Az AI-programok közös mappája"
+
+msgid "If there is one (for example ~/.ai/models), models are put there once, and ComfyUI and the others use the same files. Empty: every program has its own."
+msgstr "Ha van ilyen (például ~/.ai/models), a modellek egyszer kerülnek oda, és a ComfyUI meg a többi program ugyanazokat a fájlokat használja. Üresen: minden programnak sajátja van."
+
+msgid "The model is there, but ComfyUI does not read this folder: {} Add it there (Comfy Desktop: Settings → Folders → Add models folder), then look again."
+msgstr "A modell megvan, de a ComfyUI nem olvassa ezt a mappát: {} Vedd fel nála (Comfy Desktop: Settings → Folders → Add models folder), aztán keress újra."
+
+msgid "ComfyUI runs, but it has no model for this yet. The program can load one: FLUX.2 klein 4B."
+msgstr "A ComfyUI fut, de még nincs hozzá való modellje. Letölthetek egyet: FLUX.2 klein 4B."
+
+msgid "The model FLUX.2 klein 4B (free, Apache 2.0): three files, which ComfyUI reads from its folder for models."
+msgstr "A FLUX.2 klein 4B modell (ingyenes, Apache 2.0): három fájl, ezeket a ComfyUI a modellmappájából olvassa."
+
+msgid "The model is loaded…"
+msgstr "A modell letöltése…"
+
+msgid "Folder of the program"
+msgstr "A program mappája"

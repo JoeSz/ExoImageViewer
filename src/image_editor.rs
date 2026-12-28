@@ -19,6 +19,9 @@ pub struct ImageEditorSettings {
     pub starter: String,
     /// Start it without asking when the panel opens.
     pub starts_by_itself: bool,
+    /// Where ComfyUI is set up, and where the models for it go; "": the usual places (src/app/image_editor.rs).
+    pub program_folder: String,
+    pub models_folder: String,
 }
 
 impl Default for ImageEditorSettings {
@@ -31,6 +34,8 @@ impl Default for ImageEditorSettings {
             place: nothing(),
             starter: nothing(),
             starts_by_itself: false,
+            program_folder: nothing(),
+            models_folder: nothing(),
         }
     }
 }
@@ -50,9 +55,8 @@ impl ImageEditorSettings {
     pub fn forget_the_far_one(&mut self) {
         let how_far = |place: &str| REACHES.iter().position(|one| *one == place).unwrap_or(0);
         if how_far(&self.place) > how_far(&self.reach) {
-            let (reach, starter) = (self.reach.clone(), self.starter.clone());
-            let starts_by_itself = self.starts_by_itself;
-            *self = ImageEditorSettings { reach, starter, starts_by_itself, ..Default::default() };
+            // Only what was chosen with that server; all else stays as the user has set it.
+            (self.server, self.model, self.place) = Default::default();
         }
     }
 }
@@ -101,6 +105,7 @@ mod tests {
             place: "internet".into(),
             starter: "/opt/ComfyUI/main.py".into(),
             starts_by_itself: true,
+            ..Default::default()
         };
         far.forget_the_far_one();
         assert!(far.is_ready());
