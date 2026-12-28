@@ -15,6 +15,7 @@ mod compare;
 mod details;
 mod develop;
 mod dialogs;
+mod document_ai;
 mod draw;
 mod editors;
 mod effects;

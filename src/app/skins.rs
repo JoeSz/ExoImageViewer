@@ -197,6 +197,7 @@ fn dress_all(ui: &MainWindow) {
     plugins::dress();
     print_window::dress();
     secret::dress();
+    document_ai::dress();
 }
 
 /// Also for a window that is just being made.

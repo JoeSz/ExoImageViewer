@@ -158,6 +158,18 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 - **Ein sprechender Dateiname:** **Name von der KI** beim Umbenennen (**F2**). Hat das Bild einen Titel, wird zuerst dieser angeboten. Ist die Aufnahmezeit bekannt, steht der Tag voran, damit die Reihenfolge bleibt. Der Name ändert sich erst, wenn Sie auf **Umbenennen** drücken.
 - Beschreibungen und Antworten können falsch sein. Lesen Sie sie, bevor Sie speichern.
 
+### Dokumente und Bildschirmfotos
+
+Bei einem offenen Dokument steht im Menü **Bild → KI** der Punkt **Dokument: Zusammenfassung, Frage, Tabelle…**. Er funktioniert mit PDF, DjVu, Word- und Excel-Dateien, E-Books und Textdateien.
+
+- **Zusammenfassung:** das Wichtigste in höchstens zehn Punkten, mit den Seitenzahlen.
+- **Frage:** zum Beispiel „Wie lang ist die Kündigungsfrist?“. Steht es nicht im Dokument, wird das gesagt.
+- **Angaben als Tabelle:** zum Beispiel Datum, Firma und Betrag einer Rechnung. Die Tabelle lässt sich kopieren oder als CSV-Datei speichern.
+
+Ein langes Dokument liest das Modell in Teilen, das kann dauern; Sie können auch eine einzelne Seite wählen. Für gescannte Seiten wird auch das Modell zum Lesen von Text gebraucht. Ein Modell kann sich irren: Prüfen Sie Wichtiges auf der genannten Seite.
+
+**Bildschirmfoto erklären** sagt, was das bedeutet, was Sie sehen, zum Beispiel eine Fehlermeldung. Wählen Sie vorher einen Teil aus, wird nur dieser angesehen.
+
 ## Verschlüsseln und verstecken
 
 Unter **Werkzeuge → Verschlüsseln und verstecken** gibt es fünf Dinge. Alle laufen auf Ihrem Computer, und die Originale werden nie gelöscht oder überschrieben.

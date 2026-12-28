@@ -38,10 +38,11 @@ import { QuestionCard } from "question_card.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
 import { StartPage } from "start_page.slint";
 import { HexPart, HexRow, HexSpan, HexWindow } from "hex_window.slint";
+import { DocumentWindow, FactRow } from "document_window.slint";
 import { SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow } from "secret_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, DocumentWindow, FactRow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 export struct SelNumbers {
     x: float,
@@ -563,6 +564,10 @@ export component MainWindow inherits Window {
     in property <string> assistant-asked;
     in property <string> assistant-answer;
     callback assistant-question-open();
+    // A question that is ready made, about a screenshot.
+    callback assistant-explain();
+    // The window with summary, question and table for the open document.
+    callback open-document-ai();
     callback assistant-ask(string);
     callback assistant-answer-copy();
     callback assistant-answer-keep();
@@ -1844,6 +1849,19 @@ export component MainWindow inherits Window {
                     enabled: root.is-picture && root.plugin-note == "";
                     activated => {
                         root.select-subject();
+                    }
+                }
+                if root.assistant.offered: MenuItem {
+                    title: root.assistant.place == "internet" ? @tr("Explain the screenshot (internet)") : @tr("Explain the screenshot");
+                    enabled: root.is-picture && !root.modal;
+                    activated => {
+                        root.assistant-explain();
+                    }
+                }
+                if root.assistant.offered && root.pdf-open: MenuItem {
+                    title: @tr("Document: summary, question, table…");
+                    activated => {
+                        root.open-document-ai();
                     }
                 }
                 if root.ai-actions.length > 0 || root.subject-offered: MenuSeparator { }
@@ -4291,6 +4309,7 @@ export component MainWindow inherits Window {
                                 assistant: root.assistant;
                                 steps: root.assistant-steps;
                                 question <=> root.assistant-question;
+                                part: root.has-selection;
                                 asked: root.assistant-asked;
                                 answer: root.assistant-answer;
                                 editable: root.notes-shown && root.notes-editable;

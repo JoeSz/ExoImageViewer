@@ -20,6 +20,8 @@ enum Purpose {
     Name,
     /// The translation of the text in the text window.
     Text,
+    /// Something about a document, for its own window (document_ai.rs).
+    Document,
 }
 
 impl Purpose {
@@ -30,6 +32,7 @@ impl Purpose {
             Purpose::Question(_) => "question",
             Purpose::Name => "name",
             Purpose::Text => "text",
+            Purpose::Document => "document",
         }
     }
 
@@ -40,6 +43,7 @@ impl Purpose {
             Purpose::Question(_) => ("question", "answer"),
             Purpose::Name => ("name", "name"),
             Purpose::Text => ("translate-text", "translate"),
+            Purpose::Document => ("document", "document"),
         }
     }
 }
@@ -54,6 +58,8 @@ struct Work {
     place: String,
     server: String,
     text: String,
+    /// Which part of a long document is read, and how many there are.
+    part: (usize, usize),
     /// In English, before the translation.
     english: Option<String>,
     _clock: slint::Timer,
@@ -73,6 +79,8 @@ thread_local! {
 pub fn connect(ui: &MainWindow) {
     ui.on_assistant_start(when_free(ui, describe));
     ui.on_assistant_look(when_free(ui, look));
+    ui.on_assistant_explain(when_free(ui, explain));
+    ui.on_open_document_ai(when_free(ui, document_ai::open));
     ui.on_assistant_stop(stop);
     ui.on_assistant_question_open(when_free(ui, open_question));
     let weak = ui.as_weak();
@@ -113,6 +121,10 @@ fn stop_if(which: impl Fn(&Purpose) -> bool) {
             .filter(|work| which(&work.purpose))
             .for_each(|work| work.stop.store(true, Ordering::Relaxed));
     });
+}
+
+pub fn stop_document() {
+    stop_if(|purpose| *purpose == Purpose::Document);
 }
 
 /// The text window shows another text, or none.
@@ -166,6 +178,7 @@ pub fn show(ui: &MainWindow) {
         match work.purpose {
             Purpose::Name => ui.set_assistant_name_state(line),
             Purpose::Text => plugins::show_translation(&work.text, false, line),
+            Purpose::Document => document_ai::show_state(line, work.part, &work.text, &work.place),
             _ => {}
         }
         ui.set_assistant_steps(ModelRc::new(VecModel::from(steps)));
@@ -249,9 +262,28 @@ pub fn translate(ui: &MainWindow, text: &str) -> bool {
     start_with(ui, Purpose::Text, PathBuf::new(), None, vec![("text", text.to_string())])
 }
 
+/// Something about the pages of a document; false: another one works.
+pub fn read_document(ui: &MainWindow, more: Vec<(&'static str, String)>) -> bool {
+    start_with(ui, Purpose::Document, PathBuf::new(), None, more)
+}
+
+/// What is on a screenshot (or on the selected part of it), and what to do about it: a question that is ready made.
+pub fn explain(ui: &MainWindow) {
+    open_question(ui);
+    let question = tr(ui).invoke_explain_question();
+    ui.set_assistant_question(question.clone());
+    start(ui, Purpose::Question(question.into()));
+}
+
 fn start(ui: &MainWindow, purpose: Purpose) {
     let (path, image) = with_state(|st| {
         let image = plugins::shown_image(st).filter(|_| st.pdf.is_none() && st.waiting.is_none());
+        // A question can be about the selected part only.
+        let part = st.selection.filter(|_| matches!(purpose, Purpose::Question(_)));
+        let image = match (image, part) {
+            (Some(image), Some(sel)) => Some(Arc::new(image.crop_imm(sel.x, sel.y, sel.w, sel.h))),
+            (image, _) => image,
+        };
         (current_file(st), image)
     });
     let (Some(path), Some(image)) = (path, image) else { return };
@@ -291,6 +323,7 @@ fn start_with(
         place: String::new(),
         server: String::new(),
         text: String::new(),
+        part: (0, 0),
         english: None,
         _clock: clock,
     };
@@ -369,13 +402,26 @@ fn set_steps(work: &mut Work, settings: &crate::assistant::AssistantSettings, la
 #[serde(tag = "type", rename_all = "kebab-case")]
 enum Said {
     /// What begins now, and the model that does it.
-    Step { step: String, model: String },
+    Step {
+        step: String,
+        model: String,
+    },
     /// Where it is done: "here", "network", "internet".
-    Place { place: String },
+    Place {
+        place: String,
+    },
     /// The text as far as it is written.
-    Piece { text: String },
+    Piece {
+        text: String,
+    },
+    Part {
+        part: usize,
+        of: usize,
+    },
     /// The whole one, before it is translated.
-    Notes { notes: serde_json::Value },
+    Notes {
+        notes: serde_json::Value,
+    },
 }
 
 fn told(said: Said) {
@@ -391,6 +437,7 @@ fn told(said: Said) {
                 with_state(|st| st.settings.assistant.place = place);
             }
             Said::Piece { text } => work.text = text,
+            Said::Part { part, of } => work.part = (part, of),
             Said::Notes { notes: serde_json::Value::String(text) } => work.english = Some(text),
             Said::Notes { notes } => work.english = Some(notes.to_string()),
         }
@@ -417,6 +464,7 @@ fn done(ui: &MainWindow, result: Result<String, Problem>) {
                 }
                 (None, _, Purpose::Name) => ui.set_assistant_name_state(why),
                 (None, _, Purpose::Text) => plugins::show_translation("", true, why),
+                (None, _, Purpose::Document) => document_ai::done(ui, Err(why)),
                 (None, false, purpose) => {
                     PROBLEM.set(Some((work.path.clone(), purpose.key(), why.to_string())));
                 }
@@ -441,6 +489,7 @@ fn done(ui: &MainWindow, result: Result<String, Problem>) {
                 }
             }
             Purpose::Text => plugins::show_translation(&said, true, SharedString::new()),
+            Purpose::Document => document_ai::done(ui, Ok(said)),
         }
     }
     show(ui);
@@ -470,6 +519,9 @@ fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
         }
         Problem::Said(why) if why == NONE_FOUND || why.starts_with("no answer: ") => {
             t.invoke_assistant_no_server()
+        }
+        Problem::Said(why) if why.starts_with("too long: ") => {
+            document_ai::too_long(why.trim_start_matches("too long: ")).unwrap_or_default()
         }
         Problem::Said(why) => match why.strip_prefix("model not found: ") {
             Some(model) => t.invoke_assistant_no_model(model.into()),

@@ -103,13 +103,13 @@ impl AssistantSettings {
     }
 
     /// The steps that will come, with the model of each. `what`: "describe", "answer", "name" for a picture, "translate" for a
-    /// text.
+    /// text, "document".
     pub fn steps(&self, language: &str, what: &str) -> Vec<Step> {
         let words =
             if ["", NO_TRANSLATOR].contains(&&*self.translator) { &self.model } else { &self.translator };
         let mut steps = Vec::new();
-        if what == "translate" {
-            steps.extend([Step::new("load", words), Step::new("translate", words)]);
+        if what == "translate" || what == "document" {
+            steps.extend([Step::new("load", words), Step::new(what, words)]);
         } else {
             steps.extend([
                 Step::new("picture", ""),
@@ -117,7 +117,10 @@ impl AssistantSettings {
                 Step::new(what, &self.model),
             ]);
         }
-        if what != "translate" && self.translator != NO_TRANSLATOR && self.language_or(language) != "en" {
+        if !["translate", "document"].contains(&what)
+            && self.translator != NO_TRANSLATOR
+            && self.language_or(language) != "en"
+        {
             steps.extend([Step::new("load", words), Step::new("translate", words)]);
         }
         for step in &mut steps {
@@ -126,9 +129,11 @@ impl AssistantSettings {
         steps
     }
 
-    /// Keeps how long the finished steps took; the last ones count more.
+    /// Keeps how long the finished steps took; the last ones count more. (With a document that depends on its length.)
     pub fn remember(&mut self, steps: &[Step]) {
-        for step in steps.iter().filter(|step| !step.model.is_empty() && step.name != "load") {
+        for step in
+            steps.iter().filter(|step| !step.model.is_empty() && !["load", "document"].contains(&&*step.name))
+        {
             if let Some(took) = step.took {
                 let old = self.seconds.get(&step.key()).copied().unwrap_or(took);
                 self.seconds.insert(step.key(), ((old * 0.5 + took * 0.5) * 10.0).round() / 10.0);

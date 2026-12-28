@@ -159,6 +159,18 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 - **Beszédes fájlnév:** átnevezésnél (**F2**) a **Név AI-val** gomb. Ha a képnek van címe, előbb azt ajánlja fel. Ha tudni, mikor készült, a dátum kerül az elejére, így a sorrend megmarad. A név csak akkor változik, ha megnyomod az **Átnevezés** gombot.
 - A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.
 
+### Dokumentumok és képernyőképek
+
+A **Kép → AI** menüben nyitott dokumentumnál megjelenik a **Dokumentum: összefoglalás, kérdés, táblázat…** pont. PDF-nél, DjVu-nál, Word- és Excel-fájlnál, e-könyvnél és szövegfájlnál is működik.
+
+- **Összefoglalás:** a lényeg legfeljebb tíz pontban, az oldalszámokkal.
+- **Kérdés:** például „Mennyi a felmondási idő?”. Ha a dokumentumban nincs benne, azt mondja meg.
+- **Adatok táblázatban:** például egy számláról a dátum, a cég és az összeg. A táblázat kimásolható, vagy CSV-fájlba menthető.
+
+A hosszú dokumentumot a modell részenként olvassa el, ez sokáig tarthat; egyetlen oldal is választható. A beolvasott lapokhoz a szövegkiolvasó modellje is kell. A modell tévedhet: ami fontos, azt ellenőrizd a megadott oldalon.
+
+A **Képernyőkép magyarázata** elmondja, mit jelent, amit látsz, például egy hibaüzenet. Ha előbb kijelölsz egy részt, csak azt nézi.
+
 ## Titkosítás és rejtés
 
 Az **Eszközök → Titkosítás és rejtés** menüben öt dolog van. Mindegyik a saját gépeden fut, és az eredeti fájlokat soha nem törli és nem írja felül.

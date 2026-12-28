@@ -3623,3 +3623,66 @@ msgstr "második bit"
 
 msgid "Noise all over it is usual for a photo. A sharp border between noise and something else is suspicious."
 msgstr "Fotónál a mindenhol egyenletes zaj a megszokott. Az éles határ a zaj és valami más között gyanús."
+
+msgid "Document (AI)"
+msgstr "Dokumentum (AI)"
+
+msgid "Reading the pages: {0} of {1}"
+msgstr "Oldalak olvasása: {0} / {1}"
+
+msgid "The model reads part {0} of {1}"
+msgstr "A modell olvassa: {0}. rész, összesen {1}"
+
+msgid "There is no text in this document. With the AI image tools and their model for reading text, scanned pages can be read, too."
+msgstr "Ebben a dokumentumban nincs szöveg. Az AI-képjavítóval és a szövegkiolvasó modelljével a beolvasott lapok is olvashatók."
+
+msgid "The document is too long: the model would have to read {} parts. Choose a single page."
+msgstr "A dokumentum túl hosszú: a modellnek {} részt kellene elolvasnia. Válassz egyetlen oldalt."
+
+msgid "Pages without text that could not be read: {}"
+msgstr "Ennyi oldalt nem lehetett elolvasni, mert nincs bennük szöveg: {}"
+
+msgid "Summary"
+msgstr "Összefoglalás"
+
+msgid "Question"
+msgstr "Kérdés"
+
+msgid "Facts as a table"
+msgstr "Adatok táblázatban"
+
+msgid "Whole document ({} pages)"
+msgstr "Az egész dokumentum ({} oldal)"
+
+msgid "Only page {}"
+msgstr "Csak a(z) {}. oldal"
+
+msgid "What is the period of notice?"
+msgstr "Mennyi a felmondási idő?"
+
+msgid "Which facts? For example: date, company, amount. Empty: those that matter."
+msgstr "Milyen adatok? Például: dátum, cég, összeg. Üresen: a fontosak."
+
+msgid "Start (internet)"
+msgstr "Indítás (internet)"
+
+msgid "A model can be wrong: check what matters on the page it names."
+msgstr "A modell tévedhet: ami fontos, azt nézd meg azon az oldalon, amit megad."
+
+msgid "Explain the screenshot"
+msgstr "Képernyőkép magyarázata"
+
+msgid "Explain the screenshot (internet)"
+msgstr "Képernyőkép magyarázata (internet)"
+
+msgid "Document: summary, question, table…"
+msgstr "Dokumentum: összefoglalás, kérdés, táblázat…"
+
+msgid "Only the selected part is looked at."
+msgstr "Csak a kijelölt részt nézi."
+
+msgid "Reading the document"
+msgstr "A dokumentum olvasása"
+
+msgid "What does this mean, and what can I do about it? If it is an error message: name the most likely cause and how to solve it."
+msgstr "Mit jelent ez, és mit tehetek? Ha hibaüzenet: mi a legvalószínűbb oka, és hogyan lehet megoldani?"

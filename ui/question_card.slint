@@ -15,6 +15,8 @@ export component QuestionCard inherits InfoCard {
     in property <string> answer;
     // The file can hold a description.
     in property <bool> editable;
+    // Something is selected: the question is only about that.
+    in property <bool> part;
     callback ask(string);
     callback stop();
     callback settings();
@@ -32,6 +34,13 @@ export component QuestionCard inherits InfoCard {
         init => {
             self.focus();
         }
+    }
+    if root.part: Text {
+        text: @tr("Only the selected part is looked at.");
+        color: Theme.foreground;
+        font-size: 11px;
+        opacity: 0.75;
+        wrap: word-wrap;
     }
     FlexboxLayout {
         alignment: start;

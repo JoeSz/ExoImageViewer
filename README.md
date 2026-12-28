@@ -44,7 +44,7 @@ shows the times on your own computer.
 - Animations (GIF, APNG, WebP): stop, go frame by frame, or drag the slider to any frame
 - PDF and DjVu page by page, and their text
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML and text files (a plugin of 9 MB, loaded on request)
-- Title, description and tags of a photo from a language model of your own (Ollama, LM Studio, Lemonade)
+- Title, description and tags of a photo from a language model of your own (Ollama, LM Studio, Lemonade); summaries of documents, answers about them, and explained screenshots
 - Enlarging 2× and 4×, removing the background, objects and noise, selecting the subject, and reading text with AI, on your own computer (the models are loaded on request)
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating

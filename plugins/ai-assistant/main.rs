@@ -4,6 +4,7 @@
 // Besides the messages that every plugin knows it says
 //   {"type":"step","step":"load","model":"…"}   what begins now: "picture", "load", "describe", "answer", "name", "translate"
 //   {"type":"place","place":"here"}             where the server is: "here", "network", "internet"
+//   {"type":"part","part":2,"of":7}            a long document is read part by part; 0 of 0: the answer is written
 //   {"type":"piece","text":"…"}                 the text as far as it is written
 //   {"type":"notes","notes":…}                  the whole of it in English, before it is translated: it is not lost if that fails
 
@@ -11,6 +12,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod describe;
+mod document;
 mod keys;
 #[path = "../../src/messages.rs"]
 #[allow(dead_code)]
@@ -32,6 +34,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use describe::Wish;
+use document::Task;
 use messages::{say, unpack, ActionNews, ActionOrder, Shared};
 use net::Place;
 use server::{Kind, Model, Server, KNOWN, NO_KEY, SERVICES};
@@ -63,6 +66,7 @@ fn main() {
             "question" => work.question(picture).map(Value::from),
             "name" => work.name(picture).map(Value::from),
             "translate-text" => work.translate_text().map(Value::from),
+            "document" => work.document().map(Value::from),
             _ => Err("unknown action".into()),
         };
         match result {
@@ -258,6 +262,27 @@ impl Work<'_> {
         let words = self.model(&server, &models, words)?;
         let (text, language) = (self.get("text"), self.get("language"));
         self.watched("translate", words, |tell| talk::translate(&server, words, text, language, tell))
+    }
+
+    /// A document, as the text of its pages. The one that is good with words reads it, and writes in the language itself.
+    fn document(&self) -> Result<String, String> {
+        let pages: Vec<document::Page> =
+            serde_json::from_str(self.get("pages")).map_err(|_| "the pages of the document")?;
+        let question = self.get("question");
+        let task = match self.get("task") {
+            "summary" => Task::Summary,
+            "question" => Task::Question(question),
+            "table" => Task::Table(question),
+            _ => return Err("unknown task".into()),
+        };
+        let (server, models) = self.server()?;
+        let words =
+            if self.get("translator").is_empty() { self.get("model") } else { self.get("translator") };
+        let words = self.model(&server, &models, words)?;
+        self.watched("document", words, |tell| {
+            let mut step = |part, of| say(&json!({ "type": "part", "part": part, "of": of }));
+            document::read(&server, words, &pages, task, self.get("language"), &mut step, tell)
+        })
     }
 
     /// Tells the viewer how one request goes on.

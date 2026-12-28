@@ -597,7 +597,11 @@ export global Tr {
             : name == "describe" ? @tr("Describing")
             : name == "answer" ? @tr("Answering")
             : name == "name" ? @tr("Looking for a name")
+            : name == "document" ? @tr("Reading the document")
             : @tr("Translating")) + (time == "" ? "" : "… " + time)
+    }
+    public pure function explain-question() -> string {
+        @tr("What does this mean, and what can I do about it? If it is an error message: name the most likely cause and how to solve it.")
     }
     public pure function assistant-answered(name: string) -> string {
         @tr("The answer about {} is ready: look at it in the sidebar.", name)

@@ -3623,3 +3623,66 @@ msgstr "zweites Bit"
 
 msgid "Noise all over it is usual for a photo. A sharp border between noise and something else is suspicious."
 msgstr "Rauschen überall ist bei einem Foto üblich. Eine scharfe Grenze zwischen Rauschen und etwas anderem ist verdächtig."
+
+msgid "Document (AI)"
+msgstr "Dokument (KI)"
+
+msgid "Reading the pages: {0} of {1}"
+msgstr "Seiten werden gelesen: {0} von {1}"
+
+msgid "The model reads part {0} of {1}"
+msgstr "Das Modell liest Teil {0} von {1}"
+
+msgid "There is no text in this document. With the AI image tools and their model for reading text, scanned pages can be read, too."
+msgstr "In diesem Dokument ist kein Text. Mit den KI-Bildwerkzeugen und ihrem Modell zum Lesen von Text lassen sich auch gescannte Seiten lesen."
+
+msgid "The document is too long: the model would have to read {} parts. Choose a single page."
+msgstr "Das Dokument ist zu lang: Das Modell müsste {} Teile lesen. Wählen Sie eine einzelne Seite."
+
+msgid "Pages without text that could not be read: {}"
+msgstr "Seiten ohne Text, die nicht gelesen werden konnten: {}"
+
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgid "Question"
+msgstr "Frage"
+
+msgid "Facts as a table"
+msgstr "Angaben als Tabelle"
+
+msgid "Whole document ({} pages)"
+msgstr "Ganzes Dokument ({} Seiten)"
+
+msgid "Only page {}"
+msgstr "Nur Seite {}"
+
+msgid "What is the period of notice?"
+msgstr "Wie lang ist die Kündigungsfrist?"
+
+msgid "Which facts? For example: date, company, amount. Empty: those that matter."
+msgstr "Welche Angaben? Zum Beispiel: Datum, Firma, Betrag. Leer: die wichtigen."
+
+msgid "Start (internet)"
+msgstr "Start (Internet)"
+
+msgid "A model can be wrong: check what matters on the page it names."
+msgstr "Ein Modell kann sich irren: Prüfen Sie Wichtiges auf der genannten Seite."
+
+msgid "Explain the screenshot"
+msgstr "Bildschirmfoto erklären"
+
+msgid "Explain the screenshot (internet)"
+msgstr "Bildschirmfoto erklären (Internet)"
+
+msgid "Document: summary, question, table…"
+msgstr "Dokument: Zusammenfassung, Frage, Tabelle…"
+
+msgid "Only the selected part is looked at."
+msgstr "Nur der ausgewählte Teil wird angesehen."
+
+msgid "Reading the document"
+msgstr "Das Dokument wird gelesen"
+
+msgid "What does this mean, and what can I do about it? If it is an error message: name the most likely cause and how to solve it."
+msgstr "Was bedeutet das, und was kann ich tun? Falls es eine Fehlermeldung ist: Was ist die wahrscheinlichste Ursache, und wie lässt sie sich beheben?"

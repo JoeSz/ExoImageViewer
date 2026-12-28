@@ -617,8 +617,93 @@ pub enum Part {
     Whole,
 }
 
-/// The text of the page, or of the whole document: what the file has itself; pages without a text are read by the plugin for
-/// images, if it can. `look`: read it from the picture in any case.
+/// The texts of these pages: what the file has itself; pages without a text are read by the plugin for images, if it can (`look`:
+/// in any case). And how many have none. `begun` gets each page (from 0) before it is read.
+fn texts_of(
+    file: &PdfFile,
+    pages: Option<usize>,
+    look: bool,
+    reader: Option<&plugins::Reader>,
+    progress: &Arc<crate::plugins::Progress>,
+    begun: impl Fn(usize, usize),
+) -> Result<(Vec<(usize, String)>, i32), crate::plugins::Problem> {
+    use crate::plugins::{Problem, Progress};
+    let document = file.open().map_err(|_| Problem::Ended)?;
+    let pages = pages.map_or(0..document.info().pages.len(), |page| page..page + 1);
+    let (first, count) = (pages.start, pages.len());
+    let mut texts = Vec::new();
+    let mut empty = 0;
+    for page in pages {
+        if progress.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(Problem::Cancelled);
+        }
+        let (before, share) = ((page - first) as f32 / count as f32, 1.0 / count as f32);
+        (progress.report)(before);
+        begun(page - first, count);
+        let own = if look { None } else { document.text(page) };
+        let text = match (own, reader) {
+            (Some(text), _) => text,
+            (None, Some(reader)) => {
+                let Some(picture) = page_picture(document.as_ref(), page, READ_DPI) else { continue };
+                let whole = Arc::clone(progress);
+                let inside = Progress {
+                    report: Box::new(move |part| (whole.report)(before + part * share)),
+                    cancelled: Arc::clone(&progress.cancelled),
+                    used: Default::default(),
+                    other: None,
+                };
+                reader(picture, &inside)?
+            }
+            (None, None) => String::new(),
+        };
+        if text.trim().is_empty() {
+            empty += 1;
+        } else {
+            texts.push((page, text.trim().to_string()));
+        }
+    }
+    Ok((texts, empty))
+}
+
+/// File, page (from 0) and number of pages of the document that is open.
+pub fn open_document(st: &AppState) -> Option<(PathBuf, usize, usize)> {
+    let (file, page) = current_page(st)?;
+    Some((file.path.to_path_buf(), page, st.pdf.as_ref()?.info.pages.len()))
+}
+
+/// Pages with their number (from 1) and text, and how many have none.
+pub type Pages = Result<(Vec<(usize, String)>, i32), crate::plugins::Problem>;
+
+/// Reads the open document in the background for somebody else; `only`: this page (from 1), 0: all. False: it was not started.
+pub fn read_pages(
+    ui: &MainWindow,
+    path: &Path,
+    only: usize,
+    begun: impl Fn(usize, usize) + Send + Copy + 'static,
+    then: impl FnOnce(&MainWindow, Pages) + Send + 'static,
+) -> bool {
+    let Some((file, _)) = with_state(|st| current_page(st)).filter(|(file, _)| *file.path == *path) else {
+        return false;
+    };
+    let title = tr(ui).invoke_document_text(only as i32);
+    let reader = plugins::text_reader();
+    let work = move |progress: &Arc<crate::plugins::Progress>| {
+        let begun = |page: usize, count: usize| {
+            let _ = slint::invoke_from_event_loop(move || begun(page + 1, count));
+        };
+        texts_of(&file, only.checked_sub(1), false, reader.as_ref(), progress, begun)
+    };
+    plugins::in_background(ui, &title, work, move |ui, _, result: Pages| {
+        then(
+            ui,
+            result.map(|(texts, empty)| {
+                (texts.into_iter().map(|(page, text)| (page + 1, text)).collect(), empty)
+            }),
+        )
+    })
+}
+
+/// The text of the page, or of the whole document, in a window. `look`: read it from the picture in any case.
 pub fn read_text(ui: &MainWindow, part: Part, look: bool) {
     let Some((file, page)) = with_state(|st| current_page(st)) else { return };
     let title = tr(ui).invoke_document_text(if part == Part::Page { page as i32 + 1 } else { 0 });
@@ -626,46 +711,13 @@ pub fn read_text(ui: &MainWindow, part: Part, look: bool) {
     let can_read = reader.is_some();
     let heading = tr(ui).invoke_document_page_mark("{}".into()).to_string();
     let work = move |progress: &Arc<crate::plugins::Progress>| {
-        use crate::plugins::{Problem, Progress};
-        let document = file.open().map_err(|_| Problem::Ended)?;
-        let pages = match part {
-            Part::Page => page..page + 1,
-            Part::Whole => 0..document.info().pages.len(),
+        let only = (part == Part::Page).then_some(page);
+        let (texts, empty) = texts_of(&file, only, look, reader.as_ref(), progress, |_, _| ())?;
+        let marked = |(page, text): (usize, String)| match part {
+            Part::Whole => format!("{}\n\n{text}", heading.replace("{}", &(page + 1).to_string())),
+            Part::Page => text,
         };
-        let (first, count) = (pages.start, pages.len() as f32);
-        let mut texts = Vec::new();
-        let mut empty = 0;
-        for page in pages {
-            if progress.cancelled.load(std::sync::atomic::Ordering::Relaxed) {
-                return Err(Problem::Cancelled);
-            }
-            let before = (page - first) as f32 / count;
-            (progress.report)(before);
-            let own = if look { None } else { document.text(page) };
-            let text = match (own, &reader) {
-                (Some(text), _) => text,
-                (None, Some(reader)) => {
-                    let Some(picture) = page_picture(document.as_ref(), page, READ_DPI) else { continue };
-                    let whole = Arc::clone(progress);
-                    let inside = Progress {
-                        report: Box::new(move |part| (whole.report)(before + part / count)),
-                        cancelled: Arc::clone(&progress.cancelled),
-                        used: Default::default(),
-                        other: None,
-                    };
-                    reader(picture, &inside)?
-                }
-                (None, None) => String::new(),
-            };
-            if text.trim().is_empty() {
-                empty += 1;
-            } else if part == Part::Whole {
-                texts.push(format!("{}\n\n{}", heading.replace("{}", &(page + 1).to_string()), text.trim()));
-            } else {
-                texts.push(text.trim().to_string());
-            }
-        }
-        Ok((texts.join("\n\n"), empty))
+        Ok((texts.into_iter().map(marked).collect::<Vec<_>>().join("\n\n"), empty))
     };
     plugins::in_background(ui, &title, work, move |ui, title, result| match result {
         Ok((text, 0)) => plugins::show_text(ui, title, &text),

@@ -1,0 +1,246 @@
+// A document and a language model: a summary, the answer to a question, facts as a table. Filled and read by
+// src/app/document_ai.rs; the work is done by the plugin "ai-assistant".
+
+import { Button, LineEdit, ListView, TextEdit } from "std-widgets.slint";
+import { ChoiceBox, Chip } from "fields.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "tr.slint";
+
+export struct FactRow {
+    cells: [string],
+}
+
+export component DocumentWindow inherits Window {
+    title: root.file == "" ? @tr("Document (AI)") : root.file + " · " + @tr("Document (AI)");
+    icon: @image-url("icons/own/exoimageviewer.svg");
+    preferred-width: 700px;
+    preferred-height: 560px;
+    min-width: 560px;
+    min-height: 360px;
+    background: Theme.background;
+    default-font-size: 13px;
+    forward-focus: keys;
+
+    in property <string> file;
+    // The page that is shown, from 1, and how many there are.
+    in property <int> page: 1;
+    in property <int> pages: 1;
+    // 0 summary, 1 question, 2 table
+    in-out property <int> task;
+    in-out property <string> question;
+    in-out property <string> facts;
+    // 0 the whole document, 1 only this page
+    in-out property <int> scope;
+    // Where the model runs: "here", "network", "internet", "" (not known yet).
+    in property <string> place;
+    in property <bool> working;
+    // What is done now, or what went wrong.
+    in property <string> state;
+    in property <bool> failed;
+    in property <string> answer;
+    // The answer is a table.
+    in property <[FactRow]> rows;
+    in property <int> columns;
+
+    callback begin();
+    callback stop();
+    callback task-changed();
+    callback copy();
+    callback save();
+    callback settings();
+    callback closed();
+
+    property <bool> ready: root.task != 1 || root.question != "";
+
+    public pure function read-text(page: int, pages: int) -> string {
+        @tr("Reading the pages: {0} of {1}", page, pages)
+    }
+    public pure function part-text(part: int, parts: int) -> string {
+        @tr("The model reads part {0} of {1}", part, parts)
+    }
+    public pure function no-text() -> string {
+        @tr("There is no text in this document. With the AI image tools and their model for reading text, scanned pages can be read, too.")
+    }
+    public pure function too-long(parts: int) -> string {
+        @tr("The document is too long: the model would have to read {} parts. Choose a single page.", parts)
+    }
+    public pure function empty-pages(count: int) -> string {
+        @tr("Pages without text that could not be read: {}", count)
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.working) {
+                    root.stop();
+                } else {
+                    root.closed();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            padding: 12px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 6px;
+                for name[index] in [@tr("Summary"), @tr("Question"), @tr("Facts as a table")]: Chip {
+                    height: 28px;
+                    text: name;
+                    checked: root.task == index;
+                    clicked => {
+                        if (!root.working && root.task != index) {
+                            root.task = index;
+                            root.task-changed();
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                ChoiceBox {
+                    enabled: !root.working;
+                    model: [@tr("Whole document ({} pages)", root.pages), @tr("Only page {}", root.page)];
+                    current-index <=> root.scope;
+                }
+            }
+
+            if root.task == 1: LineEdit {
+                text <=> root.question;
+                enabled: !root.working;
+                placeholder-text: @tr("What is the period of notice?");
+                accepted => {
+                    if (root.ready) {
+                        root.begin();
+                    }
+                }
+                init => {
+                    self.focus();
+                }
+            }
+            if root.task == 2: LineEdit {
+                text <=> root.facts;
+                enabled: !root.working;
+                placeholder-text: @tr("Which facts? For example: date, company, amount. Empty: those that matter.");
+                accepted => {
+                    root.begin();
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Button {
+                    icon: root.place == "internet" ? Icons.place-internet
+                        : root.place == "network" ? Icons.place-network
+                        : root.place == "here" ? Icons.place-here : @image-url("");
+                    text: root.working ? @tr("Stop") : root.place == "internet" ? @tr("Start (internet)") : @tr("Start");
+                    primary: !root.working;
+                    enabled: root.working || root.ready;
+                    clicked => {
+                        if (root.working) {
+                            root.stop();
+                        } else {
+                            root.begin();
+                        }
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    text: root.state;
+                    color: root.failed ? #d97706 : Theme.foreground;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                if root.failed: Button {
+                    text: @tr("Settings…");
+                    clicked => {
+                        root.settings();
+                    }
+                }
+            }
+
+            if root.columns == 0: TextEdit {
+                vertical-stretch: 1;
+                read-only: true;
+                wrap: word-wrap;
+                text: root.answer;
+            }
+            if root.columns > 0: table := Rectangle {
+                vertical-stretch: 1;
+                border-width: 1px;
+                border-color: Theme.border;
+                ListView {
+                    x: 1px;
+                    y: 1px;
+                    width: parent.width - 2px;
+                    height: parent.height - 2px;
+                    for row[index] in root.rows: Rectangle {
+                        height: line.preferred-height;
+                        background: index == 0 ? Theme.border.with-alpha(35%) : transparent;
+                        line := HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 16px;
+                            padding-top: 5px;
+                            padding-bottom: 5px;
+                            spacing: 12px;
+                            for cell in row.cells: Text {
+                                // (All rows have to share the room in the same way.)
+                                width: (table.width - 50px - (root.columns - 1) * 12px) / root.columns;
+                                text: cell;
+                                color: Theme.foreground;
+                                font-weight: index == 0 ? 700 : 400;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Rectangle {
+                            y: parent.height - 1px;
+                            height: 1px;
+                            background: Theme.border;
+                        }
+                    }
+                }
+            }
+            if root.answer != "" && !root.working: Text {
+                text: @tr("A model can be wrong: check what matters on the page it names.");
+                color: Theme.foreground;
+                opacity: 0.75;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: @tr("Save as…");
+                    enabled: root.answer != "" && !root.working;
+                    clicked => {
+                        root.save();
+                    }
+                }
+                Button {
+                    text: @tr("Copy");
+                    enabled: root.answer != "" && !root.working;
+                    clicked => {
+                        root.copy();
+                    }
+                }
+                Button {
+                    text: @tr("Close");
+                    clicked => {
+                        root.closed();
+                    }
+                }
+            }
+        }
+    }
+}

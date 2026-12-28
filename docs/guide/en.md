@@ -158,6 +158,18 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 - **A telling file name:** **Name from AI** when you rename a file (**F2**). If the picture has a title, that is offered first. If it is known when the picture was taken, the day stands in front, so the order stays. The name only changes when you press **Rename**.
 - Descriptions and answers can be wrong. Read them before you save them.
 
+### Documents and screenshots
+
+With a document open, the menu **Image → AI** has the entry **Document: summary, question, table…**. It works with PDF, DjVu, Word and Excel files, e-books and text files.
+
+- **Summary:** what matters in at most ten points, with the page numbers.
+- **Question:** for example “What is the period of notice?”. If the document does not say it, it tells you so.
+- **Facts as a table:** for example date, company and amount of an invoice. The table can be copied, or saved as a CSV file.
+
+A long document is read part by part, which can take a while; you can also choose a single page. Scanned pages need the model for reading text, too. A model can be wrong: check what matters on the page it names.
+
+**Explain the screenshot** says what it means that you see, for example an error message. If you select a part first, only that is looked at.
+
 ## Encrypt and hide
 
 There are five things in **Tools → Encrypt and hide**. All of them run on your computer, and the original files are never deleted or overwritten.
