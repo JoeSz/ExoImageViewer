@@ -159,7 +159,21 @@ fn in_order(colours: &[u8], (width, height): (usize, usize)) -> f32 {
         let rows = strip * height / strips..(strip + 1) * height / strips;
         replaced(colours, (width, height), rows).unwrap_or(0.0)
     };
-    let shares: Vec<f32> = (0..strips).map(share).collect();
+    let measured: Vec<f32> = (0..strips).map(share).collect();
+    // One strip may be misjudged (about one picture in thirty): it is seen with the two beside it.
+    let shares: Vec<f32> = (0..strips)
+        .map(|strip| {
+            let from = strip.saturating_sub(1).min(strips - 3);
+            let mut three = [measured[from], measured[from + 1], measured[from + 2]];
+            three.sort_by(f32::total_cmp);
+            // (The first one counts for itself, too: a small file is only there.)
+            if strip == 0 {
+                three[1].max(measured[0])
+            } else {
+                three[1]
+            }
+        })
+        .collect();
     let upper = shares.iter().take_while(|share| **share > 0.7).count();
     let lower = shares.iter().skip(upper + 1).filter(|share| **share > 0.3).count();
     if upper == 0 || upper == strips || lower * 4 > strips - upper {
@@ -257,11 +271,14 @@ mod tests {
         let share = replaced(&spread, size, 0..size.1).unwrap();
         assert!((share - 0.33).abs() < 0.1, "{share}");
         // From the top down to 40 %.
-        let mut ordered = plain.clone();
         let end = plain.len() * 2 / 5;
-        ordered[..end].iter_mut().zip(&bits).for_each(|(v, b)| *v = *v & !1 | b & 1);
-        let found = in_order(&ordered, size);
-        assert!((found - 0.4).abs() < 0.05, "{found}");
+        // With any noise: one strip out of many is always misjudged now and then.
+        for seed in 0..60 {
+            let mut ordered = plain.clone();
+            ordered[..end].iter_mut().zip(noise(end, seed)).for_each(|(v, b)| *v = *v & !1 | b & 1);
+            let found = in_order(&ordered, size);
+            assert!((found - 0.4).abs() < 0.06, "{seed}: {found}");
+        }
         // One up or one down, as this plugin does it: no trace.
         let mut own = plain.clone();
         own.iter_mut()

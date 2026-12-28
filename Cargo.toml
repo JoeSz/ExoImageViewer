@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.40.0"
+version = "0.41.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -47,6 +47,8 @@ thiserror = "2"
 image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
 # Compressing the picture of the print PDF (task 18; already used by the image decoders).
 flate2 = "1"
+# The source of ComfyUI comes as .tar.gz (src/comfy_setup.rs; the plugin secret-files uses it, too).
+tar = { version = "0.4", default-features = false }
 # The system language, when the settings switch back to "system language" while the program runs.
 sys-locale = "0.3"
 # Images on the system clipboard (Wayland through the data-control protocol, X11, Windows).

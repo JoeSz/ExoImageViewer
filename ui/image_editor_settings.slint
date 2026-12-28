@@ -2,7 +2,8 @@
 // (src/app/image_editor.rs).
 
 import { Theme } from "tr.slint";
-import { Button, LineEdit } from "std-widgets.slint";
+import { Button, CheckBox, LineEdit } from "std-widgets.slint";
+import { SetUpBox } from "set_up.slint";
 import { ChoiceBox } from "fields.slint";
 import { PlaceChip } from "assistant.slint";
 import { Hint, Row } from "assistant_settings.slint";
@@ -20,18 +21,73 @@ export component ImageEditorSettings inherits VerticalLayout {
     in property <bool> has-key;
     in-out property <string> address;
     in property <string> problem;
+    // The file that starts the program.
+    in-out property <string> starter;
+    in property <bool> starting;
+    callback browse();
+    // (Not "start": that would hide the word in "alignment: start".)
+    callback begin();
+    callback page(string);
     callback look();
     // "" = remove it.
     callback keep-key(string);
     callback server-chosen();
+    in-out property <bool> starts-by-itself;
+    // Setting up ComfyUI with one question.
+    in property <int> setup;
+    in property <string> setup-card;
+    in-out property <int> setup-choice;
+    in property <[int]> setup-download;
+    in property <[int]> setup-room;
+    in property <int> setup-free;
+    in property <string> setup-folder;
+    in property <int> setup-step;
+    in property <float> setup-share;
+    in property <bool> setup-stopping;
+    callback setup-ask();
+    callback setup-go();
+    callback setup-refuse();
+    callback setup-halt();
+    callback setup-remove();
     property <string> typed-key;
     spacing: 8px;
 
     if root.looking: Hint {
-        text: @tr("Looking for Lemonade, stable-diffusion.cpp and ComfyUI…");
+        text: @tr("Looking for programs with models…");
     }
-    if !root.looking && !root.found: Hint {
-        text: @tr("Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B.");
+    if !root.looking && !root.found && !root.starting: Hint {
+        text: @tr("Neither Lemonade nor stable-diffusion.cpp nor ComfyUI nor Automatic1111 (Forge, SD.Next) runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B.");
+    }
+    if root.setup >= 2 || (root.setup == 1 && !root.found && !root.looking && !root.starting): SetUpBox {
+        state: root.setup;
+        offer: @tr("Or everything at once: ComfyUI and a model that draws are loaded, set up and started.");
+        what: @tr("ComfyUI (the program in which the model runs), Python and PyTorch for the graphics card, and the model FLUX.2 klein 4B. All of it is free. Nothing else on the computer is changed, and it can be removed again with one button.");
+        choices: [@tr("With the model FLUX.2 klein 4B (recommended)"), @tr("Without a model: I have one, or choose it later")];
+        choice <=> root.setup-choice;
+        download: root.setup-download;
+        room: root.setup-room;
+        free: root.setup-free;
+        folder: root.setup-folder;
+        warning: root.setup-card == "" ? @tr("No graphics card was found that helps with it: a picture would take many minutes.") : "";
+        step: root.setup-step == 3 ? @tr("Step 3 of 3: the model is loaded…") : root.setup-step == 2 ? @tr("Step 2 of 3: Python and PyTorch are loaded and set up…") : @tr("Step 1 of 3: ComfyUI is loaded…");
+        share: root.setup-share;
+        stopping: root.setup-stopping;
+        there: @tr("ComfyUI was set up by this program.");
+        ask => {
+            root.setup-ask();
+        }
+        go => {
+            root.setup-go();
+        }
+        refuse => {
+            root.setup-refuse();
+        }
+        halt => {
+            root.setup-halt();
+        }
+        remove => {
+            root.setup-remove();
+        }
     }
     if root.found: Row {
         label: @tr("Program with the models");
@@ -107,6 +163,36 @@ export component ImageEditorSettings inherits VerticalLayout {
             }
         }
     }
+    Row {
+        label: @tr("Starts with");
+        LineEdit {
+            width: 340px - 2 * 90px - 2 * 8px;
+            placeholder-text: "ComfyUI/main.py";
+            text <=> root.starter;
+        }
+        Button {
+            width: 90px;
+            text: @tr("Browse…");
+            clicked => {
+                root.browse();
+            }
+        }
+        Button {
+            width: 90px;
+            text: root.starting ? @tr("Starting…") : @tr("Start it");
+            enabled: root.starter != "" && !root.starting && !root.looking && !root.found;
+            clicked => {
+                root.begin();
+            }
+        }
+    }
+    if root.starter != "": CheckBox {
+        text: @tr("Start it without asking when I want to change a part of a picture");
+        checked <=> root.starts-by-itself;
+    }
+    Hint {
+        text: @tr("The file main.py of ComfyUI, or any program or script that starts the server. What was started here ends together with the viewer.");
+    }
     if root.problem != "": Text {
         text: root.problem;
         color: #d43c3c;
@@ -114,11 +200,24 @@ export component ImageEditorSettings inherits VerticalLayout {
     }
     HorizontalLayout {
         alignment: start;
+        spacing: 8px;
         Button {
             text: @tr("Look again");
             enabled: !root.looking;
             clicked => {
                 root.look();
+            }
+        }
+        if !root.found && !root.starting: Button {
+            text: @tr("Get ComfyUI");
+            clicked => {
+                root.page("https://www.comfy.org/download");
+            }
+        }
+        if !root.found && !root.starting: Button {
+            text: @tr("Get Lemonade");
+            clicked => {
+                root.page("https://lemonade-server.ai");
             }
         }
     }

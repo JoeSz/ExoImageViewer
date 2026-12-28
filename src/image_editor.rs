@@ -15,6 +15,10 @@ pub struct ImageEditorSettings {
     pub reach: String,
     /// Where the chosen model runs: the same three.
     pub place: String,
+    /// The file that starts the program with the model; "": the user does it.
+    pub starter: String,
+    /// Start it without asking when the panel opens.
+    pub starts_by_itself: bool,
 }
 
 impl Default for ImageEditorSettings {
@@ -25,6 +29,8 @@ impl Default for ImageEditorSettings {
             model: nothing(),
             reach: REACHES[0].into(),
             place: nothing(),
+            starter: nothing(),
+            starts_by_itself: false,
         }
     }
 }
@@ -44,15 +50,28 @@ impl ImageEditorSettings {
     pub fn forget_the_far_one(&mut self) {
         let how_far = |place: &str| REACHES.iter().position(|one| *one == place).unwrap_or(0);
         if how_far(&self.place) > how_far(&self.reach) {
-            *self = ImageEditorSettings { reach: self.reach.clone(), ..Default::default() };
+            let (reach, starter) = (self.reach.clone(), self.starter.clone());
+            let starts_by_itself = self.starts_by_itself;
+            *self = ImageEditorSettings { reach, starter, starts_by_itself, ..Default::default() };
         }
     }
 }
 
+/// Where ComfyUI answers if nothing else is said.
+pub const COMFY: &str = "http://127.0.0.1:8188";
+/// Where the programs with models answer on this computer.
+pub const HERE: [&str; 5] = [
+    "http://127.0.0.1:13305/v1",
+    "http://127.0.0.1:8368/v1",
+    COMFY,
+    // Comfy Desktop, the program with its own window.
+    "http://127.0.0.1:8000",
+    "http://127.0.0.1:7860",
+];
+
 /// One of those that the plugin looks for by itself (plugins/ai-image-edit/server.rs).
 pub fn is_known(url: &str) -> bool {
-    let here = ["http://127.0.0.1:13305/v1", "http://127.0.0.1:8368/v1", "http://127.0.0.1:8188"];
-    url.is_empty() || url == "https://api.openai.com/v1" || here.contains(&url)
+    url.is_empty() || url == "https://api.openai.com/v1" || HERE.contains(&url)
 }
 
 /// What was typed as an address: "192.168.1.20:13305". All of these servers have their part of the address in common.
@@ -80,11 +99,13 @@ mod tests {
             model: "m".into(),
             reach: "internet".into(),
             place: "internet".into(),
+            starter: "/opt/ComfyUI/main.py".into(),
+            starts_by_itself: true,
         };
         far.forget_the_far_one();
         assert!(far.is_ready());
         far.reach = "network".into();
         far.forget_the_far_one();
-        assert!(!far.is_ready() && far.reach == "network");
+        assert!(!far.is_ready() && far.reach == "network" && !far.starter.is_empty());
     }
 }

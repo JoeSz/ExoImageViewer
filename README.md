@@ -46,7 +46,7 @@ shows the times on your own computer.
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML and text files (a plugin of 9 MB, loaded on request)
 - Title, description and tags of a photo from a language model of your own (Ollama, LM Studio, Lemonade); summaries of documents, answers about them, and explained screenshots
 - Enlarging 2× and 4×, removing the background, objects and noise, selecting the subject, and reading text with AI, on your own computer (the models are loaded on request)
-- Drawing something else into a painted part of the picture, with a model in Lemonade, stable-diffusion.cpp or ComfyUI
+- Drawing something else into a painted part of the picture, with a model in ComfyUI (which the program can set up for you), Lemonade, stable-diffusion.cpp, Automatic1111 or Forge
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red

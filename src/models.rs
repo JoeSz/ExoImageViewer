@@ -64,7 +64,7 @@ impl ModelFile {
         self.part.map_or(self.size, |part| part.size)
     }
 
-    fn is_there(&self, folder: &Path) -> bool {
+    pub fn is_there(&self, folder: &Path) -> bool {
         std::fs::metadata(folder.join(&self.name)).is_ok_and(|meta| meta.is_file() && meta.len() == self.size)
     }
 }
@@ -220,6 +220,96 @@ pub fn load_file(
     result
 }
 
+/// How often a very large file is tried again when the connection breaks, as long as something has come in between.
+const TRIES: u32 = 5;
+
+/// Like `load_file`, for very large ones that are not inside an archive: what has come stays when it is interrupted, and the
+/// next time it goes on from there. Waits: not on the UI thread.
+pub fn load_onward(
+    file: &ModelFile,
+    folder: &Path,
+    report: &dyn Fn(u64),
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let place = folder.join(&file.name);
+    let said = |err: std::io::Error| format!("{}: {err}", place.display());
+    if let Some(dir) = place.parent() {
+        std::fs::create_dir_all(dir).map_err(said)?;
+    }
+    let mut name = place.file_name().unwrap_or_default().to_os_string();
+    name.push(".part");
+    let trial = place.with_file_name(name);
+    let there = || std::fs::metadata(&trial).map_or(0, |about| about.len());
+    let mut tries = 0;
+    while there() != file.size {
+        let before = there();
+        if let Err(why) = go_on(file, &trial, report, stop) {
+            tries = if there() > before { 1 } else { tries + 1 };
+            if why == STOPPED || tries >= TRIES {
+                return Err(why);
+            }
+            std::thread::sleep(Duration::from_millis(if cfg!(test) { 10 } else { 3000 }));
+        }
+    }
+    if sum_of(&trial, report, stop)? != file.sha256.to_ascii_lowercase() {
+        let _ = std::fs::remove_file(&trial);
+        return Err("SHA-256".into());
+    }
+    std::fs::rename(&trial, &place).map_err(said)
+}
+
+/// Adds what is missing at the end of this file.
+fn go_on(file: &ModelFile, trial: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {
+    let mut output = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(trial)
+        .map_err(|err| format!("{}: {err}", trial.display()))?;
+    let mut there = output.metadata().map_err(|err| err.to_string())?.len();
+    let mut request = agent().get(&file.address).header("User-Agent", USER_AGENT);
+    if (1..file.size).contains(&there) {
+        request = request.header("Range", format!("bytes={there}-"));
+    }
+    let answer = request.call().map_err(|err| err.to_string())?;
+    if answer.status() != 206 {
+        // From the beginning: the server does not know parts, or what is there is too much.
+        output.set_len(0).map_err(|err| err.to_string())?;
+        there = 0;
+    }
+    let mut body = answer.into_body().into_with_config().limit(u64::MAX).reader().take(file.size - there);
+    let mut block = vec![0; 1 << 16];
+    while !stop.load(Ordering::Relaxed) {
+        let read = body.read(&mut block).map_err(|err| err.to_string())?;
+        if read == 0 {
+            output.sync_all().map_err(|err| err.to_string())?;
+            return if there == file.size { Ok(()) } else { Err("the connection has ended".into()) };
+        }
+        output.write_all(&block[..read]).map_err(|err| format!("{}: {err}", trial.display()))?;
+        there += read as u64;
+        report(there);
+    }
+    Err(STOPPED.into())
+}
+
+fn sum_of(path: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<String, String> {
+    let mut input = std::fs::File::open(path).map_err(|err| err.to_string())?;
+    let mut sum = ring::digest::Context::new(&ring::digest::SHA256);
+    let (mut block, mut all) = (vec![0; 1 << 20], 0);
+    loop {
+        if stop.load(Ordering::Relaxed) {
+            return Err(STOPPED.into());
+        }
+        let read = input.read(&mut block).map_err(|err| err.to_string())?;
+        if read == 0 {
+            break;
+        }
+        sum.update(&block[..read]);
+        all += read as u64;
+    }
+    report(all);
+    Ok(sum.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 /// Counts what goes through it, and ends when the user stops.
 struct Counted<'a, R> {
     inner: R,
@@ -240,15 +330,19 @@ impl<R: Read> Read for Counted<'_, R> {
     }
 }
 
-fn fetch(file: &ModelFile, target: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
+fn agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
         // (No data for so long: the connection is gone.)
         .timeout_recv_response(Some(Duration::from_secs(60)))
+        .timeout_per_read(Some(Duration::from_secs(60)))
         .timeout_global(Some(Duration::from_secs(6 * 3600)))
         .build()
-        .into();
-    let mut request = agent.get(&file.address).header("User-Agent", USER_AGENT);
+        .into()
+}
+
+fn fetch(file: &ModelFile, target: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {
+    let mut request = agent().get(&file.address).header("User-Agent", USER_AGENT);
     if let Some(part) = file.part {
         request = request.header("Range", format!("bytes={}-{}", part.at, part.at + part.size - 1));
     }
@@ -311,7 +405,11 @@ pub(crate) mod tests {
                 let range =
                     request.lines().find_map(|line| line.strip_prefix("range: bytes=")?.split_once('-'));
                 let range = range.filter(|_| parts).map(|(from, to)| {
-                    (from.parse::<usize>().unwrap(), to.trim().parse::<usize>().unwrap() + 1)
+                    // ("100-": from there to the end.)
+                    (
+                        from.parse::<usize>().unwrap(),
+                        to.trim().parse::<usize>().map_or(content.len(), |to| to + 1),
+                    )
                 });
                 let (status, bytes) = match range {
                     Some((from, to)) => ("206 Partial Content", &content[from..to]),
@@ -402,6 +500,31 @@ pub(crate) mod tests {
         assert_eq!(try_it(ModelFile { size: 100, ..good() }, false), Err("SHA-256".into()));
         assert!(try_it(ModelFile { size: 300_000, ..good() }, false).is_err());
         assert_eq!(try_it(good(), true), Err(STOPPED.into()));
+    }
+
+    #[test]
+    fn a_large_one_goes_on_where_it_was() {
+        let folder = temp_dir("models-onward");
+        let content = "0123456789".repeat(30_000).into_bytes();
+        let (go, halt) = (AtomicBool::new(false), AtomicBool::new(true));
+        for parts in [true, false] {
+            let file = file("big", serve(content.clone(), parts), &content);
+            // Stopped at once: the beginning that was there before stays.
+            std::fs::write(folder.join("big.part"), &content[..100_000]).unwrap();
+            assert_eq!(load_onward(&file, &folder, &|_| (), &halt), Err(STOPPED.into()));
+            let first = std::cell::Cell::new(0);
+            let report = |loaded| first.set(if first.get() == 0 { loaded } else { first.get() });
+            std::fs::write(folder.join("big.part"), &content[..100_000]).unwrap();
+            load_onward(&file, &folder, &report, &go).unwrap();
+            assert_eq!(first.get() > 100_000, parts);
+            assert_eq!(std::fs::read(folder.join("big")).unwrap(), content);
+            std::fs::remove_file(folder.join("big")).unwrap();
+        }
+        // A wrong beginning is noticed, and does not stay.
+        std::fs::write(folder.join("big.part"), vec![1; 100]).unwrap();
+        let file = file("big", serve(content.clone(), true), &content);
+        assert_eq!(load_onward(&file, &folder, &|_| (), &go), Err("SHA-256".into()));
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
     }
 
     #[test]

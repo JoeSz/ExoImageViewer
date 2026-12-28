@@ -272,7 +272,7 @@ fn untar(archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> 
 }
 
 /// The same with a .zip: a list of all files is at its end.
-fn unzip(mut archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn unzip(mut archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
     // The end of the list: 22 bytes, and a text of up to 65535 bytes after it.
     let size = archive.metadata().map_err(broken)?.len();
     let mut end = Vec::new();

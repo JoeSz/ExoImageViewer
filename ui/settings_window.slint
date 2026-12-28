@@ -644,7 +644,7 @@ export component SettingsWindow inherits Window {
             : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
             : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI.")
-            : plugin.id == "ai-image-edit" && plugin.own ? @tr("Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or at OpenAI: Image → AI.")
+            : plugin.id == "ai-image-edit" && plugin.own ? @tr("Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI.")
             : plugin.id == "secret-files" && plugin.own ? @tr("Comes with the program. Encrypts files and folders with a password, and hides them in pictures: Tools → Encrypt and hide.")
             : @tr("A program of its own")
     }
@@ -696,6 +696,29 @@ export component SettingsWindow inherits Window {
     in property <bool> editor-has-key;
     in-out property <string> editor-address;
     in property <string> editor-problem;
+    in-out property <string> editor-starter;
+    in-out property <bool> editor-starting;
+    in-out property <bool> editor-starts-by-itself;
+    // 0 = not possible, 1 = offered, 2 = the question is there, 3 = works, 4 = was set up here.
+    in-out property <int> editor-setup;
+    in property <string> editor-setup-card;
+    in-out property <int> editor-setup-choice;
+    in property <[int]> editor-setup-download;
+    in property <[int]> editor-setup-room;
+    in property <int> editor-setup-free;
+    in property <string> editor-setup-folder;
+    in property <int> editor-setup-step;
+    in property <float> editor-setup-share;
+    in-out property <bool> editor-setup-stopping;
+    callback editor-setup-ask();
+    callback editor-setup-go();
+    callback editor-setup-refuse();
+    callback editor-setup-halt();
+    callback editor-setup-remove();
+    callback editor-browse();
+    callback editor-start();
+    // A page in the browser.
+    callback editor-page(string);
     callback editor-key(string);
     // true: again
     callback editor-look(bool);
@@ -1973,6 +1996,43 @@ export component SettingsWindow inherits Window {
                                     has-key: root.editor-has-key;
                                     address <=> root.editor-address;
                                     problem: root.editor-problem;
+                                    starter <=> root.editor-starter;
+                                    starting: root.editor-starting;
+                                    starts-by-itself <=> root.editor-starts-by-itself;
+                                    setup: root.editor-setup;
+                                    setup-choice <=> root.editor-setup-choice;
+                                    setup-card: root.editor-setup-card;
+                                    setup-download: root.editor-setup-download;
+                                    setup-room: root.editor-setup-room;
+                                    setup-free: root.editor-setup-free;
+                                    setup-folder: root.editor-setup-folder;
+                                    setup-step: root.editor-setup-step;
+                                    setup-share: root.editor-setup-share;
+                                    setup-stopping: root.editor-setup-stopping;
+                                    setup-ask => {
+                                        root.editor-setup-ask();
+                                    }
+                                    setup-go => {
+                                        root.editor-setup-go();
+                                    }
+                                    setup-refuse => {
+                                        root.editor-setup-refuse();
+                                    }
+                                    setup-halt => {
+                                        root.editor-setup-halt();
+                                    }
+                                    setup-remove => {
+                                        root.editor-setup-remove();
+                                    }
+                                    browse => {
+                                        root.editor-browse();
+                                    }
+                                    begin => {
+                                        root.editor-start();
+                                    }
+                                    page(address) => {
+                                        root.editor-page(address);
+                                    }
                                     keep-key(key) => {
                                         root.editor-key(key);
                                     }

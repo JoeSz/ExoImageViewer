@@ -25,6 +25,7 @@ pub struct ClearEdit {
 
 pub fn connect(ui: &MainWindow) {
     ui.on_clear_accepted(action(ui, accept));
+    ui.on_clear_serve(action(ui, image_editor::serve));
     ui.on_clear_undo(action(ui, |ui| {
         if !ui.get_clear_open() || ui.get_clear_busy() {
             return;
@@ -61,6 +62,9 @@ pub fn open(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     ui.set_clear_changes(plugin.id == crate::plugins::IMAGE_EDIT);
     ui.set_clear_place(with_state(|st| st.settings.image_editor.place.as_str().into()));
     ui.set_clear_open(true);
+    if ui.get_clear_changes() {
+        image_editor::watch(ui);
+    }
     with_state(|st| {
         st.selection = None;
         st.clear = Some(ClearEdit {
@@ -104,6 +108,10 @@ fn accept(ui: &MainWindow) {
         return;
     }
     if ui.get_clear_changes() {
+        if ui.get_clear_server() != 1 {
+            ui.set_info_note(tr(ui).invoke_editor_not_running());
+            return;
+        }
         let wish = ui.get_clear_wish().trim().to_string();
         if wish.is_empty() {
             ui.set_info_note(tr(ui).invoke_no_wish());

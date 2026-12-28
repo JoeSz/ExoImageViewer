@@ -3702,11 +3702,11 @@ msgstr "Zeichnen (Internet)"
 msgid "Write what shall be drawn there."
 msgstr "Schreiben Sie, was dort gezeichnet werden soll."
 
-msgid "Looking for Lemonade, stable-diffusion.cpp and ComfyUI…"
-msgstr "Lemonade, stable-diffusion.cpp und ComfyUI werden gesucht…"
+msgid "Looking for programs with models…"
+msgstr "Programme mit Modellen werden gesucht…"
 
-msgid "Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
-msgstr "Auf diesem Computer läuft weder Lemonade noch der Server von stable-diffusion.cpp noch ComfyUI. Starten Sie eines davon, und suchen Sie dann noch einmal. Ein gutes Modell: FLUX.2 klein 4B."
+msgid "Neither Lemonade nor stable-diffusion.cpp nor ComfyUI nor Automatic1111 (Forge, SD.Next) runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Auf diesem Computer läuft weder Lemonade noch stable-diffusion.cpp noch ComfyUI noch Automatic1111 (Forge, SD.Next). Starten Sie eines davon, und suchen Sie dann noch einmal. Ein gutes Modell: FLUX.2 klein 4B."
 
 msgid "Draws"
 msgstr "Zeichnet"
@@ -3717,14 +3717,116 @@ msgstr "Ein Dienst im Internet bekommt die Umgebung dessen, was Sie übermalt ha
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Wenn ein Modell gewählt ist: Bild → KI → Einen Teil ändern. Nur was Sie übermalt haben, ändert sich, der Rest des Bildes bleibt, wie er ist."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or at OpenAI: Image → AI."
-msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp, ComfyUI oder bei OpenAI: Bild → KI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI."
+msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 oder bei OpenAI: Bild → KI."
 
-msgid "The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again."
-msgstr "Das Programm mit dem Modell läuft nicht. Starten Sie es (Lemonade, stable-diffusion.cpp oder ComfyUI), und versuchen Sie es noch einmal."
+msgid "The program with the model does not run. Start it, then try again."
+msgstr "Das Programm mit dem Modell läuft nicht. Starten Sie es, und versuchen Sie es noch einmal."
 
 msgid "A file for this model is missing in the folder \"models\" of ComfyUI: {}"
 msgstr "Im Ordner \"models\" von ComfyUI fehlt eine Datei für dieses Modell: {}"
 
 msgid "ComfyUI runs, but the model FLUX.2 klein is not in its folder models/diffusion_models."
 msgstr "ComfyUI läuft, aber das Modell FLUX.2 klein ist nicht in seinem Ordner models/diffusion_models."
+
+msgid "The program with the model is starting. You can paint and write in the meantime."
+msgstr "Das Programm mit dem Modell startet. Sie können inzwischen malen und schreiben."
+
+msgid "The program with the model does not run."
+msgstr "Das Programm mit dem Modell läuft nicht."
+
+msgid "Starting…"
+msgstr "Startet…"
+
+msgid "Start it"
+msgstr "Starten"
+
+msgid "Set it up…"
+msgstr "Einrichten…"
+
+msgid "The program with the model has not started: {}"
+msgstr "Das Programm mit dem Modell ist nicht gestartet: {}"
+
+msgid "A program answers there, but not in a way that is known here. Automatic1111 and Forge have to be started with the option --api."
+msgstr "Dort antwortet ein Programm, aber nicht auf eine bekannte Art. Automatic1111 und Forge müssen mit der Option --api gestartet werden."
+
+msgid "Starts with"
+msgstr "Startet mit"
+
+msgid "The file main.py of ComfyUI, or any program or script that starts the server. What was started here ends together with the viewer."
+msgstr "Die Datei main.py von ComfyUI oder ein beliebiges Programm oder Skript, das den Server startet. Was hier gestartet wurde, endet zusammen mit dem Programm."
+
+msgid "Get ComfyUI"
+msgstr "ComfyUI herunterladen"
+
+msgid "Get Lemonade"
+msgstr "Lemonade herunterladen"
+
+msgid "Set it up for me…"
+msgstr "Für mich einrichten…"
+
+msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
+msgstr "Download: etwa {0} GB. Platz auf der Festplatte: etwa {1} GB, frei sind {2} GB."
+
+msgid "Into this folder: {}"
+msgstr "In diesen Ordner: {}"
+
+msgid "There is not enough room on the disk. Another folder for models can be chosen under Plugins → Manage."
+msgstr "Auf der Festplatte ist nicht genug Platz. Einen anderen Ordner für Modelle können Sie unter Erweiterungen → Verwalten wählen."
+
+msgid "Yes, load it and set it up"
+msgstr "Ja, laden und einrichten"
+
+msgid "You can go on working, and close the settings. What has come so far stays if you stop."
+msgstr "Sie können weiterarbeiten und die Einstellungen schließen. Wenn Sie anhalten, bleibt das bisher Geladene erhalten."
+
+msgid "Remove all of it? Models and pictures that you have put into its folder go, too: {}"
+msgstr "Alles entfernen? Auch Modelle und Bilder, die Sie in den Ordner gelegt haben, werden gelöscht: {}"
+
+msgid "Yes, remove it"
+msgstr "Ja, entfernen"
+
+msgid "Remove…"
+msgstr "Entfernen…"
+
+msgid "Or everything at once: ComfyUI and a model that draws are loaded, set up and started."
+msgstr "Oder alles auf einmal: ComfyUI und ein Modell, das zeichnet, werden geladen, eingerichtet und gestartet."
+
+msgid "ComfyUI (the program in which the model runs), Python and PyTorch for the graphics card, and the model FLUX.2 klein 4B. All of it is free. Nothing else on the computer is changed, and it can be removed again with one button."
+msgstr "ComfyUI (das Programm, in dem das Modell läuft), Python und PyTorch für die Grafikkarte und das Modell FLUX.2 klein 4B. Alles ist kostenlos. Sonst wird auf dem Computer nichts geändert, und es lässt sich mit einem Knopf wieder entfernen."
+
+msgid "With the model FLUX.2 klein 4B (recommended)"
+msgstr "Mit dem Modell FLUX.2 klein 4B (empfohlen)"
+
+msgid "Without a model: I have one, or choose it later"
+msgstr "Ohne Modell: Ich habe eines oder wähle es später"
+
+msgid "No graphics card was found that helps with it: a picture would take many minutes."
+msgstr "Es wurde keine passende Grafikkarte gefunden: Ein Bild würde viele Minuten dauern."
+
+msgid "Step 1 of 3: ComfyUI is loaded…"
+msgstr "Schritt 1 von 3: ComfyUI wird geladen…"
+
+msgid "Step 2 of 3: Python and PyTorch are loaded and set up…"
+msgstr "Schritt 2 von 3: Python und PyTorch werden geladen und eingerichtet…"
+
+msgid "Step 3 of 3: the model is loaded…"
+msgstr "Schritt 3 von 3: Das Modell wird geladen…"
+
+msgid "ComfyUI was set up by this program."
+msgstr "ComfyUI wurde von diesem Programm eingerichtet."
+
+msgid "Start it without asking when I want to change a part of a picture"
+msgstr "Ohne Rückfrage starten, wenn ich einen Teil eines Bildes ändern will"
+
+msgid "Setting up has not worked: {} What has come so far stays, you can try again."
+msgstr "Das Einrichten hat nicht geklappt: {} Das bisher Geladene bleibt, Sie können es noch einmal versuchen."
+
+msgid "ComfyUI is set up. Image → AI → Change a part."
+msgstr "ComfyUI ist eingerichtet. Bild → KI → Einen Teil ändern."
+
+msgid "No, thanks"
+msgstr "Nein, danke"
+
+msgid "Is being stopped…"
+msgstr "Wird angehalten…"

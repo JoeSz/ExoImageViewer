@@ -1,5 +1,5 @@
 // Changing a painted part of a picture as the user says: a plugin of the kind "program" (docs/plugins.md). The model runs in
-// another program (Lemonade, stable-diffusion.cpp, ComfyUI) or at a service; it gets only the surroundings of the painted part
+// another program (Lemonade, stable-diffusion.cpp, ComfyUI, Forge ...) or at a service; it gets only the surroundings of the painted part
 // (part.rs), and never goes farther than the user has allowed (net.rs, the same as in the AI assistant).
 //
 // The settings of an order: server, farthest ("here", "network", "internet"), model, wish (what shall be there), key.
@@ -20,6 +20,7 @@ mod server;
 #[path = "../../src/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
+mod webui;
 
 use std::collections::BTreeMap;
 use std::io::BufRead;
@@ -38,7 +39,7 @@ fn main() {
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().split(b'\n').map_while(Result::ok) {
             match unpack(&line) {
-                // (Only ComfyUI can be told to stop. With the others this program ends, and what comes is not read.)
+                // (Not all can be told to stop. With the others this program ends, and what comes is not read.)
                 Some(ActionOrder::Cancel) => {
                     comfy::to_stop().iter().for_each(|(server, id)| server.stop(id));
                     say(&ActionNews::Cancelled);

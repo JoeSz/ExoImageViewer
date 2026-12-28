@@ -476,7 +476,19 @@ export global Tr {
         found ? @tr("The subject is selected. Correct it with Ctrl + the right mouse button: begun outside, the line adds something, begun inside it takes away.") : @tr("No subject was found. Draw a rectangle around it and try again.")
     }
     public pure function editor-not-running() -> string {
-        @tr("The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again.")
+        @tr("The program with the model does not run. Start it, then try again.")
+    }
+    public pure function editor-not-started(why: string) -> string {
+        @tr("The program with the model has not started: {}", why)
+    }
+    public pure function editor-setup-failed(why: string) -> string {
+        @tr("Setting up has not worked: {} What has come so far stays, you can try again.", why)
+    }
+    public pure function editor-setup-done() -> string {
+        @tr("ComfyUI is set up. Image → AI → Change a part.")
+    }
+    public pure function editor-no-interface() -> string {
+        @tr("A program answers there, but not in a way that is known here. Automatic1111 and Forge have to be started with the option --api.")
     }
     public pure function editor-missing(file: string) -> string {
         @tr("A file for this model is missing in the folder \"models\" of ComfyUI: {}", file)

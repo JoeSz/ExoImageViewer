@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "ai-image-edit"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "base64",
  "image",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -2235,6 +2235,7 @@ dependencies = [
  "slint",
  "slint-build",
  "sys-locale",
+ "tar",
  "thiserror 2.0.21",
  "tiny-skia 0.12.0",
  "toml 1.2.3+spec-1.1.0",

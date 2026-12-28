@@ -95,7 +95,7 @@ pub fn graph(parts: &Parts, picture: &str, (width, height): (u32, u32), wish: &s
     })
 }
 
-/// The work that runs in ComfyUI, to stop it when the user cancels.
+/// The work that runs in a program, to stop it when the user cancels ("" = one that does not give numbers).
 static RUNNING: Mutex<Option<(Server, String)>> = Mutex::new(None);
 
 pub fn running(work: Option<(Server, String)>) {

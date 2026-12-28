@@ -3,14 +3,354 @@
 
 use super::*;
 use crate::assistant::{Server, REACHES};
+use crate::comfy_setup::{self, Card, Step};
+use crate::model_program::{self, Started};
 use crate::plugins::{Answer, Job, Problem, Progress};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 thread_local! {
     static FOUND: RefCell<Vec<Server>> = const { RefCell::new(Vec::new()) };
+    /// The program that was started here; it ends with the viewer.
+    static STARTED: RefCell<Option<Started>> = const { RefCell::new(None) };
+    /// Looks whether the program runs, as long as the panel is open.
+    static WATCH: slint::Timer = slint::Timer::default();
+    /// Waits in the settings for what was started there.
+    static WAIT: slint::Timer = slint::Timer::default();
+    static LOOKS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+thread_local! {
+    /// Set to true: the setup ends.
+    static SETUP: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+    /// The program was started by itself for this panel already; if it fails, not again.
+    static TRIED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+// How far the setup is: `editor-setup` in settings_window.slint.
+const NOT_POSSIBLE: i32 = 0;
+const OFFERED: i32 = 1;
+const ASKED: i32 = 2;
+const WORKS: i32 = 3;
+const THERE: i32 = 4;
+
+/// Where ComfyUI is put: with the models, so the user decides on which disk.
+fn setup_folder() -> Option<PathBuf> {
+    Some(models::folder_of(&*plugins::image_editor()?).join("comfyui"))
+}
+
+fn show_setup(window: &SettingsWindow) {
+    if SETUP.with_borrow(Option::is_some) {
+        window.set_editor_setup(WORKS);
+        return;
+    }
+    window.set_editor_setup(match setup_folder() {
+        Some(folder) if comfy_setup::is_there(&folder) => THERE,
+        Some(_) if comfy_setup::is_possible() => OFFERED,
+        _ => NOT_POSSIBLE,
+    });
+}
+
+fn gigabytes(bytes: u64) -> i32 {
+    bytes.div_ceil(1_000_000_000) as i32
+}
+
+/// The question: what, how large, and where.
+fn ask_for_setup(window: &SettingsWindow) {
+    let Some(folder) = setup_folder() else { return };
+    let card = comfy_setup::card();
+    let (all, program) = (comfy_setup::sizes(card, &folder, true), comfy_setup::sizes(card, &folder, false));
+    let free = comfy_setup::free_room(&folder);
+    window.set_editor_setup_card(match card {
+        Card::Nvidia => "NVIDIA".into(),
+        Card::Amd => "AMD".into(),
+        Card::Apple => "Apple".into(),
+        Card::None => SharedString::new(),
+    });
+    window.set_editor_setup_download(ModelRc::from([gigabytes(all.download), gigabytes(program.download)]));
+    window.set_editor_setup_room(ModelRc::from([gigabytes(all.room), gigabytes(program.room)]));
+    // (Unknown: the user is not kept from it.)
+    window.set_editor_setup_free(free.map_or(i32::MAX, |free| (free / 1_000_000_000) as i32));
+    window.set_editor_setup_folder(folder.display().to_string().into());
+    window.set_editor_problem(SharedString::new());
+    window.set_editor_setup(ASKED);
+}
+
+/// The user has said yes: everything from here on goes by itself.
+fn set_up(window: &SettingsWindow) {
+    let (Some(folder), Some(ui)) = (setup_folder(), editors::window()) else { return };
+    if SETUP.with_borrow(Option::is_some) {
+        return;
+    }
+    let stop = Arc::new(AtomicBool::new(false));
+    SETUP.set(Some(Arc::clone(&stop)));
+    window.set_editor_setup_step(0);
+    window.set_editor_setup_share(0.0);
+    window.set_editor_setup_stopping(false);
+    window.set_editor_setup(WORKS);
+    let with_model = window.get_editor_setup_choice() == 0;
+    let told = Mutex::new((0, -1));
+    let work = move || {
+        let report = move |step: Step, loaded: u64, all: u64| {
+            let step = match step {
+                Step::Program => 1,
+                Step::Packages => 2,
+                Step::Model => 3,
+            };
+            let now = (step, (loaded * 1000 / all.max(1)) as i32);
+            if told.lock().is_ok_and(|mut told| std::mem::replace(&mut *told, now) != now) {
+                let _ = slint::invoke_from_event_loop(move || {
+                    SETTINGS_WINDOW.with_borrow(|window| {
+                        if let Some(window) = window {
+                            window.set_editor_setup_step(now.0);
+                            window.set_editor_setup_share(now.1 as f32 / 1000.0);
+                        }
+                    });
+                });
+            }
+        };
+        let result = comfy_setup::run(&folder, comfy_setup::card(), with_model, &report, &stop);
+        (folder, result)
+    };
+    in_thread(&ui, work, move |ui, (folder, result)| {
+        SETUP.set(None);
+        let failed = result.err();
+        if failed.is_none() {
+            use_it(ui, &folder, with_model);
+        }
+        let why = failed.filter(|why| why != crate::models::STOPPED);
+        let text = why.map(|why| tr(ui).invoke_editor_setup_failed(why.into())).unwrap_or_default();
+        SETTINGS_WINDOW.with_borrow(|window| match window {
+            Some(window) => {
+                show_setup(window);
+                window.set_editor_problem(text);
+                if window.get_editor_setup() == THERE {
+                    window.set_editor_starter(comfy_setup::starter(&folder).display().to_string().into());
+                    start_in_settings(window);
+                }
+            }
+            None if !text.is_empty() => ui.set_info_text(text),
+            None => {}
+        });
+    });
+}
+
+/// What was set up is chosen, also if the settings were closed meanwhile.
+fn use_it(ui: &MainWindow, folder: &Path, with_model: bool) {
+    with_state(|st| {
+        let settings = &mut st.settings.image_editor;
+        settings.starter = comfy_setup::starter(folder).display().to_string();
+        settings.server = crate::image_editor::COMFY.into();
+        settings.place = REACHES[0].into();
+        if with_model {
+            settings.model = comfy_setup::MODEL.into();
+        }
+        if let Err(err) = st.settings.save() {
+            eprintln!("exoimageviewer: could not save the settings: {err:#}");
+        }
+    });
+    plugins::offer(ui);
+    ui.set_info_note(tr(ui).invoke_editor_setup_done());
+}
+
+fn connect_setup(window: &SettingsWindow) {
+    let on = |act: fn(&SettingsWindow)| {
+        let weak = window.as_weak();
+        move || weak.upgrade().iter().for_each(act)
+    };
+    window.on_editor_setup_ask(on(ask_for_setup));
+    window.on_editor_setup_go(on(set_up));
+    window.on_editor_setup_refuse(on(show_setup));
+    window.on_editor_setup_halt(on(|window| {
+        window.set_editor_setup_stopping(true);
+        stop_setup();
+    }));
+    // (The question before it stands in the window.)
+    window.on_editor_setup_remove(on(|window| {
+        end();
+        let Some(folder) = setup_folder() else { return };
+        let own = comfy_setup::starter(&folder).display().to_string();
+        if let Err(err) = comfy_setup::remove(&folder) {
+            window.set_editor_problem(err.to_string().into());
+        } else if window.get_editor_starter() == own.as_str() {
+            window.set_editor_starter(SharedString::new());
+            with_state(|st| {
+                let settings = &mut st.settings.image_editor;
+                (settings.starter, settings.server, settings.model) = Default::default();
+            });
+            window.set_editor_state(0);
+            look(window);
+        }
+        show_setup(window);
+    }));
+}
+
+/// How often it is looked whether the program runs.
+const PAUSE: Duration = Duration::from_millis(1500);
+
+// What the panel knows about the program: `clear-server` in main.slint.
+const RUNS: i32 = 1;
+const CANNOT_START: i32 = 2;
+const CAN_START: i32 = 3;
+const STARTS: i32 = 4;
+
+/// The panel is open: does the program run?
+pub fn watch(ui: &MainWindow) {
+    ui.set_clear_server(0);
+    TRIED.set(false);
+    look_whether_it_runs(ui);
+    let weak = ui.as_weak();
+    WATCH.with(|timer| {
+        timer.start(slint::TimerMode::Repeated, PAUSE, move || match weak.upgrade() {
+            Some(ui) if ui.get_clear_open() && ui.get_clear_changes() => {
+                // (While it draws it may be too busy to answer.)
+                if !ui.get_clear_busy() {
+                    look_whether_it_runs(&ui);
+                }
+            }
+            _ => WATCH.with(slint::Timer::stop),
+        });
+    });
+}
+
+fn look_whether_it_runs(ui: &MainWindow) {
+    let settings = with_state(|st| st.settings.image_editor.clone());
+    if settings.place == "internet" {
+        ui.set_clear_server(RUNS);
+        return;
+    }
+    if LOOKS.replace(true) {
+        return;
+    }
+    in_thread(
+        ui,
+        move || model_program::answers(&settings.server),
+        |ui, runs| {
+            LOOKS.set(false);
+            if runs {
+                ui.set_clear_server(RUNS);
+                return;
+            }
+            let can = with_state(|st| !st.settings.image_editor.starter.is_empty());
+            let otherwise = if can { CAN_START } else { CANNOT_START };
+            match why_it_ended() {
+                Some(Some(why)) => {
+                    ui.set_info_text(tr(ui).invoke_editor_not_started(why.into()));
+                    ui.set_clear_server(otherwise);
+                }
+                Some(None) => ui.set_clear_server(STARTS),
+                None => {
+                    ui.set_clear_server(otherwise);
+                    let wanted = with_state(|st| st.settings.image_editor.starts_by_itself);
+                    if can && wanted && !TRIED.replace(true) {
+                        serve(ui);
+                    }
+                }
+            }
+        },
+    );
+}
+
+/// None: nothing was started here. Some(None): it still runs. Some(Some(why)): it has ended with an error.
+fn why_it_ended() -> Option<Option<String>> {
+    STARTED.with_borrow_mut(|started| {
+        let why = started.as_mut()?.failed();
+        if why.is_some() {
+            *started = None;
+        }
+        Some(why)
+    })
+}
+
+fn start(file: &str, address: &str) -> Result<(), String> {
+    end();
+    let started = Started::new(Path::new(file), address)?;
+    STARTED.set(Some(started));
+    Ok(())
+}
+
+/// The button in the panel, when the program does not run: starts it, or shows where to set that up.
+pub fn serve(ui: &MainWindow) {
+    if ui.get_clear_server() != CAN_START {
+        ui.invoke_plugin_settings(crate::plugins::IMAGE_EDIT.into());
+        return;
+    }
+    let settings = with_state(|st| st.settings.image_editor.clone());
+    match start(&settings.starter, &settings.server) {
+        Ok(()) => ui.set_clear_server(STARTS),
+        Err(why) => ui.set_info_text(tr(ui).invoke_editor_not_started(why.into())),
+    }
+}
+
+/// At the end of the viewer. What the user has started stays.
+pub fn end() {
+    STARTED.take().into_iter().for_each(Started::stop);
+}
+
+/// At the end of the viewer: what has come so far stays, and the next time it goes on.
+pub fn stop_setup() {
+    SETUP.with_borrow(|stop| stop.iter().for_each(|stop| stop.store(true, Ordering::Relaxed)));
+}
+
+/// The button in the settings: starts it, and shows its models as soon as it answers.
+fn start_in_settings(window: &SettingsWindow) {
+    let typed = window.get_editor_address().trim().to_string();
+    let address = if typed.is_empty() {
+        with_state(|st| st.settings.image_editor.server.clone())
+    } else {
+        crate::image_editor::address(&typed)
+    };
+    window.set_editor_problem(SharedString::new());
+    let failed = |window: &SettingsWindow, why: String| {
+        window.set_editor_starting(false);
+        if let Some(ui) = editors::window() {
+            window.set_editor_problem(tr(&ui).invoke_editor_not_started(why.into()));
+        }
+    };
+    if let Err(why) = start(window.get_editor_starter().trim(), &address) {
+        failed(window, why);
+        return;
+    }
+    window.set_editor_starting(true);
+    let weak = window.as_weak();
+    WAIT.with(|timer| {
+        timer.start(slint::TimerMode::Repeated, PAUSE, move || {
+            let stop = || WAIT.with(slint::Timer::stop);
+            let (Some(window), Some(ui)) =
+                (weak.upgrade().filter(|w| w.get_editor_starting()), editors::window())
+            else {
+                return stop();
+            };
+            if let Some(Some(why)) = why_it_ended() {
+                stop();
+                return failed(&window, why);
+            }
+            if LOOKS.replace(true) {
+                return;
+            }
+            let address = address.clone();
+            let somewhere = move || {
+                model_program::answers(&address)
+                    || crate::image_editor::HERE.iter().any(|one| model_program::answers(one))
+            };
+            in_thread(&ui, somewhere, |_, runs| {
+                LOOKS.set(false);
+                SETTINGS_WINDOW.with_borrow(|window| {
+                    if let Some(window) =
+                        window.as_ref().filter(|window| runs && window.get_editor_starting())
+                    {
+                        window.set_editor_starting(false);
+                        look(window);
+                    }
+                });
+            });
+        });
+    });
 }
 
 pub fn connect_settings(window: &SettingsWindow) {
+    connect_start(window);
+    connect_setup(window);
     let weak = window.as_weak();
     window.on_editor_look(move |again| {
         if let Some(window) = weak.upgrade().filter(|window| again || window.get_editor_state() == 0) {
@@ -32,10 +372,38 @@ pub fn connect_settings(window: &SettingsWindow) {
     });
 }
 
+fn connect_start(window: &SettingsWindow) {
+    let weak = window.as_weak();
+    window.on_editor_browse(move || {
+        let Some(window) = weak.upgrade() else { return };
+        let mut dialog = dialogs::file_dialog();
+        let now = PathBuf::from(window.get_editor_starter().as_str());
+        if let Some(folder) = now.parent().filter(|folder| folder.is_dir()) {
+            dialog = dialog.set_directory(folder);
+        }
+        if let Some(file) = dialog.pick_file() {
+            window.set_editor_starter(file.display().to_string().into());
+        }
+    });
+    let weak = window.as_weak();
+    window.on_editor_start(move || {
+        if let Some(window) = weak.upgrade() {
+            start_in_settings(&window);
+        }
+    });
+    window.on_editor_page(|page| {
+        let _ = with_state(|st| st.platform.open_url(&page));
+    });
+}
+
 /// When the settings open: nothing is asked before the page is seen.
 pub fn fill(window: &SettingsWindow) {
     let settings = with_state(|st| st.settings.image_editor.clone());
     window.set_editor_state(0);
+    window.set_editor_starting(false);
+    window.set_editor_starter(settings.starter.as_str().into());
+    window.set_editor_starts_by_itself(settings.starts_by_itself);
+    show_setup(window);
     window.set_editor_reach(REACHES.iter().position(|reach| *reach == settings.reach).unwrap_or(0) as i32);
     let known = crate::image_editor::is_known(&settings.server);
     window.set_editor_address(if known { SharedString::new() } else { settings.server.as_str().into() });
@@ -91,6 +459,7 @@ pub fn problem(ui: &MainWindow, problem: Problem) -> SharedString {
         Problem::Said(why) if why.starts_with("missing in ComfyUI: ") => {
             tr(ui).invoke_editor_missing(why.trim_start_matches("missing in ComfyUI: ").into())
         }
+        Problem::Said(why) if why == "no interface" => tr(ui).invoke_editor_no_interface(),
         Problem::Said(why) if why.starts_with("no model for this in ComfyUI") => {
             tr(ui).invoke_editor_no_model()
         }
@@ -178,6 +547,8 @@ pub fn take(window: &SettingsWindow) {
     with_state(|st| {
         let settings = &mut st.settings.image_editor;
         settings.reach = reach_of(window);
+        settings.starter = window.get_editor_starter().trim().to_string();
+        settings.starts_by_itself = window.get_editor_starts_by_itself();
         // (Only what was seen: a server that does not run now stays chosen.)
         if let (2, Some(server), Some(model)) = (window.get_editor_state(), server, model) {
             (settings.server, settings.place, settings.model) = (server.url, server.place, model.to_string());

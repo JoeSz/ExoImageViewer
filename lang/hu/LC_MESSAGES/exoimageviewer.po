@@ -3702,11 +3702,11 @@ msgstr "Rajzold meg (internet)"
 msgid "Write what shall be drawn there."
 msgstr "Írd be, mi legyen ott."
 
-msgid "Looking for Lemonade, stable-diffusion.cpp and ComfyUI…"
-msgstr "Lemonade, stable-diffusion.cpp és ComfyUI keresése…"
+msgid "Looking for programs with models…"
+msgstr "Modelleket futtató programok keresése…"
 
-msgid "Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
-msgstr "Ezen a gépen sem a Lemonade, sem a stable-diffusion.cpp szervere, sem a ComfyUI nem fut. Indítsd el az egyiket, és keress újra. Jó modell hozzá: FLUX.2 klein 4B."
+msgid "Neither Lemonade nor stable-diffusion.cpp nor ComfyUI nor Automatic1111 (Forge, SD.Next) runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Ezen a gépen sem a Lemonade, sem a stable-diffusion.cpp, sem a ComfyUI, sem az Automatic1111 (Forge, SD.Next) nem fut. Indítsd el az egyiket, és keress újra. Jó modell hozzá: FLUX.2 klein 4B."
 
 msgid "Draws"
 msgstr "Ezzel rajzol"
@@ -3717,14 +3717,116 @@ msgstr "Az internetes szolgáltatás megkapja a befestett rész környékét, é
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Ha van kiválasztott modell: Kép → AI → Egy rész átrajzolása. Csak az változik, amit befestettél, a kép többi része marad."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or at OpenAI: Image → AI."
-msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp, a ComfyUI vagy az OpenAI modelljével: Kép → AI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI."
+msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp, a ComfyUI, az Automatic1111 vagy az OpenAI modelljével: Kép → AI."
 
-msgid "The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again."
-msgstr "Nem fut a modell programja. Indítsd el (Lemonade, stable-diffusion.cpp vagy ComfyUI), és próbáld újra."
+msgid "The program with the model does not run. Start it, then try again."
+msgstr "Nem fut a modell programja. Indítsd el, és próbáld újra."
 
 msgid "A file for this model is missing in the folder \"models\" of ComfyUI: {}"
 msgstr "A ComfyUI \"models\" mappájából hiányzik egy fájl ehhez a modellhez: {}"
 
 msgid "ComfyUI runs, but the model FLUX.2 klein is not in its folder models/diffusion_models."
 msgstr "A ComfyUI fut, de a FLUX.2 klein modell nincs a models/diffusion_models mappájában."
+
+msgid "The program with the model is starting. You can paint and write in the meantime."
+msgstr "A modell programja indul. Közben festhetsz és írhatsz."
+
+msgid "The program with the model does not run."
+msgstr "Nem fut a modell programja."
+
+msgid "Starting…"
+msgstr "Indul…"
+
+msgid "Start it"
+msgstr "Indítás"
+
+msgid "Set it up…"
+msgstr "Beállítás…"
+
+msgid "The program with the model has not started: {}"
+msgstr "A modell programja nem indult el: {}"
+
+msgid "A program answers there, but not in a way that is known here. Automatic1111 and Forge have to be started with the option --api."
+msgstr "Ott válaszol egy program, de nem ismert módon. Az Automatic1111-et és a Forge-ot az --api kapcsolóval kell indítani."
+
+msgid "Starts with"
+msgstr "Ezzel indítható"
+
+msgid "The file main.py of ComfyUI, or any program or script that starts the server. What was started here ends together with the viewer."
+msgstr "A ComfyUI main.py fájlja, vagy bármilyen program vagy szkript, ami a szervert indítja. Amit innen indítasz, az a nézővel együtt leáll."
+
+msgid "Get ComfyUI"
+msgstr "ComfyUI letöltése"
+
+msgid "Get Lemonade"
+msgstr "Lemonade letöltése"
+
+msgid "Set it up for me…"
+msgstr "Beállítás helyettem…"
+
+msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
+msgstr "Letöltés: kb. {0} GB. Hely a lemezen: kb. {1} GB, szabad: {2} GB."
+
+msgid "Into this folder: {}"
+msgstr "Ebbe a mappába: {}"
+
+msgid "There is not enough room on the disk. Another folder for models can be chosen under Plugins → Manage."
+msgstr "Nincs elég hely a lemezen. Másik mappát a modelleknek a Bővítmények → Kezelés oldalon választhatsz."
+
+msgid "Yes, load it and set it up"
+msgstr "Igen, töltse le és állítsa be"
+
+msgid "You can go on working, and close the settings. What has come so far stays if you stop."
+msgstr "Közben dolgozhatsz tovább, a beállítások is bezárhatók. Ha leállítod, az eddig letöltött rész megmarad."
+
+msgid "Remove all of it? Models and pictures that you have put into its folder go, too: {}"
+msgstr "Törlöd az egészet? A mappájába tett saját modelljeid és képeid is törlődnek: {}"
+
+msgid "Yes, remove it"
+msgstr "Igen, törlöm"
+
+msgid "Remove…"
+msgstr "Törlés…"
+
+msgid "Or everything at once: ComfyUI and a model that draws are loaded, set up and started."
+msgstr "Vagy mindent egyben: letöltöm, beállítom és elindítom a ComfyUI-t egy rajzoló modellel."
+
+msgid "ComfyUI (the program in which the model runs), Python and PyTorch for the graphics card, and the model FLUX.2 klein 4B. All of it is free. Nothing else on the computer is changed, and it can be removed again with one button."
+msgstr "ComfyUI (ebben a programban fut a modell), Python és PyTorch a videókártyához, és a FLUX.2 klein 4B modell. Mind ingyenes. A gépen semmi más nem változik, és egy gombbal törölhető."
+
+msgid "With the model FLUX.2 klein 4B (recommended)"
+msgstr "A FLUX.2 klein 4B modellel (ajánlott)"
+
+msgid "Without a model: I have one, or choose it later"
+msgstr "Modell nélkül: van sajátom, vagy később választok"
+
+msgid "No graphics card was found that helps with it: a picture would take many minutes."
+msgstr "Nem találtam hozzá való videókártyát: egy kép sok percig tartana."
+
+msgid "Step 1 of 3: ComfyUI is loaded…"
+msgstr "1. lépés a 3-ból: a ComfyUI letöltése…"
+
+msgid "Step 2 of 3: Python and PyTorch are loaded and set up…"
+msgstr "2. lépés a 3-ból: a Python és a PyTorch letöltése és beállítása…"
+
+msgid "Step 3 of 3: the model is loaded…"
+msgstr "3. lépés a 3-ból: a modell letöltése…"
+
+msgid "ComfyUI was set up by this program."
+msgstr "A ComfyUI-t ez a program állította be."
+
+msgid "Start it without asking when I want to change a part of a picture"
+msgstr "Induljon el kérdés nélkül, amikor át akarok rajzolni egy részt"
+
+msgid "Setting up has not worked: {} What has come so far stays, you can try again."
+msgstr "A beállítás nem sikerült: {} Az eddig letöltött rész megmarad, próbáld újra."
+
+msgid "ComfyUI is set up. Image → AI → Change a part."
+msgstr "A ComfyUI be van állítva. Kép → AI → Egy rész átrajzolása."
+
+msgid "No, thanks"
+msgstr "Nem, köszönöm"
+
+msgid "Is being stopped…"
+msgstr "Leállítom…"

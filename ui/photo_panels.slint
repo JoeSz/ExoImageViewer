@@ -1,7 +1,7 @@
 // Panels under the canvas for photos: developing a RAW file (task 36), removing red eyes (task 37) and objects (task 50).
 
 import { Theme } from "tr.slint";
-import { Button, LineEdit, Slider } from "std-widgets.slint";
+import { Button, Slider, TextEdit } from "std-widgets.slint";
 import { Icons } from "icons.slint";
 
 component Value inherits HorizontalLayout {
@@ -214,6 +214,12 @@ export component RedEyePanel inherits Rectangle {
     }
 }
 
+// Keeps its size when the panel is high.
+component Middle inherits VerticalLayout {
+    alignment: center;
+    @children
+}
+
 export component ClearPanel inherits Rectangle {
     // The width of the brush on the screen.
     in-out property <float> size;
@@ -223,7 +229,16 @@ export component ClearPanel inherits Rectangle {
     // Something else is drawn there: what the user wants, and where the model runs.
     in property <bool> changes;
     in-out property <string> wish;
+    // Its field can be drawn larger at the upper edge.
+    in-out property <length> wish-height: 48px;
+    // Enough room above for the picture.
+    in property <length> most-height: 300px;
     in property <string> place;
+    // The program with it: 1 = runs, 2 = does not run, 3 = does not run, but can be started, 4 = starts.
+    in property <int> server;
+    property <bool> can-draw: !root.busy && root.marked && (!root.changes || (root.wish != "" && root.server == 1));
+    property <bool> waits: root.changes && root.server >= 2;
+    callback serve();
     callback accepted();
     callback undo();
     callback closed();
@@ -241,23 +256,58 @@ export component ClearPanel inherits Rectangle {
             vertical-alignment: center;
         }
         Text {
-            text: root.count > 0 && !root.marked ? @tr("Paint over the next one, or close the panel.")
+            text: root.waits && root.server == 4 ? @tr("The program with the model is starting. You can paint and write in the meantime.")
+                : root.waits ? @tr("The program with the model does not run.")
+                : root.count > 0 && !root.marked ? @tr("Paint over the next one, or close the panel.")
                 : @tr("Paint over it with the left mouse button, or draw a line around it.");
-            min-width: 60px;
+            min-width: 96px;
             horizontal-stretch: root.changes ? 1 : 2;
             color: Theme.foreground;
             wrap: word-wrap;
             vertical-alignment: center;
         }
-        if root.changes: LineEdit {
-            min-width: 180px;
-            horizontal-stretch: 3;
-            text <=> root.wish;
-            enabled: !root.busy;
-            placeholder-text: @tr("What shall be there? For example: a red boat");
-            accepted => {
-                if (root.marked) {
-                    root.accepted();
+        if root.changes: Rectangle {
+            min-width: 200px;
+            horizontal-stretch: 4;
+            height: root.wish-height;
+            TextEdit {
+                width: 100%;
+                height: 100%;
+                text <=> root.wish;
+                enabled: !root.busy;
+                wrap: word-wrap;
+                placeholder-text: @tr("What shall be there? For example: a red boat");
+                key-pressed(event) => {
+                    // Enter begins a new line, Ctrl + Enter draws.
+                    if (event.text == Key.Return && (event.modifiers.control || event.modifiers.meta)) {
+                        if (root.can-draw) {
+                            root.accepted();
+                        }
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            // The upper edge: drawing it makes the field larger.
+            grip := TouchArea {
+                y: -6px;
+                height: 10px;
+                mouse-cursor: ns-resize;
+                moved => {
+                    if (self.pressed) {
+                        root.wish-height = clamp(root.wish-height + self.pressed-y - self.mouse-y, 34px, max(34px, root.most-height));
+                    }
+                }
+                double-clicked => {
+                    root.wish-height = root.wish-height > 60px ? 48px : min(160px, root.most-height);
+                }
+                Rectangle {
+                    y: 3px;
+                    width: 36px;
+                    height: 3px;
+                    border-radius: 1.5px;
+                    background: Theme.foreground;
+                    opacity: grip.has-hover || grip.pressed ? 0.8 : 0.3;
                 }
             }
         }
@@ -266,35 +316,49 @@ export component ClearPanel inherits Rectangle {
             color: Theme.foreground;
             vertical-alignment: center;
         }
-        Slider {
-            min-width: 110px;
+        Middle {
             horizontal-stretch: 1;
-            minimum: 6;
-            maximum: 160;
-            enabled: !root.busy;
-            value <=> root.size;
-        }
-        Button {
-            text: @tr("Undo");
-            enabled: !root.busy && (root.marked || root.count > 0);
-            clicked => {
-                root.undo();
+            Slider {
+                min-width: 110px;
+                horizontal-stretch: 1;
+                minimum: 6;
+                maximum: 160;
+                enabled: !root.busy;
+                value <=> root.size;
             }
         }
-        Button {
-            icon: !root.changes ? @image-url("") : root.place == "internet" ? Icons.place-internet
-                : root.place == "network" ? Icons.place-network : Icons.place-here;
-            text: !root.changes ? @tr("Remove it") : root.place == "internet" ? @tr("Draw it (internet)") : @tr("Draw it");
-            primary: true;
-            enabled: !root.busy && root.marked && (!root.changes || root.wish != "");
-            clicked => {
-                root.accepted();
+        Middle {
+            Button {
+                text: @tr("Undo");
+                enabled: !root.busy && (root.marked || root.count > 0);
+                clicked => {
+                    root.undo();
+                }
             }
         }
-        Button {
-            text: @tr("Close");
-            clicked => {
-                root.closed();
+        Middle {
+            Button {
+                icon: !root.changes || root.waits ? @image-url("") : root.place == "internet" ? Icons.place-internet
+                    : root.place == "network" ? Icons.place-network : Icons.place-here;
+                text: !root.changes ? @tr("Remove it") : root.waits && root.server == 4 ? @tr("Starting…")
+                    : root.waits && root.server == 3 ? @tr("Start it") : root.waits ? @tr("Set it up…") : root.place == "internet" ? @tr("Draw it (internet)") : @tr("Draw it");
+                primary: true;
+                enabled: root.waits ? root.server != 4 : root.can-draw;
+                clicked => {
+                    if (root.waits) {
+                        root.serve();
+                    } else {
+                        root.accepted();
+                    }
+                }
+            }
+        }
+        Middle {
+            Button {
+                text: @tr("Close");
+                clicked => {
+                    root.closed();
+                }
             }
         }
     }

@@ -166,6 +166,8 @@ pub fn cancel() -> bool {
 pub fn end() {
     cancel();
     assistant::stop();
+    image_editor::end();
+    image_editor::stop_setup();
     secret::stop();
     models::end();
     stop_loading();

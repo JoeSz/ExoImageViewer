@@ -2,7 +2,7 @@
 # (Lemonade, stable-diffusion.cpp) or at a service; built together with the viewer (see [workspace] in the Cargo.toml above).
 [package]
 name = "ai-image-edit"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: changes a painted part of a picture with a model that draws"

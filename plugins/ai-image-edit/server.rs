@@ -1,6 +1,6 @@
 //! The programs with a model that draws: Lemonade, the server of stable-diffusion.cpp, and all others that speak like OpenAI
 //! (`/v1/images/edits`: a form with the picture, the mask and the text; the answer is a picture in base64). ComfyUI works in
-//! another way (comfy.rs), and is known by its answer to `/system_stats`.
+//! another way (comfy.rs), and is known by its answer to `/system_stats`; Automatic1111 and its relatives, too (webui.rs).
 
 use std::io::Cursor;
 use std::time::Duration;
@@ -12,12 +12,15 @@ use serde_json::{json, Value};
 use crate::comfy;
 use crate::net::{agent, place_of_server, Place, FAR, OPEN};
 use crate::part::{mask_file, Piece};
+use crate::webui;
 
 /// Those that are looked for on this computer.
-pub const KNOWN: [(&str, &str); 3] = [
+pub const KNOWN: [(&str, &str); 5] = [
     ("Lemonade", "http://127.0.0.1:13305/v1"),
     ("stable-diffusion.cpp", "http://127.0.0.1:8368/v1"),
     ("ComfyUI", "http://127.0.0.1:8188"),
+    ("Comfy Desktop", "http://127.0.0.1:8000"),
+    ("Automatic1111 / Forge", "http://127.0.0.1:7860"),
 ];
 /// A service in the internet: only asked if the user has allowed that, and has given a key.
 pub const SERVICE: (&str, &str) = ("OpenAI", "https://api.openai.com/v1");
@@ -27,8 +30,19 @@ const CONNECT: Duration = Duration::from_secs(3);
 const ANSWER: Duration = Duration::from_secs(1800);
 /// The largest answer that is read.
 const LONGEST: u64 = 200 << 20;
+const NO_SENSE: &str = "the answer makes no sense";
 /// For short questions, and for stopping.
 const SOON: Duration = Duration::from_secs(10);
+
+/// The ways to ask.
+#[derive(PartialEq)]
+enum Kind {
+    OpenAi,
+    Comfy,
+    WebUi,
+    /// It runs, but does not know any of them.
+    Unknown,
+}
 
 #[derive(Clone)]
 pub struct Server {
@@ -90,27 +104,57 @@ impl Server {
         self.url.strip_suffix("/v1").unwrap_or(&self.url)
     }
 
-    /// A question to ComfyUI.
+    /// A question at another part of the address.
     fn ask(&self, path: &str) -> Result<Value, String> {
-        let request = agent(self.farthest, CONNECT, SOON).get(format!("{}/api/{path}", self.root()));
+        let request = agent(self.farthest, CONNECT, SOON).get(format!("{}/{path}", self.root()));
         read(self.signed(request).call().map_err(|err| err.to_string())?).map_err(|why| self.without_key(why))
     }
 
     /// An order for it.
     fn tell(&self, path: &str, what: &Value, soon: Duration) -> Result<Value, String> {
-        let request = agent(self.farthest, soon, soon).post(format!("{}/api/{path}", self.root()));
+        let request = agent(self.farthest, soon.min(CONNECT), soon).post(format!("{}/{path}", self.root()));
         let request = self.signed(request).header("Content-Type", "application/json");
         read(request.send(what.to_string()).map_err(|err| err.to_string())?)
             .map_err(|why| self.without_key(why))
     }
 
-    fn is_comfy(&self) -> bool {
-        let says = |about: Value| about["system"]["comfyui_version"].is_string();
-        self.url != SERVICE.1 && self.ask("system_stats").is_ok_and(says)
+    fn kind(&self) -> Kind {
+        if self.url == SERVICE.1 {
+            return Kind::OpenAi;
+        }
+        match self.ask("api/system_stats") {
+            Ok(about) if about["system"]["comfyui_version"].is_string() => return Kind::Comfy,
+            // Nobody is there: the next question says why.
+            Err(why) if !why.starts_with("HTTP") && why != NO_SENSE => return Kind::OpenAi,
+            _ => {}
+        }
+        // An address with a path is meant for the form of OpenAI (stable-diffusion.cpp knows both).
+        let path = self.url.split_once("://").is_some_and(|(_, rest)| rest.contains('/'));
+        if path && self.listed().is_ok() {
+            Kind::OpenAi
+        } else if self.ask("sdapi/v1/sd-models").is_ok_and(|list| list.is_array()) {
+            Kind::WebUi
+        } else if path {
+            Kind::OpenAi
+        } else {
+            Kind::Unknown
+        }
+    }
+
+    fn webui_edit(&self, model: &str, piece: &Piece, wish: &str) -> Result<RgbImage, String> {
+        let order = webui::order(model, piece, wish)?;
+        // It can only be told to stop what runs now: not if that may be the work of somebody else.
+        if !self.ask("sdapi/v1/progress?skip_current_image=true").is_ok_and(|now| webui::is_busy(&now)) {
+            comfy::running(Some((self.clone(), String::new())));
+        }
+        let answer = self.tell("sdapi/v1/img2img", &order, ANSWER);
+        comfy::running(None);
+        picture_in(answer?["images"][0].as_str())
     }
 
     fn comfy_edit(&self, model: &str, piece: &Piece, wish: &str) -> Result<RgbImage, String> {
-        let parts = comfy::parts(model, &self.ask("models/text_encoders")?, &self.ask("models/vae")?)?;
+        let parts =
+            comfy::parts(model, &self.ask("api/models/text_encoders")?, &self.ask("api/models/vae")?)?;
         let mut file = Cursor::new(Vec::new());
         comfy::with_mask(piece).write_to(&mut file, ImageFormat::Png).map_err(|err| err.to_string())?;
         let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
@@ -127,10 +171,10 @@ impl Server {
         let picture = sent["name"].as_str().ok_or("the picture was not taken")?;
 
         let graph = comfy::graph(&parts, picture, piece.picture.dimensions(), wish, seed);
-        let order = self.tell("prompt", &json!({ "prompt": graph }), SOON)?;
-        let id = order["prompt_id"].as_str().ok_or("the answer makes no sense")?.to_string();
+        let order = self.tell("api/prompt", &json!({ "prompt": graph }), SOON)?;
+        let id = order["prompt_id"].as_str().ok_or(NO_SENSE)?.to_string();
         comfy::running(Some((self.clone(), id.clone())));
-        let drawn = comfy::wait(&id, || self.ask(&format!("history/{id}")));
+        let drawn = comfy::wait(&id, || self.ask(&format!("api/history/{id}")));
         comfy::running(None);
         let drawn = drawn?;
 
@@ -146,37 +190,62 @@ impl Server {
         let bytes = answer.into_body().into_with_config().limit(LONGEST).read_to_vec();
         let picture = decode(bytes.map_err(|err| err.to_string())?);
         // What was wished does not stay in the list of ComfyUI.
-        let _ = self.tell("history", &json!({ "delete": [id] }), SOON);
+        let _ = self.tell("api/history", &json!({ "delete": [id] }), SOON);
         picture
     }
 
     /// Ends what runs in ComfyUI for this order, or waits there; nothing else.
     pub fn stop(&self, id: &str) {
         let soon = Duration::from_secs(1);
-        let _ = self.tell("queue", &json!({ "delete": [id] }), soon);
-        let _ = self.tell("interrupt", &json!({ "prompt_id": id }), soon);
+        if id.is_empty() {
+            let _ = self.tell("sdapi/v1/interrupt", &json!({}), soon);
+            return;
+        }
+        let _ = self.tell("api/queue", &json!({ "delete": [id] }), soon);
+        let _ = self.tell("api/interrupt", &json!({ "prompt_id": id }), soon);
+        // What was wished does not stay in its list. (It stands there only when it has really ended.)
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(150));
+            if self.ask(&format!("api/history/{id}")).is_ok_and(|list| list.get(id).is_some()) {
+                let _ = self.tell("api/history", &json!({ "delete": [id] }), soon);
+                break;
+            }
+        }
     }
 
     pub fn models(&self) -> Result<Vec<Model>, String> {
-        if self.is_comfy() {
-            let names = comfy::usable(&self.ask("models/diffusion_models")?);
+        let kind = self.kind();
+        if kind == Kind::Unknown {
+            return Err("no interface".into());
+        }
+        if kind == Kind::WebUi {
+            let titles = webui::titles(&self.ask("sdapi/v1/sd-models")?);
+            return Ok(titles.into_iter().map(|name| Model { name, edits: None }).collect());
+        }
+        if kind == Kind::Comfy {
+            let names = comfy::usable(&self.ask("api/models/diffusion_models")?);
             if names.is_empty() {
                 return Err("no model for this in ComfyUI".into());
             }
             return Ok(names.into_iter().map(|name| Model { name, edits: Some(true) }).collect());
         }
+        Ok(models_in(&self.listed()?))
+    }
+
+    fn listed(&self) -> Result<Value, String> {
         let request = self.signed(
             agent(self.farthest, CONNECT, Duration::from_secs(10)).get(format!("{}/models", self.url)),
         );
         let answer = request.call().map_err(|err| err.to_string())?;
-        let list = read(answer).map_err(|why| self.without_key(why))?;
-        Ok(models_in(&list))
+        read(answer).map_err(|why| self.without_key(why))
     }
 
     /// The piece as the model has drawn it.
     pub fn edit(&self, model: &str, piece: &Piece, wish: &str) -> Result<RgbImage, String> {
-        if self.is_comfy() {
-            return self.comfy_edit(model, piece, wish);
+        match self.kind() {
+            Kind::Comfy => return self.comfy_edit(model, piece, wish),
+            Kind::WebUi => return self.webui_edit(model, piece, wish),
+            Kind::OpenAi | Kind::Unknown => {}
         }
         let (width, height) = piece.picture.dimensions();
         let file = |write: &dyn Fn(&mut Cursor<Vec<u8>>) -> image::ImageResult<()>| {
@@ -205,12 +274,15 @@ impl Server {
             .send(&body[..])
             .map_err(|err| err.to_string())?;
         let answer = read(answer).map_err(|why| self.without_key(why))?;
-        let drawn = answer["data"][0]["b64_json"].as_str().ok_or("the server has sent no picture")?;
-        let drawn = BASE64_STANDARD
-            .decode(drawn.rsplit(',').next().unwrap_or(drawn))
-            .map_err(|err| err.to_string())?;
-        decode(drawn)
+        picture_in(answer["data"][0]["b64_json"].as_str())
     }
+}
+
+/// A picture in base64, perhaps with "data:image/png;base64," before it.
+fn picture_in(text: Option<&str>) -> Result<RgbImage, String> {
+    let text = text.ok_or("the server has sent no picture")?;
+    let file = BASE64_STANDARD.decode(text.rsplit(',').next().unwrap_or(text));
+    decode(file.map_err(|err| err.to_string())?)
 }
 
 fn decode(file: Vec<u8>) -> Result<RgbImage, String> {
@@ -232,12 +304,14 @@ fn read(answer: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
         .map_err(|err| err.to_string())?;
     let value: Option<Value> = serde_json::from_str(&text).ok();
     if status.is_success() {
-        return value.ok_or_else(|| "the answer makes no sense".into());
+        return value.ok_or_else(|| NO_SENSE.into());
     }
     let why = value.as_ref().and_then(|value| {
         let error = &value["error"];
         let text = error["message"].as_str().or(error.as_str()).or(value["message"].as_str());
-        comfy::refused(value).or(text.map(str::to_string))
+        // (Automatic1111: "error" is only a name, "detail" says it.)
+        let detail = value["detail"].as_str().filter(|text| !text.is_empty());
+        comfy::refused(value).or(detail.or(text).map(str::to_string))
     });
     Err(format!("HTTP {}{}", status.as_u16(), why.map(|why| format!(": {why}")).unwrap_or_default()))
 }
@@ -354,7 +428,7 @@ pub mod tests {
         assert_eq!(server.edit("flux", &piece(), "piros csónak").unwrap(), red);
         let asked = asked.lock().unwrap();
         assert!(asked[0].starts_with(b"GET /api/system_stats"), "first: is it ComfyUI?");
-        let text = String::from_utf8_lossy(&asked[1]);
+        let text = String::from_utf8_lossy(asked.last().unwrap());
         assert!(text.starts_with("POST /v1/images/edits HTTP/1.1"));
         for part in [
             "name=\"model\"\r\n\r\nflux",

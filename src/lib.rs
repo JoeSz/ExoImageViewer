@@ -37,6 +37,7 @@ mod screenshot;
 mod edit;
 // Some functions are only used by later tasks (prefetch, file operations); until then they count as unused.
 #[allow(unused)]
+mod comfy_setup;
 mod documents;
 mod downloads;
 mod folder;
@@ -49,6 +50,7 @@ mod integrate;
 mod map;
 mod memory;
 mod messages;
+mod model_program;
 mod models;
 mod outline;
 mod own_buttons;
