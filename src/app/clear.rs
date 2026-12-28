@@ -141,7 +141,7 @@ fn accept(ui: &MainWindow) {
             Ok(_) => {}
             // (The reasons of the servers with models: src/app/assistant.rs has the words for them.)
             Err(problem @ crate::plugins::Problem::Said(_)) if ui.get_clear_changes() => {
-                ui.set_info_text(assistant::reason(ui, problem));
+                ui.set_info_text(image_editor::problem(ui, problem));
             }
             Err(problem) => plugins::tell(ui, title, problem),
         }

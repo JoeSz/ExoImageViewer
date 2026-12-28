@@ -1,19 +1,24 @@
 //! The programs with a model that draws: Lemonade, the server of stable-diffusion.cpp, and all others that speak like OpenAI
-//! (`/v1/images/edits`: a form with the picture, the mask and the text; the answer is a picture in base64).
+//! (`/v1/images/edits`: a form with the picture, the mask and the text; the answer is a picture in base64). ComfyUI works in
+//! another way (comfy.rs), and is known by its answer to `/system_stats`.
 
 use std::io::Cursor;
 use std::time::Duration;
 
 use base64::prelude::{Engine, BASE64_STANDARD};
 use image::{ImageFormat, RgbImage};
-use serde_json::Value;
+use serde_json::{json, Value};
 
+use crate::comfy;
 use crate::net::{agent, place_of_server, Place, FAR, OPEN};
 use crate::part::{mask_file, Piece};
 
 /// Those that are looked for on this computer.
-pub const KNOWN: [(&str, &str); 2] =
-    [("Lemonade", "http://127.0.0.1:13305/v1"), ("stable-diffusion.cpp", "http://127.0.0.1:8368/v1")];
+pub const KNOWN: [(&str, &str); 3] = [
+    ("Lemonade", "http://127.0.0.1:13305/v1"),
+    ("stable-diffusion.cpp", "http://127.0.0.1:8368/v1"),
+    ("ComfyUI", "http://127.0.0.1:8188"),
+];
 /// A service in the internet: only asked if the user has allowed that, and has given a key.
 pub const SERVICE: (&str, &str) = ("OpenAI", "https://api.openai.com/v1");
 
@@ -22,7 +27,10 @@ const CONNECT: Duration = Duration::from_secs(3);
 const ANSWER: Duration = Duration::from_secs(1800);
 /// The largest answer that is read.
 const LONGEST: u64 = 200 << 20;
+/// For short questions, and for stopping.
+const SOON: Duration = Duration::from_secs(10);
 
+#[derive(Clone)]
 pub struct Server {
     /// Without a slash at the end.
     pub url: String,
@@ -77,7 +85,86 @@ impl Server {
         }
     }
 
+    /// The address without the part that belongs to those like OpenAI.
+    fn root(&self) -> &str {
+        self.url.strip_suffix("/v1").unwrap_or(&self.url)
+    }
+
+    /// A question to ComfyUI.
+    fn ask(&self, path: &str) -> Result<Value, String> {
+        let request = agent(self.farthest, CONNECT, SOON).get(format!("{}/api/{path}", self.root()));
+        read(self.signed(request).call().map_err(|err| err.to_string())?).map_err(|why| self.without_key(why))
+    }
+
+    /// An order for it.
+    fn tell(&self, path: &str, what: &Value, soon: Duration) -> Result<Value, String> {
+        let request = agent(self.farthest, soon, soon).post(format!("{}/api/{path}", self.root()));
+        let request = self.signed(request).header("Content-Type", "application/json");
+        read(request.send(what.to_string()).map_err(|err| err.to_string())?)
+            .map_err(|why| self.without_key(why))
+    }
+
+    fn is_comfy(&self) -> bool {
+        let says = |about: Value| about["system"]["comfyui_version"].is_string();
+        self.url != SERVICE.1 && self.ask("system_stats").is_ok_and(says)
+    }
+
+    fn comfy_edit(&self, model: &str, piece: &Piece, wish: &str) -> Result<RgbImage, String> {
+        let parts = comfy::parts(model, &self.ask("models/text_encoders")?, &self.ask("models/vae")?)?;
+        let mut file = Cursor::new(Vec::new());
+        comfy::with_mask(piece).write_to(&mut file, ImageFormat::Png).map_err(|err| err.to_string())?;
+        let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        // (Something else is drawn every time.)
+        let seed = time.map_or(1, |time| time.as_micros() as u64);
+        let mut form = Form::new();
+        form.text("type", "temp");
+        form.text("overwrite", "true");
+        form.file("image", &format!("exoimageviewer-{seed}.png"), &file.into_inner());
+        let (kind, body) = form.finish();
+        let request = agent(self.farthest, CONNECT, ANSWER).post(format!("{}/api/upload/image", self.root()));
+        let request = self.signed(request).header("Content-Type", kind);
+        let sent = read(request.send(&body[..]).map_err(|err| err.to_string())?)?;
+        let picture = sent["name"].as_str().ok_or("the picture was not taken")?;
+
+        let graph = comfy::graph(&parts, picture, piece.picture.dimensions(), wish, seed);
+        let order = self.tell("prompt", &json!({ "prompt": graph }), SOON)?;
+        let id = order["prompt_id"].as_str().ok_or("the answer makes no sense")?.to_string();
+        comfy::running(Some((self.clone(), id.clone())));
+        let drawn = comfy::wait(&id, || self.ask(&format!("history/{id}")));
+        comfy::running(None);
+        let drawn = drawn?;
+
+        let part = |name: &str| drawn[name].as_str().unwrap_or_default().to_string();
+        let request = agent(self.farthest, CONNECT, ANSWER).get(format!("{}/api/view", self.root()));
+        let request = ["filename", "subfolder", "type"]
+            .into_iter()
+            .fold(self.signed(request), |request, name| request.query(name, part(name)));
+        let answer = request.call().map_err(|err| err.to_string())?;
+        if !answer.status().is_success() {
+            return Err(format!("HTTP {}", answer.status().as_u16()));
+        }
+        let bytes = answer.into_body().into_with_config().limit(LONGEST).read_to_vec();
+        let picture = decode(bytes.map_err(|err| err.to_string())?);
+        // What was wished does not stay in the list of ComfyUI.
+        let _ = self.tell("history", &json!({ "delete": [id] }), SOON);
+        picture
+    }
+
+    /// Ends what runs in ComfyUI for this order, or waits there; nothing else.
+    pub fn stop(&self, id: &str) {
+        let soon = Duration::from_secs(1);
+        let _ = self.tell("queue", &json!({ "delete": [id] }), soon);
+        let _ = self.tell("interrupt", &json!({ "prompt_id": id }), soon);
+    }
+
     pub fn models(&self) -> Result<Vec<Model>, String> {
+        if self.is_comfy() {
+            let names = comfy::usable(&self.ask("models/diffusion_models")?);
+            if names.is_empty() {
+                return Err("no model for this in ComfyUI".into());
+            }
+            return Ok(names.into_iter().map(|name| Model { name, edits: Some(true) }).collect());
+        }
         let request = self.signed(
             agent(self.farthest, CONNECT, Duration::from_secs(10)).get(format!("{}/models", self.url)),
         );
@@ -88,6 +175,9 @@ impl Server {
 
     /// The piece as the model has drawn it.
     pub fn edit(&self, model: &str, piece: &Piece, wish: &str) -> Result<RgbImage, String> {
+        if self.is_comfy() {
+            return self.comfy_edit(model, piece, wish);
+        }
         let (width, height) = piece.picture.dimensions();
         let file = |write: &dyn Fn(&mut Cursor<Vec<u8>>) -> image::ImageResult<()>| {
             let mut file = Cursor::new(Vec::new());
@@ -119,14 +209,17 @@ impl Server {
         let drawn = BASE64_STANDARD
             .decode(drawn.rsplit(',').next().unwrap_or(drawn))
             .map_err(|err| err.to_string())?;
-        let mut reader = image::ImageReader::new(Cursor::new(drawn))
-            .with_guessed_format()
-            .map_err(|err| err.to_string())?;
-        let mut limits = image::Limits::default();
-        (limits.max_image_width, limits.max_image_height) = (Some(8192), Some(8192));
-        reader.limits(limits);
-        reader.decode().map(|picture| picture.into_rgb8()).map_err(|err| err.to_string())
+        decode(drawn)
     }
+}
+
+fn decode(file: Vec<u8>) -> Result<RgbImage, String> {
+    let mut reader =
+        image::ImageReader::new(Cursor::new(file)).with_guessed_format().map_err(|err| err.to_string())?;
+    let mut limits = image::Limits::default();
+    (limits.max_image_width, limits.max_image_height) = (Some(8192), Some(8192));
+    reader.limits(limits);
+    reader.decode().map(|picture| picture.into_rgb8()).map_err(|err| err.to_string())
 }
 
 fn read(answer: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
@@ -143,7 +236,8 @@ fn read(answer: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
     }
     let why = value.as_ref().and_then(|value| {
         let error = &value["error"];
-        error["message"].as_str().or(error.as_str()).or(value["message"].as_str()).map(str::to_string)
+        let text = error["message"].as_str().or(error.as_str()).or(value["message"].as_str());
+        comfy::refused(value).or(text.map(str::to_string))
     });
     Err(format!("HTTP {}{}", status.as_u16(), why.map(|why| format!(": {why}")).unwrap_or_default()))
 }
@@ -259,7 +353,8 @@ pub mod tests {
         let server = Server::new(&url, Place::Here).unwrap();
         assert_eq!(server.edit("flux", &piece(), "piros csónak").unwrap(), red);
         let asked = asked.lock().unwrap();
-        let text = String::from_utf8_lossy(&asked[0]);
+        assert!(asked[0].starts_with(b"GET /api/system_stats"), "first: is it ComfyUI?");
+        let text = String::from_utf8_lossy(&asked[1]);
         assert!(text.starts_with("POST /v1/images/edits HTTP/1.1"));
         for part in [
             "name=\"model\"\r\n\r\nflux",

@@ -51,7 +51,8 @@ impl ImageEditorSettings {
 
 /// One of those that the plugin looks for by itself (plugins/ai-image-edit/server.rs).
 pub fn is_known(url: &str) -> bool {
-    ["", "http://127.0.0.1:13305/v1", "http://127.0.0.1:8368/v1", "https://api.openai.com/v1"].contains(&url)
+    let here = ["http://127.0.0.1:13305/v1", "http://127.0.0.1:8368/v1", "http://127.0.0.1:8188"];
+    url.is_empty() || url == "https://api.openai.com/v1" || here.contains(&url)
 }
 
 /// What was typed as an address: "192.168.1.20:13305". All of these servers have their part of the address in common.

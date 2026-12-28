@@ -28,10 +28,10 @@ export component ImageEditorSettings inherits VerticalLayout {
     spacing: 8px;
 
     if root.looking: Hint {
-        text: @tr("Looking for Lemonade and stable-diffusion.cpp…");
+        text: @tr("Looking for Lemonade, stable-diffusion.cpp and ComfyUI…");
     }
     if !root.looking && !root.found: Hint {
-        text: @tr("Neither Lemonade nor the server of stable-diffusion.cpp runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B.");
+        text: @tr("Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B.");
     }
     if root.found: Row {
         label: @tr("Program with the models");
@@ -96,11 +96,11 @@ export component ImageEditorSettings inherits VerticalLayout {
     if root.reach == 2: Hint {
         text: @tr("A service in the internet gets the surroundings of what you have painted over, and costs money. You need an account and a key there.");
     }
-    if root.reach > 0: Row {
+    Row {
         label: @tr("Another address");
         LineEdit {
             width: 340px;
-            placeholder-text: root.reach == 1 ? "192.168.1.20:13305" : "https://example.com/v1";
+            placeholder-text: root.reach == 0 ? "127.0.0.1:8000" : root.reach == 1 ? "192.168.1.20:13305" : "https://example.com/v1";
             text <=> root.address;
             accepted => {
                 root.look();

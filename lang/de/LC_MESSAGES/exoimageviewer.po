@@ -3702,11 +3702,11 @@ msgstr "Zeichnen (Internet)"
 msgid "Write what shall be drawn there."
 msgstr "Schreiben Sie, was dort gezeichnet werden soll."
 
-msgid "Looking for Lemonade and stable-diffusion.cpp…"
-msgstr "Lemonade und stable-diffusion.cpp werden gesucht…"
+msgid "Looking for Lemonade, stable-diffusion.cpp and ComfyUI…"
+msgstr "Lemonade, stable-diffusion.cpp und ComfyUI werden gesucht…"
 
-msgid "Neither Lemonade nor the server of stable-diffusion.cpp runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
-msgstr "Auf diesem Computer läuft weder Lemonade noch der Server von stable-diffusion.cpp. Starten Sie eines davon, und suchen Sie dann noch einmal. Ein gutes Modell: FLUX.2 klein 4B."
+msgid "Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Auf diesem Computer läuft weder Lemonade noch der Server von stable-diffusion.cpp noch ComfyUI. Starten Sie eines davon, und suchen Sie dann noch einmal. Ein gutes Modell: FLUX.2 klein 4B."
 
 msgid "Draws"
 msgstr "Zeichnet"
@@ -3717,5 +3717,14 @@ msgstr "Ein Dienst im Internet bekommt die Umgebung dessen, was Sie übermalt ha
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Wenn ein Modell gewählt ist: Bild → KI → Einen Teil ändern. Nur was Sie übermalt haben, ändert sich, der Rest des Bildes bleibt, wie er ist."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp or at OpenAI: Image → AI."
-msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp oder bei OpenAI: Bild → KI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or at OpenAI: Image → AI."
+msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp, ComfyUI oder bei OpenAI: Bild → KI."
+
+msgid "The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again."
+msgstr "Das Programm mit dem Modell läuft nicht. Starten Sie es (Lemonade, stable-diffusion.cpp oder ComfyUI), und versuchen Sie es noch einmal."
+
+msgid "A file for this model is missing in the folder \"models\" of ComfyUI: {}"
+msgstr "Im Ordner \"models\" von ComfyUI fehlt eine Datei für dieses Modell: {}"
+
+msgid "ComfyUI runs, but the model FLUX.2 klein is not in its folder models/diffusion_models."
+msgstr "ComfyUI läuft, aber das Modell FLUX.2 klein ist nicht in seinem Ordner models/diffusion_models."

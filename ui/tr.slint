@@ -475,6 +475,15 @@ export global Tr {
     public pure function subject-selected(found: bool) -> string {
         found ? @tr("The subject is selected. Correct it with Ctrl + the right mouse button: begun outside, the line adds something, begun inside it takes away.") : @tr("No subject was found. Draw a rectangle around it and try again.")
     }
+    public pure function editor-not-running() -> string {
+        @tr("The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again.")
+    }
+    public pure function editor-missing(file: string) -> string {
+        @tr("A file for this model is missing in the folder \"models\" of ComfyUI: {}", file)
+    }
+    public pure function editor-no-model() -> string {
+        @tr("ComfyUI runs, but the model FLUX.2 klein is not in its folder models/diffusion_models.")
+    }
     public pure function no-wish() -> string {
         @tr("Write what shall be drawn there.")
     }

@@ -79,7 +79,23 @@ fn ask(
 /// In the user's language.
 fn reason(why: &str) -> SharedString {
     let Some(ui) = editors::window() else { return why.into() };
-    assistant::reason(&ui, Problem::Said(why.to_string()))
+    problem(&ui, Problem::Said(why.to_string()))
+}
+
+/// Why nothing was drawn. (Most words are those of the assistant.)
+pub fn problem(ui: &MainWindow, problem: Problem) -> SharedString {
+    match problem {
+        Problem::Said(why) if why.contains("refused") || why.contains("timeout: connect") => {
+            tr(ui).invoke_editor_not_running()
+        }
+        Problem::Said(why) if why.starts_with("missing in ComfyUI: ") => {
+            tr(ui).invoke_editor_missing(why.trim_start_matches("missing in ComfyUI: ").into())
+        }
+        Problem::Said(why) if why.starts_with("no model for this in ComfyUI") => {
+            tr(ui).invoke_editor_no_model()
+        }
+        problem => assistant::reason(ui, problem),
+    }
 }
 
 /// Gives the key to the plugin, which puts it into the store of the system; "" takes it out again. It is kept nowhere here.

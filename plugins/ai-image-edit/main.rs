@@ -1,5 +1,5 @@
 // Changing a painted part of a picture as the user says: a plugin of the kind "program" (docs/plugins.md). The model runs in
-// another program (Lemonade, stable-diffusion.cpp) or at a service; it gets only the surroundings of the painted part
+// another program (Lemonade, stable-diffusion.cpp, ComfyUI) or at a service; it gets only the surroundings of the painted part
 // (part.rs), and never goes farther than the user has allowed (net.rs, the same as in the AI assistant).
 //
 // The settings of an order: server, farthest ("here", "network", "internet"), model, wish (what shall be there), key.
@@ -7,6 +7,7 @@
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod comfy;
 #[path = "../ai-assistant/keys.rs"]
 mod keys;
 #[path = "../../src/messages.rs"]
@@ -37,8 +38,9 @@ fn main() {
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().split(b'\n').map_while(Result::ok) {
             match unpack(&line) {
-                // (The request to the server cannot be called back: this program ends, and what comes is not read.)
+                // (Only ComfyUI can be told to stop. With the others this program ends, and what comes is not read.)
                 Some(ActionOrder::Cancel) => {
+                    comfy::to_stop().iter().for_each(|(server, id)| server.stop(id));
                     say(&ActionNews::Cancelled);
                     std::process::exit(0);
                 }
@@ -49,6 +51,7 @@ fn main() {
             }
         }
         // The viewer is gone.
+        comfy::to_stop().iter().for_each(|(server, id)| server.stop(id));
         std::process::exit(0);
     });
     while let Ok(order) = orders.recv() {

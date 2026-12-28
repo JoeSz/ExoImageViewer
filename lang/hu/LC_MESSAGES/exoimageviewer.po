@@ -3702,11 +3702,11 @@ msgstr "Rajzold meg (internet)"
 msgid "Write what shall be drawn there."
 msgstr "Írd be, mi legyen ott."
 
-msgid "Looking for Lemonade and stable-diffusion.cpp…"
-msgstr "Lemonade és stable-diffusion.cpp keresése…"
+msgid "Looking for Lemonade, stable-diffusion.cpp and ComfyUI…"
+msgstr "Lemonade, stable-diffusion.cpp és ComfyUI keresése…"
 
-msgid "Neither Lemonade nor the server of stable-diffusion.cpp runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
-msgstr "Ezen a gépen sem a Lemonade, sem a stable-diffusion.cpp szervere nem fut. Indítsd el az egyiket, és keress újra. Jó modell hozzá: FLUX.2 klein 4B."
+msgid "Neither Lemonade nor the server of stable-diffusion.cpp nor ComfyUI runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Ezen a gépen sem a Lemonade, sem a stable-diffusion.cpp szervere, sem a ComfyUI nem fut. Indítsd el az egyiket, és keress újra. Jó modell hozzá: FLUX.2 klein 4B."
 
 msgid "Draws"
 msgstr "Ezzel rajzol"
@@ -3717,5 +3717,14 @@ msgstr "Az internetes szolgáltatás megkapja a befestett rész környékét, é
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Ha van kiválasztott modell: Kép → AI → Egy rész átrajzolása. Csak az változik, amit befestettél, a kép többi része marad."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp or at OpenAI: Image → AI."
-msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp vagy az OpenAI modelljével: Kép → AI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or at OpenAI: Image → AI."
+msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp, a ComfyUI vagy az OpenAI modelljével: Kép → AI."
+
+msgid "The program with the model does not run. Start it (Lemonade, stable-diffusion.cpp or ComfyUI), then try again."
+msgstr "Nem fut a modell programja. Indítsd el (Lemonade, stable-diffusion.cpp vagy ComfyUI), és próbáld újra."
+
+msgid "A file for this model is missing in the folder \"models\" of ComfyUI: {}"
+msgstr "A ComfyUI \"models\" mappájából hiányzik egy fájl ehhez a modellhez: {}"
+
+msgid "ComfyUI runs, but the model FLUX.2 klein is not in its folder models/diffusion_models."
+msgstr "A ComfyUI fut, de a FLUX.2 klein modell nincs a models/diffusion_models mappájában."

@@ -197,7 +197,7 @@ dependencies = [
 
 [[package]]
 name = "ai-image-edit"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64",
  "image",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.39.0"
+version = "0.40.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
