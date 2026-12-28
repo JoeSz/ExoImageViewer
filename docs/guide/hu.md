@@ -155,7 +155,7 @@ Ha már van ilyen programod, indítsd el, és ugyanitt válaszd ki a modellt. Az
 
 **Ha az AI-programjaid közös mappában tartják a modelleket** (például `~/.ai/models`), a néző magától megtalálja, és ő is oda tölt: a ComfyUI modelljeit a `comfyui`, a sajátjait az `exoimageviewer` almappába. Ami ott van, azt nem tölti le újra. A mappa a **Beállítások → Bővítmények → AI-képjavító** oldalon írható át vagy kapcsolható ki. Ha a ComfyUI-d már fut, de nincs hozzá való modellje, a néző csak a modellt tölti le.
 
-A ComfyUI-ban három fájl kell hozzá a `models` mappában: a FLUX.2 klein (`diffusion_models`), a Qwen3 szövegértő (`text_encoders`) és a `flux2-vae` (`vae`). Munkafolyamatot nem kell összeraknod, azt a program küldi. Alapból semmi nem hagyja el a gépedet. Ha engedélyezed az internetet, az OpenAI vagy más, vele egyező szolgáltatás is használható saját kulccsal; az csak a befestett rész környékét kapja meg.
+A ComfyUI-ban három fájl kell hozzá a `models` mappában: a FLUX.2 klein (`diffusion_models`), a Qwen3 szövegértő (`text_encoders`) és a `flux2-vae` (`vae`). Munkafolyamatot nem kell összeraknod, azt a program küldi. A gépedet vagy a saját hálózatodat semmi nem hagyja el. Csak ha megengeded (lásd: „Internetes modellek”), akkor használható az OpenAI vagy más, vele egyező szolgáltatás a saját kulcsoddal; az a befestett rész környékét kapja meg.
 
 ### Cím, leírás és címkék nyelvi modellel
 
@@ -167,11 +167,20 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 
 - **Hol fut a modell?** A kártyán jelzés mutatja: zöld ház = ez a gép, kék = a saját hálózatod. Narancssárga felhő = az internet. Ilyet a program csak akkor használ, ha a beállításokban engedélyezed, és a jelzés már a gombon ott van, mielőtt bármit elküldenél.
 - **Beállítások → Bővítmények → AI-asszisztens:** a képet néző és a fordító modell, a nyelv, a kép mérete és a kérés szövege. A nagyobb kép pontosabb, de lassabb leírást ad.
-- **Claude, OpenAI vagy más internetes szolgáltatás:** a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget, és add meg a szolgáltatásnál kapott API-kulcsot. A kulcs a rendszer jelszótárába kerül (KDE Wallet, Windows Hitelesítőadat-kezelő, macOS Kulcskarika), nem fájlba. A szolgáltatás minden leírt képet megkap, és a használat pénzbe kerül.
 - **Kérdés a képről:** a Leírás kártya **Kérdés…** gombja (vagy **Kép → AI → Kérdés a képről…**). Írd be, mire vagy kíváncsi, például „Milyen épület ez?”. A választ másolhatod, vagy beteheted a leírásba.
 - **Szöveg fordítása:** a kiolvasott szöveg ablakában a **Fordítás** gomb, a képről, PDF-ből és dokumentumból kiolvasott szöveghez is. Az **Eredeti** gomb visszahozza a kiolvasottat.
 - **Beszédes fájlnév:** átnevezésnél (**F2**) a **Név AI-val** gomb. Ha a képnek van címe, előbb azt ajánlja fel. Ha tudni, mikor készült, a dátum kerül az elejére, így a sorrend megmarad. A név csak akkor változik, ha megnyomod az **Átnevezés** gombot.
 - A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.
+
+### Internetes modellek
+
+A néző a saját gépeden futó modellekkel dolgozik, és **amíg meg nem engeded, egyetlen kép sem megy ki az internetre**. Ha mégis ilyen modellt szeretnél, az AI-asszisztens vagy az AI-képszerkesztő oldalán a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget. A programnak csak egyetlen része tud kimenni, a **Felhős szolgáltatások** bővítmény. Ha a **Beállítások → Bővítmények → Kezelés** oldalon kikapcsolod, semmi nem küldhető el.
+
+- **OpenAI kulccsal:** add meg az ott kapott API-kulcsot. Minden kép pénzbe kerül. Leír, válaszol, dokumentumot olvas, és képrészt is átrajzol.
+- **A ChatGPT-csomagod** (Plus vagy Pro): válaszd a listában a **ChatGPT**-t, és nyomd meg a **Folytatás a ChatGPT-vel** gombot. A böngésződben megnyílik az OpenAI oldala, ott jelentkezel be és engedélyezed; a jelszavadat a program sosem látja. Külön nem kerül semmibe, a kérdések a csomagod keretéből mennek. A **Használat kezelése** megmutatja, mennyi fogyott, a **Kijelentkezés** visszavonja az engedélyt. A csomag leír és válaszol, de rajzolni nem tud. Hogy melyik csomaghoz és melyik országban jár, azt az OpenAI dönti el.
+- **Más szolgáltatás,** amelyik az OpenAI nyelvén beszél: a címe a „Más cím” mezőbe, `https://` kezdettel, és a kulcsa.
+
+A kulcs és a bejelentkezés a rendszer jelszótárában van (KDE Wallet, Windows Hitelesítőadat-kezelő, macOS Kulcskarika), nem fájlban. Narancssárga felhő jelöl mindent, ami elhagyná a gépedet, még a küldés előtt.
 
 ### Dokumentumok és képernyőképek
 

@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "AI image editor"
 names = { de = "KI-Bildbearbeitung", hu = "AI-képszerkesztő" }
-version = "1.2.0"
+version = "1.3.0"
 file = "ai-image-edit"
 
 # It opens the panel with the brush (src/app/clear.rs); the text comes from there.

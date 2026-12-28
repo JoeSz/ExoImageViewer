@@ -577,6 +577,8 @@ export component MainWindow inherits Window {
     callback assistant-name-end();
     callback assistant-stop();
     callback assistant-settings();
+    // How much of the ChatGPT plan is used: a page in the browser.
+    callback assistant-use();
     in property <string> info-gps;
     // The map of the place card: empty until "Load map" was clicked.
     in property <image> map-image;
@@ -4321,6 +4323,9 @@ export component MainWindow inherits Window {
                                 assistant-settings => {
                                     root.assistant-settings();
                                 }
+                                assistant-use => {
+                                    root.assistant-use();
+                                }
                             }
                             if root.assistant-asking && root.assistant.offered && root.is-picture: QuestionCard {
                                 assistant: root.assistant;
@@ -4338,6 +4343,9 @@ export component MainWindow inherits Window {
                                 }
                                 settings => {
                                     root.assistant-settings();
+                                }
+                                show-use => {
+                                    root.assistant-use();
                                 }
                                 copy => {
                                     root.assistant-answer-copy();

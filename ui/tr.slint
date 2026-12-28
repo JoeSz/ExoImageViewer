@@ -654,6 +654,32 @@ export global Tr {
     public pure function assistant-wrong-key() -> string {
         @tr("The service does not accept the key. Remove it in the settings of the AI assistant and enter it again.")
     }
+    public pure function cloud-plan() -> string {
+        @tr("ChatGPT plan")
+    }
+    public pure function cloud-missing() -> string {
+        @tr("Not sent: the chosen model runs in the internet, and the plugin \"Cloud services\" is switched off. Switch it on, or choose a model on this computer.")
+    }
+    public pure function cloud-page-done() -> string {
+        @tr("You are signed in. You can close this page and go back to the program.")
+    }
+    public pure function cloud-page-failed() -> string {
+        @tr("Signing in did not work. You can close this page; the program says why.")
+    }
+    public pure function cloud-not-confirmed() -> string {
+        @tr("Signed out on this computer, but OpenAI has not confirmed it. To be sure, remove ExoImageViewer in the settings of ChatGPT, too.")
+    }
+    public pure function cloud-problem(code: string) -> string {
+        code == "signed-out" || code == "invalid_user" ? @tr("You are not signed in with ChatGPT any more. Sign in again in the settings of the AI assistant.")
+            : code == "no-plan" ? @tr("You are signed in, but the program may not use your ChatGPT plan. Sign out, sign in again and allow it there.")
+            : code == "refused" ? @tr("Not signed in: the program was not allowed to use your plan.")
+            : code == "too-late" ? @tr("Nobody has signed in in the browser, so it is not waited for any longer.")
+            : code == "usage_limit_exceeded" ? @tr("The limit of your ChatGPT plan is reached for now. \"Manage usage\" shows when it goes on.")
+            : code == "usage_unavailable" || code == "user_unavailable" ? @tr("OpenAI cannot use the ChatGPT plan at the moment. Try it again later.")
+            : code == "unsupported_capability" ? @tr("This model cannot do that. Choose another one.")
+            : code == "failed" ? @tr("Signing in with ChatGPT did not work. Try it again.")
+            : @tr("OpenAI does not offer this for your ChatGPT plan or in your country ({}).", code)
+    }
     public pure function assistant-no-store(reason: string) -> string {
         @tr("The key could not be kept: the password store of the system does not answer. {}", reason)
     }

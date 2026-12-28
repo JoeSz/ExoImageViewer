@@ -166,6 +166,7 @@ pub fn cancel() -> bool {
 pub fn end() {
     cancel();
     assistant::stop();
+    cloud::stop();
     image_editor::end();
     image_editor::stop_setup();
     secret::stop();
@@ -223,6 +224,14 @@ pub fn start(
     image: Option<Arc<image::DynamicImage>>,
     then: impl FnOnce(&MainWindow, &str, Outcome) + Send + 'static,
 ) -> bool {
+    let where_to = with_state(|st| match plugin.id.as_str() {
+        crate::plugins::IMAGE_EDIT => st.settings.image_editor.place.clone(),
+        _ => String::new(),
+    });
+    let Some(worker) = cloud::worker(Arc::clone(plugin), &where_to) else {
+        cloud::missing(ui);
+        return false;
+    };
     let action = plugin.actions[place].clone();
     let shape = with_state(|st| st.shape_in_use());
     let job = with_state(|st| Job {
@@ -238,9 +247,8 @@ pub fn start(
     // ("Remove an object…": without the sign that a panel opens.)
     let title = crate::plugins::in_language(&action.labels, &action.label, &shown_language());
     let started = std::time::Instant::now();
-    let plugin = Arc::clone(plugin);
     let work = move |progress: &Arc<Progress>| {
-        let answer = crate::plugins::run(&plugin, &job, progress)?;
+        let answer = crate::plugins::run(&worker, &job, progress)?;
         let used = progress.used.lock().ok().and_then(|mut used| used.take());
         let answer = match (answer, &job.image, job.part) {
             // The changed part goes back to its place.
@@ -355,7 +363,7 @@ pub fn secret() -> Option<Arc<Plugin>> {
     switched_on(crate::plugins::SECRET)
 }
 
-fn switched_on(id: &str) -> Option<Arc<Plugin>> {
+pub fn switched_on(id: &str) -> Option<Arc<Plugin>> {
     let is_it = |(plugin, _): &&(Arc<Plugin>, usize)| plugin.id == id;
     ACTIONS.with(|all| all.borrow().iter().find(is_it).map(|(plugin, _)| Arc::clone(plugin)))
 }
@@ -813,6 +821,7 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     window.set_models_folder(folder.display().to_string().into());
     window.set_common_models(common.map(|common| common.display().to_string()).unwrap_or_default().into());
     window.set_models_device(i32::from(processor));
+    cloud::fill(window);
     models::fill(window);
     if window.get_page() >= 100 + window.get_plugins().row_count() as i32 {
         window.invoke_show_plugins();

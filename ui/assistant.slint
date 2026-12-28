@@ -29,6 +29,8 @@ export struct AssistantView {
     // "here", "network", "internet"; "" = not known yet.
     place: string,
     server: string,
+    // It is the ChatGPT plan of the user.
+    plan: bool,
     // What the model has written so far.
     text: string,
     // "20 s"; "" = not known.
@@ -136,6 +138,7 @@ export component AssistantPart inherits VerticalLayout {
     property <bool> failed: !root.view.works && root.view.problem != "" && root.view.purpose == root.purpose;
     callback stop();
     callback settings();
+    callback show-use();
     spacing: 5px;
     if root.works: HorizontalLayout {
         alignment: start;
@@ -175,6 +178,20 @@ export component AssistantPart inherits VerticalLayout {
     if root.failed: Line {
         text: root.view.problem;
         color: #d43c3c;
+    }
+    if root.view.plan && (root.works || root.failed): HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if root.works: Line {
+            text: @tr("Using ChatGPT plan");
+            vertical-alignment: center;
+        }
+        LinkChip {
+            text: @tr("Manage usage");
+            clicked => {
+                root.show-use();
+            }
+        }
     }
     if root.failed: HorizontalLayout {
         alignment: start;

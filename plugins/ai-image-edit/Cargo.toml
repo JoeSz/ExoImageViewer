@@ -1,8 +1,8 @@
 # Changing a painted part of a picture as the user says: a plugin that comes with the viewer. The model runs in another program
-# (Lemonade, stable-diffusion.cpp) or at a service; built together with the viewer (see [workspace] in the Cargo.toml above).
+# (Lemonade, stable-diffusion.cpp, ComfyUI); built together with the viewer (see [workspace] in the Cargo.toml above).
 [package]
 name = "ai-image-edit"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: changes a painted part of a picture with a model that draws"
@@ -15,8 +15,6 @@ path = "main.rs"
 [dependencies]
 # HTTP to the server with the model.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
-# The API keys lie in the store of the system, never in a file.
-keyring = "4.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.23"

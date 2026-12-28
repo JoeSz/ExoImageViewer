@@ -2,7 +2,7 @@
 # the Cargo.toml above).
 [package]
 name = "ai-assistant"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: title, description and tags of a picture from a language model on this computer"
@@ -15,8 +15,6 @@ path = "main.rs"
 [dependencies]
 # HTTP to the server with the model.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
-# The API keys lie in the store of the system (KDE Wallet, Windows Credential Manager, macOS Keychain), never in a file.
-keyring = "4.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.23"

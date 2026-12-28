@@ -14,11 +14,14 @@ pub const PROMPT: &str = include_str!("../plugins/ai-assistant/prompt.txt");
 pub const SIDES: [u32; 4] = [1024, 2048, 4096, 0];
 
 /// Models that did well with photos and with translating, the best first. Only used until the user has chosen.
-const EYES: [&str; 5] = ["qwen3.5:9b", "qwen3-vl:8b", "gemma4:12b", "gemma4:e4b", "claude-haiku-5-5"];
+const EYES: [&str; 4] = ["qwen3.5:9b", "qwen3-vl:8b", "gemma4:12b", "gemma4:e4b"];
 const WORDS: [&str; 2] = ["qwen3.6:35b-a3b", "translategemma:12b"];
 
 /// How far a picture may go, the nearest first.
 pub const REACHES: [&str; 3] = ["here", "network", "internet"];
+
+/// The address that stands for the ChatGPT plan of the user (plugins/cloud-services/sign_in.rs); with a key it is another one.
+pub const CHATGPT: &str = "https://api.openai.com/v1/responses";
 
 /// Instead of the name of a translator: the model writes in the language itself.
 pub const NO_TRANSLATOR: &str = "-";
@@ -142,14 +145,14 @@ impl AssistantSettings {
     }
 }
 
-/// One of those that the plugin looks for by itself (plugins/ai-assistant/server.rs).
+/// One of those that the plugins look for by themselves (`limits` in plugins/ai-assistant and plugins/cloud-services).
 pub fn is_known(url: &str) -> bool {
     let known = [
         "http://127.0.0.1:11434",
         "http://127.0.0.1:1234/v1",
         "http://127.0.0.1:13305/v1",
-        "https://api.anthropic.com/v1",
         "https://api.openai.com/v1",
+        CHATGPT,
     ];
     url.is_empty() || known.contains(&url)
 }
@@ -166,8 +169,8 @@ pub fn address(typed: &str) -> String {
 
 /// The language that a server speaks.
 fn kind_of(url: &str) -> &'static str {
-    if url.starts_with("https://api.anthropic.com") {
-        "claude"
+    if url.ends_with("/responses") {
+        "responses"
     } else if url.contains("/v1") {
         "openai"
     } else {
@@ -265,7 +268,9 @@ impl Server {
         let seeing = self.usable(true, false);
         let known = EYES.iter().find_map(|name| seeing.iter().find(|model| model.name == *name));
         let sure = || seeing.iter().find(|model| model.sees == Some(true));
-        let eyes = known.or_else(sure)?.name.clone();
+        // (This list has only what is meant to be chosen, the best first.)
+        let first = || seeing.first().filter(|_| self.url == CHATGPT);
+        let eyes = known.or_else(sure).or_else(first)?.name.clone();
         if self.place == "internet" {
             // Those write in every language.
             return Some((eyes, NO_TRANSLATOR.into()));
@@ -274,6 +279,19 @@ impl Server {
         let words = WORDS.iter().find(|name| all.iter().any(|model| model.name == **name));
         Some((eyes, words.map(|name| name.to_string()).unwrap_or_default()))
     }
+}
+
+/// What two plugins have found, as one list: `far` looks in the internet, and knows an address that the user has typed, too.
+pub fn together(near: Vec<Server>, far: Vec<Server>) -> Vec<Server> {
+    let mut all = near;
+    for server in far {
+        match all.iter_mut().find(|other| other.url == server.url) {
+            Some(other) if !other.problem.is_empty() => *other = server,
+            Some(_) => {}
+            None => all.push(server),
+        }
+    }
+    all
 }
 
 /// Fills in what the user has not chosen yet; false: there is no server with a model that understands pictures.
@@ -402,15 +420,13 @@ mod tests {
 
     #[test]
     fn a_service_in_the_internet_is_never_the_first_choice() {
-        let mut claude =
-            server("https://api.anthropic.com/v1", vec![model("claude-haiku-5-5", Some(true), "")]);
-        claude.place = "internet".into();
+        let mut plan = server(CHATGPT, vec![model("gpt-a", None, ""), model("gpt-b", None, "")]);
+        plan.place = "internet".into();
         let mut settings = AssistantSettings { reach: "internet".into(), ..Default::default() };
-        assert!(!choose(&mut settings, &[claude.clone()]));
-        assert_eq!(claude.advice(), Some(("claude-haiku-5-5".into(), NO_TRANSLATOR.into())));
+        assert!(!choose(&mut settings, &[plan.clone()]));
+        assert_eq!(plan.advice(), Some(("gpt-a".into(), NO_TRANSLATOR.into())));
         // Allowed no more: it is forgotten.
-        (settings.server, settings.model, settings.place) =
-            (claude.url.clone(), "x".into(), "internet".into());
+        (settings.server, settings.model, settings.place) = (plan.url.clone(), "x".into(), "internet".into());
         settings.forget_the_far_one();
         assert_eq!(settings.model, "x");
         settings.reach = "network".into();
@@ -418,6 +434,23 @@ mod tests {
         assert_eq!((settings.model.as_str(), settings.server.as_str()), ("", ""));
         // Without a word: only this computer.
         assert!(AssistantSettings::default().told("hu").contains(&("farthest", "here".into())));
+    }
+
+    #[test]
+    fn two_lists_become_one() {
+        let with = |url: &str, problem: &str, name: &str| Server {
+            problem: problem.into(),
+            name: name.into(),
+            ..server(url, Vec::new())
+        };
+        // The one for this computer may not reach the address that was typed; both know the other one.
+        let near =
+            vec![with("a", "", "near"), with("https://x", "not allowed: outside of this computer", "near")];
+        let far =
+            vec![with("https://openai", "no key", "far"), with("https://x", "", "far"), with("a", "", "far")];
+        let all = together(near, far);
+        let seen: Vec<_> = all.iter().map(|one| (one.url.as_str(), one.name.as_str())).collect();
+        assert_eq!(seen, [("a", "near"), ("https://x", "far"), ("https://openai", "far")]);
     }
 
     #[test]
@@ -470,7 +503,7 @@ mod tests {
         assert_eq!(address(" 192.168.1.20:11434/ "), "http://192.168.1.20:11434");
         assert_eq!(address("http://box:1234/v1"), "http://box:1234/v1");
         assert_eq!((kind_of("http://box:1234/v1"), kind_of("http://box:11434")), ("openai", "ollama"));
-        assert_eq!(kind_of("https://api.anthropic.com/v1"), "claude");
+        assert_eq!((kind_of(CHATGPT), is_known(CHATGPT)), ("responses", true));
         assert!(is_known("") && is_known("http://127.0.0.1:1234/v1") && !is_known("http://box"));
     }
 

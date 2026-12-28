@@ -48,7 +48,12 @@ impl ImageEditorSettings {
 
     /// What the plugin is told.
     pub fn told(&self) -> Vec<(&'static str, String)> {
-        vec![("farthest", self.reach.clone()), ("server", self.server.clone()), ("model", self.model.clone())]
+        vec![
+            ("of", "editor".into()),
+            ("farthest", self.reach.clone()),
+            ("server", self.server.clone()),
+            ("model", self.model.clone()),
+        ]
     }
 
     /// The chosen server is farther away than what is allowed now.
@@ -73,7 +78,7 @@ pub const HERE: [&str; 5] = [
     "http://127.0.0.1:7860",
 ];
 
-/// One of those that the plugin looks for by itself (plugins/ai-image-edit/server.rs).
+/// One of those that the plugins look for by themselves (`limits` in plugins/ai-image-edit and plugins/cloud-services).
 pub fn is_known(url: &str) -> bool {
     url.is_empty() || url == "https://api.openai.com/v1" || HERE.contains(&url)
 }

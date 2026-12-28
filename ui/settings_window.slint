@@ -643,8 +643,9 @@ export component SettingsWindow inherits Window {
             : plugin.id == "pdf-djvu" && plugin.own ? @tr("Comes with the program. Shows PDF and DjVu files page by page.")
             : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
-            : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI.")
-            : plugin.id == "ai-image-edit" && plugin.own ? @tr("Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI.")
+            : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI.")
+            : plugin.id == "ai-image-edit" && plugin.own ? @tr("Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or Automatic1111: Image → AI.")
+            : plugin.id == "cloud-services" && plugin.own ? @tr("Comes with the program. Models in the internet for the AI assistant and the AI image editor: OpenAI with a key, your ChatGPT plan, or another address. Nothing is sent before you allow it on their pages; switched off, nothing can be sent at all.")
             : plugin.id == "secret-files" && plugin.own ? @tr("Comes with the program. Encrypts files and folders with a password, and hides them in pictures: Tools → Encrypt and hide.")
             : @tr("A program of its own")
     }
@@ -676,6 +677,16 @@ export component SettingsWindow inherits Window {
     in-out property <int> assistant-side;
     in-out property <int> assistant-reach;
     in property <bool> assistant-has-key;
+    // The ChatGPT plan of the user is chosen.
+    in property <bool> assistant-plan;
+    // The plugin for services in the internet, and signing in with ChatGPT (src/app/cloud.rs).
+    in property <bool> cloud-there;
+    in property <bool> cloud-signs-in;
+    in-out property <bool> cloud-new;
+    callback cloud-sign-in();
+    callback cloud-sign-out();
+    callback cloud-stop();
+    callback cloud-use();
     callback assistant-key(string);
     in-out property <string> assistant-address;
     in-out property <string> assistant-prompt;
@@ -1957,7 +1968,7 @@ export component SettingsWindow inherits Window {
                                     color: root.shown-plugin.problem != "" ? #d43c3c : Theme.foreground;
                                     wrap: word-wrap;
                                 }
-                                if root.shown-plugin.offers != "" && root.models.length == 0 && root.shown-plugin.id != "ai-assistant" && root.shown-plugin.id != "ai-image-edit": Text {
+                                if root.shown-plugin.offers != "" && root.models.length == 0 && root.shown-plugin.id != "ai-assistant" && root.shown-plugin.id != "ai-image-edit" && root.shown-plugin.id != "cloud-services": Text {
                                     text: @tr("In the menu Tools → Plugins: {}", root.shown-plugin.offers);
                                     color: Theme.foreground;
                                     wrap: word-wrap;
@@ -2000,6 +2011,10 @@ export component SettingsWindow inherits Window {
                                     model <=> root.editor-model;
                                     reach <=> root.editor-reach;
                                     has-key: root.editor-has-key;
+                                    cloud-there: root.cloud-there;
+                                    show-plugins => {
+                                        root.show-plugins();
+                                    }
                                     address <=> root.editor-address;
                                     problem: root.editor-problem;
                                     starter <=> root.editor-starter;
@@ -2071,6 +2086,28 @@ export component SettingsWindow inherits Window {
                                     side <=> root.assistant-side;
                                     reach <=> root.assistant-reach;
                                     has-key: root.assistant-has-key;
+                                    cloud-there: root.cloud-there;
+                                    plan: root.assistant-plan;
+                                    signs-in: root.cloud-signs-in;
+                                    is-new: root.cloud-new;
+                                    sign-in => {
+                                        root.cloud-sign-in();
+                                    }
+                                    sign-out => {
+                                        root.cloud-sign-out();
+                                    }
+                                    stop-sign-in => {
+                                        root.cloud-stop();
+                                    }
+                                    show-use => {
+                                        root.cloud-use();
+                                    }
+                                    understood => {
+                                        root.cloud-new = false;
+                                    }
+                                    show-plugins => {
+                                        root.show-plugins();
+                                    }
                                     keep-key(key) => {
                                         root.assistant-key(key);
                                     }

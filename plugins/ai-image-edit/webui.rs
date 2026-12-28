@@ -7,7 +7,7 @@ use base64::prelude::{Engine, BASE64_STANDARD};
 use image::{DynamicImage, ImageFormat};
 use serde_json::{json, Value};
 
-use crate::part::Piece;
+use super::part::Piece;
 
 /// How a model wants to be asked. Its name is all that is known about it.
 #[derive(Debug, PartialEq)]

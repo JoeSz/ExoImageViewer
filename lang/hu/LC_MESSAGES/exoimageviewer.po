@@ -3141,8 +3141,8 @@ msgstr "A saját hálózatomba is"
 msgid "Into the internet, too"
 msgstr "Az internetre is"
 
-msgid "Services in the internet see every picture that you have described, and cost money. You need an account and a key there."
-msgstr "Az internetes szolgáltatás megkap minden képet, amelyhez leírást kérsz, és pénzbe kerül. Fiók és API-kulcs kell hozzá."
+msgid "A service in the internet sees every picture that you have described. You need an account there: with a key it costs money for each picture, with ChatGPT Plus or Pro you can use your plan."
+msgstr "Az internetes szolgáltatás megkap minden képet, amelyhez leírást kérsz. Fiók kell hozzá: kulccsal képenként pénzbe kerül, ChatGPT Plus vagy Pro mellett a csomagodat is használhatod."
 
 msgid "Another address"
 msgstr "Más cím"
@@ -3168,8 +3168,8 @@ msgstr "A szolgáltatás nem fogadja el a kulcsot. Az AI-asszisztens beállítá
 msgid "The key could not be kept: the password store of the system does not answer. {}"
 msgstr "A kulcsot nem sikerült eltenni: a rendszer jelszótára nem válaszol. {}"
 
-msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI."
-msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollama, az LM Studio, a Lemonade, a Claude vagy az OpenAI modelljével: a \"Leírás\" kártyán és a Kép → AI menüben."
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
+msgstr "A programmal együtt jön. Címet, leírást és címkéket ír az Ollama, az LM Studio vagy a Lemonade modelljével: a \"Leírás\" kártyán és a Kép → AI menüben."
 
 msgid "Own network"
 msgstr "Saját hálózat"
@@ -3717,8 +3717,8 @@ msgstr "Az internetes szolgáltatás megkapja a befestett rész környékét, é
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Ha van kiválasztott modell: Kép → AI → Egy rész átrajzolása. Csak az változik, amit befestettél, a kép többi része marad."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI."
-msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp, a ComfyUI, az Automatic1111 vagy az OpenAI modelljével: Kép → AI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or Automatic1111: Image → AI."
+msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp, a ComfyUI vagy az Automatic1111 modelljével: Kép → AI."
 
 msgid "The program with the model does not run. Start it, then try again."
 msgstr "Nem fut a modell programja. Indítsd el, és próbáld újra."
@@ -3851,3 +3851,90 @@ msgstr "A modell letöltése…"
 
 msgid "Folder of the program"
 msgstr "A program mappája"
+
+msgid "ChatGPT plan"
+msgstr "ChatGPT-csomag"
+
+msgid "Not sent: the chosen model runs in the internet, and the plugin \"Cloud services\" is switched off. Switch it on, or choose a model on this computer."
+msgstr "Nem küldtem el: a választott modell az interneten fut, a \"Felhős szolgáltatások\" bővítmény viszont ki van kapcsolva. Kapcsold be, vagy válassz egy modellt ezen a gépen."
+
+msgid "You are signed in. You can close this page and go back to the program."
+msgstr "Be vagy jelentkezve. Bezárhatod ezt az oldalt, és visszamehetsz a programhoz."
+
+msgid "Signing in did not work. You can close this page; the program says why."
+msgstr "A bejelentkezés nem sikerült. Bezárhatod ezt az oldalt, a program megmondja az okát."
+
+msgid "Signed out on this computer, but OpenAI has not confirmed it. To be sure, remove ExoImageViewer in the settings of ChatGPT, too."
+msgstr "Ezen a gépen ki vagy jelentkezve, de az OpenAI nem igazolta vissza. A biztonság kedvéért vedd ki az ExoImageViewert a ChatGPT beállításaiban is."
+
+msgid "You are not signed in with ChatGPT any more. Sign in again in the settings of the AI assistant."
+msgstr "Már nem vagy bejelentkezve a ChatGPT-vel. Jelentkezz be újra az AI-asszisztens beállításaiban."
+
+msgid "You are signed in, but the program may not use your ChatGPT plan. Sign out, sign in again and allow it there."
+msgstr "Be vagy jelentkezve, de a program nem használhatja a ChatGPT-csomagodat. Jelentkezz ki, majd újra be, és ott engedélyezd."
+
+msgid "Not signed in: the program was not allowed to use your plan."
+msgstr "Nem jelentkeztél be: nem engedted meg, hogy a program a csomagodat használja."
+
+msgid "Nobody has signed in in the browser, so it is not waited for any longer."
+msgstr "A böngészőben nem jelentkezett be senki, ezért nem várok tovább."
+
+msgid "The limit of your ChatGPT plan is reached for now. \"Manage usage\" shows when it goes on."
+msgstr "A ChatGPT-csomagod kerete most elfogyott. A \"Használat kezelése\" megmutatja, mikor mehet tovább."
+
+msgid "OpenAI cannot use the ChatGPT plan at the moment. Try it again later."
+msgstr "Az OpenAI most nem tudja használni a ChatGPT-csomagot. Próbáld meg később."
+
+msgid "This model cannot do that. Choose another one."
+msgstr "Ez a modell erre nem képes. Válassz másikat."
+
+msgid "Signing in with ChatGPT did not work. Try it again."
+msgstr "A bejelentkezés a ChatGPT-vel nem sikerült. Próbáld meg újra."
+
+msgid "OpenAI does not offer this for your ChatGPT plan or in your country ({})."
+msgstr "Az OpenAI ezt a ChatGPT-csomagodhoz vagy az országodban nem kínálja ({})."
+
+msgid "You are signed in with ChatGPT"
+msgstr "Be vagy jelentkezve a ChatGPT-vel"
+
+msgid "Use your ChatGPT plan"
+msgstr "A ChatGPT-csomagod használata"
+
+msgid "Manage usage"
+msgstr "Használat kezelése"
+
+msgid "Sign out"
+msgstr "Kijelentkezés"
+
+msgid "Continue with ChatGPT"
+msgstr "Folytatás a ChatGPT-vel"
+
+msgid "The page of OpenAI is open in your browser. Sign in there and allow the program to use your plan; it goes on here by itself."
+msgstr "A böngésződben megnyílt az OpenAI oldala. Jelentkezz be ott, és engedd meg, hogy a program a csomagodat használja; itt utána magától megy tovább."
+
+msgid "You're using your ChatGPT plan"
+msgstr "A ChatGPT-csomagodat használod"
+
+msgid "What you ask here counts for the limits of your plan, together with ChatGPT itself. You can see and change that in the settings of ChatGPT."
+msgstr "Amit itt kérdezel, a csomagod keretéből megy, a ChatGPT-vel közösen. A ChatGPT beállításaiban látod és ott módosíthatod."
+
+msgid "Got it"
+msgstr "Értem"
+
+msgid "With ChatGPT Plus or Pro, without a key and without further costs. Your password stays with OpenAI: you sign in in your own browser. The plan answers questions and describes pictures, but it does not draw."
+msgstr "ChatGPT Plus vagy Pro csomaggal, kulcs és további költség nélkül. A jelszavad az OpenAI-nál marad: a saját böngésződben jelentkezel be. A csomag válaszol a kérdésekre és leírja a képeket, de rajzolni nem tud."
+
+msgid "The plugin \"Cloud services\" is switched off: no picture can go into the internet."
+msgstr "A \"Felhős szolgáltatások\" bővítmény ki van kapcsolva: kép nem mehet ki az internetre."
+
+msgid "Nothing goes into the internet: the plugin \"Cloud services\" is switched off."
+msgstr "Az internetre nem megy ki semmi: a \"Felhős szolgáltatások\" bővítmény ki van kapcsolva."
+
+msgid "Show the plugins"
+msgstr "Bővítmények mutatása"
+
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT-csomaggal"
+
+msgid "Comes with the program. Models in the internet for the AI assistant and the AI image editor: OpenAI with a key, your ChatGPT plan, or another address. Nothing is sent before you allow it on their pages; switched off, nothing can be sent at all."
+msgstr "A programmal jön. Internetes modellek az AI-asszisztensnek és az AI-képszerkesztőnek: az OpenAI kulccsal, a ChatGPT-csomagod vagy más cím. Amíg az ő oldalukon nem engeded meg, semmi nem megy ki; kikapcsolva pedig nem is mehet."

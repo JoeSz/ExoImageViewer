@@ -168,6 +168,7 @@ export component NotesCard inherits InfoCard {
     callback assistant-question();
     callback assistant-stop();
     callback assistant-settings();
+    callback assistant-use();
 
     property <bool> empty: root.notes.description == "" && root.notes.comment == "" && root.notes.rating == 0
         && root.notes.artist == "" && root.notes.copyright == "" && root.tags.length == 0;
@@ -206,6 +207,9 @@ export component NotesCard inherits InfoCard {
             }
             settings => {
                 root.assistant-settings();
+            }
+            show-use => {
+                root.assistant-use();
             }
         }
         // (Three of them do not fit into one row.)

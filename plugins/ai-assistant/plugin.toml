@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "AI assistant"
 names = { de = "KI-Assistent", hu = "AI-asszisztens" }
-version = "1.0.0"
+version = "1.1.0"
 file = "ai-assistant"
 
 # The result does not go into a window with text but into the "Description" card (src/app/assistant.rs).

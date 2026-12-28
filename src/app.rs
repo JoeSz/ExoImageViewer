@@ -11,6 +11,7 @@ mod assistant;
 mod bars;
 mod batch_window;
 mod clear;
+mod cloud;
 mod compare;
 mod details;
 mod develop;
@@ -3498,6 +3499,7 @@ fn open_settings(ui: &MainWindow) {
         models::connect_settings(&window);
         assistant::connect_settings(&window);
         image_editor::connect_settings(&window);
+        cloud::connect_settings(&window);
         toolbar::connect_settings(&window);
         skins::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));

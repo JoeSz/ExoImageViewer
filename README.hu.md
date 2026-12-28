@@ -142,7 +142,7 @@ Debian, Windows, macOS és az AppImage: `.github/workflows/build.yml`.
 - `ui/*.slint`: a felület leírása; `ui/tr.slint`: a Rust oldali, fordítandó szövegek.
 - `src/`: a program (`lib.rs` indulás, `app.rs` a felület bekötése, `settings.rs` beállítások; `main.rs` és `starter.rs`: a kattintható fájl).
 - `lang/<nyelv>/LC_MESSAGES/exoimageviewer.po`: fordítások (magyar, német); a programba fordítódnak.
-- `plugins/`: a videólejátszó (`plugins/video-player`) az AI-képjavító (`plugins/image-ai`), az AI-asszisztens (`plugins/ai-assistant`), az AI-képszerkesztő (`plugins/ai-image-edit`) és a titkosító (`plugins/secret-files`), mind a programmal együtt fordul, és két példa.
+- `plugins/`: a videólejátszó (`plugins/video-player`) az AI-képjavító (`plugins/image-ai`), az AI-asszisztens (`plugins/ai-assistant`), az AI-képszerkesztő (`plugins/ai-image-edit`), a felhős szolgáltatások (`plugins/cloud-services`; más rész nem tud képet küldeni az internetre) és a titkosító (`plugins/secret-files`), mind a programmal együtt fordul, a külön letölthető (`plugins/text-documents`), és két példa.
 - `ui/icons/papirus/`: Papirus ikonok, `ui/icons/own/`: saját ikonok.
 - Beállítások: a program mellett, `exoimageviewer-settings-linux.toml` (kilépéskor íródik); írásvédett mappánál
   `~/.config/exoimageviewer/settings.toml`. Próbához máshová: `EXOIMAGEVIEWER_SETTINGS=/út/fájl.toml`.

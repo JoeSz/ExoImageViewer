@@ -154,7 +154,7 @@ Wenn Sie schon so ein Programm haben, starten Sie es, und wählen Sie an derselb
 
 **Wenn Ihre KI-Programme ihre Modelle in einem gemeinsamen Ordner haben** (zum Beispiel `~/.ai/models`), findet das Programm ihn von selbst und legt seine Modelle auch dort ab: die von ComfyUI in `comfyui`, die eigenen in `exoimageviewer`. Was dort ist, wird nicht noch einmal geladen. Der Ordner lässt sich unter **Einstellungen → Erweiterungen** auf der Seite mit den KI-Modellen ändern oder abschalten. Läuft Ihr ComfyUI, hat aber kein Modell dafür, wird nur das Modell geladen.
 
-ComfyUI braucht dafür drei Dateien im Ordner `models`: FLUX.2 klein (`diffusion_models`), den Textteil Qwen3 (`text_encoders`) und `flux2-vae` (`vae`). Einen Workflow müssen Sie nicht bauen, den schickt das Programm. Standardmäßig verlässt nichts Ihren Computer. Wenn Sie das Internet erlauben, lässt sich auch OpenAI oder ein gleich funktionierender Dienst mit Ihrem eigenen Schlüssel nutzen; er bekommt nur die Umgebung dessen, was Sie übermalt haben.
+ComfyUI braucht dafür drei Dateien im Ordner `models`: FLUX.2 klein (`diffusion_models`), den Textteil Qwen3 (`text_encoders`) und `flux2-vae` (`vae`). Einen Workflow müssen Sie nicht bauen, den schickt das Programm. Nichts verlässt Ihren Computer oder Ihr eigenes Netzwerk. Nur wenn Sie es erlauben (siehe „Modelle im Internet“), lässt sich OpenAI oder ein gleich funktionierender Dienst mit Ihrem eigenen Schlüssel nutzen; er bekommt die Umgebung dessen, was Sie übermalt haben.
 
 ### Titel, Beschreibung und Schlagwörter vom Sprachmodell
 
@@ -166,11 +166,20 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 
 - **Wo läuft das Modell?** Ein Zeichen in der Karte zeigt es: grünes Haus = dieser Computer, blau = Ihr eigenes Netz. Eine orange Wolke = das Internet. So ein Modell wird nur benutzt, wenn Sie es in den Einstellungen erlauben, und das Zeichen steht schon auf der Schaltfläche, bevor etwas gesendet wird.
 - **Einstellungen → Erweiterungen → KI-Assistent:** das Modell, das das Bild ansieht, und das zum Übersetzen, die Sprache, die Bildgröße und die Frage an das Modell. Ein größeres Bild gibt eine genauere Beschreibung, dauert aber länger.
-- **Claude, OpenAI oder ein anderer Dienst im Internet:** Wählen Sie bei „Wohin das Bild darf“ „Auch ins Internet“ und geben Sie den API-Schlüssel ein, den Sie vom Dienst bekommen haben. Der Schlüssel kommt in den Passwortspeicher des Systems (KDE Wallet, Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund), nicht in eine Datei. Der Dienst bekommt jedes Bild, das Sie beschreiben lassen, und die Nutzung kostet Geld.
 - **Frage zum Bild:** **Frage…** in der Karte Beschreibung (oder **Bild → KI → Frage zum Bild…**). Schreiben Sie, was Sie wissen möchten, zum Beispiel „Was für ein Gebäude ist das?“. Die Antwort können Sie kopieren oder in die Beschreibung übernehmen.
 - **Text übersetzen:** **Übersetzen** im Fenster mit dem ausgelesenen Text, aus einem Bild, einem PDF oder einem anderen Dokument. **Original** bringt den ausgelesenen Text zurück.
 - **Ein sprechender Dateiname:** **Name von der KI** beim Umbenennen (**F2**). Hat das Bild einen Titel, wird zuerst dieser angeboten. Ist die Aufnahmezeit bekannt, steht der Tag voran, damit die Reihenfolge bleibt. Der Name ändert sich erst, wenn Sie auf **Umbenennen** drücken.
 - Beschreibungen und Antworten können falsch sein. Lesen Sie sie, bevor Sie speichern.
+
+### Modelle im Internet
+
+Der Betrachter arbeitet mit Modellen auf Ihrem eigenen Computer, und **ohne Ihre Erlaubnis geht kein Bild ins Internet**: Wählen Sie dafür auf der Seite des KI-Assistenten oder der KI-Bildbearbeitung bei „Wohin das Bild darf“ „Auch ins Internet“. Nur ein Teil des Programms kann dorthin, die Erweiterung **Cloud-Dienste**. Wenn Sie sie unter **Einstellungen → Erweiterungen → Verwalten** ausschalten, kann gar nichts gesendet werden.
+
+- **OpenAI mit Schlüssel:** Geben Sie den API-Schlüssel ein, den Sie dort bekommen haben. Jedes Bild kostet Geld. Beschreibt, antwortet, liest Dokumente und ändert einen Teil des Bildes.
+- **Ihr ChatGPT-Abo** (Plus oder Pro): Wählen Sie in der Liste **ChatGPT** und drücken Sie **Weiter mit ChatGPT**. In Ihrem Browser öffnet sich die Seite von OpenAI, dort melden Sie sich an und erlauben es; Ihr Passwort sieht das Programm nie. Weitere Kosten entstehen nicht, die Fragen zählen zum Limit Ihres Abos. **Nutzung verwalten** zeigt den Verbrauch, **Abmelden** nimmt die Erlaubnis zurück. Das Abo beschreibt und antwortet, zeichnen kann es nicht. Für welche Abos und Länder das gilt, entscheidet OpenAI.
+- **Ein anderer Dienst,** der wie OpenAI spricht: seine Adresse bei „Andere Adresse“, beginnend mit `https://`, und der Schlüssel.
+
+Schlüssel und Anmeldung liegen im Passwortspeicher des Systems (KDE Wallet, Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund), nicht in einer Datei. Eine orange Wolke kennzeichnet alles, was Ihren Computer verlassen würde, noch vor dem Senden.
 
 ### Dokumente und Bildschirmfotos
 

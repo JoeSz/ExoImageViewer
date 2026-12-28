@@ -9,21 +9,13 @@ use base64::prelude::{Engine, BASE64_STANDARD};
 use image::{ImageFormat, RgbImage};
 use serde_json::{json, Value};
 
-use crate::comfy;
-use crate::net::{agent, place_of_server, Place, FAR, OPEN};
-use crate::part::{mask_file, Piece};
-use crate::webui;
+use super::comfy;
+use super::net::{agent, place_of_server, Place, FAR, OPEN};
+use super::part::{mask_file, Piece};
+use super::webui;
 
-/// Those that are looked for on this computer.
-pub const KNOWN: [(&str, &str); 5] = [
-    ("Lemonade", "http://127.0.0.1:13305/v1"),
-    ("stable-diffusion.cpp", "http://127.0.0.1:8368/v1"),
-    ("ComfyUI", "http://127.0.0.1:8188"),
-    ("Comfy Desktop", "http://127.0.0.1:8000"),
-    ("Automatic1111 / Forge", "http://127.0.0.1:7860"),
-];
-/// A service in the internet: only asked if the user has allowed that, and has given a key.
-pub const SERVICE: (&str, &str) = ("OpenAI", "https://api.openai.com/v1");
+/// Of this one the form is known.
+const OPENAI: &str = "https://api.openai.com/v1";
 
 const CONNECT: Duration = Duration::from_secs(3);
 /// Loading the model from a slow disk, then drawing without a graphics card.
@@ -119,7 +111,7 @@ impl Server {
     }
 
     fn kind(&self) -> Kind {
-        if self.url == SERVICE.1 {
+        if self.url == OPENAI {
             return Kind::OpenAi;
         }
         match self.ask("api/system_stats") {

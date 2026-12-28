@@ -154,7 +154,7 @@ If you have such a program already, start it and choose the model in the same pl
 
 **If your AI programs keep their models in a common folder** (for example `~/.ai/models`), the viewer finds it by itself and puts its models there, too: those of ComfyUI into `comfyui`, its own into `exoimageviewer`. What is there is not loaded again. The folder can be changed or switched off in **Settings → Plugins → AI image tools**. If your ComfyUI runs, but has no model for this, only the model is loaded.
 
-ComfyUI needs three files for it in its folder `models`: FLUX.2 klein (`diffusion_models`), the text encoder Qwen3 (`text_encoders`) and `flux2-vae` (`vae`). You need not build a workflow, the program sends it. By default nothing leaves your computer. If you allow the internet, OpenAI or another service that works the same way can be used with your own key; it only gets the surroundings of what you have painted over.
+ComfyUI needs three files for it in its folder `models`: FLUX.2 klein (`diffusion_models`), the text encoder Qwen3 (`text_encoders`) and `flux2-vae` (`vae`). You need not build a workflow, the program sends it. Nothing leaves your computer or your own network. Only if you allow it (see “Models in the internet”) can OpenAI or another service that works the same way be used with your own key; it gets the surroundings of what you have painted over.
 
 ### Title, description and tags from a language model
 
@@ -166,11 +166,20 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 
 - **Where does the model run?** A sign in the card shows it: a green house = this computer, blue = your own network. An orange cloud = the internet. Such a model is only used if you allow it in the settings, and the sign is already on the button, before anything is sent.
 - **Settings → Plugins → AI assistant:** the model that looks at the picture and the one that translates, the language, the size of the picture and what the model is asked. A larger picture gives a more exact description, but takes longer.
-- **Claude, OpenAI or another service in the internet:** choose “Into the internet, too” at “The picture may go”, and enter the API key that you got from the service. The key goes into the store of the system (KDE Wallet, Windows Credential Manager, macOS Keychain), not into a file. The service gets every picture that you have described, and using it costs money.
 - **Question about the picture:** **Question…** in the Description card (or **Image → AI → Ask about the picture…**). Type what you want to know, such as “What kind of building is this?”. The answer can be copied or put into the description.
 - **Translating a text:** **Translate** in the window with the text that was read, from a picture, a PDF or another document. **Original** brings the text back as it was read.
 - **A telling file name:** **Name from AI** when you rename a file (**F2**). If the picture has a title, that is offered first. If it is known when the picture was taken, the day stands in front, so the order stays. The name only changes when you press **Rename**.
 - Descriptions and answers can be wrong. Read them before you save them.
+
+### Models in the internet
+
+The viewer works with models on your own computer, and **no picture goes into the internet unless you allow it**: choose “Into the internet, too” at “The picture may go”, on the page of the AI assistant or of the AI image editor. Only one part of the program can go there, the plugin **Cloud services**. If you switch it off in **Settings → Plugins → Manage**, nothing can be sent at all.
+
+- **OpenAI with a key:** enter the API key that you got there. Each picture costs money. It describes, answers, reads documents and changes a part of a picture.
+- **Your ChatGPT plan** (Plus or Pro): choose **ChatGPT** in the list and press **Continue with ChatGPT**. The page of OpenAI opens in your browser, where you sign in and allow it; the program never sees your password. There are no further costs, what you ask counts for the limits of your plan. **Manage usage** shows how much is used, **Sign out** takes it back. The plan describes and answers, but it does not draw. OpenAI decides for which plans and countries it offers this.
+- **Another service** that speaks like OpenAI: its address at “Another address”, beginning with `https://`, and the key.
+
+Keys and the sign-in lie in the store of the system (KDE Wallet, Windows Credential Manager, macOS Keychain), not in a file. An orange cloud marks everything that would leave your computer, before it is sent.
 
 ### Documents and screenshots
 

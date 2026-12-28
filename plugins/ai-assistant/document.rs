@@ -3,8 +3,8 @@
 
 use serde::Deserialize;
 
-use crate::describe::{language, Tell};
-use crate::server::{Model, Question, Server};
+use super::describe::{language, Tell};
+use super::server::{Model, Question, Server};
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Page {
@@ -252,10 +252,10 @@ fn table(said: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::net::Place;
+    use super::super::server::tests::{model, serve};
+    use super::super::server::Kind;
     use super::*;
-    use crate::net::Place;
-    use crate::server::tests::{model, serve};
-    use crate::server::Kind;
     use serde_json::json;
 
     fn says(text: &str) -> (&'static str, String) {

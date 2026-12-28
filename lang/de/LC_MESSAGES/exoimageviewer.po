@@ -3141,8 +3141,8 @@ msgstr "Auch ins eigene Netz"
 msgid "Into the internet, too"
 msgstr "Auch ins Internet"
 
-msgid "Services in the internet see every picture that you have described, and cost money. You need an account and a key there."
-msgstr "Dienste im Internet bekommen jedes Bild, das Sie beschreiben lassen, und kosten Geld. Sie brauchen dort ein Konto und einen Schlüssel."
+msgid "A service in the internet sees every picture that you have described. You need an account there: with a key it costs money for each picture, with ChatGPT Plus or Pro you can use your plan."
+msgstr "Ein Dienst im Internet bekommt jedes Bild, das Sie beschreiben lassen. Sie brauchen dort ein Konto: Mit einem Schlüssel kostet es Geld pro Bild, mit ChatGPT Plus oder Pro können Sie Ihr Abo nutzen."
 
 msgid "Another address"
 msgstr "Andere Adresse"
@@ -3168,8 +3168,8 @@ msgstr "Der Dienst nimmt den Schlüssel nicht an. Entfernen Sie ihn in den Einst
 msgid "The key could not be kept: the password store of the system does not answer. {}"
 msgstr "Der Schlüssel konnte nicht abgelegt werden: Der Passwortspeicher des Systems antwortet nicht. {}"
 
-msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio, Lemonade, Claude or OpenAI: in the \"Description\" card, and Image → AI."
-msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit einem Sprachmodell von Ollama, LM Studio, Lemonade, Claude oder OpenAI: in der Karte \"Beschreibung\" und unter Bild → KI."
+msgid "Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI."
+msgstr "Gehört zum Programm. Schreibt Titel, Beschreibung und Schlagwörter mit einem Sprachmodell von Ollama, LM Studio oder Lemonade: in der Karte \"Beschreibung\" und unter Bild → KI."
 
 msgid "Own network"
 msgstr "Eigenes Netz"
@@ -3717,8 +3717,8 @@ msgstr "Ein Dienst im Internet bekommt die Umgebung dessen, was Sie übermalt ha
 msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
 msgstr "Wenn ein Modell gewählt ist: Bild → KI → Einen Teil ändern. Nur was Sie übermalt haben, ändert sich, der Rest des Bildes bleibt, wie er ist."
 
-msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 or at OpenAI: Image → AI."
-msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp, ComfyUI, Automatic1111 oder bei OpenAI: Bild → KI."
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp, ComfyUI or Automatic1111: Image → AI."
+msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp, ComfyUI oder Automatic1111: Bild → KI."
 
 msgid "The program with the model does not run. Start it, then try again."
 msgstr "Das Programm mit dem Modell läuft nicht. Starten Sie es, und versuchen Sie es noch einmal."
@@ -3851,3 +3851,90 @@ msgstr "Das Modell wird geladen…"
 
 msgid "Folder of the program"
 msgstr "Ordner des Programms"
+
+msgid "ChatGPT plan"
+msgstr "ChatGPT-Abo"
+
+msgid "Not sent: the chosen model runs in the internet, and the plugin \"Cloud services\" is switched off. Switch it on, or choose a model on this computer."
+msgstr "Nicht gesendet: Das gewählte Modell läuft im Internet, aber die Erweiterung \"Cloud-Dienste\" ist ausgeschaltet. Schalten Sie sie ein oder wählen Sie ein Modell auf diesem Computer."
+
+msgid "You are signed in. You can close this page and go back to the program."
+msgstr "Sie sind angemeldet. Sie können diese Seite schließen und zum Programm zurückkehren."
+
+msgid "Signing in did not work. You can close this page; the program says why."
+msgstr "Die Anmeldung hat nicht geklappt. Sie können diese Seite schließen, das Programm nennt den Grund."
+
+msgid "Signed out on this computer, but OpenAI has not confirmed it. To be sure, remove ExoImageViewer in the settings of ChatGPT, too."
+msgstr "Auf diesem Computer sind Sie abgemeldet, aber OpenAI hat es nicht bestätigt. Entfernen Sie ExoImageViewer zur Sicherheit auch in den Einstellungen von ChatGPT."
+
+msgid "You are not signed in with ChatGPT any more. Sign in again in the settings of the AI assistant."
+msgstr "Sie sind nicht mehr mit ChatGPT angemeldet. Melden Sie sich in den Einstellungen des KI-Assistenten neu an."
+
+msgid "You are signed in, but the program may not use your ChatGPT plan. Sign out, sign in again and allow it there."
+msgstr "Sie sind angemeldet, aber das Programm darf Ihr ChatGPT-Abo nicht nutzen. Melden Sie sich ab und neu an, und erlauben Sie es dort."
+
+msgid "Not signed in: the program was not allowed to use your plan."
+msgstr "Nicht angemeldet: Dem Programm wurde nicht erlaubt, Ihr Abo zu nutzen."
+
+msgid "Nobody has signed in in the browser, so it is not waited for any longer."
+msgstr "Im Browser hat sich niemand angemeldet, deshalb wird nicht länger gewartet."
+
+msgid "The limit of your ChatGPT plan is reached for now. \"Manage usage\" shows when it goes on."
+msgstr "Das Limit Ihres ChatGPT-Abos ist vorerst erreicht. \"Nutzung verwalten\" zeigt, wann es weitergeht."
+
+msgid "OpenAI cannot use the ChatGPT plan at the moment. Try it again later."
+msgstr "OpenAI kann das ChatGPT-Abo gerade nicht nutzen. Versuchen Sie es später noch einmal."
+
+msgid "This model cannot do that. Choose another one."
+msgstr "Dieses Modell kann das nicht. Wählen Sie ein anderes."
+
+msgid "Signing in with ChatGPT did not work. Try it again."
+msgstr "Die Anmeldung mit ChatGPT hat nicht geklappt. Versuchen Sie es noch einmal."
+
+msgid "OpenAI does not offer this for your ChatGPT plan or in your country ({})."
+msgstr "OpenAI bietet das für Ihr ChatGPT-Abo oder in Ihrem Land nicht an ({})."
+
+msgid "You are signed in with ChatGPT"
+msgstr "Sie sind mit ChatGPT angemeldet"
+
+msgid "Use your ChatGPT plan"
+msgstr "Ihr ChatGPT-Abo nutzen"
+
+msgid "Manage usage"
+msgstr "Nutzung verwalten"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Continue with ChatGPT"
+msgstr "Weiter mit ChatGPT"
+
+msgid "The page of OpenAI is open in your browser. Sign in there and allow the program to use your plan; it goes on here by itself."
+msgstr "In Ihrem Browser ist die Seite von OpenAI offen. Melden Sie sich dort an und erlauben Sie dem Programm, Ihr Abo zu nutzen; hier geht es dann von selbst weiter."
+
+msgid "You're using your ChatGPT plan"
+msgstr "Sie nutzen Ihr ChatGPT-Abo"
+
+msgid "What you ask here counts for the limits of your plan, together with ChatGPT itself. You can see and change that in the settings of ChatGPT."
+msgstr "Was Sie hier fragen, zählt zusammen mit ChatGPT selbst zum Limit Ihres Abos. Sehen und ändern können Sie das in den Einstellungen von ChatGPT."
+
+msgid "Got it"
+msgstr "Verstanden"
+
+msgid "With ChatGPT Plus or Pro, without a key and without further costs. Your password stays with OpenAI: you sign in in your own browser. The plan answers questions and describes pictures, but it does not draw."
+msgstr "Mit ChatGPT Plus oder Pro, ohne Schlüssel und ohne weitere Kosten. Ihr Passwort bleibt bei OpenAI: Sie melden sich in Ihrem eigenen Browser an. Das Abo beantwortet Fragen und beschreibt Bilder, zeichnen kann es nicht."
+
+msgid "The plugin \"Cloud services\" is switched off: no picture can go into the internet."
+msgstr "Die Erweiterung \"Cloud-Dienste\" ist ausgeschaltet: Kein Bild kann ins Internet gelangen."
+
+msgid "Nothing goes into the internet: the plugin \"Cloud services\" is switched off."
+msgstr "Ins Internet geht nichts: Die Erweiterung \"Cloud-Dienste\" ist ausgeschaltet."
+
+msgid "Show the plugins"
+msgstr "Erweiterungen zeigen"
+
+msgid "Using ChatGPT plan"
+msgstr "Mit ChatGPT-Abo"
+
+msgid "Comes with the program. Models in the internet for the AI assistant and the AI image editor: OpenAI with a key, your ChatGPT plan, or another address. Nothing is sent before you allow it on their pages; switched off, nothing can be sent at all."
+msgstr "Wird mitgeliefert. Modelle im Internet für den KI-Assistenten und die KI-Bildbearbeitung: OpenAI mit Schlüssel, Ihr ChatGPT-Abo oder eine andere Adresse. Gesendet wird erst, wenn Sie es auf deren Seiten erlauben; ausgeschaltet kann gar nichts gesendet werden."

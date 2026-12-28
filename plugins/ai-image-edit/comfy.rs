@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 use image::{Rgba, RgbaImage};
 use serde_json::{json, Value};
 
-use crate::part::Piece;
-use crate::server::Server;
+use super::part::Piece;
+use super::server::Server;
 
 /// Longer than any drawing takes, with loading the model from a slow disk.
 const LONGEST: Duration = Duration::from_secs(1800);
@@ -102,9 +102,10 @@ pub fn running(work: Option<(Server, String)>) {
     *RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = work;
 }
 
-/// The server and the number of what runs now.
-pub fn to_stop() -> Option<(Server, String)> {
-    RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take()
+/// Ends what runs in the program for this plugin.
+pub fn stop() {
+    let running = RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take();
+    running.iter().for_each(|(server, id)| server.stop(id));
 }
 
 /// What the history says about the work: nothing yet, the picture, or why there is none.

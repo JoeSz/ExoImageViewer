@@ -5,7 +5,7 @@ use super::*;
 use crate::assistant::{Server, REACHES};
 use crate::comfy_setup::{self, Card, Step};
 use crate::model_program::{self, Started};
-use crate::plugins::{Answer, Job, Problem, Progress};
+use crate::plugins::Problem;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -528,37 +528,6 @@ fn reach_of(window: &SettingsWindow) -> String {
     REACHES[window.get_editor_reach().clamp(0, 2) as usize].into()
 }
 
-/// Asks the plugin on a thread of its own; `then` gets the answer with the window, if that is still there.
-fn ask(
-    action: &'static str,
-    set: Vec<(&'static str, String)>,
-    then: impl FnOnce(&SettingsWindow, Result<serde_json::Value, String>) + Send + 'static,
-) {
-    let (Some(plugin), Some(ui)) = (plugins::image_editor(), editors::window()) else { return };
-    let work = move || {
-        let job = Job { action: action.into(), image: None, part: None, path: PathBuf::new(), set };
-        let progress = Progress {
-            report: Box::new(|_| ()),
-            cancelled: Arc::default(),
-            used: Mutex::default(),
-            other: None,
-        };
-        match crate::plugins::run(&plugin, &job, &progress) {
-            Ok(Answer::Data(data)) => Ok(data),
-            Ok(_) => Ok(serde_json::Value::Null),
-            Err(Problem::Said(why)) => Err(why),
-            Err(other) => Err(format!("{other:?}")),
-        }
-    };
-    in_thread(&ui, work, move |_, answer| {
-        SETTINGS_WINDOW.with_borrow(|window| {
-            if let Some(window) = window {
-                then(window, answer);
-            }
-        });
-    });
-}
-
 /// In the user's language.
 fn reason(why: &str) -> SharedString {
     let Some(ui) = editors::window() else { return why.into() };
@@ -582,21 +551,21 @@ pub fn problem(ui: &MainWindow, problem: Problem) -> SharedString {
     }
 }
 
-/// Gives the key to the plugin, which puts it into the store of the system; "" takes it out again. It is kept nowhere here.
 fn keep_key(window: &SettingsWindow, key: &str) {
-    let set = vec![
-        ("server", window.get_editor_server_url().to_string()),
-        ("farthest", reach_of(window)),
-        ("key", key.trim().to_string()),
-    ];
-    ask("key", set, |window, answer| match answer {
-        Ok(_) => look(window),
-        Err(why) => window.set_editor_problem(reason(&why)),
+    cloud::keep_key(&window.get_editor_server_url(), key, |ui, result| {
+        SETTINGS_WINDOW.with_borrow(|window| {
+            let Some(window) = window else { return };
+            match result {
+                Ok(()) => look(window),
+                Err(why) => window.set_editor_problem(problem(ui, why)),
+            }
+        });
     });
 }
 
 /// 0 = not yet, 1 = looking, 2 = these are there, 3 = there is none.
 fn look(window: &SettingsWindow) {
+    let (Some(plugin), Some(ui)) = (plugins::image_editor(), editors::window()) else { return };
     if window.get_editor_state() == 1 {
         return;
     }
@@ -610,9 +579,10 @@ fn look(window: &SettingsWindow) {
         (true, false) => seen,
         _ => settings.server.clone(),
     };
-    let set = vec![("server", asked.clone()), ("farthest", reach_of(window))];
-    ask("servers", set, move |window, answer| {
-        let all = answer.map(|list| Server::all(&list.to_string())).unwrap_or_default();
+    let set = vec![("of", "editor".into()), ("server", asked.clone()), ("farthest", reach_of(window))];
+    let far = cloud::plugin();
+    let work = move || cloud::servers(&plugin, far.as_deref(), set);
+    let show = move |window: &SettingsWindow, all: Vec<Server>| {
         // What was typed is there to say what is wrong with it.
         let wrong =
             all.iter().find(|server| !typed.is_empty() && server.url == asked && !server.problem.is_empty());
@@ -643,6 +613,13 @@ fn look(window: &SettingsWindow) {
             show_server(window, server, model);
         }
         FOUND.set(there);
+    };
+    in_thread(&ui, work, move |_, all| {
+        SETTINGS_WINDOW.with_borrow(|window| {
+            if let Some(window) = window {
+                show(window, all);
+            }
+        });
     });
 }
 

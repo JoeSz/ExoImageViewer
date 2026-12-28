@@ -6,7 +6,8 @@ import { Button, CheckBox, LineEdit } from "std-widgets.slint";
 import { SetUpBox } from "set_up.slint";
 import { ChoiceBox } from "fields.slint";
 import { PlaceChip } from "assistant.slint";
-import { Hint, Row } from "assistant_settings.slint";
+import { CloudAccount, CloudHint } from "cloud_account.slint";
+import { Hint, Row } from "rows.slint";
 
 export component ImageEditorSettings inherits VerticalLayout {
     in property <bool> looking;
@@ -19,6 +20,8 @@ export component ImageEditorSettings inherits VerticalLayout {
     // 0 = this computer, 1 = also the own network, 2 = also the internet.
     in-out property <int> reach;
     in property <bool> has-key;
+    in property <bool> cloud-there;
+    callback show-plugins();
     in-out property <string> address;
     in property <string> problem;
     // The file that starts the program.
@@ -54,7 +57,6 @@ export component ImageEditorSettings inherits VerticalLayout {
     callback setup-refuse();
     callback setup-halt();
     callback setup-remove();
-    property <string> typed-key;
     spacing: 8px;
 
     if root.looking: Hint {
@@ -121,31 +123,13 @@ export component ImageEditorSettings inherits VerticalLayout {
             }
         }
     }
-    if root.found && root.place == "internet": Row {
-        label: root.has-key ? @tr("The key is in the store of the system") : @tr("Key (it goes into the store of the system)");
-        if !root.has-key: LineEdit {
-            width: 230px;
-            input-type: password;
-            placeholder-text: "sk-…";
-            edited(text) => {
-                root.typed-key = text;
-            }
-            accepted(text) => {
-                root.keep-key(text);
-                root.typed-key = "";
-            }
-        }
-        Button {
-            width: 102px;
-            text: root.has-key ? @tr("Remove") : @tr("Store it");
-            enabled: root.has-key || root.typed-key != "";
-            clicked => {
-                root.keep-key(root.has-key ? "" : root.typed-key);
-                root.typed-key = "";
-            }
+    if root.found && root.place == "internet": CloudAccount {
+        has-key: root.has-key;
+        keep-key(key) => {
+            root.keep-key(key);
         }
     }
-    if root.found: Row {
+    if root.found && (root.models.length > 0 || root.place != "internet"): Row {
         label: @tr("Draws");
         ChoiceBox {
             width: 340px;
@@ -157,15 +141,23 @@ export component ImageEditorSettings inherits VerticalLayout {
         label: @tr("The picture may go");
         ChoiceBox {
             width: 340px;
-            model: [@tr("Nowhere: only models on this computer"), @tr("Into the own network, too"), @tr("Into the internet, too")];
+            // (Farther only with the plugin for it, or if it was chosen before.)
+            model: root.cloud-there || root.reach == 2
+                ? [@tr("Nowhere: only models on this computer"), @tr("Into the own network, too"), @tr("Into the internet, too")]
+                : [@tr("Nowhere: only models on this computer"), @tr("Into the own network, too")];
             current-index <=> root.reach;
             selected => {
                 root.look();
             }
         }
     }
-    if root.reach == 2: Hint {
+    CloudHint {
+        there: root.cloud-there;
+        allowed: root.reach == 2;
         text: @tr("A service in the internet gets the surroundings of what you have painted over, and costs money. You need an account and a key there.");
+        show-plugins => {
+            root.show-plugins();
+        }
     }
     Row {
         label: @tr("Another address");

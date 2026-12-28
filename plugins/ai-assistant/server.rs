@@ -1,32 +1,23 @@
-// The servers that run models: Ollama in its own language (only there the size of the context can be said), Claude in its own,
-// LM Studio, Lemonade, OpenAI and all others in that of OpenAI.
+// The servers that run models: Ollama in its own language (only there the size of the context can be said), LM Studio, Lemonade,
+// OpenAI and all others in that of OpenAI: "chat/completions", or the newer "responses".
 
 use std::io::{BufRead, BufReader};
 use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use crate::net::{agent, place_of_server, Place, FAR, OPEN};
+use super::net::{agent, place_of_server, Place, FAR, OPEN};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Ollama,
     OpenAi,
-    Claude,
+    /// The newer form of OpenAI. The address ends with "/responses".
+    Responses,
 }
 
-/// Name, address and language of those that are looked for.
-pub const KNOWN: [(&str, &str, Kind); 3] = [
-    ("Ollama", "http://127.0.0.1:11434", Kind::Ollama),
-    ("LM Studio", "http://127.0.0.1:1234/v1", Kind::OpenAi),
-    ("Lemonade", "http://127.0.0.1:13305/v1", Kind::OpenAi),
-];
-
-/// Services in the internet: only asked if the user has allowed that, and has given a key.
-pub const SERVICES: [(&str, &str, Kind); 2] =
-    [("Claude", "https://api.anthropic.com/v1", Kind::Claude), ("OpenAI", OPENAI, Kind::OpenAi)];
+/// The service itself takes some words that all others with its language do not know.
 const OPENAI: &str = "https://api.openai.com/v1";
-const CLAUDE_VERSION: &str = "2026-10-21";
 
 const CONNECT: Duration = Duration::from_secs(3);
 /// Loading a model of 20 GB from a slow disk.
@@ -39,8 +30,6 @@ pub struct Model {
     pub sees: Option<bool>,
     /// Where it really runs if that is somewhere else than the server.
     pub cloud: String,
-    /// It can be told not to think much (Claude).
-    pub effort: bool,
 }
 
 pub struct Server {
@@ -89,16 +78,11 @@ impl Server {
         self.key.is_some()
     }
 
-    /// The headers by which the server knows the user.
+    /// The header by which the server knows the user.
     fn signed<B>(&self, request: ureq::RequestBuilder<B>) -> ureq::RequestBuilder<B> {
-        let request = match self.kind {
-            Kind::Claude => request.header("anthropic-version", CLAUDE_VERSION),
-            _ => request,
-        };
-        match (&self.key, self.kind) {
-            (None, _) => request,
-            (Some(key), Kind::Claude) => request.header("x-api-key", key),
-            (Some(key), _) => request.header("Authorization", format!("Bearer {key}")),
+        match &self.key {
+            Some(key) => request.header("Authorization", format!("Bearer {key}")),
+            None => request,
         }
     }
 
@@ -120,7 +104,19 @@ impl Server {
     fn get(&self, url: &str) -> Result<Value, String> {
         let request = self.signed(self.agent(Duration::from_secs(10)).get(url));
         let answer = request.call().map_err(|err| err.to_string())?;
-        read(answer).map_err(|why| self.without_key(why))
+        self.read(answer)
+    }
+
+    /// The whole answer, or what the server says is wrong.
+    fn read(&self, answer: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
+        let unknown = answer.status() == 401 && self.kind == Kind::Responses;
+        read(answer).map_err(|why| {
+            if unknown && !why.starts_with(PLAN) {
+                format!("{PLAN}signed-out")
+            } else {
+                self.without_key(why)
+            }
+        })
     }
 
     fn post(
@@ -149,10 +145,11 @@ impl Server {
                 let chats = |model: &&Value| self.url != OPENAI || is_openai_chat(model);
                 Ok(all.iter().filter(chats).filter_map(|model| openai_model(model, &own)).collect())
             }
-            Kind::Claude => {
-                let list = self.get(&format!("{}/models?limit=100", self.url))?;
-                let all = list["data"].as_array().cloned().unwrap_or_default();
-                Ok(all.iter().filter_map(claude_model).collect())
+            Kind::Responses => {
+                let root = self.url.trim_end_matches("/responses");
+                let list = self.get(&format!("{root}/models"))?;
+                let all = list["models"].as_array().or(list["data"].as_array());
+                Ok(all.into_iter().flatten().filter_map(listed_model).collect())
             }
         }
     }
@@ -177,7 +174,7 @@ impl Server {
         let named = name.ends_with(":cloud") || name.ends_with("-cloud");
         let cloud =
             cloud.filter(|host| !host.is_empty()).or(named.then_some("ollama.com")).unwrap_or_default();
-        Some(Model { sees: can("vision"), cloud: cloud.to_string(), effort: false, name })
+        Some(Model { sees: can("vision"), cloud: cloud.to_string(), name })
     }
 
     /// Asks, and gives every piece of the answer as it comes; the first one means that the model is there.
@@ -192,11 +189,15 @@ impl Server {
         let (url, body) = match self.kind {
             Kind::Ollama => (format!("{}/api/chat", self.url), ollama_question(question)),
             Kind::OpenAi => (format!("{}/chat/completions", self.url), self.openai_question(question)),
-            Kind::Claude => (format!("{}/messages", self.url), claude_question(question)),
+            Kind::Responses => (self.url.clone(), responses_question(question, true)),
         };
-        let answer = self.post(&url, &body, ANSWER)?;
+        let mut answer = self.post(&url, &body, ANSWER)?;
+        if answer.status() == 400 && self.kind == Kind::Responses && question.schema.is_some() {
+            // (Not every model takes the form of the answer from there: then it is said in words.)
+            answer = self.post(&url, &responses_question(question, false), ANSWER)?;
+        }
         if !answer.status().is_success() {
-            return Err(self.without_key(read(answer).err().unwrap_or_default()));
+            return Err(self.read(answer).err().unwrap_or_default());
         }
         let mut complete = false;
         for line in BufReader::new(answer.into_body().into_reader()).lines() {
@@ -213,18 +214,19 @@ impl Server {
                 return Err(self.without_key(why));
             }
             let choice = &said["choices"][0];
+            let kind = said["type"].as_str().unwrap_or_default();
             let text = said["message"]["content"].as_str().or(choice["delta"]["content"].as_str());
-            let text = text.or(said["delta"]["text"].as_str());
+            let text = text.or(said["delta"].as_str().filter(|_| kind == "response.output_text.delta"));
             piece(text.unwrap_or_default())?;
             let reason = said["done_reason"].as_str().or(choice["finish_reason"].as_str());
-            let reason = reason.or(said["delta"]["stop_reason"].as_str());
-            if matches!(reason, Some("length" | "max_tokens")) {
+            let reason = reason.or(said["response"]["incomplete_details"]["reason"].as_str());
+            if matches!(reason, Some("length" | "max_output_tokens")) {
                 return Err(TOO_LONG.into());
             }
-            if matches!(reason, Some("refusal" | "content_filter")) {
+            if reason == Some("content_filter") || kind == "response.refusal.done" {
                 return Err(REFUSED.into());
             }
-            if said["done"] == true || reason.is_some() {
+            if said["done"] == true || reason.is_some() || kind == "response.completed" {
                 complete = true;
                 break;
             }
@@ -245,10 +247,21 @@ pub const WRONG_KEY: &str = "wrong key";
 pub const NO_KEY: &str = "no key";
 
 fn error_of(said: &Value) -> Option<String> {
-    let error = said.get("error")?;
-    let text = error["message"].as_str().or(error.as_str())?;
-    Some(text.chars().take(300).collect())
+    let of_answer = said["response"].get("error").filter(|error| !error.is_null());
+    let error = of_answer.or(said.get("error"));
+    let code = error.and_then(|error| error["code"].as_str()).unwrap_or_default();
+    if PLAN_CODES.iter().any(|begin| code.starts_with(begin)) {
+        return Some(format!("{PLAN}{code}"));
+    }
+    let text = error.and_then(|error| error["message"].as_str().or(error.as_str()));
+    let text =
+        text.or(said["message"].as_str().filter(|_| said["type"] == "error")).or(said["detail"].as_str());
+    Some(text?.chars().take(300).collect())
 }
+
+/// How the reasons begin that have to do with the ChatGPT plan of the user. (The viewer has the words: src/app/cloud.rs.)
+pub const PLAN: &str = "chatgpt: ";
+const PLAN_CODES: [&str; 2] = ["subscription_sharing_", "chatpass_"];
 
 /// The whole answer; for an error what the server says about it.
 fn read(answer: ureq::http::Response<ureq::Body>) -> Result<Value, String> {
@@ -280,7 +293,6 @@ fn openai_model(listed: &Value, lm_studio: &Value) -> Option<Model> {
     Some(Model {
         sees: kind.map(|kind| kind == "vlm").or(labelled("vision")),
         cloud: listed["cloud_provider"].as_str().unwrap_or_default().to_string(),
-        effort: false,
         name,
     })
 }
@@ -327,41 +339,47 @@ fn is_openai_chat(model: &Value) -> bool {
     chat && !other.iter().any(|word| name.contains(word)) && !name.starts_with("omni")
 }
 
-fn claude_model(listed: &Value) -> Option<Model> {
-    let can = |what: &str| listed["capabilities"][what]["supported"].as_bool();
-    Some(Model {
-        name: listed["id"].as_str()?.to_string(),
-        sees: Some(can("image_input").unwrap_or(true)),
-        cloud: String::new(),
-        effort: can("effort").unwrap_or(false),
-    })
+/// From the list for "responses": only what is meant to be chosen.
+fn listed_model(listed: &Value) -> Option<Model> {
+    if listed["visibility"].as_str().is_some_and(|visibility| visibility != "list") {
+        return None;
+    }
+    let name = listed["slug"].as_str().or(listed["id"].as_str())?.to_string();
+    let takes = listed["input_modalities"].as_array();
+    Some(Model { sees: takes.map(|all| all.iter().any(|one| one == "image")), cloud: String::new(), name })
 }
 
 /// Thinking counts as a part of the answer, and some models cannot do without.
 const THINKING: usize = 4000;
 
-fn claude_question(question: &Question) -> Value {
-    let mut content = Vec::new();
+/// Nothing is kept there ("store"). The length of the answer and the temperature cannot be said in this form.
+fn responses_question(question: &Question, with_schema: bool) -> Value {
+    let mut content = vec![json!({ "type": "input_text", "text": question.text })];
     if let Some(picture) = question.picture {
-        let source = json!({ "type": "base64", "media_type": "image/jpeg", "data": encoded(picture) });
-        content.push(json!({ "type": "image", "source": source }));
+        let url = format!("data:image/jpeg;base64,{}", encoded(picture));
+        content.push(json!({ "type": "input_image", "image_url": url }));
     }
-    content.push(json!({ "type": "text", "text": question.text }));
-    // (No temperature: the newer models refuse it.)
     let mut body = json!({
         "model": question.model.name,
-        "max_tokens": question.answer + THINKING,
+        "store": false,
         "stream": true,
-        "messages": [{ "role": "user", "content": content }],
+        "input": [{ "type": "message", "role": "user", "content": content }],
     });
-    if let Some(schema) = &question.schema {
-        body["output_config"]["format"] = json!({ "type": "json_schema", "schema": schema });
+    let mut told = question.system.to_string();
+    match &question.schema {
+        Some(schema) if with_schema => {
+            let form = json!({ "type": "json_schema", "name": "answer", "strict": true, "schema": schema });
+            body["text"]["format"] = form;
+        }
+        Some(schema) => {
+            told += &format!(
+                "\n\nAnswer only with a JSON object of this form, without anything around it: {schema}"
+            );
+        }
+        None => {}
     }
-    if question.model.effort {
-        body["output_config"]["effort"] = json!("low");
-    }
-    if !question.system.is_empty() {
-        body["system"] = json!(question.system);
+    if !told.trim().is_empty() {
+        body["instructions"] = json!(told.trim());
     }
     body
 }
@@ -459,7 +477,7 @@ pub mod tests {
     }
 
     pub fn model(name: &str) -> Model {
-        Model { name: name.into(), sees: Some(true), cloud: String::new(), effort: false }
+        Model { name: name.into(), sees: Some(true), cloud: String::new() }
     }
 
     fn question(model: &Model) -> Question<'_> {
@@ -550,38 +568,54 @@ pub mod tests {
     }
 
     #[test]
-    fn claude_is_asked_in_its_own_language() {
-        let list = json!({ "data": [
-            { "id": "claude-haiku-5-5", "capabilities": { "image_input": { "supported": true }, "effort": { "supported": true } } },
-            { "id": "claude-old" },
+    fn the_newer_form_of_openai() {
+        let list = json!({ "models": [
+            { "slug": "gpt-a", "visibility": "list", "input_modalities": ["text", "image"] },
+            { "slug": "gpt-b", "visibility": "list" },
+            { "slug": "gpt-hidden", "visibility": "hide" },
         ]});
         let events = concat!(
-            "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"content\":[]}}\n\n",
-            "event: ping\ndata: {\"type\":\"ping\"}\n\n",
-            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Good \"}}\n\n",
-            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"day\"}}\n\n",
-            "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n",
+            "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"error\":null,\"incomplete_details\":null}}\n\n",
+            "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Good \"}\n\n",
+            "data: {\"type\":\"response.reasoning_summary_text.delta\",\"delta\":\"hm\"}\n\n",
+            "data: {\"type\":\"response.output_text.delta\",\"delta\":\"day\"}\n\n",
         );
-        let (url, asked) =
-            serve(vec![("/v1/models?limit=100", list.to_string()), ("/v1/messages", events.into())]);
-        let server = Server::new(Kind::Claude, &format!("{url}/v1"), Place::Here)
+        let end = "data: {\"type\":\"response.completed\",\"response\":{\"error\":null}}\n\n";
+        let whole = format!("{events}{end}");
+        let (url, asked) = serve(vec![("/v1/models", list.to_string()), ("/v1/responses", whole)]);
+        let server = Server::new(Kind::Responses, &format!("{url}/v1/responses"), Place::Here)
             .unwrap()
             .with_key(Some("secret".into()));
         let models = server.models().unwrap();
-        assert_eq!(
-            models.iter().map(|m| (m.sees, m.effort)).collect::<Vec<_>>(),
-            [(Some(true), true), (Some(true), false)]
-        );
+        let seen: Vec<_> = models.iter().map(|m| (m.name.as_str(), m.sees)).collect();
+        assert_eq!(seen, [("gpt-a", Some(true)), ("gpt-b", None)]);
         assert_eq!(told(&server, &models[0]).unwrap(), "Good day");
         let (_, body) = asked.lock().unwrap()[1].clone();
-        assert_eq!(body["messages"][0]["content"][0]["source"]["data"], "anBn");
-        assert_eq!((&body["output_config"]["effort"], &body["system"]), (&json!("low"), &json!("be kind")));
-        assert!(body.get("temperature").is_none());
-        assert!(!body.to_string().contains("secret"));
-        let refused = events.replace("end_turn", "refusal");
-        let (url, _) = serve(vec![("/v1/messages", refused)]);
-        let server = Server::new(Kind::Claude, &format!("{url}/v1"), Place::Here).unwrap();
-        assert_eq!(told(&server, &models[0]).unwrap_err(), REFUSED);
+        assert_eq!((&body["store"], &body["stream"]), (&json!(false), &json!(true)));
+        assert_eq!(body["instructions"], "be kind");
+        assert_eq!(body["input"][0]["content"][1]["image_url"], "data:image/jpeg;base64,anBn");
+        assert_eq!(body["text"]["format"]["type"], "json_schema");
+        // The service refuses these.
+        for word in ["temperature", "max_output_tokens", "metadata", "truncation"] {
+            assert!(body.get(word).is_none(), "{word}");
+        }
+        let in_words = responses_question(&question(&models[0]), false);
+        assert!(in_words.get("text").is_none());
+        assert!(in_words["instructions"].as_str().unwrap().starts_with("be kind\n\nAnswer only with a JSON"));
+
+        // Only "completed" is an answer, and what the plan does not allow has a name.
+        let failed = "data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"subscription_sharing_usage_limit_exceeded\",\"message\":\"x\"}}}\n\n";
+        let cut = "data: {\"type\":\"response.incomplete\",\"response\":{\"incomplete_details\":{\"reason\":\"max_output_tokens\"}}}\n\n";
+        for (last, why) in [
+            ("", "the server ended without an answer"),
+            (failed, "chatgpt: subscription_sharing_usage_limit_exceeded"),
+            (cut, TOO_LONG),
+        ] {
+            let (url, _) = serve(vec![("/v1/responses", format!("{events}{last}"))]);
+            let server = Server::new(Kind::Responses, &format!("{url}/v1/responses"), Place::Here).unwrap();
+            assert_eq!(told(&server, &models[0]).unwrap_err(), why);
+        }
+        assert_eq!(error_of(&json!({ "detail": "not here" })).as_deref(), Some("not here"));
     }
 
     #[test]

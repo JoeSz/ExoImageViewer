@@ -1,0 +1,21 @@
+api = 2
+type = "program"
+name = "Cloud services"
+names = { de = "Cloud-Dienste", hu = "Felhős szolgáltatások" }
+version = "1.0.0"
+file = "cloud-services"
+
+# These two are in no menu: with this plugin the AI assistant and the AI image editor can also choose a model in the internet, and
+# the viewer brings the work here (src/app/cloud.rs).
+[[action]]
+id = "describe"
+label = "Descriptions, questions and documents with a model in the internet"
+labels = { de = "Beschreibungen, Fragen und Dokumente mit einem Modell im Internet", hu = "Leírások, kérdések és dokumentumok internetes modellel" }
+output = "data"
+
+[[action]]
+id = "change"
+label = "Changing a part of a picture at a service"
+labels = { de = "Einen Teil des Bildes bei einem Dienst ändern", hu = "A kép egy részének átrajzolása egy szolgáltatásnál" }
+input = "marked"
+output = "data"

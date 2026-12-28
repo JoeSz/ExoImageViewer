@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::assistant::{
-    begin, choose, finish, seconds_left, Server, Step, Written, NO_TRANSLATOR, PROMPT, REACHES, SIDES,
+    begin, choose, finish, seconds_left, Server, Step, Written, CHATGPT, NO_TRANSLATOR, PROMPT, REACHES,
+    SIDES,
 };
 use crate::plugins::{Answer, Job, Plugin, Problem, Progress};
 use crate::{AssistantStep, AssistantView};
@@ -107,6 +108,7 @@ pub fn connect(ui: &MainWindow) {
             ui.set_assistant_name_state(SharedString::new());
         }
     });
+    ui.on_assistant_use(cloud::show_use);
     ui.on_assistant_settings(action(ui, |ui| plugins::show_settings(ui, crate::plugins::ASSISTANT)));
 }
 
@@ -140,12 +142,14 @@ pub fn saved(path: &Path) {
 /// The state of the card for the picture that is shown.
 pub fn show(ui: &MainWindow) {
     let shown = with_state(|st| st.info_path.clone()).unwrap_or_default();
+    let server = with_state(|st| st.settings.assistant.server.clone());
     let mut view = AssistantView {
         offered: plugins::assistant().is_some(),
         ready: READY.with_borrow(|ready| ready.contains_key(&shown)),
         // Before anything is sent: where it would go.
         place: with_state(|st| st.settings.assistant.place.as_str().into()),
-        server: with_state(|st| host_of(&st.settings.assistant.server)).into(),
+        server: shown_server(ui, &server),
+        plan: server == CHATGPT,
         ..Default::default()
     };
     PROBLEM.with_borrow(|problem| {
@@ -159,7 +163,7 @@ pub fn show(ui: &MainWindow) {
         view.works = work.path == shown && matches!(work.purpose, Purpose::Describe | Purpose::Question(_));
         view.busy = !view.works;
         view.place = work.place.as_str().into();
-        view.server = host_of(&work.server).into();
+        view.server = shown_server(ui, &work.server);
         view.text = work.text.as_str().into();
         view.left = seconds_left(&work.steps).map(seconds).unwrap_or_default();
         let step = |step: &Step| AssistantStep {
@@ -189,7 +193,15 @@ pub fn show(ui: &MainWindow) {
     ui.set_assistant(view);
 }
 
-/// "api.anthropic.com"
+fn shown_server(ui: &MainWindow, url: &str) -> SharedString {
+    if url == CHATGPT {
+        tr(ui).invoke_cloud_plan()
+    } else {
+        host_of(url).into()
+    }
+}
+
+/// "api.openai.com"
 fn host_of(url: &str) -> String {
     url.split("://").last().and_then(|rest| rest.split(['/', ':']).next()).unwrap_or_default().to_string()
 }
@@ -302,6 +314,11 @@ fn start_with(
     more: Vec<(&'static str, String)>,
 ) -> bool {
     let Some(plugin) = plugins::assistant() else { return false };
+    let place = with_state(|st| st.settings.assistant.place.clone());
+    let Some(plugin) = cloud::worker(plugin, &place) else {
+        cloud::missing(ui);
+        return false;
+    };
     if WORK.with_borrow(Option::is_some) {
         ui.set_info_note(tr(ui).invoke_assistant_one_at_a_time());
         return false;
@@ -434,7 +451,12 @@ fn told(said: Said) {
             }
             Said::Place { place } => {
                 work.place = place.clone();
-                with_state(|st| st.settings.assistant.place = place);
+                // (With the plugin for the internet it stays that one, also if a step was done nearer.)
+                with_state(|st| {
+                    if st.settings.assistant.place != "internet" {
+                        st.settings.assistant.place = place;
+                    }
+                });
             }
             Said::Piece { text } => work.text = text,
             Said::Part { part, of } => work.part = (part, of),
@@ -506,6 +528,9 @@ fn described(ui: &MainWindow, path: &Path, json: &str) {
     }
 }
 
+/// So the reasons begin that have to do with the ChatGPT plan (plugins/ai-assistant/server.rs).
+const OF_PLAN: &str = "chatgpt: ";
+
 /// In the user's language; "": the user has stopped it.
 pub fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
     let t = tr(ui);
@@ -513,6 +538,11 @@ pub fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
         Problem::Cancelled => SharedString::new(),
         Problem::Said(why) if why == "not allowed: not encrypted" => t.invoke_assistant_not_encrypted(),
         Problem::Said(why) if why.starts_with("not allowed: ") => t.invoke_assistant_too_far(),
+        Problem::Said(why) if why.contains(OF_PLAN) => {
+            // ("no answer: " may stand before it.)
+            let code = why.split(OF_PLAN).last().unwrap_or_default();
+            t.invoke_cloud_problem(code.trim_start_matches("subscription_sharing_").into())
+        }
         Problem::Said(why) if why.ends_with("wrong key") => t.invoke_assistant_wrong_key(),
         Problem::Said(why) if why.starts_with("no store: ") => {
             t.invoke_assistant_no_store(why.trim_start_matches("no store: ").into())
@@ -578,6 +608,7 @@ pub fn connect_settings(window: &SettingsWindow) {
 /// When the settings open: nothing is asked before the page of the assistant is seen.
 pub fn fill(window: &SettingsWindow) {
     let settings = with_state(|st| st.settings.assistant.clone());
+    window.set_cloud_new(false);
     let place = |all: &[&str], one: &str| all.iter().position(|other| *other == one).unwrap_or(0) as i32;
     window.set_assistant_state(0);
     window.set_assistant_language(place(&LANGUAGES, &settings.language));
@@ -596,32 +627,10 @@ fn reach_of(window: &SettingsWindow) -> String {
     REACHES[window.get_assistant_reach().clamp(0, 2) as usize].into()
 }
 
-/// Gives the key to the plugin, which puts it into the store of the system; "" takes it out again. It is kept nowhere here.
 fn keep_key(window: &SettingsWindow, key: &str) {
-    let (Some(plugin), Some(ui)) = (plugins::assistant(), editors::window()) else { return };
-    let settings = crate::assistant::AssistantSettings {
-        server: window.get_assistant_server_url().to_string(),
-        reach: reach_of(window),
-        ..Default::default()
-    };
-    let mut set = settings.told("en");
-    set.push(("key", key.trim().to_string()));
-    let work = move || {
-        let progress = Progress {
-            report: Box::new(|_| ()),
-            cancelled: Arc::default(),
-            used: Default::default(),
-            other: None,
-        };
-        match ask(&plugin, "key", set, None, &progress) {
-            Ok(_) => Ok(()),
-            Err(problem) => Err(problem),
-        }
-    };
-    in_thread(&ui, work, |ui, result| {
-        SETTINGS_WINDOW.with(|cell| {
-            let cell = cell.borrow();
-            let Some(window) = cell.as_ref() else { return };
+    cloud::keep_key(&window.get_assistant_server_url(), key, |ui, result| {
+        SETTINGS_WINDOW.with_borrow(|window| {
+            let Some(window) = window else { return };
             match result {
                 Ok(()) => look_for_servers(window),
                 Err(problem) => window.set_assistant_problem(reason(ui, problem)),
@@ -646,20 +655,12 @@ fn look_for_servers(window: &SettingsWindow) {
     // The one that is chosen in the window stays chosen.
     let seen = window.get_assistant_server_url();
     let asked = if typed.is_empty() && !seen.is_empty() { seen.to_string() } else { settings.server.clone() };
-    let work = move || {
-        let progress = Progress {
-            report: Box::new(|_| ()),
-            cancelled: Arc::default(),
-            used: Default::default(),
-            other: None,
-        };
-        ask(&plugin, "servers", settings.told("en"), None, &progress)
-    };
-    in_thread(&ui, work, move |ui, answer| {
+    let far = cloud::plugin();
+    let work = move || cloud::servers(&plugin, far.as_deref(), settings.told("en"));
+    in_thread(&ui, work, move |ui, all| {
         SETTINGS_WINDOW.with(|cell| {
             let cell = cell.borrow();
             let Some(window) = cell.as_ref() else { return };
-            let all = answer.map(|json| Server::all(&json)).unwrap_or_default();
             // What was typed is there to say what is wrong with it.
             let wrong = all
                 .iter()
@@ -671,6 +672,7 @@ fn look_for_servers(window: &SettingsWindow) {
                 server.problem.is_empty()
                     || server.problem == "no key"
                     || server.problem.ends_with("wrong key")
+                    || server.problem.starts_with(OF_PLAN)
             };
             let there: Vec<Server> = all.into_iter().filter(usable).collect();
             show_servers(window, there, &asked);
@@ -725,7 +727,10 @@ fn fill_models(window: &SettingsWindow, server: &Server, eyes: &str, words: &str
     window.set_assistant_server_url(server.url.as_str().into());
     let hidden = server.models.iter().filter(|model| !far && !model.cloud.is_empty()).count();
     window.set_assistant_in_cloud(hidden as i32);
-    window.set_assistant_has_key(server.key);
+    // (Signed in, but something is wrong with the plan: then the button is for signing out.)
+    let plan = server.url == CHATGPT;
+    window.set_assistant_plan(plan);
+    window.set_assistant_has_key(server.key || plan && server.problem.contains("no-plan"));
     let why = editors::window().filter(|_| !matches!(server.problem.as_str(), "" | "no key"));
     if let Some(ui) = why {
         window.set_assistant_problem(reason(&ui, Problem::Said(server.problem.clone())));
@@ -752,7 +757,9 @@ pub fn take(window: &SettingsWindow) {
         settings.prompt = if prompt == PROMPT.trim() { String::new() } else { prompt };
         // (Only what was seen: a server that does not run now stays chosen.)
         if let (true, Some(server), Some(model)) = (looked, server, model) {
-            let cloud = server.models.iter().any(|one| one.name == model.as_str() && !one.cloud.is_empty());
+            let cloud =
+                |name: &str| server.models.iter().any(|one| one.name == name && !one.cloud.is_empty());
+            let cloud = cloud(&model) || cloud(&translator);
             settings.place = if cloud { "internet".into() } else { server.place };
             (settings.server, settings.model, settings.translator) =
                 (server.url, model.to_string(), translator);

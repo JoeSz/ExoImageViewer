@@ -1,0 +1,150 @@
+// How the user is known to a service in the internet: with a key, or with his ChatGPT plan (src/app/cloud.rs). In the settings of the
+// AI assistant and of the AI image editor.
+
+import { Theme } from "tr.slint";
+import { Button, LineEdit } from "std-widgets.slint";
+import { Hint, Row } from "rows.slint";
+
+export component CloudAccount inherits VerticalLayout {
+    // The ChatGPT plan is chosen, not a service with a key.
+    in property <bool> plan;
+    // A key is stored, or somebody is signed in.
+    in property <bool> has-key;
+    // The page for signing in is open in the browser.
+    in property <bool> signs-in;
+    // Signed in just now.
+    in property <bool> is-new;
+    // "" = remove it.
+    callback keep-key(string);
+    callback sign-in();
+    callback sign-out();
+    callback stop();
+    callback show-use();
+    callback understood();
+    property <string> typed-key;
+    spacing: 8px;
+
+    if !root.plan: Row {
+        label: root.has-key ? @tr("The key is in the store of the system") : @tr("Key (it goes into the store of the system)");
+        if !root.has-key: LineEdit {
+            width: 230px;
+            input-type: password;
+            placeholder-text: "sk-…";
+            edited(text) => {
+                root.typed-key = text;
+            }
+            accepted(text) => {
+                root.keep-key(text);
+                root.typed-key = "";
+            }
+        }
+        Button {
+            width: 102px;
+            text: root.has-key ? @tr("Remove") : @tr("Store it");
+            enabled: root.has-key || root.typed-key != "";
+            clicked => {
+                root.keep-key(root.has-key ? "" : root.typed-key);
+                root.typed-key = "";
+            }
+        }
+    }
+    if root.plan: Row {
+        label: root.has-key ? @tr("You are signed in with ChatGPT") : @tr("Use your ChatGPT plan");
+        if root.has-key: Button {
+            width: 166px;
+            text: @tr("Manage usage");
+            clicked => {
+                root.show-use();
+            }
+        }
+        if root.has-key: Button {
+            width: 166px;
+            text: @tr("Sign out");
+            clicked => {
+                root.sign-out();
+            }
+        }
+        if !root.has-key: Button {
+            width: 340px;
+            primary: !root.signs-in;
+            text: root.signs-in ? @tr("Stop") : @tr("Continue with ChatGPT");
+            clicked => {
+                if (root.signs-in) {
+                    root.stop();
+                } else {
+                    root.sign-in();
+                }
+            }
+        }
+    }
+    if root.plan && root.signs-in: Hint {
+        text: @tr("The page of OpenAI is open in your browser. Sign in there and allow the program to use your plan; it goes on here by itself.");
+    }
+    if root.plan && root.has-key && root.is-new: Rectangle {
+        border-width: 1px;
+        border-color: Theme.accent-background;
+        border-radius: 6px;
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 4px;
+                Text {
+                    text: @tr("You're using your ChatGPT plan");
+                    color: Theme.foreground;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                }
+                Hint {
+                    text: @tr("What you ask here counts for the limits of your plan, together with ChatGPT itself. You can see and change that in the settings of ChatGPT.");
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Got it");
+                    clicked => {
+                        root.understood();
+                    }
+                }
+            }
+        }
+    }
+    if root.plan && !root.is-new && !root.signs-in: Hint {
+        text: @tr("With ChatGPT Plus or Pro, without a key and without further costs. Your password stays with OpenAI: you sign in in your own browser. The plan answers questions and describes pictures, but it does not draw.");
+    }
+}
+
+// Below "The picture may go".
+export component CloudHint inherits VerticalLayout {
+    // The plugin for services in the internet is there and switched on.
+    in property <bool> there;
+    // Models in the internet are allowed.
+    in property <bool> allowed;
+    // What the service gets to see.
+    in property <string> text;
+    callback show-plugins();
+    spacing: 8px;
+    if root.there && root.allowed: Hint {
+        text: root.text;
+    }
+    if !root.there && !root.allowed: Hint {
+        text: @tr("The plugin \"Cloud services\" is switched off: no picture can go into the internet.");
+    }
+    if !root.there && root.allowed: Text {
+        text: @tr("Nothing goes into the internet: the plugin \"Cloud services\" is switched off.");
+        color: #d43c3c;
+        wrap: word-wrap;
+    }
+    if !root.there && root.allowed: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Show the plugins");
+            clicked => {
+                root.show-plugins();
+            }
+        }
+    }
+}

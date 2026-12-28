@@ -168,10 +168,12 @@ pub const TEXTS: &str = "text-documents";
 pub const ASSISTANT: &str = "ai-assistant";
 /// The one that changes a painted part of the picture with a model that draws (src/image_editor.rs).
 pub const IMAGE_EDIT: &str = "ai-image-edit";
+/// The one for services in the internet: it does the work of the two before for models there (src/app/cloud.rs).
+pub const CLOUD: &str = "cloud-services";
 /// The one that encrypts files and hides them in pictures (src/app/secret.rs).
 pub const SECRET: &str = "secret-files";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 7] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT, IMAGE_EDIT, SECRET];
+const OWN: [&str; 8] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT, IMAGE_EDIT, CLOUD, SECRET];
 
 /// What the user has switched, by the names of the folders.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -260,7 +262,7 @@ fn all_in(folders: &[PathBuf], program: &[PathBuf]) -> Vec<Found> {
         .into_iter()
         .map(|(id, (own, plugin))| Found { id, own, plugin })
         // (Not loaded yet: the settings offer it, see src/downloads.rs.)
-        .filter(|found| !(found.own && found.id == TEXTS && found.plugin.is_err()))
+        .filter(|found| !(found.own && crate::downloads::is_one(&found.id) && found.plugin.is_err()))
         .collect()
 }
 
@@ -339,7 +341,8 @@ impl Plugin {
         };
         let full = in_folder(&self.folder)[0].clone();
         let loaded = crate::downloads::folders_of(&self.folder, &self.id);
-        let loaded = loaded.iter().filter(|_| self.id == TEXTS).flat_map(|folder| in_folder(folder));
+        let loaded =
+            loaded.iter().filter(|_| crate::downloads::is_one(&self.id)).flat_map(|folder| in_folder(folder));
         in_folder(&self.folder)
             .into_iter()
             .chain(loaded)
@@ -1095,25 +1098,37 @@ label = "Mirror"
         url
     }
 
-    #[test]
-    fn the_assistant_describes_and_translates() {
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins/ai-assistant/plugin.toml");
+    /// A plugin of this project as it was built together with the tests. (Only a build of the whole workspace has all of them.)
+    /// `test`: a folder for each test, they run at the same time.
+    fn built(id: &str, test: &str) -> Option<Plugin> {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins").join(id).join("plugin.toml");
         let folder = plugin_in(
-            &temp_dir("plugins-assistant").join(ASSISTANT),
+            &temp_dir(&format!("plugins-{test}-{id}")).join(id),
             &std::fs::read_to_string(source).unwrap(),
         );
-        let name = format!("ai-assistant{}", std::env::consts::EXE_SUFFIX);
+        let name = format!("{id}{}", std::env::consts::EXE_SUFFIX);
         let tests = std::env::current_exe().unwrap();
-        let built = tests.ancestors().skip(1).map(|dir| dir.join(&name)).find(|file| file.is_file());
-        // (Only a build of the whole workspace has it.)
-        let Some(built) = built else { return };
+        let built = tests.ancestors().skip(1).map(|dir| dir.join(&name)).find(|file| file.is_file())?;
         std::fs::copy(built, folder.join(&name)).unwrap();
-        let plugin = read(&folder).unwrap();
+        Some(read(&folder).unwrap())
+    }
+
+    /// The one for the internet does the same work with the same code.
+    #[test]
+    fn both_plugins_describe_and_translate() {
+        for id in [ASSISTANT, CLOUD] {
+            built(id, "describe").iter().for_each(describes_and_translates);
+        }
+    }
+
+    fn describes_and_translates(plugin: &Plugin) {
         let ask = |server: &str| {
             let chosen = crate::assistant::AssistantSettings {
                 server: server.into(),
                 model: "eyes".into(),
                 translator: "words".into(),
+                // (All of it is allowed: what a plugin cannot do is its own limit.)
+                reach: "internet".into(),
                 ..Default::default()
             };
             let job = Job {
@@ -1136,7 +1151,7 @@ label = "Mirror"
                     }
                 })),
             };
-            let answer = run(&plugin, &job, &progress);
+            let answer = run(plugin, &job, &progress);
             let steps = steps.lock().unwrap().clone();
             (answer, steps)
         };
@@ -1158,13 +1173,43 @@ label = "Mirror"
                 "step translate"
             ]
         );
-        // Nobody there; and outside of what is allowed (an address for documentation).
+        // Nobody there.
         assert!(
             matches!(ask("http://127.0.0.1:9").0, Err(Problem::Said(why)) if why.starts_with("no answer: "))
         );
+        // The one that comes with the program never goes into the internet, the other one never without encryption. (An address for
+        // documentation.)
         assert!(
             matches!(ask("http://203.0.113.7").0, Err(Problem::Said(why)) if why.starts_with("not allowed: "))
         );
+        if plugin.id == ASSISTANT {
+            assert!(
+                matches!(ask("https://203.0.113.7").0, Err(Problem::Said(why)) if why == "not allowed: outside of this computer")
+            );
+        }
+    }
+
+    #[test]
+    fn what_the_plugin_for_the_internet_is_asked() {
+        let Some(plugin) = built(CLOUD, "asked") else { return };
+        let ask = |action: &str, set: &[(&'static str, &str)]| {
+            let set = set.iter().map(|(name, value)| (*name, value.to_string())).collect();
+            let job = Job { action: action.into(), image: None, part: None, path: PathBuf::new(), set };
+            let progress = Progress {
+                report: Box::new(|_| ()),
+                cancelled: Arc::default(),
+                used: Mutex::default(),
+                other: None,
+            };
+            run(&plugin, &job, &progress)
+        };
+        // Not allowed: it looks for no service. The order says for whom it works.
+        for of in ["assistant", "editor"] {
+            assert_eq!(ask("servers", &[("of", of)]).unwrap(), Answer::Data(serde_json::json!([])));
+        }
+        let wish = ask("change", &[("of", "editor")]);
+        assert!(matches!(wish, Err(Problem::Said(why)) if why == "no wish"));
+        assert!(matches!(ask("change", &[]), Err(Problem::Said(why)) if why == "unknown action"));
     }
 
     #[test]

@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value};
 
-use crate::server::{Model, Question, Server};
+use super::server::{Model, Question, Server};
 
 /// The description is cut after so many characters; asked for are two thirds, so that a model that writes more has room.
 const LONGEST: usize = 1500;
@@ -191,10 +191,10 @@ fn written_so_far(said: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::net::Place;
+    use super::super::server::tests::{model, serve};
+    use super::super::server::Kind;
     use super::*;
-    use crate::net::Place;
-    use crate::server::tests::{model, serve};
-    use crate::server::Kind;
 
     /// Answers of Ollama in two pieces.
     fn answer(text: &str) -> String {

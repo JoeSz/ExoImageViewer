@@ -20,6 +20,7 @@ export component QuestionCard inherits InfoCard {
     callback ask(string);
     callback stop();
     callback settings();
+    callback show-use();
     callback copy();
     callback keep();
     callback close();
@@ -70,6 +71,9 @@ export component QuestionCard inherits InfoCard {
         }
         settings => {
             root.settings();
+        }
+        show-use => {
+            root.show-use();
         }
     }
     if root.answer != "" && !(root.assistant.works && root.assistant.purpose == "question"): VerticalLayout {

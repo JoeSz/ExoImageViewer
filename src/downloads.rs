@@ -13,8 +13,18 @@ use crate::models::{ModelFile, Part};
 /// The folder in that of the plugin.
 const FOLDER: &str = "downloaded";
 
-/// "text-documents-linux-x86_64.zip: where the program begins in it, its packed size, its size, its sum".
-const TEXT_DOCUMENTS: Option<&str> = option_env!("EXOIMAGEVIEWER_TEXT_DOCUMENTS");
+/// Each with its plugin.toml, and with "text-documents-linux-x86_64.zip: where the program begins in it, its packed size, its
+/// size, its sum".
+const ALL: [(&str, &str, Option<&str>); 1] = [(
+    crate::plugins::TEXTS,
+    include_str!("../plugins/text-documents/plugin.toml"),
+    option_env!("EXOIMAGEVIEWER_TEXT_DOCUMENTS"),
+)];
+
+/// A plugin that does not come with the program.
+pub fn is_one(id: &str) -> bool {
+    ALL.iter().any(|(of, ..)| *of == id)
+}
 
 /// A plugin that can be loaded.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,14 +53,13 @@ pub fn was_loaded(program: &Path) -> bool {
 }
 
 pub fn offers() -> Vec<Offer> {
-    let built = TEXT_DOCUMENTS.zip(crate::update::repository());
-    built.and_then(|(said, project)| offer(said, project)).into_iter().collect()
+    let Some(project) = crate::update::repository() else { return Vec::new() };
+    ALL.iter().filter_map(|(id, description, said)| offer(id, description, (*said)?, project)).collect()
 }
 
-fn offer(said: &str, project: &str) -> Option<Offer> {
+fn offer(id: &'static str, description: &'static str, said: &str, project: &str) -> Option<Offer> {
     let words: Vec<&str> = said.split_whitespace().collect();
     let [archive, at, packed, size, sum] = words[..] else { return None };
-    let id = crate::plugins::TEXTS;
     let file = ModelFile {
         system: String::new(),
         name: format!("{id}{}", std::env::consts::EXE_SUFFIX),
@@ -60,11 +69,7 @@ fn offer(said: &str, project: &str) -> Option<Offer> {
         part: Some(Part { at: at.parse().ok()?, size: packed.parse().ok()? }),
     };
     let plain = archive.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
-    (plain && sum.len() == 64).then_some(Offer {
-        id,
-        description: include_str!("../plugins/text-documents/plugin.toml"),
-        file,
-    })
+    (plain && sum.len() == 64).then_some(Offer { id, description, file })
 }
 
 /// Its name and version, as plugin.toml says them.
@@ -115,6 +120,11 @@ mod tests {
     use crate::test_fixtures::temp_dir;
     use std::io::Write;
 
+    fn texts(said: &str) -> Option<Offer> {
+        let (id, description, _) = ALL[0];
+        offer(id, description, said, "https://github.com/a/b")
+    }
+
     #[test]
     fn a_plugin_is_loaded_and_removed() {
         let content = b"#!/bin/sh\necho a plugin\n".repeat(50);
@@ -125,7 +135,7 @@ mod tests {
         let sum = ring::digest::digest(&ring::digest::SHA256, &content);
         let sum: String = sum.as_ref().iter().map(|byte| format!("{byte:02x}")).collect();
         let said = format!("text-documents.zip 23 {} {} {sum}", packed.len(), content.len());
-        let mut wanted = offer(&said, "https://github.com/a/b").unwrap();
+        let mut wanted = texts(&said).unwrap();
         let version = env!("CARGO_PKG_VERSION");
         assert_eq!(
             wanted.file.address,
@@ -161,8 +171,12 @@ mod tests {
     fn nonsense_is_no_offer() {
         let sum = "a".repeat(64);
         for said in ["", "a.zip 1 2 3", &format!("../a.zip 1 2 3 {sum}"), &format!("a.zip x 2 3 {sum}")] {
-            assert_eq!(offer(said, "https://github.com/a/b"), None, "{said}");
+            assert_eq!(texts(said), None, "{said}");
         }
-        assert!(offer(&format!("a.zip 1 2 3 {sum}"), "https://github.com/a/b").is_some());
+        assert!(texts(&format!("a.zip 1 2 3 {sum}")).is_some());
+        for (id, description, _) in ALL {
+            let plugin: crate::plugins::Plugin = toml::from_str(description).unwrap();
+            assert!(plugin.file == id && is_one(id), "{id}");
+        }
     }
 }
