@@ -3686,3 +3686,36 @@ msgstr "A dokumentum olvasása"
 
 msgid "What does this mean, and what can I do about it? If it is an error message: name the most likely cause and how to solve it."
 msgstr "Mit jelent ez, és mit tehetek? Ha hibaüzenet: mi a legvalószínűbb oka, és hogyan lehet megoldani?"
+
+msgid "Change a part"
+msgstr "Egy rész átrajzolása"
+
+msgid "What shall be there? For example: a red boat"
+msgstr "Mi legyen ott? Például: egy piros csónak"
+
+msgid "Draw it"
+msgstr "Rajzold meg"
+
+msgid "Draw it (internet)"
+msgstr "Rajzold meg (internet)"
+
+msgid "Write what shall be drawn there."
+msgstr "Írd be, mi legyen ott."
+
+msgid "Looking for Lemonade and stable-diffusion.cpp…"
+msgstr "Lemonade és stable-diffusion.cpp keresése…"
+
+msgid "Neither Lemonade nor the server of stable-diffusion.cpp runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Ezen a gépen sem a Lemonade, sem a stable-diffusion.cpp szervere nem fut. Indítsd el az egyiket, és keress újra. Jó modell hozzá: FLUX.2 klein 4B."
+
+msgid "Draws"
+msgstr "Ezzel rajzol"
+
+msgid "A service in the internet gets the surroundings of what you have painted over, and costs money. You need an account and a key there."
+msgstr "Az internetes szolgáltatás megkapja a befestett rész környékét, és pénzbe kerül. Fiók és kulcs kell hozzá."
+
+msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
+msgstr "Ha van kiválasztott modell: Kép → AI → Egy rész átrajzolása. Csak az változik, amit befestettél, a kép többi része marad."
+
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp or at OpenAI: Image → AI."
+msgstr "A programmal jön. A befestett részre mást rajzol a képen, a Lemonade, a stable-diffusion.cpp vagy az OpenAI modelljével: Kép → AI."

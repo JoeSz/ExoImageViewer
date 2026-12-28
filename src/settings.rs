@@ -467,6 +467,8 @@ pub struct Settings {
     pub straighten: crate::edit::document::StraightenSettings,
     /// Descriptions from a language model.
     pub assistant: crate::assistant::AssistantSettings,
+    /// The model that changes a painted part of the picture.
+    pub image_editor: crate::image_editor::ImageEditorSettings,
     /// Drawing: the last tool, and colour, thickness and shadow of every tool.
     pub drawing: crate::edit::DrawSettings,
     /// The watermark saved with "Save as default" (task 16; the batch run uses it too).
@@ -560,6 +562,7 @@ impl Default for Settings {
             effect: crate::edit::EffectSettings::default(),
             straighten: Default::default(),
             assistant: Default::default(),
+            image_editor: Default::default(),
             drawing: crate::edit::DrawSettings::default(),
             watermark: None,
             batch: crate::batch::BatchSettings::default(),

@@ -3686,3 +3686,36 @@ msgstr "Das Dokument wird gelesen"
 
 msgid "What does this mean, and what can I do about it? If it is an error message: name the most likely cause and how to solve it."
 msgstr "Was bedeutet das, und was kann ich tun? Falls es eine Fehlermeldung ist: Was ist die wahrscheinlichste Ursache, und wie lässt sie sich beheben?"
+
+msgid "Change a part"
+msgstr "Einen Teil ändern"
+
+msgid "What shall be there? For example: a red boat"
+msgstr "Was soll dort sein? Zum Beispiel: ein rotes Boot"
+
+msgid "Draw it"
+msgstr "Zeichnen"
+
+msgid "Draw it (internet)"
+msgstr "Zeichnen (Internet)"
+
+msgid "Write what shall be drawn there."
+msgstr "Schreiben Sie, was dort gezeichnet werden soll."
+
+msgid "Looking for Lemonade and stable-diffusion.cpp…"
+msgstr "Lemonade und stable-diffusion.cpp werden gesucht…"
+
+msgid "Neither Lemonade nor the server of stable-diffusion.cpp runs on this computer. Start one of them, then look again. A good model: FLUX.2 klein 4B."
+msgstr "Auf diesem Computer läuft weder Lemonade noch der Server von stable-diffusion.cpp. Starten Sie eines davon, und suchen Sie dann noch einmal. Ein gutes Modell: FLUX.2 klein 4B."
+
+msgid "Draws"
+msgstr "Zeichnet"
+
+msgid "A service in the internet gets the surroundings of what you have painted over, and costs money. You need an account and a key there."
+msgstr "Ein Dienst im Internet bekommt die Umgebung dessen, was Sie übermalt haben, und kostet Geld. Sie brauchen dort ein Konto und einen Schlüssel."
+
+msgid "When a model is chosen: Image → AI → Change a part. Only what you have painted over changes, the rest of the picture stays as it is."
+msgstr "Wenn ein Modell gewählt ist: Bild → KI → Einen Teil ändern. Nur was Sie übermalt haben, ändert sich, der Rest des Bildes bleibt, wie er ist."
+
+msgid "Comes with the program. Draws something else where you have painted over the picture, with a model in Lemonade, stable-diffusion.cpp or at OpenAI: Image → AI."
+msgstr "Wird mitgeliefert. Zeichnet etwas anderes, wo Sie das Bild übermalt haben, mit einem Modell in Lemonade, stable-diffusion.cpp oder bei OpenAI: Bild → KI."

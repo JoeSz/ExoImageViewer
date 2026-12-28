@@ -166,10 +166,12 @@ pub const DOCUMENTS: &str = "pdf-djvu";
 pub const TEXTS: &str = "text-documents";
 /// The one that writes texts about a picture with a language model (src/assistant.rs).
 pub const ASSISTANT: &str = "ai-assistant";
+/// The one that changes a painted part of the picture with a model that draws (src/image_editor.rs).
+pub const IMAGE_EDIT: &str = "ai-image-edit";
 /// The one that encrypts files and hides them in pictures (src/app/secret.rs).
 pub const SECRET: &str = "secret-files";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 6] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT, SECRET];
+const OWN: [&str; 7] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT, IMAGE_EDIT, SECRET];
 
 /// What the user has switched, by the names of the folders.
 #[derive(Debug, Clone, Default, PartialEq)]

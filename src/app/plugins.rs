@@ -98,7 +98,12 @@ pub fn offer(ui: &MainWindow) -> bool {
     // Those with models have a menu of their own under "Image"; there only what can be done with the models that are here.
     let with_models_on = on.iter().any(|plugin| !plugin.models.is_empty() && plugin.models_offered());
     ui.set_secret_offered(on.iter().any(|plugin| plugin.id == crate::plugins::SECRET));
-    ui.set_ai_offered(with_models_on || on.iter().any(|plugin| plugin.id == crate::plugins::ASSISTANT));
+    // (The image editor only if a model was chosen: without one it can do nothing.)
+    let editor = with_state(|st| st.settings.image_editor.clone());
+    let talks = |plugin: &Plugin| {
+        plugin.id == crate::plugins::ASSISTANT || plugin.id == crate::plugins::IMAGE_EDIT && editor.is_ready()
+    };
+    ui.set_ai_offered(with_models_on || on.iter().any(talks));
     let language = shown_language();
     let far = with_state(|st| st.settings.assistant.place == "internet");
     let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
@@ -118,7 +123,8 @@ pub fn offer(ui: &MainWindow) -> bool {
             }
             let mut title = crate::plugins::in_language(&action.labels, &action.label, &language).to_string();
             // Seen before it is chosen: this one sends the picture away.
-            if plugin.id == crate::plugins::ASSISTANT && far {
+            let sent = plugin.id == crate::plugins::IMAGE_EDIT && editor.place == "internet";
+            if plugin.id == crate::plugins::ASSISTANT && far || sent {
                 title += " (internet)";
             }
             let row = PluginAction {
@@ -127,8 +133,9 @@ pub fn offer(ui: &MainWindow) -> bool {
                 reads: action.id == READ_TEXT,
                 index: actions.len() as i32,
             };
-            let ai = !plugin.models.is_empty() || plugin.id == crate::plugins::ASSISTANT;
-            if action.output != Output::Data {
+            let ai = !plugin.models.is_empty() || talks(&plugin);
+            let useless = plugin.id == crate::plugins::IMAGE_EDIT && !editor.is_ready();
+            if action.output != Output::Data && !useless {
                 if ai { &mut with_models } else { &mut rows }.push(row);
             }
             actions.push((Arc::clone(&plugin), place));
@@ -249,6 +256,11 @@ pub fn start(
 
 /// What a plugin is told before an action: where its models are, and what calculates.
 fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, String)> {
+    if plugin.id == crate::plugins::IMAGE_EDIT {
+        let mut set = st.settings.image_editor.told();
+        set.push(("wish", st.clear.as_ref().map(|edit| edit.wish.clone()).unwrap_or_default()));
+        return set;
+    }
     if plugin.models.is_empty() {
         return Vec::new();
     }
@@ -329,6 +341,11 @@ fn ready_action(id: &str) -> Option<(Arc<Plugin>, usize)> {
 /// The plugin that writes descriptions, if it is switched on.
 pub fn assistant() -> Option<Arc<Plugin>> {
     switched_on(crate::plugins::ASSISTANT)
+}
+
+/// The same for the one that changes a painted part.
+pub fn image_editor() -> Option<Arc<Plugin>> {
+    switched_on(crate::plugins::IMAGE_EDIT)
 }
 
 /// The same for the one that encrypts and hides.
@@ -815,6 +832,7 @@ pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     crate::plugins::end_kept(|id| on.iter().any(|on| on == id));
     models::take_folder(window);
     assistant::take(window);
+    image_editor::take(window);
     with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
     offer(ui)
 }

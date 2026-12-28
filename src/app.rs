@@ -20,6 +20,7 @@ mod draw;
 mod editors;
 mod effects;
 mod hex_window;
+mod image_editor;
 mod lens;
 mod menu;
 mod models;
@@ -3489,6 +3490,7 @@ fn open_settings(ui: &MainWindow) {
         plugins::connect_settings(&window);
         models::connect_settings(&window);
         assistant::connect_settings(&window);
+        image_editor::connect_settings(&window);
         toolbar::connect_settings(&window);
         skins::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
@@ -3602,6 +3604,7 @@ fn open_settings(ui: &MainWindow) {
         window.set_own_open(false);
         window.set_video_tour(settings.video_tour);
         assistant::fill(window);
+        image_editor::fill(window);
         plugins::fill_settings(window, &plugins::switched(&settings));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
         dialogs::show_centred(ui, window, (680.0, 640.0));

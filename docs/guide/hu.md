@@ -143,6 +143,12 @@ A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben 
 - **Szöveg kiolvasása** (82 MB): megkeresi és kiolvassa a képen lévő szöveget, a ferdét és a függőlegest is, és egy ablakban adja, ahonnan másolható. A hasábokat egymás után, a táblázatokat soronként. Ha kijelölsz egy részt, csak azt olvassa. Latin betűs nyelvekhez való, a magyar ő és ű betűknél szótár is segít. Kézírásra nem való, és fontos számokat mindig ellenőrizz.
 - Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények → AI-képjavító** oldalon a processzor is kiválasztható, és ott állítható a **modellek mappája** is. Alapból a program melletti `models` mappa: ha az egész mappát átviszed másik gépre, a modellek is ott lesznek.
 
+### Egy rész átrajzolása
+
+A **Kép → AI → Egy rész átrajzolása…** mást rajzol oda, ahol befested a képet: a faház helyére egy templomot, az üres padra egy macskát. Fesd át a részt a bal egérgombbal vagy rajzold körbe, írd be, mi legyen ott, és nyomd meg a **Rajzold meg** gombot. **Csak a befestett rész változik**, a kép többi pontja ugyanaz marad. Ha nem tetszik, **Visszavonás**, és kérd újra: minden alkalommal kicsit mást rajzol. Angolul írt kéréssel a legtöbb modell pontosabb.
+
+Ehhez egy rajzoló modellt futtató program kell: a [Lemonade](https://lemonade-server.ai) vagy a [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) szervere, például a FLUX.2 klein 4B modellel. Indítsd el, majd a **Beállítások → Bővítmények → AI-képszerkesztő** oldalon válaszd ki a modellt; a menüpont csak ezután jelenik meg. Alapból semmi nem hagyja el a gépedet. Ha engedélyezed az internetet, az OpenAI vagy más, vele egyező szolgáltatás is használható saját kulccsal; az csak a befestett rész környékét kapja meg.
+
 ### Cím, leírás és címkék nyelvi modellel
 
 Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő modellel, az megírja a kép címét, leírását és címkéit. A néző maga nem hoz modellt.

@@ -142,6 +142,12 @@ Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines O
 - **Text auslesen** (82 MB): findet und liest den Text im Bild, auch schräg oder senkrecht, und zeigt ihn in einem Fenster, aus dem Sie ihn kopieren können. Spalten kommen nacheinander, Tabellen Zeile für Zeile. Mit einer Auswahl wird nur dieser Teil gelesen. Gedacht für Sprachen mit lateinischen Buchstaben, nicht für Handschrift; wichtige Zahlen sollten Sie immer prüfen.
 - Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen → KI-Bildwerkzeuge** können Sie den Prozessor wählen und den **Ordner der Modelle** ändern. Üblich ist `models` neben dem Programm: Nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.
 
+### Einen Teil ändern
+
+**Bild → KI → Einen Teil ändern…** zeichnet etwas anderes, wo Sie das Bild übermalen: eine Kirche statt der Hütte, eine Katze auf die leere Bank. Übermalen Sie den Teil mit der linken Maustaste oder ziehen Sie eine Linie darum, schreiben Sie, was dort sein soll, und drücken Sie **Zeichnen**. **Nur was Sie übermalt haben, ändert sich**, alle anderen Bildpunkte bleiben gleich. Gefällt es Ihnen nicht, drücken Sie **Rückgängig** und versuchen Sie es noch einmal: Es zeichnet jedes Mal etwas anders. Mit einem englischen Text arbeiten die meisten Modelle genauer.
+
+Dafür wird ein Programm gebraucht, in dem ein Zeichenmodell läuft: [Lemonade](https://lemonade-server.ai) oder der Server von [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), zum Beispiel mit dem Modell FLUX.2 klein 4B. Starten Sie es, und wählen Sie dann das Modell unter **Einstellungen → Erweiterungen → KI-Bildbearbeitung**; erst danach erscheint der Menüpunkt. Standardmäßig verlässt nichts Ihren Computer. Wenn Sie das Internet erlauben, lässt sich auch OpenAI oder ein gleich funktionierender Dienst mit Ihrem eigenen Schlüssel nutzen; er bekommt nur die Umgebung dessen, was Sie übermalt haben.
+
 ### Titel, Beschreibung und Schlagwörter vom Sprachmodell
 
 Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell läuft, das Bilder versteht, schreibt es Titel, Beschreibung und Schlagwörter eines Bildes. Das Programm selbst bringt kein solches Modell mit.

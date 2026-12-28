@@ -1,7 +1,8 @@
 // Panels under the canvas for photos: developing a RAW file (task 36), removing red eyes (task 37) and objects (task 50).
 
 import { Theme } from "tr.slint";
-import { Button, Slider } from "std-widgets.slint";
+import { Button, LineEdit, Slider } from "std-widgets.slint";
+import { Icons } from "icons.slint";
 
 component Value inherits HorizontalLayout {
     in property <string> name;
@@ -219,6 +220,10 @@ export component ClearPanel inherits Rectangle {
     in property <bool> marked;
     in property <bool> busy;
     in property <int> count;
+    // Something else is drawn there: what the user wants, and where the model runs.
+    in property <bool> changes;
+    in-out property <string> wish;
+    in property <string> place;
     callback accepted();
     callback undo();
     callback closed();
@@ -230,7 +235,7 @@ export component ClearPanel inherits Rectangle {
         padding: 10px;
         spacing: 8px;
         Text {
-            text: @tr("Remove an object");
+            text: root.changes ? @tr("Change a part") : @tr("Remove an object");
             color: Theme.foreground;
             font-weight: 700;
             vertical-alignment: center;
@@ -239,10 +244,22 @@ export component ClearPanel inherits Rectangle {
             text: root.count > 0 && !root.marked ? @tr("Paint over the next one, or close the panel.")
                 : @tr("Paint over it with the left mouse button, or draw a line around it.");
             min-width: 60px;
-            horizontal-stretch: 2;
+            horizontal-stretch: root.changes ? 1 : 2;
             color: Theme.foreground;
             wrap: word-wrap;
             vertical-alignment: center;
+        }
+        if root.changes: LineEdit {
+            min-width: 180px;
+            horizontal-stretch: 3;
+            text <=> root.wish;
+            enabled: !root.busy;
+            placeholder-text: @tr("What shall be there? For example: a red boat");
+            accepted => {
+                if (root.marked) {
+                    root.accepted();
+                }
+            }
         }
         Text {
             text: @tr("Brush");
@@ -265,9 +282,11 @@ export component ClearPanel inherits Rectangle {
             }
         }
         Button {
-            text: @tr("Remove it");
+            icon: !root.changes ? @image-url("") : root.place == "internet" ? Icons.place-internet
+                : root.place == "network" ? Icons.place-network : Icons.place-here;
+            text: !root.changes ? @tr("Remove it") : root.place == "internet" ? @tr("Draw it (internet)") : @tr("Draw it");
             primary: true;
-            enabled: !root.busy && root.marked;
+            enabled: !root.busy && root.marked && (!root.changes || root.wish != "");
             clicked => {
                 root.accepted();
             }

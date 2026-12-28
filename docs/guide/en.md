@@ -142,6 +142,12 @@ Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder.
 - **Read the text** (82 MB): finds and reads the text in the picture, also at an angle or upright, and shows it in a window from which it can be copied. Columns come one after the other, tables row by row. With a selection only that part is read. It is meant for languages with Latin letters, not for handwriting, and important numbers should always be checked.
 - With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins → AI image tools** you can choose the processor, and the **folder of the models**. Normally it is `models` beside the program: carry the whole folder to another computer, and the models are there, too.
 
+### Change a part
+
+**Image → AI → Change a part…** draws something else where you paint over the picture: a church in place of the hut, a cat on the empty bench. Paint over the part with the left mouse button or draw a line around it, write what shall be there, and press **Draw it**. **Only what you have painted over changes**, every other pixel of the picture stays the same. If you do not like it, press **Undo** and ask again: it draws something a little different every time.
+
+This needs a program that runs a model for drawing: [Lemonade](https://lemonade-server.ai) or the server of [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), for example with the model FLUX.2 klein 4B. Start it, then choose the model in **Settings → Plugins → AI image editor**; only then the entry appears in the menu. By default nothing leaves your computer. If you allow the internet, OpenAI or another service that works the same way can be used with your own key; it only gets the surroundings of what you have painted over.
+
 ### Title, description and tags from a language model
 
 If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model that understands pictures, it writes the title, the description and the tags of a picture. The viewer brings no such model itself.

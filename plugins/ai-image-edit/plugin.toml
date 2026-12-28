@@ -1,0 +1,14 @@
+api = 2
+type = "program"
+name = "AI image editor"
+names = { de = "KI-Bildbearbeitung", hu = "AI-képszerkesztő" }
+version = "1.0.0"
+file = "ai-image-edit"
+
+# It opens the panel with the brush (src/app/clear.rs); the text comes from there.
+[[action]]
+id = "change"
+label = "Change a part…"
+labels = { de = "Einen Teil ändern…", hu = "Egy rész átrajzolása…" }
+input = "marked"
+output = "image"

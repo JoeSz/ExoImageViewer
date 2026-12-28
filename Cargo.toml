@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.38.0"
+version = "0.39.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -11,8 +11,8 @@ default-run = "exoimageviewer"
 
 # The plugins that come with the program are built with it.
 [workspace]
-members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant", "plugins/secret-files", "plugins/example-program"]
-default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant", "plugins/secret-files"]
+members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/secret-files", "plugins/example-program"]
+default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/secret-files"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]

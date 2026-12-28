@@ -507,7 +507,7 @@ fn described(ui: &MainWindow, path: &Path, json: &str) {
 }
 
 /// In the user's language; "": the user has stopped it.
-fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
+pub fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
     let t = tr(ui);
     match problem {
         Problem::Cancelled => SharedString::new(),

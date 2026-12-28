@@ -987,6 +987,10 @@ export component MainWindow inherits Window {
     // Removing an object: the panel, the brush (its width on the screen), whether something is marked, how many are gone.
     in-out property <bool> clear-open;
     in-out property <bool> clear-busy;
+    // Something else is drawn there: what, and where the model runs ("here", "network", "internet").
+    in property <bool> clear-changes;
+    in-out property <string> clear-wish;
+    in property <string> clear-place;
     in-out property <bool> clear-marked;
     in-out property <int> clear-count;
     in-out property <float> clear-size: 40;
@@ -3877,6 +3881,9 @@ export component MainWindow inherits Window {
                     marked: root.clear-marked;
                     busy: root.clear-busy;
                     count: root.clear-count;
+                    changes: root.clear-changes;
+                    wish <=> root.clear-wish;
+                    place: root.clear-place;
                     accepted => {
                         root.clear-accepted();
                     }

@@ -46,6 +46,7 @@ shows the times on your own computer.
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML and text files (a plugin of 9 MB, loaded on request)
 - Title, description and tags of a photo from a language model of your own (Ollama, LM Studio, Lemonade); summaries of documents, answers about them, and explained screenshots
 - Enlarging 2× and 4×, removing the background, objects and noise, selecting the subject, and reading text with AI, on your own computer (the models are loaded on request)
+- Drawing something else into a painted part of the picture, with a model in Lemonade or stable-diffusion.cpp
 - Videos (needs mpv): a quick silent run through the whole video while paging, playback with sound tracks and subtitles, and any frame as a picture
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
@@ -105,7 +106,7 @@ for its system in it, and the program loads the rest itself.
 
 | Plugin | How it gets there |
 |---|---|
-| Video player, AI image tools, AI assistant, encrypting and hiding files, PDF and DjVu | in every download, only not in the single `.exe` |
+| Video player, AI image tools, AI assistant, AI image editor, encrypting and hiding files, PDF and DjVu | in every download, only not in the single `.exe` |
 | Text documents (Word, Excel, PowerPoint, e-books …) | **Settings → Plugins → Load down**. The files `text-documents-SYSTEM.zip` on the releases page are for this button, you need not load them yourself |
 | Plugins of others | the one for your system, unpacked into the folder that **Settings → Plugins → Open folder** shows |
 
@@ -130,7 +131,7 @@ Debian, Windows, macOS and the AppImage: see [.github/workflows/build.yml](.gith
 - `ui/*.slint`: the windows; `ui/tr.slint`: texts used from Rust.
 - `src/lib.rs` starts the program, `src/app.rs` connects the windows, `src/main.rs` and `src/starter.rs` are the file that is clicked.
 - `lang/LANGUAGE/LC_MESSAGES/exoimageviewer.po`: translations, compiled into the program.
-- `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`), the AI assistant (`plugins/ai-assistant`) and the one that encrypts and hides files (`plugins/secret-files`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
+- `plugins/`: the video player (`plugins/video-player`), the AI image tools (`plugins/image-ai`), the AI assistant (`plugins/ai-assistant`), the AI image editor (`plugins/ai-image-edit`) and the one that encrypts and hides files (`plugins/secret-files`), built with the program, and two examples of a plugin; how to write one: [docs/plugins.md](docs/plugins.md).
 - `skins/`: the skins that come with the program, only colours and SVG icons (from whom they are: `LICENSE.txt` in each folder); how to make one: [docs/skins.md](docs/skins.md).
 - `docs/guide/*.md`: the user guide. `exoimageviewer --write-guide docs/guide` makes the web pages out of it.
 

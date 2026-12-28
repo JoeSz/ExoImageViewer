@@ -6,7 +6,7 @@ import { Button, LineEdit, TextEdit } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { PlaceChip } from "assistant.slint";
 
-component Row inherits HorizontalLayout {
+export component Row inherits HorizontalLayout {
     in property <string> label;
     spacing: 8px;
     Text {
@@ -20,7 +20,7 @@ component Row inherits HorizontalLayout {
     @children
 }
 
-component Hint inherits Text {
+export component Hint inherits Text {
     color: Theme.foreground;
     opacity: 0.75;
     wrap: word-wrap;

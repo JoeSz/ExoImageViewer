@@ -1,5 +1,5 @@
-// Taking something out of the picture (task 50): while the panel is open, the left button paints over it or goes around it,
-// and a plugin draws what could be behind it. Every time is one step of the undo history. The strokes: edit/marks.rs.
+// Taking something out of the picture (task 50), or drawing something else there: while the panel is open, the left button
+// paints over it or goes around it, and a plugin draws what could be behind it, or what the user has asked for. Every time is one step of the undo history. The strokes: edit/marks.rs.
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
@@ -17,6 +17,8 @@ pub struct ClearEdit {
     /// The number of the action in the plugin.
     place: usize,
     marks: Vec<Mark>,
+    /// What shall be there (only the AI image editor asks for it).
+    pub wish: String,
     /// The canvas without the marks, for this view.
     base: Option<(ViewState, SharedPixelBuffer<Rgba8Pixel>)>,
 }
@@ -56,10 +58,18 @@ pub fn open(ui: &MainWindow, plugin: &Arc<Plugin>, place: usize) {
     ui.set_clear_count(0);
     ui.set_clear_busy(false);
     ui.set_clear_marked(false);
+    ui.set_clear_changes(plugin.id == crate::plugins::IMAGE_EDIT);
+    ui.set_clear_place(with_state(|st| st.settings.image_editor.place.as_str().into()));
     ui.set_clear_open(true);
     with_state(|st| {
         st.selection = None;
-        st.clear = Some(ClearEdit { plugin: Arc::clone(plugin), place, marks: Vec::new(), base: None });
+        st.clear = Some(ClearEdit {
+            plugin: Arc::clone(plugin),
+            place,
+            marks: Vec::new(),
+            wish: String::new(),
+            base: None,
+        });
         redraw(ui, st);
     });
     ui.invoke_focus_canvas();
@@ -93,6 +103,14 @@ fn accept(ui: &MainWindow) {
         ui.invoke_focus_canvas();
         return;
     }
+    if ui.get_clear_changes() {
+        let wish = ui.get_clear_wish().trim().to_string();
+        if wish.is_empty() {
+            ui.set_info_note(tr(ui).invoke_no_wish());
+            return;
+        }
+        with_state(|st| st.clear.iter_mut().for_each(|edit| edit.wish = wish.clone()));
+    }
     let image = with_state(|st| plugins::shown_image(st));
     let Some(image) = image else { return };
     let marked = with_marks(&image, &marks).map(|marked| Arc::new(image::DynamicImage::ImageRgba8(marked)));
@@ -121,6 +139,10 @@ fn accept(ui: &MainWindow) {
             }
             // The panel was closed meanwhile.
             Ok(_) => {}
+            // (The reasons of the servers with models: src/app/assistant.rs has the words for them.)
+            Err(problem @ crate::plugins::Problem::Said(_)) if ui.get_clear_changes() => {
+                ui.set_info_text(assistant::reason(ui, problem));
+            }
             Err(problem) => plugins::tell(ui, title, problem),
         }
     }));
