@@ -31,7 +31,7 @@ pub fn read_details(path: &Path) -> Option<Vec<Shown>> {
     if place(path) != Place::File {
         return None;
     }
-    let data = std::fs::read(path).ok()?;
+    let data = super::opened::read(path).ok()?;
     // (A TIFF file has the fields in itself.)
     let is_tiff = data.starts_with(b"II*\0") || data.starts_with(b"MM\0*");
     let exif = if is_tiff { Some(data) } else { read_metadata(path).exif };
@@ -57,7 +57,7 @@ pub fn write_details(path: &Path, changes: &[(String, String)]) -> Result<(), De
     }
     let changed = |key: &str| changes.iter().any(|(changed, _)| changed == key);
     let mut wrong = None;
-    let data = std::fs::read(path).map_err(SaveError::from)?;
+    let data = super::opened::read(path).map_err(SaveError::from)?;
     let change = FieldChange {
         fields: &mut |tiff| {
             write(tiff, changes).map_err(|NotUnderstood(keys)| {
@@ -111,7 +111,7 @@ fn says_the_same(space: &str, name: &str, changed: &dyn Fn(&str) -> bool) -> boo
 
 /// Takes the position or everything out of one file. True: something had to go as a whole because a position was in it.
 pub fn clean_file(path: &Path, clean: Clean) -> Result<bool, SaveError> {
-    let data = std::fs::read(path)?;
+    let data = super::opened::read(path)?;
     let edited = edit_metadata(&data, &MetaEdit { clean, ..MetaEdit::default() })?;
     keep_time(path, &edited.data)?;
     if clean == Clean::All {

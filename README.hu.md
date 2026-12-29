@@ -55,7 +55,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Oldalsáv: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
 - A fájl bájtjai (HEX), a részei színezve; át is írhatók
-- Fájlok és mappák titkosítása jelszóval (age formátumban), vagy elrejtésük képekbe; a titkosított képek úgy nézhetők, mint a többi, visszafejtve csak a memóriában vannak
+- Fájlok és mappák titkosítása jelszóval (age formátumban), vagy elrejtésük képekbe; a titkosított képek úgy nézhetők és szerkeszthetők, mint a többi, visszafejtve csak a memóriában vannak
 
 **Szerkesztés**
 

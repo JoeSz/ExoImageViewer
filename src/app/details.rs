@@ -2,7 +2,7 @@
 // of the file. Reading and writing them: src/image_io/details.rs.
 
 use super::*;
-use crate::image_io::{clean_file, moved, read_details, write_details, Clean, DetailsError, Shown};
+use crate::image_io::{clean_file, moved, write_details, Clean, DetailsError, Place, SaveError, Shown};
 use crate::DetailRow;
 
 struct Editing {
@@ -67,7 +67,7 @@ pub fn show(ui: &MainWindow, file: Option<&Path>) {
         // Another picture without asking (the file is gone, another program sent one).
         end(ui);
     }
-    let editable = file.is_some_and(|path| crate::image_io::place(path) == crate::image_io::Place::File);
+    let editable = file.is_some_and(|path| crate::sealed::place(path) == Place::File);
     ui.set_details_editable(editable);
     ui.set_details_has_position(
         editable && file.is_some_and(|path| crate::info::gps_position(path).is_some()),
@@ -88,7 +88,7 @@ fn edit(ui: &MainWindow) {
     }
     let Some(path) = with_state(|st| st.info_path.clone().filter(|_| st.pdf.is_none())) else { return };
     // Read anew: another program may have changed them.
-    let Some(old) = read_details(&path) else {
+    let Some(old) = crate::sealed::read_details(&path) else {
         ui.set_info_text(tr(ui).invoke_details_damaged(file_name(&path).into()));
         return;
     };
@@ -145,10 +145,19 @@ fn changes() -> Option<(PathBuf, Vec<(String, String)>)> {
 
 fn save(ui: &MainWindow) {
     let Some((path, changes)) = changes() else { return };
-    if !changes.is_empty() {
-        let name: SharedString = file_name(&path).into();
-        match write_details(&path, &changes) {
-            Ok(()) => ui.set_info_note(tr(ui).invoke_details_saved(name)),
+    if changes.is_empty() {
+        return end(ui);
+    }
+    let lost = |why| DetailsError::Save(SaveError::Encode(why));
+    let change = move |path: &Path| crate::sealed::edit(path, |place| write_details(place, &changes), lost);
+    sealed::on_file(ui, path, change, |ui, path, result| {
+        let name: SharedString = file_name(path).into();
+        match result {
+            Ok(()) => {
+                ui.set_info_note(tr(ui).invoke_details_saved(name));
+                end(ui);
+                file_changed(ui, path);
+            }
             Err(DetailsError::NotUnderstood(keys)) => {
                 // The fields stay open, these are marked.
                 EDITING.with_borrow(|editing| {
@@ -161,28 +170,28 @@ fn save(ui: &MainWindow) {
                         }
                     }
                 });
-                return;
             }
             Err(DetailsError::Save(err)) => {
                 ui.set_info_text(tr(ui).invoke_details_failed(name, err.to_string().into()));
-                return;
             }
         }
-    }
-    end(ui);
-    if !changes.is_empty() {
-        file_changed(ui, &path);
-    }
+    });
 }
 
 /// The question was answered with yes.
 pub fn clean(ui: &MainWindow, path: &Path, clean: Clean) {
-    let name: SharedString = file_name(path).into();
-    match clean_file(path, clean) {
-        Ok(_) => ui.set_info_note(tr(ui).invoke_details_cleaned(name, clean == Clean::All)),
-        Err(err) => ui.set_info_text(tr(ui).invoke_details_failed(name, err.to_string().into())),
-    }
-    file_changed(ui, path);
+    let change = move |path: &Path| {
+        crate::sealed::edit(path, |place| clean_file(place, clean).map(|_| ()), SaveError::Encode)
+            .map_err(|err| err.to_string())
+    };
+    sealed::on_file(ui, path.to_path_buf(), change, move |ui, path, result| {
+        let name: SharedString = file_name(path).into();
+        match result {
+            Ok(()) => ui.set_info_note(tr(ui).invoke_details_cleaned(name, clean == Clean::All)),
+            Err(why) => ui.set_info_text(tr(ui).invoke_details_failed(name, why.into())),
+        }
+        file_changed(ui, path);
+    });
 }
 
 /// The file is another one now, the picture in it the same.

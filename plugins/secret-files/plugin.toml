@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "Encrypt and hide"
 names = { de = "Verschlüsseln und verstecken", hu = "Titkosítás és rejtés" }
-version = "1.1.0"
+version = "1.2.0"
 file = "secret-files"
 
 # They do not run with a click but from a window (src/app/secret.rs).

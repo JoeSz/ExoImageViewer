@@ -33,7 +33,7 @@ pub use metadata::{
 };
 pub use notes::{clean_tag, is_ai_tag, place, read_notes, shown_tag, write_notes, Notes, NotesEdit, Place};
 pub(crate) use opened::in_memory;
-pub use opened::{read_about, About};
+pub use opened::{read_about, with_content, About};
 pub use resolution::set_dpi;
 pub use save::{
     copy_atomic, encode, format_for_path, save_image, save_image_with_progress, write_atomic,

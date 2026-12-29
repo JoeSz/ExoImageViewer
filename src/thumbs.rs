@@ -50,13 +50,15 @@ impl Inner {
 
     /// Takes the next file from the list.
     fn next(&mut self) -> Option<PathBuf> {
-        while let Some(path) = self.wanted.pop() {
-            if !self.is_done(&path) && !self.busy.contains(&path) {
-                self.busy.push(path.clone());
-                return Some(path);
-            }
-        }
-        None
+        // Encrypted ones are slow and come one after the other; the others do not wait for them.
+        let one_is_opened = self.busy.iter().any(|path| crate::sealed::is_sealed(path));
+        let mut wanted = std::mem::take(&mut self.wanted);
+        wanted.retain(|path| !self.is_done(path) && !self.busy.contains(path));
+        let next = wanted.iter().rposition(|path| !one_is_opened || !crate::sealed::is_sealed(path));
+        let path = next.map(|at| wanted.remove(at));
+        self.wanted = wanted;
+        self.busy.extend(path.clone());
+        path
     }
 
     fn tidy(&mut self, budget: usize) {
@@ -143,6 +145,13 @@ impl Thumbs {
         inner.there.insert(path.to_path_buf(), Thumb { picture: Some(picture), side: GIVEN, modified, used });
     }
 
+    /// Those of encrypted pictures that show only a padlock.
+    pub fn forget_padlocks(&self) {
+        let mut inner = self.shared.inner.lock().expect("thumbs lock");
+        inner.round += 1;
+        inner.there.retain(|path, thumb| thumb.side == GIVEN || !crate::sealed::is_sealed(path));
+    }
+
     pub fn forget(&self, path: &Path) {
         let mut inner = self.shared.inner.lock().expect("thumbs lock");
         inner.round += 1;
@@ -173,8 +182,16 @@ fn work(shared: &Shared, budget: usize, news: fn()) {
         };
         let modified = std::fs::metadata(&path).and_then(|meta| meta.modified()).ok();
         // A damaged file may trip a decoder up; the strip goes on.
-        let small = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| small_picture(&path, side)));
-        let picture = small.ok().flatten().map(|picture| {
+        let sealed = crate::sealed::is_sealed(&path);
+        let make = || match crate::sealed::small_picture(&path, crate::app::LARGEST_SMALL) {
+            // (Large enough for every strip: it is not decrypted again when the strip is made higher.)
+            Some(picture) => (Some(picture), GIVEN),
+            None => (Some(crate::sealed::padlock(side)), side),
+        };
+        let make = || if sealed { make() } else { (small_picture(&path, side), side) };
+        let small = std::panic::catch_unwind(std::panic::AssertUnwindSafe(make));
+        let (small, side) = small.unwrap_or((None, side));
+        let picture = small.map(|picture| {
             slint::SharedPixelBuffer::clone_from_slice(picture.as_raw(), picture.width(), picture.height())
         });
         let mut inner = shared.inner.lock().expect("thumbs lock");
@@ -201,9 +218,6 @@ pub fn small_picture(path: &Path, side: u32) -> Option<RgbaImage> {
     }
     if crate::video::is_video(path) {
         return crate::video::small_picture(path, side);
-    }
-    if crate::sealed::is_sealed(path) {
-        return Some(crate::sealed::padlock(side));
     }
     exoimage_core::small::small_picture(path, side)
 }

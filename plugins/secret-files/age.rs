@@ -287,6 +287,22 @@ pub fn open(
     Err(WRONG.into())
 }
 
+/// Encrypts what is in the memory, for a file that the viewer writes itself. It is read again before it counts: the file from before is
+/// gone after this.
+pub fn seal(data: &[u8], password: &[u8]) -> Result<Vec<u8>, String> {
+    let text = |e: io::Error| e.to_string();
+    let (head, key) = Encrypt::<Vec<u8>>::head(password)?;
+    let mut to = Encrypt { to: head, key, chunk: Vec::with_capacity(CHUNK + TAG), number: 0 };
+    to.write_all(data).map_err(text)?;
+    let sealed = to.finish().map_err(text)?;
+    let mut again = Vec::with_capacity(data.len());
+    Decrypt::new(Cursor::new(&sealed), password)?.read_to_end(&mut again).map_err(text)?;
+    if again != data {
+        return Err("reading it again gave something else".into());
+    }
+    Ok(sealed)
+}
+
 /// Decrypts a file; an archive of a folder becomes the folder again.
 pub fn decrypt(from: &Path, folder: &Path, password: &[u8], work: &Work) -> Result<Vec<PathBuf>, String> {
     let text = |e: io::Error| e.to_string();

@@ -1,4 +1,4 @@
-// Encrypted pictures: the question for the password, and forgetting it. What opens them: src/sealed.rs.
+// Encrypted pictures: the question for the password, forgetting it, and changing their files. What opens them: src/sealed.rs.
 
 use super::*;
 
@@ -56,6 +56,21 @@ pub fn accepted(ui: &MainWindow, password: &str) -> bool {
     true
 }
 
+/// Another program has passwords for the picture that it wants to have opened here.
+pub fn handed(ui: &MainWindow, passwords: &str) {
+    if !crate::sealed::hand_over(passwords) {
+        return;
+    }
+    DECLINED.set(false);
+    if ui.get_pdf_password_open() && ui.get_password_for_picture() {
+        // (It is asked again if none fits.)
+        ui.set_pdf_password_open(false);
+        ui.set_password_for_picture(false);
+    }
+    strip::unlock();
+    with_state(|st| strip::follow(ui, st));
+}
+
 /// "Refresh": the user may want to be asked now.
 pub fn ask_again() {
     DECLINED.set(false);
@@ -66,11 +81,42 @@ pub fn arrived(ui: &MainWindow, path: &Path) {
     if !crate::sealed::is_sealed(path) {
         return;
     }
-    TYPED.set(false);
+    // One more password is known: perhaps it opens others of the strip, too.
+    if TYPED.take() {
+        strip::unlock();
+        with_state(|st| strip::follow(ui, st));
+    }
     ui.set_password_known(crate::sealed::has_passwords());
     if let Some(prepared) = with_state(|st| st.prefetch.peek(path)) {
         strip::give(path, &prepared.loaded.image);
     }
+}
+
+/// Changes the file of a picture. An encrypted one takes some seconds (its password is slow on purpose): then in the background, and
+/// the window shows "Saving …" meanwhile. `then` gets the result.
+pub fn on_file<E: Send + 'static>(
+    ui: &MainWindow,
+    path: PathBuf,
+    change: impl FnOnce(&Path) -> Result<(), E> + Send + 'static,
+    then: impl FnOnce(&MainWindow, &Path, Result<(), E>) + Send + 'static,
+) {
+    if !crate::sealed::is_sealed(&path) {
+        let result = change(&path);
+        return then(ui, &path, result);
+    }
+    ui.set_saving_name(file_name(&path).into());
+    ui.set_saving_percent(-1);
+    ui.set_saving(true);
+    with_state(|st| st.saving = Some(RunningSave { _timer: slint::Timer::default() }));
+    let work = move || {
+        let result = change(&path);
+        (path, result)
+    };
+    in_thread(ui, work, |ui, (path, result)| {
+        with_state(|st| st.saving = None);
+        ui.set_saving(false);
+        then(ui, &path, result);
+    });
 }
 
 /// The passwords, and every picture that was opened with them.

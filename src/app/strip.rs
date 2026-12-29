@@ -130,11 +130,11 @@ pub fn follow(ui: &MainWindow, st: &AppState) {
     });
 }
 
-/// A small one of this picture. (Of an encrypted one: it cannot be made from the file.)
+/// A small one of this encrypted picture: it is there already, and needs not be decrypted once more.
 pub fn give(path: &Path, picture: &image::DynamicImage) {
     STRIP.with_borrow_mut(|strip| {
         let Some(strip) = strip else { return };
-        let small = picture.thumbnail(LARGEST, LARGEST).into_rgba8();
+        let small = crate::sealed::with_sign(picture, LARGEST);
         let small = slint::SharedPixelBuffer::clone_from_slice(small.as_raw(), small.width(), small.height());
         let modified = std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
         strip.thumbs.put(path, small, modified);
@@ -147,6 +147,16 @@ pub fn changed(path: &Path) {
     STRIP.with_borrow_mut(|strip| {
         if let Some(strip) = strip {
             strip.thumbs.forget(path);
+            strip.side = 0;
+        }
+    });
+}
+
+/// The encrypted ones without a picture are tried again.
+pub fn unlock() {
+    STRIP.with_borrow_mut(|strip| {
+        if let Some(strip) = strip {
+            strip.thumbs.forget_padlocks();
             strip.side = 0;
         }
     });

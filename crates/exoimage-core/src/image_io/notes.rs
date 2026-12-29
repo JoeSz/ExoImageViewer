@@ -119,7 +119,7 @@ pub enum Place {
 pub fn place(path: &Path) -> Place {
     let beside = if cfg!(target_os = "linux") { Place::Beside } else { Place::Nowhere };
     let mut head = Vec::new();
-    let read = File::open(path).and_then(|file| file.take(16).read_to_end(&mut head));
+    let read = super::opened::open(path).and_then(|file| file.take(16).read_to_end(&mut head));
     let ordinary = read.is_ok() && matches!(special_format(path), Ok(None));
     if ordinary && kind(&head, path).is_some() {
         Place::File
@@ -478,7 +478,7 @@ fn utf16le(bytes: &[u8]) -> String {
 pub fn write_notes(path: &Path, edit: &NotesEdit) -> Result<(), SaveError> {
     match place(path) {
         Place::File => {
-            let data = std::fs::read(path)?;
+            let data = super::opened::read(path)?;
             let kind = kind(&data, path).ok_or(MetaError::Unsupported)?;
             let new = edited(&data, kind, edit)?;
             let modified = std::fs::metadata(path).and_then(|meta| meta.modified());

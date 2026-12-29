@@ -1,9 +1,7 @@
 // Title, description, tags and rating of a photo: the card in the properties panel, and editing them there.
 
 use super::*;
-use crate::image_io::{
-    clean_tag, is_ai_tag, place, read_notes, shown_tag, write_notes, Notes, NotesEdit, Place,
-};
+use crate::image_io::{clean_tag, is_ai_tag, shown_tag, write_notes, Notes, NotesEdit, Place, SaveError};
 use crate::{NotesForm, TagChip};
 
 struct Editing {
@@ -53,8 +51,7 @@ pub fn show(ui: &MainWindow, file: Option<(&Path, &Notes)>) {
         ui.set_notes_shown(false);
         return;
     };
-    // (Beside an encrypted picture everybody could read them.)
-    let place = if crate::sealed::is_sealed(path) { Place::Nowhere } else { place(path) };
+    let place = crate::sealed::place(path);
     ui.set_notes(form(notes));
     ui.set_notes_tags(chips(&notes.tags));
     ui.set_notes_editable(place != Place::Nowhere);
@@ -90,7 +87,7 @@ fn edit(ui: &MainWindow) {
     let path = with_state(|st| st.info_path.clone().filter(|_| st.pdf.is_none()));
     let Some(path) = path else { return };
     // Read anew: another program may have changed them.
-    let old = read_notes(&path);
+    let old = crate::sealed::read_notes(&path);
     ui.set_notes_form(form(&old));
     ui.set_notes_form_tags(chips(&old.tags));
     let tags = old.tags.clone();
@@ -173,27 +170,34 @@ fn save(ui: &MainWindow) {
     // A tag that was typed without Enter counts, too.
     add_tags(ui, &ui.get_notes_form().new_tag);
     let Some((path, edit)) = changes(ui) else { return };
-    if !edit.is_empty() {
-        let name: SharedString = file_name(&path).into();
-        if let Err(err) = write_notes(&path, &edit) {
+    if edit.is_empty() {
+        return end(ui);
+    }
+    let change = move |path: &Path| {
+        crate::sealed::edit(path, |place| write_notes(place, &edit), SaveError::Encode)
+            .map_err(|err| err.to_string())
+    };
+    sealed::on_file(ui, path, change, |ui, path, result| {
+        let name: SharedString = file_name(path).into();
+        if let Err(why) = result {
             // The fields stay open with what was typed.
-            ui.set_info_text(tr(ui).invoke_notes_failed(name, err.to_string().into()));
+            ui.set_info_text(tr(ui).invoke_notes_failed(name, why.into()));
             return;
         }
         ui.set_info_note(tr(ui).invoke_notes_saved(name));
-        assistant::saved(&path);
+        assistant::saved(path);
         // No change by another program; and coming back to it later must not find the old size.
-        editors::saved(&path);
+        editors::saved(path);
         with_state(|st| {
-            st.prefetch.forget(&path);
-            strip::changed(&path);
+            st.prefetch.forget(path);
+            strip::changed(path);
             st.info_path = None;
         });
-    }
-    end(ui);
-    with_state(|st| {
-        update_info_panel(ui, st);
-        update_status(ui, st);
+        end(ui);
+        with_state(|st| {
+            update_info_panel(ui, st);
+            update_status(ui, st);
+        });
     });
 }
 

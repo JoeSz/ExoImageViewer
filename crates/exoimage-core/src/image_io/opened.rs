@@ -1,5 +1,5 @@
-// Where the reading of notes and camera data opens a file. Usually that is the disk; for a picture that was encrypted it is the
-// decrypted content in the memory (`read_about`), so the same code reads both.
+// Where the reading and writing of notes and camera data opens a file. Usually that is the disk; for a picture that was encrypted it
+// is the decrypted content in the memory (`with_content`), so the same code does both, and nothing readable comes to the disk.
 
 use std::cell::RefCell;
 use std::fs::File;
@@ -7,7 +7,7 @@ use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::{read_exif, read_metadata, read_notes, Metadata, Notes};
+use super::{read_details, read_exif, read_metadata, read_notes, Metadata, Notes, Place, Shown};
 
 thread_local! {
     /// The one that this thread reads from the memory just now.
@@ -67,17 +67,24 @@ pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     }
 }
 
-/// What is written in a picture file besides the picture.
-pub struct About {
-    /// The block as it stands in the file (TIFF structure); `exif::Reader::read_raw` reads it.
-    pub exif: Option<Vec<u8>>,
-    /// For a copy of the picture.
-    pub metadata: Metadata,
-    pub notes: Notes,
+/// Instead of the disk; false: this file is not in the memory.
+pub fn write(path: &Path, data: &[u8]) -> bool {
+    IN_MEMORY.with_borrow_mut(|now| match now {
+        Some((of, content)) if of == path => {
+            *content = Content(Arc::new(data.to_vec()));
+            true
+        }
+        _ => false,
+    })
 }
 
-/// Of a file that is in the memory only. `name`: what it would be called, for its ending.
-pub fn read_about(name: &Path, content: Arc<Vec<u8>>) -> About {
+/// Does a work with a file that is in the memory only. `name`: what it would be called, for its ending; `work` gets a path that all
+/// functions here for notes and camera data understand, on this thread and as long as it runs. Its result, and the content then.
+pub fn with_content<R>(
+    name: &Path,
+    content: Arc<Vec<u8>>,
+    work: impl FnOnce(&Path) -> R,
+) -> (R, Arc<Vec<u8>>) {
     /// (Also if a decoder trips up.)
     struct Over;
     impl Drop for Over {
@@ -87,12 +94,35 @@ pub fn read_about(name: &Path, content: Arc<Vec<u8>>) -> About {
     }
     // A place that is on no disk: nothing that lies beside a real file of this name is taken for it.
     let place = Path::new("<memory>").join(name.file_name().unwrap_or_default());
-    IN_MEMORY.set(Some((place.clone(), Content(content))));
-    let _over = Over;
+    IN_MEMORY.set(Some((place.clone(), Content(Arc::clone(&content)))));
+    let over = Over;
+    let result = work(&place);
+    let now = in_memory(&place).unwrap_or(content);
+    drop(over);
+    (result, now)
+}
+
+/// What is written in a picture file besides the picture.
+pub struct About {
+    /// The block as it stands in the file (TIFF structure); `exif::Reader::read_raw` reads it.
+    pub exif: Option<Vec<u8>>,
+    /// For a copy of the picture.
+    pub metadata: Metadata,
+    pub notes: Notes,
+    /// For changing them; None: not in this kind of file.
+    pub details: Option<Vec<Shown>>,
+    /// Where notes can be written; `Beside` is not possible for a file that is on no disk.
+    pub place: Place,
+}
+
+/// Of the file at this place (see `with_content`).
+pub fn read_about(place: &Path) -> About {
     About {
-        exif: read_exif(&place).map(|exif| exif.buf().to_vec()),
-        metadata: read_metadata(&place),
-        notes: read_notes(&place),
+        exif: read_exif(place).map(|exif| exif.buf().to_vec()),
+        metadata: read_metadata(place),
+        notes: read_notes(place),
+        details: read_details(place),
+        place: super::place(place),
     }
 }
 
@@ -114,11 +144,22 @@ mod tests {
             super::super::write_notes(&path, &super::super::NotesEdit::between(&read_notes(&path), &notes))
                 .unwrap();
             let content = Arc::new(std::fs::read(&path).unwrap());
-            let about = read_about(Path::new(name), Arc::clone(&content));
+            let (about, same) = with_content(Path::new(name), Arc::clone(&content), read_about);
+            assert!(Arc::ptr_eq(&same, &content) && about.place == Place::File && about.details.is_some());
             assert_eq!((about.metadata, about.notes.title.as_str()), (read_metadata(&path), "Tó"), "{name}");
             let of_file = read_exif(&path).map(|exif| exif.buf().to_vec());
             assert!(of_file.is_some() && about.exif == of_file, "{name}");
+            // Changed there: the same as if it were a file, and the file itself stays.
+            let new = Notes { title: "Hegy".into(), rating: 4, ..notes.clone() };
+            let edit = super::super::NotesEdit::between(&notes, &new);
+            let write = |place: &Path| super::super::write_notes(place, &edit);
+            let (result, changed) = with_content(Path::new(name), Arc::clone(&content), write);
+            result.unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), *content);
+            std::fs::write(&path, &*changed).unwrap();
+            assert_eq!((read_notes(&path).title.as_str(), read_notes(&path).rating), ("Hegy", 4), "{name}");
             assert!(in_memory(&Path::new("<memory>").join(name)).is_none(), "nothing stays");
+            assert!(!Path::new("<memory>").exists());
         }
     }
 }

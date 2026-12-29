@@ -55,7 +55,7 @@ shows the times on your own computer.
 - Sidebar: histogram, camera, exposure, place on the map, description, tags and rating
 - Compare two pictures, with the differences marked in red
 - The bytes of a file (HEX), with its parts in colour; they can also be changed
-- Encrypt files and folders with a password (in the format age), or hide them in pictures; encrypted pictures are shown like the others, decrypted only in the memory
+- Encrypt files and folders with a password (in the format age), or hide them in pictures; encrypted pictures are shown and edited like the others, decrypted only in the memory
 
 **Editing**
 

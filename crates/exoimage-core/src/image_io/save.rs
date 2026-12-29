@@ -229,6 +229,10 @@ pub fn save_image_with_progress(
 /// A link is followed: the file it leads to is replaced. Permissions and the desktop's notes on the old file (tags,
 /// rating and comment of Dolphin) go to the new one.
 pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), SaveError> {
+    // (A file that is only in the memory stays there.)
+    if super::opened::write(path, data) {
+        return Ok(());
+    }
     write_atomic_from(path, data)
 }
 

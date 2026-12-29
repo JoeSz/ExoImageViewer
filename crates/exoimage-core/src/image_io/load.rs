@@ -150,7 +150,11 @@ pub fn read_head(path: &Path) -> Result<ImageHead, LoadError> {
         };
         return Ok(ImageHead { format, orientation: 1, width, height });
     }
-    let mut reader = ImageReader::open(path)?.with_guessed_format()?;
+    let mut reader = ImageReader::new(io::BufReader::new(super::opened::open(path)?));
+    if let Ok(format) = ImageFormat::from_path(path) {
+        reader.set_format(format);
+    }
+    let mut reader = reader.with_guessed_format()?;
     let format = reader.format().ok_or(LoadError::Unsupported)?;
     reader.no_limits();
     let mut decoder = reader.into_decoder().map_err(to_load_error)?;
@@ -164,7 +168,7 @@ pub fn read_head(path: &Path) -> Result<ImageHead, LoadError> {
 pub fn more_pictures(path: &Path, format: impl Into<FileFormat>) -> bool {
     use image::codecs::{gif::GifDecoder, png::PngDecoder};
     use image::AnimationDecoder;
-    let open = || fs::File::open(path).ok().map(io::BufReader::new);
+    let open = || super::opened::open(path).ok().map(io::BufReader::new);
     let format = match format.into() {
         FileFormat::Known(format) => format,
         FileFormat::Jxl => return jxl::head(path).is_ok_and(|(_, _, animated)| animated),
@@ -185,7 +189,7 @@ pub fn more_pictures(path: &Path, format: impl Into<FileFormat>) -> bool {
                 && &head[12..16] == b"VP8X"
                 && head[20] & 0b10 != 0
         }
-        ImageFormat::Tiff => fs::read(path)
+        ImageFormat::Tiff => super::opened::read(path)
             .ok()
             .and_then(|data| super::exif_write::Tiff::parse(&data))
             .is_some_and(|tiff| tiff.pages() > 1),

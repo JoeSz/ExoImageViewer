@@ -11,7 +11,8 @@
 //   folder                 where to; without it beside the files
 //   planes, spread, convert, container, each      see `plan::Wish` and `encrypt`
 // "open" is for one encrypted picture that the viewer shows: `memory` and `length` are memory of the viewer, there goes the decrypted
-// file, and nowhere else; `passwords` is a list: [{"password":"…","key-file":{"path":"…"}}, …].
+// file, and nowhere else; `passwords` is a list: [{"password":"…","key-file":{"path":"…"}}, …]. "seal" is the way back: the first
+// `plain` bytes of the memory are encrypted with the first password, and lie there afterwards; the viewer writes the file.
 
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -121,6 +122,9 @@ fn run(action: &str, settings: &BTreeMap<String, String>, work: &Work) -> Result
         names.into_iter().map(PathBuf::from).collect()
     };
     let one = |name: &str| serde_json::from_str::<FileName>(get(name)).ok().map(PathBuf::from);
+    if action == "seal" {
+        return seal(get("passwords"), get("memory"), get("length"), get("plain"));
+    }
     let files = list("files");
     if files.is_empty() {
         return Err("no files".into());
@@ -209,14 +213,35 @@ struct Password {
     key_file: FileName,
 }
 
-fn open(file: &Path, passwords: &str, memory: &str, length: &str, work: &Work) -> Result<Value, String> {
+fn secrets(passwords: &str) -> Result<Vec<Vec<u8>>, String> {
     let passwords: Vec<Password> = serde_json::from_str(passwords).map_err(|_| "no password")?;
-    let secrets: Result<Vec<_>, _> =
-        passwords.into_iter().map(|one| secret(&one.password, Some(&PathBuf::from(one.key_file)))).collect();
+    passwords.into_iter().map(|one| secret(&one.password, Some(&PathBuf::from(one.key_file)))).collect()
+}
+
+fn seal(passwords: &str, memory: &str, length: &str, plain: &str) -> Result<Value, String> {
+    let secrets = secrets(passwords)?;
+    let number = |text: &str| text.parse::<usize>().map_err(|_| "no memory".to_string());
+    let (length, plain) = (number(length)?, number(plain)?);
+    let memory = shared_memory::SharedMemory::open(memory, length).map_err(|err| err.to_string())?;
+    if plain > length {
+        return Err("no memory".into());
+    }
+    // SAFETY: the viewer has written it before the order, and reads it again only after "done".
+    let sealed = age::seal(unsafe { memory.bytes(0, plain) }, secrets.first().ok_or("no password")?)?;
+    if sealed.len() > length {
+        return Err("no memory".into());
+    }
+    // SAFETY: as above.
+    unsafe { memory.bytes_mut(0, sealed.len()) }.copy_from_slice(&sealed);
+    Ok(json!({ "length": sealed.len() }))
+}
+
+fn open(file: &Path, passwords: &str, memory: &str, length: &str, work: &Work) -> Result<Value, String> {
+    let secrets = secrets(passwords)?;
     let length: usize = length.parse().map_err(|_| "no memory")?;
     let memory = shared_memory::SharedMemory::open(memory, length).map_err(|err| err.to_string())?;
     // SAFETY: the viewer reads it only after "done".
-    let (length, which) = age::open(file, &secrets?, unsafe { memory.bytes_mut(0, length) }, work)?;
+    let (length, which) = age::open(file, &secrets, unsafe { memory.bytes_mut(0, length) }, work)?;
     Ok(json!({ "length": length, "password": which }))
 }
 

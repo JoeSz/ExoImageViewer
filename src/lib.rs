@@ -170,6 +170,7 @@ pub extern "C" fn exoimageviewer_main() -> i32 {
 
 pub fn main() -> anyhow::Result<()> {
     memory::give_back_large_blocks();
+    let passwords = sealed::from_input();
     let started = std::time::Instant::now();
     if app::timing() {
         app::log_timing("main() reached");
@@ -212,7 +213,8 @@ pub fn main() -> anyhow::Result<()> {
     // A screenshot is taken by this start itself: the running program would only get a file name.
     let picture = cli.picture_from_stdin.as_deref().map(picture_from_stdin).transpose()?;
     let listener = if settings.single_instance && cli.screenshot.is_none() && picture.is_none() {
-        match single_instance::claim(cli.file.as_deref()) {
+        let start = single_instance::Start { file: cli.file.clone(), passwords: passwords.clone() };
+        match single_instance::claim(&start) {
             single_instance::Claim::Handed => return Ok(()),
             single_instance::Claim::Primary(listener) => Some(listener),
             single_instance::Claim::Alone => None,
@@ -220,6 +222,9 @@ pub fn main() -> anyhow::Result<()> {
     } else {
         None
     };
+    if let Some(passwords) = passwords {
+        sealed::hand_over(&passwords);
+    }
     let screenshot = cli.screenshot.map(|mode| (shot_mode(mode, &cli, &settings), cli.delay));
     let task = match picture {
         Some(picture) => app::StartTask::Picture(picture),

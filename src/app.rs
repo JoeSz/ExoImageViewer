@@ -71,9 +71,8 @@ use crate::filetypes::{self, Kind};
 use crate::folder::FolderList;
 use crate::fonts::default_font;
 use crate::image_io::{
-    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata,
-    save_image_with_progress, special_format, transform_jpeg, write_atomic, FileFormat, LoadError,
-    LoadedImage, LosslessError, SaveOptions,
+    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, save_image_with_progress,
+    special_format, transform_jpeg, FileFormat, LoadError, LoadedImage, LosslessError, SaveOptions,
 };
 use crate::info::{gps_position, histogram, image_info, map_url, InfoLine};
 use crate::platform::{Platform, ShotMode};
@@ -170,6 +169,9 @@ const CURSOR_CROSS: i32 = 3;
 const CURSOR_GRAB: i32 = 9;
 const CURSOR_MOVE: i32 = 4;
 const CURSOR_RESIZE: i32 = 7;
+
+/// The largest picture in the strip.
+pub const LARGEST_SMALL: u32 = strip::LARGEST;
 
 struct AppState {
     settings: Settings,
@@ -579,14 +581,17 @@ pub fn run(
     }
     // Single instance: later starts hand their file over (after asking about unsaved changes).
     if let Some(listener) = listener {
-        listener.serve(|file| {
+        listener.serve(|start| {
             let _ = slint::invoke_from_event_loop(move || {
                 let Some(ui) = WINDOW.with(|cell| cell.borrow().as_ref().and_then(slint::Weak::upgrade))
                 else {
                     return;
                 };
                 standby::end(&ui);
-                if let Some(path) = file {
+                if let Some(passwords) = start.passwords {
+                    sealed::handed(&ui, &passwords);
+                }
+                if let Some(path) = start.file {
                     if !is_saving() {
                         guarded(&ui, AfterAsk::Open(path));
                     }
@@ -1346,7 +1351,7 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
                 st.after_save = st.guard.answer();
                 st.shown.as_ref().map(|s| s.loaded.path.clone())
             });
-            match target.filter(|path| can_save_over(path)) {
+            match target.filter(|path| crate::sealed::can_save_over(path)) {
                 Some(path) => start_save(ui, path, SaveMode::Ask),
                 None => save_as(ui),
             }
@@ -1372,21 +1377,6 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
 // ---------------------------------------------------------------------------------------------------------------
 // Saving (task 8)
 
-/// False for formats that cannot be written (GIF, JPEG XL, HEIC, AVIF, SVG, PSD), and for animations and files with several pages: only the
-/// picture on the screen would be left of them.
-fn can_save_over(path: &Path) -> bool {
-    // Never a readable picture over an encrypted one.
-    if crate::sealed::name_inside(path).is_some() {
-        return false;
-    }
-    // Never over a drawing or a file that is only read (JPEG XL, HEIC ...), also if it has a wrong name.
-    if !matches!(special_format(path), Ok(None)) {
-        return false;
-    }
-    let format = read_head(path).map(|head| head.format).ok();
-    format_for_path(path).is_some() && !format.is_some_and(|f| crate::image_io::more_pictures(path, f))
-}
-
 /// Ctrl+S: over the original file, after a question; where that is not possible: "Save as".
 fn save(ui: &MainWindow) {
     let target = with_state(|st| {
@@ -1396,7 +1386,7 @@ fn save(ui: &MainWindow) {
         st.shown.as_ref().map(|s| s.loaded.path.clone())
     });
     let Some(target) = target else { return };
-    if !can_save_over(&target) {
+    if !crate::sealed::can_save_over(&target) {
         save_as(ui);
         return;
     }
@@ -1708,15 +1698,14 @@ fn finish_save(ui: &MainWindow, target: PathBuf, result: SaveResult) {
 /// edited pixels are encoded with the configured quality. EXIF and ICC are kept, the EXIF orientation becomes 1.
 fn prepare_save(st: &AppState, target: &Path, mode: SaveMode) -> Result<SaveJob, SaveResult> {
     let Some(shown) = &st.shown else { return Err(SaveResult::Failed("no image".into())) };
-    let Some(format) = format_for_path(target) else {
+    let inside = crate::sealed::name_inside(target);
+    let Some(format) = format_for_path(inside.as_deref().unwrap_or(target)) else {
         return Err(SaveResult::Failed("unsupported format".into()));
     };
     let Some(image) = st.current_image() else { return Err(SaveResult::Failed("no image".into())) };
     let source = &shown.loaded;
     let ops: Vec<EditOp> = st.edit.as_ref().map(|e| e.history.ops().to_vec()).unwrap_or_default();
-    // (The file of an encrypted picture cannot be read for it.)
     let lossless_first = source.format == image::ImageFormat::Jpeg
-        && !crate::sealed::is_sealed(&source.path)
         && format == image::ImageFormat::Jpeg
         && mode != SaveMode::Reencode
         && ops.iter().all(is_jpeg_lossless_op);
@@ -1742,18 +1731,21 @@ fn prepare_save(st: &AppState, target: &Path, mode: SaveMode) -> Result<SaveJob,
 /// becomes 1.
 fn run_save(job: &SaveJob, progress: &AtomicU8) -> SaveResult {
     let Some(image) = &job.image else {
-        let Ok(data) = std::fs::read(&job.source_path) else { return SaveResult::Reencode };
+        let Ok(data) = crate::sealed::content(&job.source_path) else { return SaveResult::Reencode };
         let ops = match (job.mode, mcu_size(&data)) {
             (SaveMode::Align, Some((w, h))) => align_all_crops(&job.ops, w, h),
             _ => job.ops.clone(),
         };
         // From the file as it is now: something else (the batch window) may have turned it since it was opened.
-        let orientation =
-            read_metadata(&job.source_path).exif.as_deref().and_then(exif_orientation).unwrap_or(1);
+        let orientation = crate::sealed::read_metadata(&job.source_path)
+            .exif
+            .as_deref()
+            .and_then(exif_orientation)
+            .unwrap_or(1);
         return match transform_jpeg(&data, orientation, &ops) {
-            Ok(out) => match write_atomic(&job.target, &out) {
+            Ok(out) => match crate::sealed::write(&job.target, &out, &job.source_path) {
                 Ok(()) => SaveResult::Done { lossless: true },
-                Err(err) => SaveResult::Failed(err.to_string()),
+                Err(why) => SaveResult::Failed(why),
             },
             Err(LosslessError::NotAligned { mcu_w, mcu_h }) if job.mode == SaveMode::Ask => {
                 SaveResult::NeedAlign { mcu_w, mcu_h }
@@ -1762,15 +1754,11 @@ fn run_save(job: &SaveJob, progress: &AtomicU8) -> SaveResult {
             Err(_) => SaveResult::Reencode,
         };
     };
-    match save_image_with_progress(
-        image,
-        &crate::sealed::read_metadata(&job.source_path),
-        &job.target,
-        &job.options,
-        progress,
-    ) {
+    let meta = crate::sealed::read_metadata(&job.source_path);
+    let save = |place: &Path| save_image_with_progress(image, &meta, place, &job.options, progress);
+    match crate::sealed::save(&job.target, &job.source_path, save) {
         Ok(()) => SaveResult::Done { lossless: false },
-        Err(err) => SaveResult::Failed(err.to_string()),
+        Err(why) => SaveResult::Failed(why),
     }
 }
 
