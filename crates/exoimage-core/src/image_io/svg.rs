@@ -62,9 +62,19 @@ pub fn load(path: &Path) -> Result<(Arc<SvgImage>, RgbaImage), LoadError> {
     in_time(move || open(&text)).unwrap_or(Err(LoadError::TooComplex))
 }
 
+/// The same with a file that is in the memory.
+pub fn load_data(data: Vec<u8>) -> Result<(Arc<SvgImage>, RgbaImage), LoadError> {
+    let text = text_of(data)?;
+    in_time(move || open(&text)).unwrap_or(Err(LoadError::TooComplex))
+}
+
 fn read_text(path: &Path) -> Result<String, LoadError> {
     let mut data = Vec::new();
     std::fs::File::open(path)?.take(MAX_FILE + 1).read_to_end(&mut data)?;
+    text_of(data)
+}
+
+fn text_of(mut data: Vec<u8>) -> Result<String, LoadError> {
     if data.starts_with(&[0x1f, 0x8b]) {
         let mut unpacked = Vec::new();
         let packed = flate2::read::MultiGzDecoder::new(&data[..]);

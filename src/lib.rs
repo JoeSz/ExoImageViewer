@@ -59,6 +59,7 @@ mod plugins;
 mod prefetch;
 mod print;
 mod screen;
+mod sealed;
 mod settings;
 mod shared_models;
 // (The one who opens it is the other program.)

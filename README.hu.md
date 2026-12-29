@@ -55,7 +55,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Oldalsáv: hisztogram, fényképezőgép, expozíció, hely a térképen, leírás, címkék és értékelés
 - Két kép összehasonlítása, az eltérések pirossal jelölve
 - A fájl bájtjai (HEX), a részei színezve; át is írhatók
-- Fájlok és mappák titkosítása jelszóval (age formátumban), vagy elrejtésük képekbe
+- Fájlok és mappák titkosítása jelszóval (age formátumban), vagy elrejtésük képekbe; a titkosított képek úgy nézhetők, mint a többi, visszafejtve csak a memóriában vannak
 
 **Szerkesztés**
 
@@ -109,7 +109,7 @@ vannak, a többit a program tölti le.
 
 | Bővítmény | Honnan jön |
 |---|---|
-| Videólejátszó, AI-képjavító, AI-asszisztens, AI-képszerkesztő, titkosítás és rejtés, PDF és DjVu | benne van minden letöltésben, csak az egyetlen `.exe`-ben nincs |
+| Videólejátszó, AI-képjavító, AI-asszisztens, AI-képszerkesztő, felhős szolgáltatások (OpenAI kulccsal, a ChatGPT-csomagod), titkosítás és rejtés, PDF és DjVu | benne van minden letöltésben, csak az egyetlen `.exe`-ben nincs |
 | Szöveges dokumentumok (Word, Excel, PowerPoint, e-könyv …) | **Beállítások → Bővítmények → Letöltés**. A kiadás oldalán lévő `text-documents-RENDSZER.zip` fájlok ehhez a gombhoz valók, kézzel nem kell letöltened őket |
 | Mások bővítményei | a saját rendszeredhez való, kicsomagolva abba a mappába, amit a **Beállítások → Bővítmények → Mappa megnyitása** mutat |
 

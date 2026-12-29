@@ -167,7 +167,7 @@ struct Blocks {
 
 /// Reads only the parts in question, not the picture.
 fn blocks(path: &Path) -> Option<Blocks> {
-    let mut file = BufReader::new(File::open(path).ok()?);
+    let mut file = BufReader::new(super::opened::open(path).ok()?);
     let mut head = [0; 12];
     file.read_exact(&mut head).ok()?;
     let mut blocks = Blocks::default();
@@ -196,7 +196,7 @@ fn part(file: &mut impl Read, len: u64) -> Option<Vec<u8>> {
     (read as u64 == len).then_some(data)
 }
 
-fn jpeg_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
+fn jpeg_blocks(file: &mut BufReader<impl Read + Seek>, blocks: &mut Blocks) -> Option<()> {
     file.seek(SeekFrom::Start(2)).ok()?;
     let mut photoshop = Vec::new();
     let mut head = [0; 4];
@@ -227,7 +227,7 @@ fn jpeg_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
     Some(())
 }
 
-fn png_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
+fn png_blocks(file: &mut BufReader<impl Read + Seek>, blocks: &mut Blocks) -> Option<()> {
     file.seek(SeekFrom::Start(8)).ok()?;
     let mut head = [0; 8];
     while file.read_exact(&mut head).is_ok() {
@@ -280,7 +280,7 @@ fn png_text(kind: &[u8; 4], contents: &[u8]) -> Option<(String, String)> {
     Some((name, text))
 }
 
-fn webp_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
+fn webp_blocks(file: &mut BufReader<impl Read + Seek>, blocks: &mut Blocks) -> Option<()> {
     let mut head = [0; 8];
     while file.read_exact(&mut head).is_ok() {
         let len = u64::from(u32::from_le_bytes([head[4], head[5], head[6], head[7]]));
@@ -294,7 +294,7 @@ fn webp_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
 }
 
 /// The fields of the first list that hold a whole block.
-fn tiff_blocks(file: &mut BufReader<File>, blocks: &mut Blocks) -> Option<()> {
+fn tiff_blocks(file: &mut BufReader<impl Read + Seek>, blocks: &mut Blocks) -> Option<()> {
     file.seek(SeekFrom::Start(0)).ok()?;
     let start = part(file, 8)?;
     let big = start[0] == b'M';

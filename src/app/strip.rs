@@ -130,6 +130,18 @@ pub fn follow(ui: &MainWindow, st: &AppState) {
     });
 }
 
+/// A small one of this picture. (Of an encrypted one: it cannot be made from the file.)
+pub fn give(path: &Path, picture: &image::DynamicImage) {
+    STRIP.with_borrow_mut(|strip| {
+        let Some(strip) = strip else { return };
+        let small = picture.thumbnail(LARGEST, LARGEST).into_rgba8();
+        let small = slint::SharedPixelBuffer::clone_from_slice(small.as_raw(), small.width(), small.height());
+        let modified = std::fs::metadata(path).and_then(|meta| meta.modified()).ok();
+        strip.thumbs.put(path, small, modified);
+        strip.fill();
+    });
+}
+
 /// The file was written by this program.
 pub fn changed(path: &Path) {
     STRIP.with_borrow_mut(|strip| {

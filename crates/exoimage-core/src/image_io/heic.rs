@@ -44,18 +44,22 @@ pub fn head(path: &Path) -> Result<(u32, u32, bool), LoadError> {
 }
 
 pub fn load(path: &Path) -> Result<DynamicImage, LoadError> {
-    let data = std::fs::read(path)?;
+    load_data(&std::fs::read(path)?)
+}
+
+/// The same with a file that is in the memory.
+pub fn load_data(data: &[u8]) -> Result<DynamicImage, LoadError> {
     careful("HEIC", || {
-        let info = heifer::read_info(&data).map_err(failed)?;
+        let info = heifer::read_info(data).map_err(failed)?;
         let (width, height) = (info.width, info.height);
         if u64::from(width) * u64::from(height) > MAX_PIXELS {
             return Err(LoadError::TooLarge { width, height });
         }
         let options = Options::new().with_max_pixels(MAX_PIXELS).with_fallback_to_coded_color(true);
         if info.bit_depth > 8 {
-            deep_picture(heifer::decode_srgb_with_options(&data, &options).map_err(failed)?)
+            deep_picture(heifer::decode_srgb_with_options(data, &options).map_err(failed)?)
         } else {
-            picture(heifer::decode_srgb_rgba8(&data, &options).map_err(failed)?)
+            picture(heifer::decode_srgb_rgba8(data, &options).map_err(failed)?)
         }
     })
 }
@@ -95,7 +99,7 @@ fn deep_picture(image: Image) -> Result<DynamicImage, LoadError> {
 
 /// The blocks beside the picture: EXIF, XMP, IPTC.
 fn metadata(path: &Path) -> Option<heifer::Metadata> {
-    let file = BufReader::new(File::open(path).ok()?);
+    let file = BufReader::new(super::opened::open(path).ok()?);
     careful("HEIC", || heifer::read_metadata_reader(file).map_err(failed)).ok()
 }
 

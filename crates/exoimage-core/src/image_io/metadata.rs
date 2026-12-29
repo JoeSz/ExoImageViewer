@@ -32,7 +32,7 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
         Ok(Some(FileFormat::Psd)) => return reader.read_raw(super::psd::notes(path)?.exif?).ok(),
         _ => {}
     }
-    reader.read_from_container(&mut std::io::BufReader::new(std::fs::File::open(path).ok()?)).ok()
+    reader.read_from_container(&mut std::io::BufReader::new(super::opened::open(path).ok()?)).ok()
 }
 
 /// EXIF, ICC, XMP and IPTC of a JPEG, PNG or WebP file; of a JPEG XL, HEIC, AVIF or RAW file without the ICC profile
@@ -55,7 +55,7 @@ fn exif_and_icc(path: &Path) -> Metadata {
         }
         _ => {}
     }
-    let Ok(data) = std::fs::read(path) else { return Metadata::default() };
+    let Ok(data) = super::opened::read(path) else { return Metadata::default() };
     if is_tiff(&data) {
         // The EXIF data of a TIFF file are spread over it; only the colour profile is taken.
         use image::ImageDecoder;

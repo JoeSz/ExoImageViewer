@@ -2224,7 +2224,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.44.0"
+version = "0.45.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -6606,18 +6606,20 @@ dependencies = [
 
 [[package]]
 name = "secret-files"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "argon2",
  "base64",
  "flate2",
  "image",
+ "libc",
  "ring",
  "scrypt",
  "serde",
  "serde_json",
  "tar",
  "webp",
+ "windows-sys 0.59.0",
  "zstd",
 ]
 

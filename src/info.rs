@@ -5,7 +5,8 @@ use std::path::Path;
 
 use exif::{Exif, In, Tag, Value};
 
-use crate::image_io::{moved, read_exif, shown_tag, LoadedImage, Notes};
+use crate::image_io::{moved, shown_tag, LoadedImage, Notes};
+use crate::sealed::read_exif;
 
 /// One line of the panel.
 #[derive(Debug, Clone, PartialEq)]

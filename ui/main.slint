@@ -322,6 +322,14 @@ export component MainWindow inherits Window {
     callback pdf-go(int);
     callback pdf-scrolled(float);
     callback pdf-password-accepted(string);
+    // The same question for an encrypted picture (src/app/sealed.rs).
+    in-out property <bool> password-for-picture;
+    in-out property <string> password-key-file;
+    // Encrypted pictures were opened.
+    in property <bool> password-known;
+    callback password-declined();
+    callback password-browse();
+    callback password-forget();
     callback pdf-save-accepted(bool);
     in property <bool> fullscreen;
     // Full screen hides the menu bar; F10 or Ctrl+M shows it there until full screen ends.
@@ -2130,6 +2138,14 @@ export component MainWindow inherits Window {
                     title: @tr("Look for hidden data…");
                     activated => {
                         root.open-secret(4);
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Forget the passwords of pictures");
+                    enabled: root.password-known;
+                    activated => {
+                        root.password-forget();
                     }
                 }
             }
@@ -5207,12 +5223,20 @@ export component MainWindow inherits Window {
             file: root.pdf-password-file;
             wrong: root.pdf-password-wrong;
             password <=> root.pdf-password;
+            picture: root.password-for-picture;
+            key-file <=> root.password-key-file;
+            browse => {
+                root.password-browse();
+            }
             accepted => {
                 root.pdf-password-accepted(root.pdf-password);
             }
             cancelled => {
                 root.pdf-password-open = false;
                 root.pdf-password = "";
+                if (root.password-for-picture) {
+                    root.password-declined();
+                }
                 keys.focus();
             }
         }

@@ -224,7 +224,8 @@ pub fn image_shown(ui: &MainWindow, st: &mut AppState) {
     let format = shown.loaded.format;
     // (Pasted images and screenshots have no file.)
     let possible = format == FileFormat::Jxl || formats.iter().any(|f| format == *f);
-    if possible && shown.loaded.path.is_file() {
+    // (Of an encrypted one only the first picture is there: the others would be read from the file.)
+    if possible && shown.loaded.path.is_file() && !crate::sealed::is_sealed(&shown.loaded.path) {
         let reader = Reader::new(Arc::clone(shown), BUDGET, || {
             let _ = slint::invoke_from_event_loop(arrived);
         });

@@ -147,8 +147,12 @@ export component PdfPasswordDialog inherits Box {
     in property <string> file;
     in property <bool> wrong;
     in-out property <string> password;
+    // An encrypted picture, not a document.
+    in property <bool> picture;
+    in-out property <string> key-file;
     callback accepted();
     callback cancelled();
+    callback browse();
     Text {
         text: @tr("Password");
         color: Theme.foreground;
@@ -168,6 +172,28 @@ export component PdfPasswordDialog inherits Box {
         init => {
             self.focus();
         }
+    }
+    if root.picture: HorizontalLayout {
+        spacing: 8px;
+        LineEdit {
+            placeholder-text: @tr("Key file, if one was used");
+            text <=> root.key-file;
+            accepted => {
+                root.accepted();
+            }
+        }
+        Button {
+            text: @tr("Browse…");
+            clicked => {
+                root.browse();
+            }
+        }
+    }
+    if root.picture: Text {
+        text: @tr("It is only kept in the memory until the program ends, and tried with the next pictures. The decrypted picture is never written to the disk.");
+        color: Theme.foreground;
+        opacity: 0.75;
+        wrap: word-wrap;
     }
     HorizontalLayout {
         alignment: end;

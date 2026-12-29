@@ -68,6 +68,20 @@ pub fn load(path: &Path) -> Result<DynamicImage, LoadError> {
     })
 }
 
+/// The same with a file that is in the memory.
+pub fn load_data(data: &[u8]) -> Result<DynamicImage, LoadError> {
+    careful(|| {
+        let tracker = AllocTracker::with_limit(MAX_MEMORY);
+        let mut image = JxlImage::builder().alloc_tracker(tracker).read(data).map_err(damaged)?;
+        let (width, height) = (image.width(), image.height());
+        if u64::from(width) * u64::from(height) > MAX_PIXELS {
+            return Err(LoadError::TooLarge { width, height });
+        }
+        as_srgb(&mut image);
+        picture(&image, 0)
+    })
+}
+
 /// How often an animation is played and how many frames it has. (Counting them needs the whole file.)
 pub fn animation(path: &Path) -> Option<AnimationInfo> {
     let (_, _, animated) = head(path).ok()?;
@@ -163,7 +177,7 @@ fn straight_alpha(image: DynamicImage) -> DynamicImage {
 
 /// The EXIF block (TIFF structure), with the orientation of the pixels as `load` gives them.
 pub fn exif(path: &Path) -> Option<Vec<u8>> {
-    let file = BufReader::new(File::open(path).ok()?);
+    let file = BufReader::new(super::opened::open(path).ok()?);
     let exif = careful(|| {
         let tracker = AllocTracker::with_limit(MAX_MEMORY);
         let image = JxlImage::builder().alloc_tracker(tracker).read(file).map_err(damaged)?;

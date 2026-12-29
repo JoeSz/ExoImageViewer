@@ -34,6 +34,7 @@ mod player;
 mod plugins;
 mod print_window;
 mod redeye;
+mod sealed;
 mod secret;
 mod series;
 mod skins;
@@ -70,7 +71,7 @@ use crate::filetypes::{self, Kind};
 use crate::folder::FolderList;
 use crate::fonts::default_font;
 use crate::image_io::{
-    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata, read_notes,
+    align_all_crops, exif_orientation, format_for_path, mcu_size, read_head, read_metadata,
     save_image_with_progress, special_format, transform_jpeg, write_atomic, FileFormat, LoadError,
     LoadedImage, LosslessError, SaveOptions,
 };
@@ -770,6 +771,7 @@ fn connect_callbacks(ui: &MainWindow) {
     about::connect(ui);
     hex_window::connect(ui);
     secret::connect(ui);
+    sealed::connect(ui);
     editors::connect(ui);
     ui.on_open_batch(when_free(ui, |_| batch_window::open()));
     ui.on_open_animation(when_free(ui, |_| animation_window::open()));
@@ -1373,6 +1375,10 @@ fn ask_answered(ui: &MainWindow, answer: i32) {
 /// False for formats that cannot be written (GIF, JPEG XL, HEIC, AVIF, SVG, PSD), and for animations and files with several pages: only the
 /// picture on the screen would be left of them.
 fn can_save_over(path: &Path) -> bool {
+    // Never a readable picture over an encrypted one.
+    if crate::sealed::name_inside(path).is_some() {
+        return false;
+    }
     // Never over a drawing or a file that is only read (JPEG XL, HEIC ...), also if it has a wrong name.
     if !matches!(special_format(path), Ok(None)) {
         return false;
@@ -1405,6 +1411,8 @@ fn save_as(ui: &MainWindow) {
     let source = with_state(|st| st.shown.as_ref().map(|s| s.loaded.path.clone()));
     let Some(source) = source else { return };
     let t = tr(ui);
+    let inside = crate::sealed::name_inside(&source);
+    let (sealed, source) = (inside.is_some(), inside.unwrap_or(source));
     // A drawing or a Photoshop file is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
     let source = match special_format(&source) {
         Ok(Some(FileFormat::Svg | FileFormat::Psd)) => source.with_extension("png"),
@@ -1430,7 +1438,7 @@ fn save_as(ui: &MainWindow) {
 
     // Linux: the system's save dialog through the portal, with the options as drop-down lists in it.
     let choices = if ask { with_state(|st| save_choices(ui, &st.settings)) } else { Vec::new() };
-    let title = t.invoke_save_as_title();
+    let title = if sealed { t.invoke_save_unsealed_title() } else { t.invoke_save_as_title() };
     match crate::portal::save_file(&title, &file_name(&source), source.parent(), &filters, &choices) {
         Ok(None) => {
             with_state(|st| st.after_save = None);
@@ -1706,7 +1714,9 @@ fn prepare_save(st: &AppState, target: &Path, mode: SaveMode) -> Result<SaveJob,
     let Some(image) = st.current_image() else { return Err(SaveResult::Failed("no image".into())) };
     let source = &shown.loaded;
     let ops: Vec<EditOp> = st.edit.as_ref().map(|e| e.history.ops().to_vec()).unwrap_or_default();
+    // (The file of an encrypted picture cannot be read for it.)
     let lossless_first = source.format == image::ImageFormat::Jpeg
+        && !crate::sealed::is_sealed(&source.path)
         && format == image::ImageFormat::Jpeg
         && mode != SaveMode::Reencode
         && ops.iter().all(is_jpeg_lossless_op);
@@ -1754,7 +1764,7 @@ fn run_save(job: &SaveJob, progress: &AtomicU8) -> SaveResult {
     };
     match save_image_with_progress(
         image,
-        &read_metadata(&job.source_path),
+        &crate::sealed::read_metadata(&job.source_path),
         &job.target,
         &job.options,
         progress,
@@ -1801,6 +1811,7 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
         AfterAsk::MoveTo(slot) => favorite(ui, slot, CopyMode::Move),
         AfterAsk::Refresh => {
             tree::refresh(ui, false);
+            sealed::ask_again();
             refresh(ui);
         }
         AfterAsk::Reorder => {
@@ -2704,6 +2715,8 @@ fn in_thread<T: Send + 'static>(
 
 /// "Jpg": the ending of a file, for the text on the image.
 fn short_type(path: &Path) -> String {
+    let inside = crate::sealed::name_inside(path);
+    let path = inside.as_deref().unwrap_or(path);
     let ending = path.extension().map(|ending| ending.to_string_lossy().to_lowercase()).unwrap_or_default();
     ending.chars().take(1).flat_map(char::to_uppercase).chain(ending.chars().skip(1)).collect()
 }
@@ -2792,7 +2805,9 @@ fn display(ui: &MainWindow, prepared: Arc<Prepared>) {
         }
         pdf::close(ui, st);
         video::close(ui, st);
-        ui.set_is_raw(prepared.loaded.format == FileFormat::Raw);
+        let raw =
+            prepared.loaded.format == FileFormat::Raw && !crate::sealed::is_sealed(&prepared.loaded.path);
+        ui.set_is_raw(raw);
         editors::watch(&prepared.loaded);
         if let Some(before) = st.shown.replace(prepared) {
             before.mips.forget_full();
@@ -3117,7 +3132,7 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
         (_, Some(video)) => video::info_lines(video),
         _ => match &st.shown {
             Some(shown) => {
-                let notes = read_notes(&shown.loaded.path);
+                let notes = crate::sealed::read_notes(&shown.loaded.path);
                 notes::show(ui, Some((&shown.loaded.path, &notes)));
                 details::show(ui, Some(&shown.loaded.path));
                 image_info(&shown.loaded, &notes)
@@ -3263,6 +3278,13 @@ fn copy_gps(ui: &MainWindow) {
 /// The shown (edited) image as the desktop wallpaper; written and set on a worker thread.
 fn set_wallpaper(ui: &MainWindow, index: i32) {
     let Some(&mode) = crate::wallpaper::ALL_MODES.get(index.max(0) as usize) else { return };
+    // (It would lie on the disk for everybody to see.)
+    let sealed =
+        |st: &mut AppState| st.shown.as_ref().is_some_and(|s| crate::sealed::is_sealed(&s.loaded.path));
+    if with_state(sealed) {
+        ui.set_info_note(tr(ui).invoke_sealed_no_wallpaper());
+        return;
+    }
     let Some(img) = with_state(|st| tone::finished_image(st)) else { return };
     let weak = ui.as_weak();
     // One after the other: a quick second choice waits for the first.
@@ -3962,6 +3984,7 @@ fn handle_prefetch_events() {
         }
         match event {
             PrefetchEvent::Ready(path) => {
+                sealed::arrived(&ui, &path);
                 let prepared = with_state(|st| {
                     if st.waiting.as_ref() == Some(&path) {
                         st.prefetch.get(&path)
@@ -3976,8 +3999,12 @@ fn handle_prefetch_events() {
             PrefetchEvent::Failed(path, err) => {
                 if with_state(|st| st.waiting.as_ref() == Some(&path)) {
                     let t = tr(&ui);
-                    let message = t.invoke_load_failed(file_name(&path).into(), error_text(&t, &err));
-                    show_without_image(&ui, message);
+                    if crate::sealed::is_locked(&err) {
+                        sealed::refused(&ui, &path);
+                    } else {
+                        let message = t.invoke_load_failed(file_name(&path).into(), error_text(&t, &err));
+                        show_without_image(&ui, message);
+                    }
                     // Instead of "Loading ...".
                     let place = with_state(|st| st.folder.as_ref().map(place_in));
                     let parts =
@@ -3991,6 +4018,7 @@ fn handle_prefetch_events() {
 
 fn error_text(t: &Tr<'_>, err: &LoadError) -> SharedString {
     match err {
+        err if crate::sealed::is_locked(err) => t.invoke_sealed_short(),
         LoadError::Io(io) => t.invoke_cannot_read(io.to_string().into()),
         LoadError::Unsupported => t.invoke_unsupported(),
         LoadError::Decode(detail) => t.invoke_damaged(detail.into()),

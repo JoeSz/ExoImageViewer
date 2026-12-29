@@ -247,8 +247,8 @@ pub fn encrypt(from: &Path, to: &Path, password: &[u8], work: &Work) -> Result<P
     part.finish(to, Some(from))
 }
 
-/// Decrypts a file; an archive of a folder becomes the folder again.
-pub fn decrypt(from: &Path, folder: &Path, password: &[u8], work: &Work) -> Result<Vec<PathBuf>, String> {
+/// The encrypted content, also of a file that is written as text.
+fn sealed(from: &Path) -> Result<Box<dyn BufRead>, String> {
     let text = |e: io::Error| e.to_string();
     let mut file: Box<dyn BufRead> = Box::new(BufReader::new(File::open(from).map_err(text)?));
     let armor: &[u8] = b"-----BEGIN AGE ENCRYPTED FILE-----";
@@ -258,7 +258,39 @@ pub fn decrypt(from: &Path, folder: &Path, password: &[u8], work: &Work) -> Resu
         let inside: String = all.lines().map(str::trim).filter(|line| !line.starts_with("-----")).collect();
         file = Box::new(Cursor::new(BASE64_STANDARD.decode(inside).map_err(|_| "damaged")?));
     }
-    let mut plain = Decrypt::new(file, password)?;
+    Ok(file)
+}
+
+/// Decrypts a file into the memory, nowhere else: with the first of these passwords that fits. How long it is, and which password it was.
+pub fn open(
+    from: &Path,
+    passwords: &[Vec<u8>],
+    to: &mut [u8],
+    work: &Work,
+) -> Result<(usize, usize), String> {
+    for (which, password) in passwords.iter().enumerate() {
+        work.check()?;
+        let mut plain = match Decrypt::new(sealed(from)?, password) {
+            Err(why) if why == WRONG => continue,
+            plain => plain?,
+        };
+        let mut length = 0;
+        while length < to.len() {
+            work.check()?;
+            match plain.read(&mut to[length..]).map_err(|e| e.to_string())? {
+                0 => return Ok((length, which)),
+                count => length += count,
+            }
+        }
+        return Err("damaged".into());
+    }
+    Err(WRONG.into())
+}
+
+/// Decrypts a file; an archive of a folder becomes the folder again.
+pub fn decrypt(from: &Path, folder: &Path, password: &[u8], work: &Work) -> Result<Vec<PathBuf>, String> {
+    let text = |e: io::Error| e.to_string();
+    let mut plain = Decrypt::new(sealed(from)?, password)?;
     let name = from.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let lower = name.to_lowercase();
     if lower.ends_with(FOLDER) || lower.ends_with("tgz.age") {

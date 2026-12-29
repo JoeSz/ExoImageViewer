@@ -654,6 +654,21 @@ export global Tr {
     public pure function assistant-wrong-key() -> string {
         @tr("The service does not accept the key. Remove it in the settings of the AI assistant and enter it again.")
     }
+    public pure function sealed(name: string) -> string {
+        @tr("{} is encrypted. Refresh (F5) asks for the password.", name)
+    }
+    public pure function sealed-short() -> string {
+        @tr("encrypted, and no password fits")
+    }
+    public pure function sealed-forgotten() -> string {
+        @tr("The passwords and the opened pictures are forgotten.")
+    }
+    public pure function sealed-no-wallpaper() -> string {
+        @tr("An encrypted picture is not made the wallpaper: for that it would have to be written to the disk.")
+    }
+    public pure function save-unsealed-title() -> string {
+        @tr("Save as (the copy is NOT encrypted)")
+    }
     public pure function ollama-failed(why: string) -> string {
         @tr("Setting up has not worked: {} What has come so far stays, you can try again.", why)
     }

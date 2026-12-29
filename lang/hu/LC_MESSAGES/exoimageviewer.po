@@ -3980,3 +3980,27 @@ msgstr "Ez nem egy modell neve: {}. Ilyen formájú: qwen3.5:9b."
 
 msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
 msgstr "A modell első indítása. Új videokártyával ez néhány percig is tarthat, de csak egyszer…"
+
+msgid "Key file, if one was used"
+msgstr "Kulcsfájl, ha volt ilyen"
+
+msgid "It is only kept in the memory until the program ends, and tried with the next pictures. The decrypted picture is never written to the disk."
+msgstr "A program csak a memóriában őrzi, amíg ki nem lépsz, és a következő képeken is kipróbálja. A visszafejtett kép soha nem kerül lemezre."
+
+msgid "Forget the passwords of pictures"
+msgstr "Képek jelszavainak elfelejtése"
+
+msgid "{} is encrypted. Refresh (F5) asks for the password."
+msgstr "{} titkosítva van. A frissítés (F5) kéri a jelszót."
+
+msgid "encrypted, and no password fits"
+msgstr "titkosított, és egyik jelszó sem jó hozzá"
+
+msgid "The passwords and the opened pictures are forgotten."
+msgstr "A jelszavakat és a megnyitott képeket elfelejtettem."
+
+msgid "An encrypted picture is not made the wallpaper: for that it would have to be written to the disk."
+msgstr "Titkosított kép nem lehet háttérkép: ahhoz a lemezre kellene írni."
+
+msgid "Save as (the copy is NOT encrypted)"
+msgstr "Mentés másként (a másolat NEM lesz titkosítva)"

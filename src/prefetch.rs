@@ -13,7 +13,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::SystemTime;
 
-use crate::image_io::{load_image, LoadError, LoadedImage};
+use crate::image_io::{LoadError, LoadedImage};
 use crate::memory;
 use crate::view::MipChain;
 
@@ -138,6 +138,21 @@ impl Prefetcher {
         }
     }
 
+    /// The same for all of these.
+    pub fn forget_all(&self, which: impl Fn(&Path) -> bool) {
+        let mut inner = self.shared.inner.lock().expect("prefetch lock");
+        let paths: Vec<PathBuf> = inner.cache.keys().filter(|path| which(path)).cloned().collect();
+        for path in paths {
+            inner.used_bytes -= inner.cache.remove(&path).map_or(0, |old| old.bytes);
+        }
+    }
+
+    /// The cached image as it is; that does not count as a use of it.
+    pub fn peek(&self, path: &Path) -> Option<Arc<Prepared>> {
+        let inner = self.shared.inner.lock().expect("prefetch lock");
+        inner.cache.get(path).map(|entry| Arc::clone(&entry.prepared))
+    }
+
     /// The cached image, if it is there and the file did not change since.
     pub fn get(&self, path: &Path) -> Option<Arc<Prepared>> {
         let mut inner = self.shared.inner.lock().expect("prefetch lock");
@@ -223,7 +238,7 @@ fn worker(shared: &Shared, sender: &Sender<PrefetchEvent>, notify: &(dyn Fn() + 
 
         // The slow part, without holding the lock.
         let modified = file_time(&path);
-        let result = load_image(&path).map(Prepared::new);
+        let result = crate::sealed::load(&path).map(Prepared::new);
 
         let event = {
             let mut inner = shared.inner.lock().expect("prefetch lock");

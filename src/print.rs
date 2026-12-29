@@ -140,7 +140,7 @@ pub fn file_dpi(path: &Path) -> Option<f64> {
 
 fn exif_dpi(path: &Path) -> Option<f64> {
     use exif::{In, Tag, Value};
-    let exif = crate::image_io::read_exif(path)?;
+    let exif = crate::sealed::read_exif(path)?;
     let x = match &exif.get_field(Tag::XResolution, In::PRIMARY)?.value {
         Value::Rational(v) => v.first()?.to_f64(),
         _ => return None,

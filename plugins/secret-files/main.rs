@@ -10,6 +10,8 @@
 //   carriers               the pictures (and folders with pictures) to hide in
 //   folder                 where to; without it beside the files
 //   planes, spread, convert, container, each      see `plan::Wish` and `encrypt`
+// "open" is for one encrypted picture that the viewer shows: `memory` and `length` are memory of the viewer, there goes the decrypted
+// file, and nowhere else; `passwords` is a list: [{"password":"…","key-file":{"path":"…"}}, …].
 
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
@@ -28,6 +30,9 @@ mod messages;
 mod payload;
 mod pixels;
 mod plan;
+#[path = "../../src/shared_memory.rs"]
+#[allow(dead_code)]
+mod shared_memory;
 mod slots;
 #[cfg(test)]
 mod tests;
@@ -120,6 +125,9 @@ fn run(action: &str, settings: &BTreeMap<String, String>, work: &Work) -> Result
     if files.is_empty() {
         return Err("no files".into());
     }
+    if action == "open" {
+        return open(&files[0], get("passwords"), get("memory"), get("length"), work);
+    }
     let secret = || secret(get("password"), one("key-file").as_deref());
     let folder = one("folder").filter(|folder| !folder.as_os_str().is_empty());
     let names = |paths: &[PathBuf]| -> Vec<FileName> { paths.iter().map(|path| (&**path).into()).collect() };
@@ -192,6 +200,24 @@ fn run(action: &str, settings: &BTreeMap<String, String>, work: &Work) -> Result
         }
         _ => Err("unknown action".into()),
     }
+}
+
+#[derive(serde::Deserialize)]
+struct Password {
+    password: String,
+    #[serde(default, rename = "key-file")]
+    key_file: FileName,
+}
+
+fn open(file: &Path, passwords: &str, memory: &str, length: &str, work: &Work) -> Result<Value, String> {
+    let passwords: Vec<Password> = serde_json::from_str(passwords).map_err(|_| "no password")?;
+    let secrets: Result<Vec<_>, _> =
+        passwords.into_iter().map(|one| secret(&one.password, Some(&PathBuf::from(one.key_file)))).collect();
+    let length: usize = length.parse().map_err(|_| "no memory")?;
+    let memory = shared_memory::SharedMemory::open(memory, length).map_err(|err| err.to_string())?;
+    // SAFETY: the viewer reads it only after "done".
+    let (length, which) = age::open(file, &secrets?, unsafe { memory.bytes_mut(0, length) }, work)?;
+    Ok(json!({ "length": length, "password": which }))
 }
 
 /// What the keys are made of: the sum of the key file as text, then the password (the same as in crypt-tool.sh).

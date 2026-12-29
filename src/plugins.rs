@@ -872,7 +872,7 @@ fn run_library(path: &Path, job: &Job, progress_of_run: &Progress) -> Result<Ans
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::test_fixtures::temp_dir;
 
@@ -1100,7 +1100,7 @@ label = "Mirror"
 
     /// A plugin of this project as it was built together with the tests. (Only a build of the whole workspace has all of them.)
     /// `test`: a folder for each test, they run at the same time.
-    fn built(id: &str, test: &str) -> Option<Plugin> {
+    pub fn built(id: &str, test: &str) -> Option<Plugin> {
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("plugins").join(id).join("plugin.toml");
         let folder = plugin_in(
             &temp_dir(&format!("plugins-{test}-{id}")).join(id),

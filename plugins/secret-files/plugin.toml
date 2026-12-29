@@ -2,7 +2,7 @@ api = 2
 type = "program"
 name = "Encrypt and hide"
 names = { de = "Verschlüsseln und verstecken", hu = "Titkosítás és rejtés" }
-version = "1.0.0"
+version = "1.1.0"
 file = "secret-files"
 
 # They do not run with a click but from a window (src/app/secret.rs).
@@ -17,6 +17,14 @@ output = "data"
 id = "decrypt"
 label = "Decrypt files…"
 labels = { de = "Dateien entschlüsseln…", hu = "Titkosított fájlok megnyitása…" }
+input = "path"
+output = "data"
+
+# A picture that is encrypted, for the viewer itself (src/sealed.rs).
+[[action]]
+id = "open"
+label = "Encrypted pictures"
+labels = { de = "Verschlüsselte Bilder", hu = "Titkosított képek" }
 input = "path"
 output = "data"
 

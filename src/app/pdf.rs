@@ -108,6 +108,9 @@ pub fn connect(ui: &MainWindow) {
         ui.set_pdf_password_open(false);
         ui.set_pdf_password(SharedString::new());
         ui.invoke_focus_canvas();
+        if sealed::accepted(&ui, &password) {
+            return;
+        }
         let path = with_state(|st| {
             let path = st.pdf.as_ref()?.path().to_path_buf();
             st.pdf_passwords.insert(path.clone(), password.into());
@@ -255,6 +258,7 @@ fn refuse(ui: &MainWindow, err: &PdfError) {
         });
         ui.set_pdf_password_file(name);
         ui.set_pdf_password_wrong(tried);
+        ui.set_password_for_picture(false);
         ui.set_pdf_password(SharedString::new());
         if !ui.get_dialog_open() {
             ui.set_pdf_password_open(true);

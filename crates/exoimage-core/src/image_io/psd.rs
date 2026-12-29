@@ -193,7 +193,7 @@ fn is_transparent(file: &mut (impl Read + Seek), big: bool, end: u64) -> Result<
 }
 
 pub fn notes(path: &Path) -> Option<Notes> {
-    let mut file = BufReader::new(File::open(path).ok()?);
+    let mut file = BufReader::new(super::opened::open(path).ok()?);
     read_first(&mut file).ok()?;
     let parts = read_parts(&mut file).ok()?;
     Some(Notes { exif: parts.exif, xmp: parts.xmp, iptc: parts.iptc, icc: parts.icc })
@@ -202,6 +202,11 @@ pub fn notes(path: &Path) -> Option<Notes> {
 pub fn load(path: &Path) -> Result<DynamicImage, LoadError> {
     let mut file = BufReader::with_capacity(1 << 18, File::open(path)?);
     careful("damaged Photoshop file", || read(&mut file))
+}
+
+/// The same with a file that is in the memory.
+pub fn load_data(data: &[u8]) -> Result<DynamicImage, LoadError> {
+    careful("damaged Photoshop file", || read(&mut std::io::Cursor::new(data)))
 }
 
 fn read(file: &mut (impl Read + Seek)) -> Result<DynamicImage, LoadError> {

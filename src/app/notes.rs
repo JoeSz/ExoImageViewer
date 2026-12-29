@@ -53,7 +53,8 @@ pub fn show(ui: &MainWindow, file: Option<(&Path, &Notes)>) {
         ui.set_notes_shown(false);
         return;
     };
-    let place = place(path);
+    // (Beside an encrypted picture everybody could read them.)
+    let place = if crate::sealed::is_sealed(path) { Place::Nowhere } else { place(path) };
     ui.set_notes(form(notes));
     ui.set_notes_tags(chips(&notes.tags));
     ui.set_notes_editable(place != Place::Nowhere);

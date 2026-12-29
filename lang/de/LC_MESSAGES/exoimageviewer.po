@@ -3980,3 +3980,27 @@ msgstr "Das ist kein Name eines Modells: {}. Er sieht so aus: qwen3.5:9b."
 
 msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
 msgstr "Das Modell wird zum ersten Mal gestartet. Mit einer neuen Grafikkarte kann das einige Minuten dauern, aber nur einmal…"
+
+msgid "Key file, if one was used"
+msgstr "Schlüsseldatei, falls eine benutzt wurde"
+
+msgid "It is only kept in the memory until the program ends, and tried with the next pictures. The decrypted picture is never written to the disk."
+msgstr "Es bleibt nur im Arbeitsspeicher, bis das Programm endet, und wird bei den nächsten Bildern probiert. Das entschlüsselte Bild wird nie auf die Festplatte geschrieben."
+
+msgid "Forget the passwords of pictures"
+msgstr "Passwörter der Bilder vergessen"
+
+msgid "{} is encrypted. Refresh (F5) asks for the password."
+msgstr "{} ist verschlüsselt. Aktualisieren (F5) fragt nach dem Passwort."
+
+msgid "encrypted, and no password fits"
+msgstr "verschlüsselt, und kein Passwort passt"
+
+msgid "The passwords and the opened pictures are forgotten."
+msgstr "Die Passwörter und die geöffneten Bilder sind vergessen."
+
+msgid "An encrypted picture is not made the wallpaper: for that it would have to be written to the disk."
+msgstr "Ein verschlüsseltes Bild wird nicht als Hintergrund gesetzt: Dafür müsste es auf die Festplatte geschrieben werden."
+
+msgid "Save as (the copy is NOT encrypted)"
+msgstr "Speichern unter (die Kopie ist NICHT verschlüsselt)"

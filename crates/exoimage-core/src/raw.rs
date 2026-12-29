@@ -33,11 +33,19 @@ pub fn is_raw(head: &[u8], path: &Path) -> bool {
 
 /// What the camera made of the photo, or the developed raw data where that is missing; and the EXIF orientation.
 pub fn load(path: &Path) -> Result<(DynamicImage, u8), LoadError> {
-    let source = RawSource::new(path)?;
-    let orientation = orientation(&source);
+    load_source(&RawSource::new(path)?)
+}
+
+/// The same with a file that is in the memory; `name`: with its usual ending.
+pub fn load_data(data: Vec<u8>, name: &Path) -> Result<(DynamicImage, u8), LoadError> {
+    load_source(&RawSource::new_from_shared_vec(std::sync::Arc::new(data)).with_path(name))
+}
+
+fn load_source(source: &RawSource) -> Result<(DynamicImage, u8), LoadError> {
+    let orientation = orientation(source);
     let mut picture = match embedded(source.buf()) {
         Some(picture) if picture.width().max(picture.height()) >= THUMBNAIL => picture,
-        small => match Negative::from_source(&source) {
+        small => match Negative::from_source(source) {
             Ok(negative) => return Ok((negative.develop(&Settings::default()).into(), orientation)),
             // A thumbnail is better than nothing.
             Err(err) => small.ok_or(err)?,
@@ -62,7 +70,10 @@ pub fn head(path: &Path) -> Result<(u32, u32, u8), LoadError> {
 
 /// The camera's data as an EXIF block (TIFF structure).
 pub fn exif(path: &Path) -> Option<Vec<u8>> {
-    let source = RawSource::new(path).ok()?;
+    let source = match crate::image_io::in_memory(path) {
+        Some(content) => RawSource::new_from_shared_vec(content).with_path(path),
+        None => RawSource::new(path).ok()?,
+    };
     let data = metadata(&source)?;
     let write = || {
         let mut out = Cursor::new(Vec::new());

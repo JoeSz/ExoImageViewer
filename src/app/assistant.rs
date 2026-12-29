@@ -253,7 +253,7 @@ fn open_question(ui: &MainWindow) {
 /// A name for the file, into the field of the dialog. A picture with a title has one already.
 fn name(ui: &MainWindow) {
     let Some(path) = with_state(|st| current_file(st)) else { return };
-    let title = crate::image_io::read_notes(&path).title;
+    let title = crate::sealed::read_notes(&path).title;
     let from_title = name_for(&path, &title);
     if !title.is_empty() && ui.get_rename_text() != from_title.as_str() {
         ui.set_rename_text(from_title.into());
@@ -266,7 +266,11 @@ fn name(ui: &MainWindow) {
 fn name_for(path: &Path, words: &str) -> String {
     let details = crate::image_io::read_details(path).unwrap_or_default();
     let taken = details.iter().find(|field| field.key == "taken").map(|field| field.text.as_str());
-    crate::assistant::file_name_of(words, taken.unwrap_or_default(), path)
+    match crate::sealed::name_inside(path) {
+        // (Both endings stay: "photo.jpg.age".)
+        Some(inside) => crate::assistant::file_name_of(words, "", &inside) + ".age",
+        None => crate::assistant::file_name_of(words, taken.unwrap_or_default(), path),
+    }
 }
 
 /// Translates the text of the text window; false: another one works.

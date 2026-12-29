@@ -76,6 +76,9 @@ impl Inner {
     }
 }
 
+/// The size of one that was made somewhere else.
+const GIVEN: u32 = u32::MAX;
+
 struct Shared {
     inner: Mutex<Inner>,
     work: Condvar,
@@ -133,6 +136,13 @@ impl Thumbs {
         inner.there.get(path).is_some_and(|thumb| thumb.modified.is_some_and(|then| then != modified))
     }
 
+    /// A picture that was made somewhere else. It stays, whatever size is wanted.
+    pub fn put(&self, path: &Path, picture: Pixels, modified: Option<SystemTime>) {
+        let mut inner = self.shared.inner.lock().expect("thumbs lock");
+        let used = inner.clock;
+        inner.there.insert(path.to_path_buf(), Thumb { picture: Some(picture), side: GIVEN, modified, used });
+    }
+
     pub fn forget(&self, path: &Path) {
         let mut inner = self.shared.inner.lock().expect("thumbs lock");
         inner.round += 1;
@@ -169,7 +179,9 @@ fn work(shared: &Shared, budget: usize, news: fn()) {
         });
         let mut inner = shared.inner.lock().expect("thumbs lock");
         inner.busy.retain(|busy| *busy != path);
-        if inner.round == round {
+        if inner.there.get(&path).is_some_and(|thumb| thumb.side == GIVEN) {
+            // (It has come meanwhile.)
+        } else if inner.round == round {
             let used = inner.clock;
             inner.there.insert(path, Thumb { picture, side, modified, used });
             inner.tidy(budget);
@@ -189,6 +201,9 @@ pub fn small_picture(path: &Path, side: u32) -> Option<RgbaImage> {
     }
     if crate::video::is_video(path) {
         return crate::video::small_picture(path, side);
+    }
+    if crate::sealed::is_sealed(path) {
+        return Some(crate::sealed::padlock(side));
     }
     exoimage_core::small::small_picture(path, side)
 }

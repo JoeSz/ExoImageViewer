@@ -60,20 +60,25 @@ impl std::fmt::Display for FileFormat {
 /// SVG, JPEG XL, HEIC, AVIF, PSD or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
 pub fn special_format(path: &Path) -> io::Result<Option<FileFormat>> {
     let mut head = Vec::new();
-    io::Read::read_to_end(&mut io::Read::take(fs::File::open(path)?, 2048), &mut head)?;
-    Ok(if jxl::is_jxl(&head) {
+    io::Read::read_to_end(&mut io::Read::take(super::opened::open(path)?, 2048), &mut head)?;
+    Ok(special_format_of(&head, path))
+}
+
+/// `head`: the first 2 KB.
+fn special_format_of(head: &[u8], path: &Path) -> Option<FileFormat> {
+    if jxl::is_jxl(head) {
         Some(FileFormat::Jxl)
-    } else if psd::is_psd(&head) {
+    } else if psd::is_psd(head) {
         Some(FileFormat::Psd)
-    } else if let Some(format) = heic::kind(&head) {
+    } else if let Some(format) = heic::kind(head) {
         Some(format)
-    } else if svg::is_svg(&head, path) {
+    } else if svg::is_svg(head, path) {
         Some(FileFormat::Svg)
-    } else if raw::is_raw(&head, path) {
+    } else if raw::is_raw(head, path) {
         Some(FileFormat::Raw)
     } else {
         None
-    })
+    }
 }
 
 /// A decoded image plus what the viewer needs to know about its file.
@@ -212,8 +217,53 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
         Some(data) => Box::new(io::Cursor::new(data)),
         None => Box::new(io::BufReader::new(fs::File::open(path)?)),
     };
+    let (image, format, orientation) = decoded(source, path)?;
+    Ok(LoadedImage {
+        path: path.to_path_buf(),
+        image: Arc::new(image),
+        svg: None,
+        format: format.into(),
+        orientation,
+        file_size: meta.len(),
+        modified,
+    })
+}
+
+/// Of which file a picture is that was read somewhere else.
+pub struct Origin {
+    pub path: PathBuf,
+    pub size: u64,
+    pub modified: SystemTime,
+}
+
+/// A picture whose file is in the memory only (it was encrypted). `name`: what the file would be called, for its ending. Nothing is
+/// written anywhere.
+pub fn load_data(data: Vec<u8>, name: &Path, origin: Origin) -> Result<LoadedImage, LoadError> {
+    let format = special_format_of(&data[..data.len().min(2048)], name);
+    let (image, svg, format, orientation) = match format {
+        Some(format @ FileFormat::Jxl) => (jxl::load_data(&data)?, None, format, 1),
+        Some(format @ (FileFormat::Heic | FileFormat::Avif)) => (heic::load_data(&data)?, None, format, 1),
+        Some(format @ FileFormat::Psd) => (psd::load_data(&data)?, None, format, 1),
+        Some(format @ FileFormat::Raw) => {
+            raw::load_data(data, name).map(|(image, orientation)| (image, None, format, orientation))?
+        }
+        Some(format) => {
+            let (svg, picture) = svg::load_data(data)?;
+            (DynamicImage::ImageRgba8(picture), Some(svg), format, 1)
+        }
+        None => {
+            let (image, format, orientation) = decoded(Box::new(io::Cursor::new(data)), name)?;
+            (image, None, format.into(), orientation)
+        }
+    };
+    let Origin { path, size, modified } = origin;
+    Ok(LoadedImage { path, image: Arc::new(image), svg, format, orientation, file_size: size, modified })
+}
+
+/// What the image library reads: the picture upright, its format, and the EXIF orientation it had.
+fn decoded(source: Box<dyn Source>, name: &Path) -> Result<(DynamicImage, ImageFormat, u8), LoadError> {
     let mut reader = ImageReader::new(source);
-    if let Some(format) = crate::filetypes::usual_ending(path).and_then(ImageFormat::from_extension) {
+    if let Some(format) = crate::filetypes::usual_ending(name).and_then(ImageFormat::from_extension) {
         reader.set_format(format);
     }
     let mut reader = reader.with_guessed_format()?;
@@ -232,16 +282,7 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
     // JPEG goes through zune-jpeg (SIMD): measured 2026-12-21 as fast as libjpeg-turbo (72 vs 87 ms, 24 MP).
     let mut image = DynamicImage::from_decoder(decoder).map_err(to_load_error)?;
     image.apply_orientation(orientation);
-
-    Ok(LoadedImage {
-        path: path.to_path_buf(),
-        image: Arc::new(image),
-        svg: None,
-        format: format.into(),
-        orientation: orientation.to_exif(),
-        file_size: meta.len(),
-        modified,
-    })
+    Ok((image, format, orientation.to_exif()))
 }
 
 pub(super) fn to_load_error(err: image::ImageError) -> LoadError {
@@ -262,6 +303,32 @@ mod tests {
     fn is_red(img: &DynamicImage, x: u32, y: u32) -> bool {
         let p = img.to_rgb8().get_pixel(x, y).0;
         p[0] > 200 && p[1] < 80 && p[2] < 80
+    }
+
+    #[test]
+    fn a_file_in_the_memory_gives_the_same() {
+        let dir = temp_dir("load-data");
+        write_jpeg_with_orientation(&dir.join("a.jpg"), 60, 40, 6);
+        write_image(&dir.join("b.png"), 50, 30);
+        std::fs::write(
+            dir.join("c.svg"),
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>"#,
+        )
+        .unwrap();
+        for name in ["a.jpg", "b.png", "c.svg"] {
+            let path = dir.join(name);
+            let file = load_image(&path).unwrap();
+            let origin = Origin { path: dir.join("other.age"), size: 7, modified: SystemTime::UNIX_EPOCH };
+            let data = load_data(std::fs::read(&path).unwrap(), Path::new(name), origin).unwrap();
+            assert_eq!(data.image.to_rgba8(), file.image.to_rgba8(), "{name}");
+            assert_eq!((data.format, data.orientation), (file.format, file.orientation), "{name}");
+            assert_eq!(
+                (data.path, data.file_size, data.svg.is_some()),
+                (dir.join("other.age"), 7, name == "c.svg")
+            );
+        }
+        let origin = Origin { path: "x".into(), size: 0, modified: SystemTime::UNIX_EPOCH };
+        assert!(load_data(b"no picture".to_vec(), Path::new("x.jpg"), origin).is_err());
     }
 
     #[test]

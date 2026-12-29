@@ -90,7 +90,9 @@ pub fn offer(ui: &MainWindow) -> bool {
     if other_videos {
         with_state(video::forget_player);
     }
-    let other = crate::documents::use_plugins(&on) || other_videos;
+    let other_pictures =
+        crate::sealed::use_plugin(on.iter().find(|plugin| plugin.id == crate::plugins::SECRET));
+    let other = crate::documents::use_plugins(&on) || other_videos || other_pictures;
     if other {
         strip::forget_all();
     }

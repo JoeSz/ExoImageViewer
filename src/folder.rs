@@ -270,7 +270,7 @@ fn read_images(dir: &Path, sort: SortOrder) -> io::Result<Vec<PathBuf>> {
         // file_type() of a symlink is the link itself; metadata() follows it, so linked images count too.
         let video = videos && crate::video::is_playable(&path);
         let document = is_document_name(&path) && crate::documents::can_be_shown(&path);
-        if is_supported_image(&path) || document || video {
+        if is_supported_image(&path) || crate::sealed::is_sealed(&path) || document || video {
             if !filetypes::is_switched_off(&path) && path.is_file() {
                 entries.push(path);
             }
