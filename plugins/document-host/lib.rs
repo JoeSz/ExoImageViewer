@@ -2,12 +2,12 @@
 // viewer (src/documents.rs) starts it once and lets it open files; every file has a thread of its own, and pieces of its
 // pages are drawn into memory that both programs see. A plugin only has to provide a `Document`.
 //
-// What the viewer says (stdin) and hears (stdout): src/messages.rs.
+// What the viewer says (stdin) and hears (stdout): crates/exoimage-core/src/plugins/messages.rs.
 
-#[path = "../../src/messages.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/messages.rs"]
 #[allow(dead_code)]
 mod messages;
-#[path = "../../src/shared_memory.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 

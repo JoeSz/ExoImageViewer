@@ -2,7 +2,7 @@
 // running, with its progress and a way to stop it. Finding and running them: src/plugins.rs.
 
 use super::*;
-use crate::plugins::{Answer, Input, Job, Kind, Output, Plugin, Problem, Progress, Switched, Used};
+use crate::plugins::{Answer, Area, Input, Job, Kind, Output, Plugin, Problem, Progress, Switched, Used};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The reason that the plugin for images gives if there is no graphics card (plugins/image-ai/engine.rs).
@@ -241,7 +241,7 @@ pub fn start(
         set: told_first(plugin, st),
         action: action.id.clone(),
         image,
-        part: st.selection.filter(|_| action.input == Input::Selection),
+        part: st.selection.filter(|_| action.input == Input::Selection).map(Area::from),
         path: current_file(st).map(|path| std::path::absolute(&path).unwrap_or(path)).unwrap_or_default(),
     });
     if job.image.is_none() && job.path.as_os_str().is_empty() {

@@ -25,13 +25,13 @@ mod formats;
 mod hide;
 mod jpeg;
 mod keys;
-#[path = "../../src/messages.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/messages.rs"]
 #[allow(dead_code)]
 mod messages;
 mod payload;
 mod pixels;
 mod plan;
-#[path = "../../src/shared_memory.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 mod slots;

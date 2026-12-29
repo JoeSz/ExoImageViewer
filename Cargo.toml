@@ -26,8 +26,8 @@ doctest = false
 bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 
 [dependencies]
-# Shared with ExoImageBrowser: image files, their data, file types, small pictures.
-exoimage-core = { path = "crates/exoimage-core", features = ["setup"] }
+# Shared with ExoImageBrowser: image files, their data, file types, small pictures, plugins.
+exoimage-core = { path = "crates/exoimage-core", features = ["setup", "plugins"] }
 # UI toolkit. What draws the windows is chosen per system below, so that nothing unused is in the program.
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
@@ -75,8 +75,6 @@ natord = "1"
 fast_image_resize = { version = "6", features = ["rayon"] }
 # The system's own file dialog (KDE: through the XDG desktop portal).
 rfd = "0.18"
-# Loads the plugins that are a library (already used by the build).
-libloading = "0.8"
 # Command line: exoimageviewer [FILE] [--screenshot MODE] [--delay SECONDS]
 clap = { version = "4", features = ["derive"] }
 

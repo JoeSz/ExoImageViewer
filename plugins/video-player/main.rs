@@ -4,15 +4,15 @@
 // A program of its own, because mpv brings many other libraries: they cannot disturb the viewer (an AppImage has its own
 // versions of some), a damaged video cannot take the viewer with it, and its memory is given back at the end.
 //
-// What the viewer says (stdin) and hears (stdout): src/messages.rs.
+// What the viewer says (stdin) and hears (stdout): crates/exoimage-core/src/plugins/messages.rs.
 
 // Windows: no console window.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-#[path = "../../src/messages.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/messages.rs"]
 #[allow(dead_code)]
 mod messages;
-#[path = "../../src/shared_memory.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 

@@ -10,14 +10,14 @@
 
 mod comfy;
 mod limits;
-#[path = "../../src/messages.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/messages.rs"]
 #[allow(dead_code)]
 mod messages;
 #[path = "../ai-assistant/net.rs"]
 mod net;
 mod part;
 mod server;
-#[path = "../../src/shared_memory.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 mod webui;

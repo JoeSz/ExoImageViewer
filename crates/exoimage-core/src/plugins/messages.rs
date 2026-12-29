@@ -1,6 +1,6 @@
-// What the viewer and a plugin that is a program say to each other: one JSON object in each line, its kind in the field "type"
-// (docs/plugins.md). The plugins of this project include this file, so both sides mean the same. Unknown kinds and unknown
-// fields are left out by both.
+// What the viewer (or ExoImageBrowser) and a plugin that is a program say to each other: one JSON object in each line, its kind in the
+// field "type" (docs/plugins.md). The plugins include this file with `#[path]`, so both sides mean the same and they do not need this
+// whole crate. Unknown kinds and unknown fields are left out by both.
 
 use std::collections::BTreeMap;
 use std::io::Write;

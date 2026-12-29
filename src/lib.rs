@@ -15,6 +15,7 @@ use clap::{Parser, ValueEnum};
 slint::include_modules!();
 
 // Shared with ExoImageBrowser (crates/exoimage-core); known here under their old names.
+use exoimage_core::plugins::{messages, shared_memory};
 #[cfg(test)]
 use exoimage_core::test_fixtures;
 use exoimage_core::{filetypes, fonts, raw};
@@ -49,7 +50,6 @@ mod info;
 mod integrate;
 mod map;
 mod memory;
-mod messages;
 mod model_program;
 mod models;
 mod outline;
@@ -62,9 +62,6 @@ mod screen;
 mod sealed;
 mod settings;
 mod shared_models;
-// (The one who opens it is the other program.)
-#[allow(dead_code)]
-mod shared_memory;
 mod single_instance;
 mod skin;
 mod theme;

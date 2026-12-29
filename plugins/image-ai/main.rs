@@ -11,10 +11,10 @@ mod engine;
 mod eyes;
 mod hungarian;
 mod layout;
-#[path = "../../src/memory.rs"]
+#[path = "../../crates/exoimage-core/src/memory.rs"]
 #[allow(dead_code)]
 mod memory;
-#[path = "../../src/messages.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/messages.rs"]
 #[allow(dead_code)]
 mod messages;
 mod noise;
@@ -23,7 +23,7 @@ mod object;
 mod outline;
 mod page;
 mod resample;
-#[path = "../../src/shared_memory.rs"]
+#[path = "../../crates/exoimage-core/src/plugins/shared_memory.rs"]
 #[allow(dead_code)]
 mod shared_memory;
 mod subject;

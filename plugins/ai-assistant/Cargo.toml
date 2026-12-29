@@ -21,7 +21,7 @@ base64 = "0.23"
 # The picture goes to the model as a JPEG file.
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
-# Memory that two programs see at the same time (src/shared_memory.rs of the viewer).
+# Memory that two programs see at the same time (crates/exoimage-core/src/plugins/shared_memory.rs).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

@@ -3,7 +3,7 @@ name = "exoimage-core"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "What ExoImageViewer and ExoImageBrowser share: image files, their data, file types, small pictures"
+description = "What ExoImageViewer and ExoImageBrowser share: image files, their data, file types, small pictures, plugins"
 publish = false
 
 [lib]
@@ -14,6 +14,8 @@ doctest = false
 fixtures = []
 # Setting up programs with models (Ollama): loading files down, starting and ending a program.
 setup = ["dep:ureq", "dep:ring", "dep:serde_json", "dep:tar", "dep:zstd", "dep:libc", "dep:windows-sys"]
+# Finding and running plugins (docs/plugins.md of the viewer).
+plugins = ["setup", "dep:toml", "dep:libloading"]
 # libjpeg-turbo built from source and linked in (see the viewer).
 bundled-jpeg = ["turbojpeg/cmake"]
 
@@ -63,12 +65,15 @@ ring = { version = "0.17", optional = true }
 serde_json = { version = "1", optional = true }
 tar = { version = "0.4", default-features = false, optional = true }
 zstd = { version = "0.13", default-features = false, optional = true }
+# Only for "plugins": plugin.toml, and plugins that are a library.
+toml = { version = "1", optional = true }
+libloading = { version = "0.8", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"], optional = true }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Threading"], optional = true }
 
 # Linux: the system's libjpeg-turbo, found through pkg-config; nothing is built from source.
 [target.'cfg(target_os = "linux")'.dependencies]
