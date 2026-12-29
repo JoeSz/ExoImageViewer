@@ -141,7 +141,7 @@ mod tests {
             wanted.file.address,
             format!("https://github.com/a/b/releases/download/v{version}/text-documents.zip")
         );
-        wanted.file.address = crate::models::tests::serve(archive, true);
+        wanted.file.address = crate::test_fixtures::serve(archive, true);
 
         let plugin = temp_dir("downloads").join(wanted.id);
         let folder = plugin.join(FOLDER);

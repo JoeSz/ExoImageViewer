@@ -10,6 +10,7 @@ import { ToolInfo, ToolList, ToolRow } from "toolbar.slint";
 import { Page, PageEntry, PageList } from "page_list.slint";
 import { AssistantSettings } from "assistant_settings.slint";
 import { ImageEditorSettings } from "image_editor_settings.slint";
+import { OllamaSetup } from "ollama_setup.slint";
 
 // A label and its control in one line.
 // A skin in the list: its name, its colours (without gaps) and some of its icons.
@@ -679,6 +680,29 @@ export component SettingsWindow inherits Window {
     in property <bool> assistant-has-key;
     // The ChatGPT plan of the user is chosen.
     in property <bool> assistant-plan;
+    // Setting up Ollama with one question (src/app/ollama.rs).
+    in-out property <int> ollama-setup;
+    in property <bool> ollama-runs;
+    in-out property <int> ollama-choice;
+    in property <[int]> ollama-download;
+    in property <[int]> ollama-room;
+    in property <int> ollama-free;
+    in property <bool> ollama-no-card;
+    in-out property <string> ollama-folder;
+    in-out property <string> ollama-models;
+    in property <int> ollama-step;
+    in property <float> ollama-share;
+    in-out property <bool> ollama-stopping;
+    in-out property <bool> ollama-by-itself;
+    in property <string> ollama-problem;
+    callback ollama-ask();
+    callback ollama-go();
+    callback ollama-refuse();
+    callback ollama-halt();
+    callback ollama-remove();
+    callback ollama-folders-edited();
+    callback ollama-browse(bool);
+    callback ollama-load-model(string);
     // The plugin for services in the internet, and signing in with ChatGPT (src/app/cloud.rs).
     in property <bool> cloud-there;
     in property <bool> cloud-signs-in;
@@ -2070,6 +2094,47 @@ export component SettingsWindow inherits Window {
                                     }
                                     server-chosen => {
                                         root.editor-server-chosen();
+                                    }
+                                }
+                                if root.shown-plugin.id == "ai-assistant" && root.shown-plugin.own: OllamaSetup {
+                                    none-found: root.assistant-state == 3;
+                                    state: root.ollama-setup;
+                                    runs: root.ollama-runs;
+                                    choice <=> root.ollama-choice;
+                                    download: root.ollama-download;
+                                    room: root.ollama-room;
+                                    free: root.ollama-free;
+                                    no-card: root.ollama-no-card;
+                                    folder <=> root.ollama-folder;
+                                    models <=> root.ollama-models;
+                                    step: root.ollama-step;
+                                    share: root.ollama-share;
+                                    stopping: root.ollama-stopping;
+                                    by-itself <=> root.ollama-by-itself;
+                                    problem: root.ollama-problem;
+                                    ask => {
+                                        root.ollama-ask();
+                                    }
+                                    go => {
+                                        root.ollama-go();
+                                    }
+                                    refuse => {
+                                        root.ollama-refuse();
+                                    }
+                                    halt => {
+                                        root.ollama-halt();
+                                    }
+                                    remove => {
+                                        root.ollama-remove();
+                                    }
+                                    folders-edited => {
+                                        root.ollama-folders-edited();
+                                    }
+                                    browse(of-models) => {
+                                        root.ollama-browse(of-models);
+                                    }
+                                    load-model(name) => {
+                                        root.ollama-load-model(name);
                                     }
                                 }
                                 if root.shown-plugin.id == "ai-assistant" && root.shown-plugin.own: AssistantSettings {

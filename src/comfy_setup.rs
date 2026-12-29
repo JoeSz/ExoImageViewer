@@ -9,7 +9,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::models::{load_file, load_onward, ModelFile, STOPPED};
+use exoimage_core::setup::computer::size_of;
+pub use exoimage_core::setup::computer::{free_room, Card};
+use exoimage_core::setup::download::{load_file, load_onward, unzip, ModelFile, STOPPED};
 
 /// The version of ComfyUI that this was tried with, and the day of its packages: later ones are not taken.
 const VERSION: &str = "0.50.0";
@@ -20,20 +22,20 @@ const PYTHON: &str = "3.13";
 pub const MODEL: &str = "flux-2-klein-4b-fp8.safetensors";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Card {
-    Nvidia,
-    Amd,
-    Apple,
-    /// None that helps: it would draw for many minutes.
-    None,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Step {
     Program,
     /// Python, PyTorch and the other packages.
     Packages,
     Model,
+}
+
+/// The graphics card of this computer.
+pub fn card() -> Card {
+    match exoimage_core::setup::computer::card() {
+        // (ComfyUI for AMD on Windows needs other packages: not yet.)
+        Card::Amd if cfg!(windows) => Card::None,
+        card => card,
+    }
 }
 
 /// What the graphics card needs: the place of PyTorch, its versions, and how much comes and stays (measured or known sizes).
@@ -72,29 +74,6 @@ fn torch(card: Card) -> Torch {
             3_000_000_000,
         ),
     }
-}
-
-/// The graphics card of this computer, without starting anything that takes long.
-pub fn card() -> Card {
-    if cfg!(target_os = "macos") {
-        return if cfg!(target_arch = "aarch64") { Card::Apple } else { Card::None };
-    }
-    let there = |path: &str| Path::new(path).exists();
-    if cfg!(windows) {
-        let system =
-            std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
-        // (ComfyUI for AMD on Windows needs other packages: not yet.)
-        return if system.join("System32/nvidia-smi.exe").is_file() { Card::Nvidia } else { Card::None };
-    }
-    if there("/proc/driver/nvidia/version") || there("/usr/lib/wsl/lib/nvidia-smi") {
-        return Card::Nvidia;
-    }
-    let maker = |card: std::fs::DirEntry| std::fs::read_to_string(card.path().join("device/vendor")).ok();
-    let cards = std::fs::read_dir("/sys/class/drm").into_iter().flatten().flatten().filter_map(maker);
-    if there("/dev/kfd") && cards.into_iter().any(|maker| maker.trim() == "0x1002") {
-        return Card::Amd;
-    }
-    Card::None
 }
 
 fn file(name: &str, address: &str, size: u64, sha256: &str) -> ModelFile {
@@ -206,53 +185,6 @@ pub fn starter(folder: &Path) -> PathBuf {
     program(folder).join("main.py")
 }
 
-/// What a file has on the disk. ("uv" gives its files their full length before anything is in them.)
-fn written(about: &std::fs::Metadata) -> u64 {
-    #[cfg(unix)]
-    return std::os::unix::fs::MetadataExt::blocks(about) * 512;
-    #[cfg(not(unix))]
-    about.len()
-}
-
-/// How much lies in a folder. (Files that are linked twice count once for each name: only good for a bar.)
-fn size_of(folder: &Path) -> u64 {
-    let Ok(entries) = std::fs::read_dir(folder) else { return 0 };
-    let size = |entry: std::fs::DirEntry| match entry.file_type() {
-        Ok(kind) if kind.is_dir() => size_of(&entry.path()),
-        Ok(kind) if kind.is_file() => entry.metadata().map_or(0, |about| written(&about)),
-        _ => 0,
-    };
-    entries.flatten().map(size).sum()
-}
-
-/// The room that is left on the disk of this folder (or of the one in which it will be made).
-pub fn free_room(folder: &Path) -> Option<u64> {
-    let there = folder.ancestors().find(|folder| folder.is_dir())?;
-    #[cfg(unix)]
-    {
-        let path = std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(there.as_os_str())).ok()?;
-        // SAFETY: a path that ends with 0, and room for the answer, which is only read if the call has filled it.
-        let about = unsafe {
-            let mut about = std::mem::zeroed::<libc::statvfs>();
-            (libc::statvfs(path.as_ptr(), &mut about) == 0).then_some(about)?
-        };
-        #[allow(clippy::unnecessary_cast)]
-        Some(about.f_bavail as u64 * about.f_frsize as u64)
-    }
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
-        let path: Vec<u16> =
-            std::os::windows::ffi::OsStrExt::encode_wide(there.as_os_str()).chain([0]).collect();
-        let mut free = 0;
-        // SAFETY: a path that ends with 0, and room for one number.
-        let good = unsafe {
-            GetDiskFreeSpaceExW(path.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut())
-        };
-        (good != 0).then_some(free)
-    }
-}
-
 /// Written at the end of the packages: they are not loaded again if only the model was missing.
 fn mark(folder: &Path) -> PathBuf {
     folder.join("set-up-by-exoimageviewer.txt")
@@ -361,7 +293,9 @@ fn unpack_tool(archive: &Path, work: &Path) -> Result<PathBuf, String> {
     if archive.extension().is_some_and(|ending| ending == "zip") {
         std::fs::create_dir_all(&to).map_err(|err| err.to_string())?;
         let file = std::fs::File::open(archive).map_err(|err| err.to_string())?;
-        crate::update::unzip(file, &to)?;
+        // (Only programs at the top of it; that is all there is.)
+        let plain = |name: &str| name.ends_with(".exe") && !name.contains(['/', '\\', ':']);
+        unzip(file, &to, &|name| plain(name).then(|| name.into()))?;
     } else {
         unpack(archive, &to)?;
     }
@@ -535,7 +469,6 @@ mod tests {
         let folder = temp_dir("comfy-sizes");
         let sizes = sizes(Card::Nvidia, Some(&folder));
         assert!(sizes.download > 11_000_000_000 && sizes.room > sizes.download);
-        assert!(free_room(&folder.join("not/there/yet")).is_some_and(|free| free > 0));
         for file in model().into_iter().chain([source()]).chain(uv()) {
             assert!(file.address.starts_with("https://") && file.sha256.len() == 64, "{}", file.name);
         }

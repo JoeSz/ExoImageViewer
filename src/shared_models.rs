@@ -36,6 +36,17 @@ fn setting_in(typed: &str, found: Option<&Path>) -> String {
     }
 }
 
+/// The usual place of a program that is set up for the user: beside this common folder if it is that of "~/.ai", else beside the viewer.
+/// Never in it: people save their models, and a program has many thousand files.
+pub fn beside(common: Option<&Path>, program: &str) -> PathBuf {
+    let own = common
+        .and_then(Path::parent)
+        .filter(|parent| parent.file_name().is_some_and(|name| name == ".ai"))
+        .map(Path::to_path_buf);
+    let home = || crate::models::beside_the_program().parent().map(Path::to_path_buf).unwrap_or_default();
+    own.unwrap_or_else(home).join(program)
+}
+
 /// Where ComfyUI has its models in there.
 pub fn of_comfyui(common: &Path) -> PathBuf {
     common.join("comfyui")
@@ -49,6 +60,14 @@ pub fn of_this_program(common: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn where_programs_are_put() {
+        assert_eq!(beside(Some(Path::new("/home/a/.ai/models")), "ollama"), Path::new("/home/a/.ai/ollama"));
+        let viewer = crate::models::beside_the_program().with_file_name("ollama");
+        assert_eq!(beside(Some(Path::new("/data/models")), "ollama"), viewer);
+        assert_eq!(beside(None, "ollama"), viewer);
+    }
 
     #[test]
     fn what_is_kept() {

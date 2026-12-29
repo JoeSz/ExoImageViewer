@@ -158,7 +158,9 @@ ComfyUI braucht dafür drei Dateien im Ordner `models`: FLUX.2 klein (`diffusion
 
 ### Titel, Beschreibung und Schlagwörter vom Sprachmodell
 
-Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell läuft, das Bilder versteht, schreibt es Titel, Beschreibung und Schlagwörter eines Bildes. Das Programm selbst bringt kein solches Modell mit.
+Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Modell läuft, das Bilder versteht, schreibt es Titel, Beschreibung und Schlagwörter eines Bildes.
+
+**Am einfachsten:** die Schaltfläche **Für mich einrichten…** unter **Einstellungen → Erweiterungen → KI-Assistent**. Sie zeigt, wie viel wohin geladen wird, und nach Ihrem Ja lädt sie Ollama mit einem Modell, das Bilder versteht (Qwen3.5), richtet es ein und startet es. Der Download lässt sich anhalten und geht später dort weiter. Dieses Ollama startet, wenn es gebraucht wird, endet zusammen mit dem Betrachter und lässt sich mit einer Schaltfläche wieder entfernen. Wenn Sie schon ein eigenes Ollama haben, wird dieses benutzt und nichts daran geändert. An derselben Stelle können Sie jedes andere Modell mit seinem Namen auf ollama.com laden.
 
 1. Drücken Sie in der Karte **Beschreibung** der Seitenleiste auf **Mit KI beschreiben** (oder **Bild → KI → Beschreibung schreiben…**). Beim ersten Mal sucht das Programm den laufenden Server und wählt ein Modell.
 2. Die Karte zeigt, wie weit es ist: laden, auf Englisch beschreiben, dann übersetzen, jeweils mit der Zeit. Aus früheren Läufen weiß es auch, wie lange das meist dauert. Sie können inzwischen andere Bilder ansehen, **Anhalten** beendet es jederzeit.

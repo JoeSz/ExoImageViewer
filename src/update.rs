@@ -9,10 +9,12 @@
 // No helper program is needed for that: on Linux a file in use can be replaced (what runs keeps the old one until it
 // ends), on Windows it can be renamed.
 
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+
+use exoimage_core::setup::download::{unzip, write_new};
 
 const USER_AGENT: &str = concat!("ExoImageViewer/", env!("CARGO_PKG_VERSION"), " (desktop image viewer)");
 const GITHUB: &str = "https://github.com/";
@@ -163,7 +165,7 @@ fn install_archive(own: &Path, archive: &Path, file: &Download, version: &str) -
         let input = std::fs::File::open(archive).map_err(|err| err.to_string())?;
         let zip = file.name.ends_with(".zip");
         let (program, second) = if zip { (WINDOWS_PROGRAM, None) } else { (STARTER, Some(PROGRAM)) };
-        let mut found = if zip { unzip(input, &trial)? } else { untar(input, &trial)? };
+        let mut found = if zip { unzip(input, &trial, &wanted)? } else { untar(input, &trial)? };
         let mut main = [Some(program), second].into_iter().flatten().map(PathBuf::from);
         if !main.all(|file| found.contains(&file)) {
             return Err(NOT_COMPLETE.into());
@@ -219,16 +221,6 @@ fn wanted(path: &str) -> Option<PathBuf> {
     }
 }
 
-/// A new file in the folder, with all the folders on the way.
-fn write_new(folder: &Path, file: &Path, content: &mut dyn Read) -> Result<u64, String> {
-    let place = folder.join(file);
-    place.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(broken)?;
-    let mut file = std::fs::File::create_new(place).map_err(broken)?;
-    let copied = std::io::copy(content, &mut file).map_err(broken)?;
-    file.sync_all().map_err(broken)?;
-    Ok(copied)
-}
-
 /// Takes the wanted files out of a .tar.gz, nothing else that may be in it, and names them.
 fn untar(archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
     const BLOCK: u64 = 512;
@@ -269,52 +261,6 @@ fn untar(archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> 
         let filling = size.next_multiple_of(BLOCK) - size;
         std::io::copy(&mut (&mut input).take(filling), &mut std::io::sink()).map_err(broken)?;
     }
-}
-
-/// The same with a .zip: a list of all files is at its end.
-pub fn unzip(mut archive: std::fs::File, folder: &Path) -> Result<Vec<PathBuf>, String> {
-    // The end of the list: 22 bytes, and a text of up to 65535 bytes after it.
-    let size = archive.metadata().map_err(broken)?.len();
-    let mut end = Vec::new();
-    archive.seek(SeekFrom::Start(size.saturating_sub(22 + 0xFFFF))).map_err(broken)?;
-    archive.read_to_end(&mut end).map_err(broken)?;
-    let at = end.windows(4).rposition(|four| four == b"PK\x05\x06").ok_or(NOT_COMPLETE)?;
-    let end = end.get(at..at + 22).ok_or(NOT_COMPLETE)?;
-    let two = |bytes: &[u8], at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]);
-    let four = |bytes: &[u8], at: usize| u32::from(two(bytes, at)) | u32::from(two(bytes, at + 2)) << 16;
-
-    let mut list = vec![0; four(end, 12).min(1 << 20) as usize];
-    archive.seek(SeekFrom::Start(four(end, 16).into())).map_err(broken)?;
-    archive.read_exact(&mut list).map_err(broken)?;
-    let (mut rest, mut found) = (&list[..], Vec::new());
-    while let Some(entry) = rest.get(..46).filter(|entry| entry.starts_with(b"PK\x01\x02")) {
-        let name = 46..46 + usize::from(two(entry, 28));
-        let next = name.end + usize::from(two(entry, 30)) + usize::from(two(entry, 32));
-        let path = String::from_utf8_lossy(rest.get(name).ok_or(NOT_COMPLETE)?);
-        if let Some(file) = wanted(&path) {
-            let (packing, packed, size) = (two(entry, 10), four(entry, 20), four(entry, 24));
-            // Before the content there is a second head, with a name and more of any length.
-            let mut head = [0; 30];
-            archive.seek(SeekFrom::Start(four(entry, 42).into())).map_err(broken)?;
-            archive.read_exact(&mut head).map_err(broken)?;
-            let skip = i64::from(two(&head, 26)) + i64::from(two(&head, 28));
-            archive.seek(SeekFrom::Current(skip)).map_err(broken)?;
-            let content = (&mut archive).take(packed.into());
-            // (Never more than it should be.)
-            let most = u64::from(size) + 1;
-            let copied = match packing {
-                0 => write_new(folder, &file, &mut content.take(most)),
-                8 => write_new(folder, &file, &mut flate2::read::DeflateDecoder::new(content).take(most)),
-                _ => Err(broken("unknown packing")),
-            }?;
-            if copied != u64::from(size) || !head.starts_with(b"PK\x03\x04") {
-                return Err(NOT_COMPLETE.into());
-            }
-            found.push(file);
-        }
-        rest = rest.get(next..).ok_or(NOT_COMPLETE)?;
-    }
-    Ok(found)
 }
 
 fn download(file: &Download, target: &Path, progress: &dyn Fn(u8)) -> Result<(), String> {
@@ -756,7 +702,7 @@ mod tests {
             let (file, target) = (folder.join(format!("{name}.zip")), folder.join(name));
             std::fs::write(&file, bytes).unwrap();
             std::fs::create_dir(&target).unwrap();
-            unzip(std::fs::File::open(file).unwrap(), &target).map(|found| (found, target))
+            unzip(std::fs::File::open(file).unwrap(), &target, &wanted).map(|found| (found, target))
         };
         let (found, target) = read("good", &zip).unwrap();
         let text = |file: &Path| std::fs::read_to_string(target.join(file)).unwrap();

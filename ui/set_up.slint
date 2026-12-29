@@ -1,5 +1,5 @@
 // Setting something up with one question: what is loaded, how much, and where; then the progress. Used by the AI image editor
-// (src/app/image_editor.rs), later by others.
+// (src/app/image_editor.rs) and for Ollama (src/app/ollama.rs).
 
 import { Theme } from "tr.slint";
 import { Button, LineEdit, ProgressIndicator } from "std-widgets.slint";
@@ -25,6 +25,8 @@ export component SetUpBox inherits Rectangle {
     in-out property <string> models;
     // Only a model is loaded: the program is there.
     in property <bool> only-models;
+    // The chosen line loads a model: then its folder is shown.
+    in property <bool> with-models: root.choice == 0;
     callback folders-edited();
     // true: that of the models
     callback browse(bool);
@@ -94,7 +96,7 @@ export component SetUpBox inherits Rectangle {
                     }
                 }
             }
-            if root.only-models || root.choice == 0: Row {
+            if root.only-models || root.with-models: Row {
                 label: @tr("Folder of the models");
                 LineEdit {
                     width: 340px;

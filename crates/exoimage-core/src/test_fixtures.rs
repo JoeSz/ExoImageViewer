@@ -2,6 +2,7 @@
 // Every image has a red top-left corner, so a test can see where that corner ended up after a rotation.
 
 use std::fs;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use exif::experimental::Writer;
@@ -10,6 +11,36 @@ use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use img_parts::ImageEXIF;
 
 use crate::image_io::{embed_metadata, Metadata};
+
+/// A small server that knows parts, or not.
+pub fn serve(content: Vec<u8>, parts: bool) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/file", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut request = [0; 4096];
+            let length = stream.read(&mut request).unwrap();
+            let request = String::from_utf8_lossy(&request[..length]).to_lowercase();
+            let range = request.lines().find_map(|line| line.strip_prefix("range: bytes=")?.split_once('-'));
+            let range = range.filter(|_| parts).map(|(from, to)| {
+                // ("100-": from there to the end.)
+                (
+                    from.parse::<usize>().unwrap(),
+                    to.trim().parse::<usize>().map_or(content.len(), |to| to + 1),
+                )
+            });
+            let (status, bytes) = match range {
+                Some((from, to)) => ("206 Partial Content", &content[from..to]),
+                None => ("200 OK", &content[..]),
+            };
+            let length = bytes.len();
+            let head = format!("HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n");
+            let _ = stream.write_all(head.as_bytes()).and_then(|()| stream.write_all(bytes));
+        }
+    });
+    address
+}
 
 /// A fresh, empty directory for one test.
 pub fn temp_dir(name: &str) -> PathBuf {

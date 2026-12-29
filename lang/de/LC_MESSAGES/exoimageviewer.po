@@ -3938,3 +3938,45 @@ msgstr "Mit ChatGPT-Abo"
 
 msgid "Comes with the program. Models in the internet for the AI assistant and the AI image editor: OpenAI with a key, your ChatGPT plan, or another address. Nothing is sent before you allow it on their pages; switched off, nothing can be sent at all."
 msgstr "Wird mitgeliefert. Modelle im Internet für den KI-Assistenten und die KI-Bildbearbeitung: OpenAI mit Schlüssel, Ihr ChatGPT-Abo oder eine andere Adresse. Gesendet wird erst, wenn Sie es auf deren Seiten erlauben; ausgeschaltet kann gar nichts gesendet werden."
+
+msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
+msgstr "Alles auf einmal: Ollama und ein Modell, das Bilder versteht, werden geladen, eingerichtet und gestartet."
+
+msgid "Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures and writes in many languages. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with the viewer."
+msgstr "Ollama (das Programm, in dem das Modell läuft) und ein Modell der Familie Qwen3.5, das Bilder sieht und in vielen Sprachen schreibt. Beides ist kostenlos. Sonst wird am Computer nichts geändert, und mit einer Schaltfläche lässt es sich wieder entfernen. Es startet, wenn es gebraucht wird, und endet zusammen mit dem Betrachter."
+
+msgid "With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"
+msgstr "Mit qwen3.5:9b: genauer, für eine Grafikkarte mit 8 GB (empfohlen)"
+
+msgid "With qwen3.5:4b: smaller and faster"
+msgstr "Mit qwen3.5:4b: kleiner und schneller"
+
+msgid "No graphics card was found that helps with it: a description would take some minutes."
+msgstr "Es wurde keine Grafikkarte gefunden, die dabei hilft: Eine Beschreibung würde einige Minuten dauern."
+
+msgid "Ollama is loaded and unpacked…"
+msgstr "Ollama wird geladen und entpackt…"
+
+msgid "Is being prepared…"
+msgstr "Wird vorbereitet…"
+
+msgid "Ollama was set up by this program."
+msgstr "Ollama wurde von diesem Programm eingerichtet."
+
+msgid "Start Ollama by itself when it is needed"
+msgstr "Ollama von selbst starten, wenn es gebraucht wird"
+
+msgid "Load another model (its name on ollama.com)"
+msgstr "Ein anderes Modell laden (sein Name auf ollama.com)"
+
+msgid "Ollama could not be started: {}"
+msgstr "Ollama konnte nicht gestartet werden: {}"
+
+msgid "Ollama is set up. In the sidebar: Description → Describe with AI."
+msgstr "Ollama ist eingerichtet. In der Seitenleiste: Beschreibung → Mit KI beschreiben."
+
+msgid "This is no name of a model: {}. It looks like qwen3.5:9b."
+msgstr "Das ist kein Name eines Modells: {}. Er sieht so aus: qwen3.5:9b."
+
+msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
+msgstr "Das Modell wird zum ersten Mal gestartet. Mit einer neuen Grafikkarte kann das einige Minuten dauern, aber nur einmal…"

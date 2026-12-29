@@ -349,7 +349,9 @@ fn start_with(
     WORK.set(Some(work));
     show(ui);
 
+    let ours = ollama::needed(&settings);
     let task = move || {
+        ollama::start(&ours).map_err(Problem::Said)?;
         let mut settings = settings;
         let progress = Progress {
             report: Box::new(|_| ()),
@@ -538,6 +540,9 @@ pub fn reason(ui: &MainWindow, problem: Problem) -> SharedString {
         Problem::Cancelled => SharedString::new(),
         Problem::Said(why) if why == "not allowed: not encrypted" => t.invoke_assistant_not_encrypted(),
         Problem::Said(why) if why.starts_with("not allowed: ") => t.invoke_assistant_too_far(),
+        Problem::Said(why) if why.starts_with(ollama::NOT_STARTED) => {
+            t.invoke_ollama_not_started(why.trim_start_matches(ollama::NOT_STARTED).into())
+        }
         Problem::Said(why) if why.contains(OF_PLAN) => {
             // ("no answer: " may stand before it.)
             let code = why.split(OF_PLAN).last().unwrap_or_default();
@@ -656,7 +661,12 @@ fn look_for_servers(window: &SettingsWindow) {
     let seen = window.get_assistant_server_url();
     let asked = if typed.is_empty() && !seen.is_empty() { seen.to_string() } else { settings.server.clone() };
     let far = cloud::plugin();
-    let work = move || cloud::servers(&plugin, far.as_deref(), settings.told("en"));
+    let ours = ollama::needed(&with_state(|st| st.settings.assistant.clone()));
+    let work = move || {
+        // (If it does not start, it is not in the list.)
+        let _ = ollama::start(&ours);
+        cloud::servers(&plugin, far.as_deref(), settings.told("en"))
+    };
     in_thread(&ui, work, move |ui, all| {
         SETTINGS_WINDOW.with(|cell| {
             let cell = cell.borrow();
@@ -697,6 +707,7 @@ fn show_servers(window: &SettingsWindow, servers: Vec<Server>, wanted: &str) {
     let place = place.or(servers.iter().position(|server| server.advice().is_some())).unwrap_or(0);
     window.set_assistant_server(place as i32);
     window.set_assistant_state(if servers.is_empty() { 3 } else { 2 });
+    window.set_ollama_runs(false);
     if let Some(server) = servers.get(place) {
         let (mut eyes, mut words) = server.advice().unwrap_or_default();
         if server.url == settings.server && !settings.model.is_empty() {
@@ -725,6 +736,8 @@ fn fill_models(window: &SettingsWindow, server: &Server, eyes: &str, words: &str
     window.set_assistant_translator(words as i32);
     window.set_assistant_place(server.place.as_str().into());
     window.set_assistant_server_url(server.url.as_str().into());
+    // (The others have "/v1" in their address.)
+    window.set_ollama_runs(server.place != "internet" && !server.url.contains("/v1"));
     let hidden = server.models.iter().filter(|model| !far && !model.cloud.is_empty()).count();
     window.set_assistant_in_cloud(hidden as i32);
     // (Signed in, but something is wrong with the plan: then the button is for signing out.)

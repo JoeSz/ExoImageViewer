@@ -12,6 +12,8 @@ doctest = false
 [features]
 # Pictures and folders for tests, also for those of the programs.
 fixtures = []
+# Setting up programs with models (Ollama): loading files down, starting and ending a program.
+setup = ["dep:ureq", "dep:ring", "dep:serde_json", "dep:tar", "dep:zstd", "dep:libc", "dep:windows-sys"]
 # libjpeg-turbo built from source and linked in (see the viewer).
 bundled-jpeg = ["turbojpeg/cmake"]
 
@@ -55,6 +57,18 @@ jxl-oxide = { version = "0.12.6", features = ["moxcms"] }
 rawler = "0.8"
 # Fast (SIMD) image scaling.
 fast_image_resize = { version = "6", features = ["rayon"] }
+# Only for "setup"; both programs have them already.
+ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
+ring = { version = "0.17", optional = true }
+serde_json = { version = "1", optional = true }
+tar = { version = "0.4", default-features = false, optional = true }
+zstd = { version = "0.13", default-features = false, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"], optional = true }
 
 # Linux: the system's libjpeg-turbo, found through pkg-config; nothing is built from source.
 [target.'cfg(target_os = "linux")'.dependencies]

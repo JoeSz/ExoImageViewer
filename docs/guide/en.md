@@ -158,7 +158,9 @@ ComfyUI needs three files for it in its folder `models`: FLUX.2 klein (`diffusio
 
 ### Title, description and tags from a language model
 
-If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model that understands pictures, it writes the title, the description and the tags of a picture. The viewer brings no such model itself.
+If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model that understands pictures, it writes the title, the description and the tags of a picture.
+
+**The easiest way:** the button **Set it up for me…** in **Settings → Plugins → AI assistant**. It shows how much is loaded and where to, and after your yes it loads Ollama with a model that understands pictures (Qwen3.5), sets it up and starts it. The download can be stopped and goes on later where it was. This Ollama starts when it is needed and ends together with the viewer; one button removes it again. If you have an Ollama of your own already, that one is used and nothing in it is changed. In the same place you can load any other model by its name on ollama.com.
 
 1. Press **Describe with AI** in the **Description** card of the sidebar (or **Image → AI → Write a description…**). The first time the program looks for a running server and chooses a model.
 2. The card shows how far it is: loading, describing in English, then translating, each with its time. From earlier runs it also knows how long this usually takes. You can go to other pictures meanwhile, and **Stop** ends it at any time.

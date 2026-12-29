@@ -53,12 +53,7 @@ fn usual_setup_folder() -> Option<PathBuf> {
     if comfy_setup::is_there(&earlier) || common.is_none() {
         return Some(earlier);
     }
-    let own = common
-        .as_deref()
-        .and_then(Path::parent)
-        .filter(|parent| parent.file_name().is_some_and(|name| name == ".ai"));
-    let beside = crate::models::beside_the_program();
-    own.or(beside.parent()).map(|folder| folder.join("comfyui"))
+    Some(crate::shared_models::beside(common.as_deref(), "comfyui"))
 }
 
 /// The two folders in the question were changed. (The usual ones are not written down: they follow the other settings.)
@@ -117,7 +112,7 @@ fn show_setup(window: &SettingsWindow) {
     });
 }
 
-fn gigabytes(bytes: u64) -> i32 {
+pub fn gigabytes(bytes: u64) -> i32 {
     bytes.div_ceil(1_000_000_000) as i32
 }
 
@@ -379,7 +374,7 @@ fn why_it_ended() -> Option<Option<String>> {
 
 fn start(file: &str, address: &str) -> Result<(), String> {
     end();
-    let started = Started::new(file, address)?;
+    let started = model_program::start(file, address)?;
     STARTED.set(Some(started));
     Ok(())
 }

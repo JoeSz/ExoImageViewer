@@ -1,0 +1,107 @@
+// On the page of the AI assistant: Ollama and a model with one question, and another model for the Ollama that runs
+// (src/app/ollama.rs).
+
+import { Button, CheckBox, LineEdit } from "std-widgets.slint";
+import { Hint, Row } from "rows.slint";
+import { SetUpBox } from "set_up.slint";
+
+export component OllamaSetup inherits VerticalLayout {
+    // As in SetUpBox; 0 = not for this system.
+    in property <int> state;
+    // No program with models runs.
+    in property <bool> none-found;
+    // The chosen program is an Ollama on this computer or in the own network.
+    in property <bool> runs;
+    in-out property <int> choice;
+    in property <[int]> download;
+    in property <[int]> room;
+    in property <int> free;
+    in property <bool> no-card;
+    in-out property <string> folder;
+    in-out property <string> models;
+    in property <int> step;
+    in property <float> share;
+    in property <bool> stopping;
+    in-out property <bool> by-itself;
+    in property <string> problem;
+    callback ask();
+    callback go();
+    callback refuse();
+    callback halt();
+    callback remove();
+    callback folders-edited();
+    callback browse(bool);
+    callback load-model(string);
+    property <string> typed;
+    spacing: 8px;
+
+    if root.state >= 2 || (root.state == 1 && root.none-found): SetUpBox {
+        state: root.state;
+        offer: @tr("Everything at once: Ollama and a model that understands pictures are loaded, set up and started.");
+        what: @tr("Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures and writes in many languages. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with the viewer.");
+        choices: [@tr("With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"), @tr("With qwen3.5:4b: smaller and faster"), @tr("Without a model: I have one, or choose it later")];
+        choice <=> root.choice;
+        with-models: root.choice < 2;
+        download: root.download;
+        room: root.room;
+        free: root.free;
+        folder <=> root.folder;
+        models <=> root.models;
+        warning: root.no-card ? @tr("No graphics card was found that helps with it: a description would take some minutes.") : "";
+        step: root.step == 1 ? @tr("Ollama is loaded and unpacked…") : root.step == 2 ? @tr("The model is loaded…") : root.step == 3 ? @tr("The model is started for the first time. With a new graphics card this can take some minutes, but only once…") : @tr("Is being prepared…");
+        share: root.share;
+        stopping: root.stopping;
+        there: @tr("Ollama was set up by this program.");
+        folders-edited => {
+            root.folders-edited();
+        }
+        browse(of-models) => {
+            root.browse(of-models);
+        }
+        ask => {
+            root.ask();
+        }
+        go => {
+            root.go();
+        }
+        refuse => {
+            root.refuse();
+        }
+        halt => {
+            root.halt();
+        }
+        remove => {
+            root.remove();
+        }
+    }
+    if root.state == 4: CheckBox {
+        text: @tr("Start Ollama by itself when it is needed");
+        checked <=> root.by-itself;
+    }
+    if root.runs && root.state != 2 && root.state != 3: Row {
+        label: @tr("Load another model (its name on ollama.com)");
+        LineEdit {
+            width: 230px;
+            placeholder-text: "qwen3.5:9b";
+            edited(text) => {
+                root.typed = text;
+            }
+            accepted(text) => {
+                root.load-model(text);
+            }
+        }
+        Button {
+            width: 102px;
+            text: @tr("Load down");
+            enabled: root.typed != "";
+            clicked => {
+                root.load-model(root.typed);
+            }
+        }
+    }
+    if root.problem != "": Text {
+        text: root.problem;
+        color: #d43c3c;
+        wrap: word-wrap;
+    }
+}

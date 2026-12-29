@@ -48,7 +48,7 @@ A 0.13-as verzióval mértük, egy laptop (Core 7 240H) virtuális Linuxán; a k
 - Animációk (GIF, APNG, WebP): megállítás, léptetés kockánként, vagy a csúszkával bármelyik kockára
 - PDF és DjVu oldalanként, a szövegük is kiolvasható
 - Word, Excel, PowerPoint, OpenDocument, EPUB, HTML és szövegfájlok (9 MB-os bővítmény, kérésre töltődik le)
-- Cím, leírás és címkék egy fotóhoz a saját nyelvi modelleddel (Ollama, LM Studio, Lemonade); dokumentumok összefoglalása, kérdés a szövegükről, adatok táblázatba gyűjtése, képernyőképek magyarázata
+- Cím, leírás és címkék egy fotóhoz a saját nyelvi modelleddel (Ollama, LM Studio, Lemonade; az Ollamát modellel együtt egy gomb beállítja); dokumentumok összefoglalása, kérdés a szövegükről, adatok táblázatba gyűjtése, képernyőképek magyarázata
 - Nagyítás 2×-re és 4×-re, a háttér, a tárgyak és a zaj eltüntetése, a kép tárgyának kijelölése, szöveg kiolvasása AI-val, a saját gépeden (a modelleket kérésre tölti le)
 - Mást rajzol a kép befestett részére egy modellel, ami ComfyUI-ban (ezt a program be is állítja neked), Lemonade-ban, stable-diffusion.cpp-ben, Automatic1111-ben vagy Forge-ban fut
 - Videók (mpv kell hozzá): lapozás közben az egész videó hang nélkül gyorsan végigpörög, lejátszás hangsáv- és feliratválasztással, és bármelyik képkocka képként

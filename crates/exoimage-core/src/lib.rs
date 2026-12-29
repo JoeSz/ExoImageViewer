@@ -7,6 +7,8 @@ pub mod fonts;
 pub mod image_io;
 pub mod pixels;
 pub mod raw;
+#[cfg(feature = "setup")]
+pub mod setup;
 pub mod small;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod test_fixtures;

@@ -26,6 +26,7 @@ mod lens;
 mod menu;
 mod models;
 mod notes;
+mod ollama;
 mod panels;
 mod pdf;
 mod place;
@@ -3500,6 +3501,7 @@ fn open_settings(ui: &MainWindow) {
         assistant::connect_settings(&window);
         image_editor::connect_settings(&window);
         cloud::connect_settings(&window);
+        ollama::connect_settings(&window);
         toolbar::connect_settings(&window);
         skins::connect_settings(&window);
         SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
@@ -3614,6 +3616,7 @@ fn open_settings(ui: &MainWindow) {
         window.set_video_tour(settings.video_tour);
         assistant::fill(window);
         image_editor::fill(window);
+        ollama::fill(window);
         plugins::fill_settings(window, &plugins::switched(&settings));
         window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
         dialogs::show_centred(ui, window, (680.0, 640.0));

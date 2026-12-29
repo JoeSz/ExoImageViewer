@@ -654,6 +654,18 @@ export global Tr {
     public pure function assistant-wrong-key() -> string {
         @tr("The service does not accept the key. Remove it in the settings of the AI assistant and enter it again.")
     }
+    public pure function ollama-failed(why: string) -> string {
+        @tr("Setting up has not worked: {} What has come so far stays, you can try again.", why)
+    }
+    public pure function ollama-not-started(why: string) -> string {
+        @tr("Ollama could not be started: {}", why)
+    }
+    public pure function ollama-done() -> string {
+        @tr("Ollama is set up. In the sidebar: Description → Describe with AI.")
+    }
+    public pure function ollama-no-name(name: string) -> string {
+        @tr("This is no name of a model: {}. It looks like qwen3.5:9b.", name)
+    }
     public pure function cloud-plan() -> string {
         @tr("ChatGPT plan")
     }

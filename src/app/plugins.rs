@@ -169,6 +169,7 @@ pub fn end() {
     cloud::stop();
     image_editor::end();
     image_editor::stop_setup();
+    ollama::end();
     secret::stop();
     models::end();
     stop_loading();
@@ -846,6 +847,7 @@ pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     crate::plugins::end_kept(|id| on.iter().any(|on| on == id));
     models::take_folder(window);
     assistant::take(window);
+    ollama::take(window);
     image_editor::take(window);
     with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
     offer(ui)

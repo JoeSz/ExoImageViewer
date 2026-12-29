@@ -2202,22 +2202,29 @@ dependencies = [
  "img-parts",
  "jxl-oxide",
  "kamadak-exif",
+ "libc",
  "libwebp-sys",
  "png",
  "rawler",
  "resvg",
+ "ring",
  "roxmltree",
  "serde",
+ "serde_json",
+ "tar",
  "thiserror 2.0.21",
  "tiny-skia 0.12.0",
  "turbojpeg",
+ "ureq",
  "webp",
+ "windows-sys 0.59.0",
  "xattr",
+ "zstd",
 ]
 
 [[package]]
 name = "exoimageviewer"
-version = "0.43.0"
+version = "0.44.0"
 dependencies = [
  "ab_glyph",
  "anyhow",

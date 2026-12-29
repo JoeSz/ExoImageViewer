@@ -3938,3 +3938,45 @@ msgstr "ChatGPT-csomaggal"
 
 msgid "Comes with the program. Models in the internet for the AI assistant and the AI image editor: OpenAI with a key, your ChatGPT plan, or another address. Nothing is sent before you allow it on their pages; switched off, nothing can be sent at all."
 msgstr "A programmal jön. Internetes modellek az AI-asszisztensnek és az AI-képszerkesztőnek: az OpenAI kulccsal, a ChatGPT-csomagod vagy más cím. Amíg az ő oldalukon nem engeded meg, semmi nem megy ki; kikapcsolva pedig nem is mehet."
+
+msgid "Everything at once: Ollama and a model that understands pictures are loaded, set up and started."
+msgstr "Mindent egyben: letöltöm, beállítom és elindítom az Ollamát egy képet értő modellel."
+
+msgid "Ollama (the program in which the model runs) and a model of the family Qwen3.5, which sees pictures and writes in many languages. Both are free. Nothing else on the computer is changed, and it can be removed again with one button. It starts when it is needed and ends together with the viewer."
+msgstr "Az Ollama (ebben a programban fut a modell) és egy modell a Qwen3.5 családból, amely látja a képeket és sok nyelven ír. Mindkettő ingyenes. A gépen semmi más nem változik, és egy gombbal eltávolítható. Akkor indul, amikor kell, és a nézővel együtt leáll."
+
+msgid "With qwen3.5:9b: more exact, for a graphics card with 8 GB (recommended)"
+msgstr "qwen3.5:9b modellel: pontosabb, 8 GB-os videokártyához (ajánlott)"
+
+msgid "With qwen3.5:4b: smaller and faster"
+msgstr "qwen3.5:4b modellel: kisebb és gyorsabb"
+
+msgid "No graphics card was found that helps with it: a description would take some minutes."
+msgstr "Nem találtam olyan videokártyát, amelyik segítene: egy leírás néhány percig tartana."
+
+msgid "Ollama is loaded and unpacked…"
+msgstr "Az Ollama letöltése és kicsomagolása…"
+
+msgid "Is being prepared…"
+msgstr "Előkészítés…"
+
+msgid "Ollama was set up by this program."
+msgstr "Az Ollamát ez a program állította be."
+
+msgid "Start Ollama by itself when it is needed"
+msgstr "Az Ollama magától induljon, amikor kell"
+
+msgid "Load another model (its name on ollama.com)"
+msgstr "Másik modell letöltése (a neve az ollama.com oldalon)"
+
+msgid "Ollama could not be started: {}"
+msgstr "Az Ollamát nem sikerült elindítani: {}"
+
+msgid "Ollama is set up. In the sidebar: Description → Describe with AI."
+msgstr "Az Ollama készen áll. Az oldalsávban: Leírás → Leírás AI-val."
+
+msgid "This is no name of a model: {}. It looks like qwen3.5:9b."
+msgstr "Ez nem egy modell neve: {}. Ilyen formájú: qwen3.5:9b."
+
+msgid "The model is started for the first time. With a new graphics card this can take some minutes, but only once…"
+msgstr "A modell első indítása. Új videokártyával ez néhány percig is tarthat, de csak egyszer…"

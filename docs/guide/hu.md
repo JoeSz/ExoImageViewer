@@ -159,7 +159,9 @@ A ComfyUI-ban három fájl kell hozzá a `models` mappában: a FLUX.2 klein (`di
 
 ### Cím, leírás és címkék nyelvi modellel
 
-Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő modellel, az megírja a kép címét, leírását és címkéit. A néző maga nem hoz modellt.
+Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő modellel, az megírja a kép címét, leírását és címkéit.
+
+**A legegyszerűbb:** a **Beállítások → Bővítmények → AI-asszisztens** oldalon a **Beállítás helyettem…** gomb. Megmutatja, mennyit tölt le és hova, és az igen után letölti az Ollamát egy képet értő modellel (Qwen3.5), beállítja és elindítja. A letöltés megszakítható, később onnan folytatódik, ahol abbamaradt. Ez az Ollama akkor indul, amikor kell, a nézővel együtt leáll, és egy gombbal eltávolítható. Ha már van saját Ollamád, a program azt használja, és semmit nem változtat rajta. Ugyanitt bármelyik másik modellt is letöltheted az ollama.com-on használt nevével.
 
 1. Az oldalsáv **Leírás** kártyáján nyomd meg a **Leírás AI-val** gombot (vagy **Kép → AI → Leírás készítése…**). Első alkalommal a program megkeresi a futó kiszolgálót, és választ egy modellt.
 2. A kártyán látod, hol tart: betöltés, leírás angolul, majd fordítás, mindegyik mellett az idővel. A korábbi futásokból azt is tudja, mennyi szokott lenni. Közben lapozhatsz, a **Leállítás** bármikor megszakítja.

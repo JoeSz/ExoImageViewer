@@ -48,6 +48,11 @@ pub struct AssistantSettings {
     pub prompt: String,
     /// How long the steps took with a model.
     pub seconds: BTreeMap<String, f32>,
+    /// Where Ollama is set up, and where its models lie; "": the usual places (src/app/ollama.rs).
+    pub program_folder: String,
+    pub models_folder: String,
+    /// The Ollama that was set up here is started when it is needed.
+    pub starts_by_itself: bool,
 }
 
 impl Default for AssistantSettings {
@@ -62,6 +67,9 @@ impl Default for AssistantSettings {
             place: String::new(),
             prompt: String::new(),
             seconds: BTreeMap::new(),
+            program_folder: String::new(),
+            models_folder: String::new(),
+            starts_by_itself: true,
         }
     }
 }
