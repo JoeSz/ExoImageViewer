@@ -42,9 +42,30 @@ pub fn serve(content: Vec<u8>, parts: bool) -> String {
     address
 }
 
-/// A fresh, empty directory for one test.
+/// The beginning of the names of all directories of this run.
+fn name_of_run() -> String {
+    format!("exoimageviewer-test-{}-", std::process::id())
+}
+
+/// Takes them away when the tests are over: in some days they would be many gigabytes.
+extern "C" fn remove_all() {
+    let of_this_run = name_of_run();
+    for entry in fs::read_dir(std::env::temp_dir()).into_iter().flatten().flatten() {
+        if entry.file_name().to_string_lossy().starts_with(&of_this_run) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// A fresh, empty directory for one test. It is there until the program with the tests ends.
 pub fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("exoimageviewer-test-{}-{name}", std::process::id()));
+    extern "C" {
+        fn atexit(what: extern "C" fn()) -> std::ffi::c_int;
+    }
+    static AT_THE_END: std::sync::Once = std::sync::Once::new();
+    // SAFETY: a function of the C library; `remove_all` needs nothing that is gone by then.
+    AT_THE_END.call_once(|| _ = unsafe { atexit(remove_all) });
+    let dir = std::env::temp_dir().join(name_of_run() + name);
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
