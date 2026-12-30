@@ -263,7 +263,7 @@ pub fn insert_files(ui: &MainWindow, files: &[PathBuf]) {
     let mut failed = None;
     for file in files {
         match crate::image_io::load_image(file) {
-            Ok(loaded) => pictures.push(loaded.image.to_rgba8()),
+            Ok(loaded) => pictures.push(loaded.seen().to_rgba8()),
             Err(err) => failed = Some(format!("{}: {err}", file.display())),
         }
     }

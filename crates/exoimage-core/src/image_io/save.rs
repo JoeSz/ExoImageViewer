@@ -220,8 +220,26 @@ pub fn save_image_with_progress(
     opts: &SaveOptions,
     progress: &AtomicU8,
 ) -> Result<(), SaveError> {
-    let encoded = embed_metadata(encode_with_progress(img, opts, progress)?, meta);
-    write_atomic(path, &encoded)
+    write_atomic(path, &encode_with_metadata(img, meta, opts, progress)?)
+}
+
+/// The whole file. The colour profile goes with the pixels; where the file cannot hold it, the colours are turned into sRGB.
+pub fn encode_with_metadata(
+    img: &DynamicImage,
+    meta: &Metadata,
+    opts: &SaveOptions,
+    progress: &AtomicU8,
+) -> Result<Vec<u8>, SaveError> {
+    let grey = meta.icc.as_ref().is_some_and(|icc| icc.get(16..20) == Some(b"GRAY"));
+    let holds = match opts.format {
+        // (Only PNG is written in grey.)
+        ImageFormat::Png => grey != img.color().has_color(),
+        ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Tiff => !grey,
+        _ => false,
+    };
+    let icc = meta.icc.as_ref().filter(|_| !holds).and_then(|icc| crate::colour::own(icc.clone(), !grey));
+    let turned = crate::colour::to_srgb(img, icc.as_ref());
+    Ok(embed_metadata(encode_with_progress(turned.as_ref().unwrap_or(img), opts, progress)?, meta))
 }
 
 /// Writes `data` to `.<name>.exo-tmp` next to `path`, then renames it to `path` (the old file is replaced in one
@@ -309,6 +327,26 @@ mod tests {
             webp_lossless: true,
             webp_quality: 90.0,
             background: [255, 255, 255],
+        }
+    }
+
+    #[test]
+    fn colours_stay_or_become_srgb() {
+        let dir = temp_dir("save-colours");
+        let img = DynamicImage::ImageRgb8(image::RgbImage::from_pixel(32, 32, image::Rgb([144, 255, 60])));
+        let icc = crate::colour::adobe_rgb().map(|icc| icc.to_vec());
+        let meta = Metadata { icc: icc.clone(), ..Default::default() };
+        for (name, format) in
+            [("a.png", ImageFormat::Png), ("a.tif", ImageFormat::Tiff), ("a.bmp", ImageFormat::Bmp)]
+        {
+            let path = dir.join(name);
+            save_image(&img, &meta, &path, &opts(format)).unwrap();
+            let loaded = load_image(&path).unwrap();
+            let kept = read_metadata(&path).icc;
+            assert_eq!(kept, icc.clone().filter(|_| format != ImageFormat::Bmp), "{name}");
+            assert_eq!(loaded.colours.is_some(), format != ImageFormat::Bmp, "{name}");
+            let first = loaded.into_image().to_rgb8().get_pixel(0, 0).0;
+            assert!(first[0] <= 3 && first[1] >= 252 && first[2] <= 3, "{name} {first:?}");
         }
     }
 

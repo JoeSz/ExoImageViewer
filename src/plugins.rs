@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use image::DynamicImage;
 
 pub use exoimage_core::plugins::{
-    command, end_kept, in_language, run, spawn, Answer, Area, Found, Input, Job, Kind, Needed, Output,
-    Plugin, Problem, Progress, Switched, Used, OLDER,
+    command, end_kept, in_language, read_picture, run, spawn, Answer, Area, Found, Input, Job, Kind, Needed,
+    Output, Plugin, Problem, Progress, Switched, Used, OLDER,
 };
 
 use crate::view::{mixed, Selection, Shape};
@@ -18,6 +18,8 @@ pub const VIDEOS: &str = "video-player";
 pub const IMAGE_AI: &str = "image-ai";
 /// The one for PDF and DjVu.
 pub const DOCUMENTS: &str = "pdf-djvu";
+/// The one for Photoshop, Krita, OpenRaster and GIMP (src/layers.rs).
+pub const LAYERS: &str = "layered-pictures";
 /// The one for text files, office files and books; it is loaded down on request (src/downloads.rs).
 pub const TEXTS: &str = "text-documents";
 /// The one that writes texts about a picture with a language model (src/assistant.rs).
@@ -29,7 +31,7 @@ pub const CLOUD: &str = "cloud-services";
 /// The one that encrypts files and hides them in pictures (src/app/secret.rs).
 pub const SECRET: &str = "secret-files";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
-const OWN: [&str; 8] = [VIDEOS, IMAGE_AI, DOCUMENTS, TEXTS, ASSISTANT, IMAGE_EDIT, CLOUD, SECRET];
+const OWN: [&str; 9] = [VIDEOS, IMAGE_AI, DOCUMENTS, LAYERS, TEXTS, ASSISTANT, IMAGE_EDIT, CLOUD, SECRET];
 
 /// The one where the user puts plugins: beside the settings.
 pub fn own_folder() -> Option<PathBuf> {

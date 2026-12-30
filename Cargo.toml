@@ -11,8 +11,8 @@ default-run = "exoimageviewer"
 
 # The plugins that come with the program are built with it.
 [workspace]
-members = ["crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/text-documents", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files", "plugins/example-program"]
-default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files"]
+members = ["crates/exoimage-core", "crates/layered", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/layered-pictures", "plugins/text-documents", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files", "plugins/example-program"]
+default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/layered-pictures", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]
@@ -27,7 +27,8 @@ bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 
 [dependencies]
 # Shared with ExoImageBrowser: image files, their data, file types, small pictures, plugins.
-exoimage-core = { path = "crates/exoimage-core", features = ["setup", "plugins"] }
+# (Files with layers: the plugin plugins/layered-pictures.)
+exoimage-core = { path = "crates/exoimage-core", features = ["setup", "plugins", "layers-by-plugin"] }
 # UI toolkit. What draws the windows is chosen per system below, so that nothing unused is in the program.
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
@@ -105,7 +106,7 @@ libc = "0.2"
 [target.'cfg(target_os = "windows")'.dependencies]
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 # The work area of the monitor (screen without the taskbar), from the Windows API.
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_Storage_Xps", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Power", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_Storage_Xps", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Power", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_ColorSystem", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # The window a file dialog belongs to (already used by rfd).
 raw-window-handle = "0.6"
 # The Start menu shortcut of the system integration (COM IShellLink; already used by other crates of the build).

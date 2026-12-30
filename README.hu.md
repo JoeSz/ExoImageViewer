@@ -11,7 +11,7 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 
 - **Gyors.** Rustban készült, nincs benne böngésző. A következő képeket előre betölti, így lapozáskor nem kell várni. [Megmértük](#mennyire-gyors)
 - **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a tizenhat skin egyikét, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
-- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, DjVu, RAW fotók és mások; Word, Excel, e-könyvek és szövegek egy gombbal letölthető bővítménnyel; videók a rendszer mpv lejátszójával.
+- **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), Krita, GIMP, PDF, DjVu, RAW fotók és mások; Word, Excel, e-könyvek és szövegek egy gombbal letölthető bővítménnyel; videók a rendszer mpv lejátszójával.
 - **A képeid nálad maradnak.** Az AI-funkciók a saját gépeden futnak. Semmi nem megy az internetre, hacsak nem nyomsz meg egy olyan gombot, ami ezt kéri.
 - **Szabad és nyílt forrású.** GPL-3.0, nincs reklám, nincs fiók, nincs adatgyűjtés. Magyarul, németül és angolul.
 

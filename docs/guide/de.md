@@ -377,7 +377,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 | Seite | Was Sie dort finden |
 |---|---|
 | **Allgemein** | Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob **Esc** beendet, nur eine laufende Instanz |
-| **Ansicht** | ob sich das Fenster dem Bild anpasst, die Farbe um das Bild, transparente Bereiche, Breite der Lupe, welche Leisten zu sehen sind, was auf dem Bild steht |
+| **Ansicht** | ob sich das Fenster dem Bild anpasst, die Farbe um das Bild, transparente Bereiche, exakte Farben, Breite der Lupe, welche Leisten zu sehen sind, was auf dem Bild steht |
 | **Darstellung** | hell, dunkel oder wie das System, das Aussehen von Schaltflächen und Listen, durchscheinende Menüs, der Skin |
 | **Werkzeugleiste** | welche Schaltflächen zu sehen sind und in welcher Reihenfolge, eigene Schaltflächen |
 | **Dateitypen** | welche Typen beim Blättern erscheinen, weitere Endungen, der schnelle Durchlauf bei Videos |
@@ -460,7 +460,18 @@ exoimageviewer --no-gui --batch ~/Bilder/urlaub --batch-recursive --batch-resize
 
 ### Welche Dateien öffnet das Programm?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF, DjVu und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
+
+**Dateien mit Ebenen** (Photoshop, Krita, OpenRaster, GIMP) sehen Sie als fertiges Bild; die Ebenen selbst lassen sich hier nicht bearbeiten. Eine Erweiterung, die zum Programm gehört, liest sie: **Einstellungen → Erweiterungen → Photoshop, Krita, GIMP**. Photoshop und Krita speichern das fertige Bild neben den Ebenen; ist das ausgeschaltet („Kompatibilität maximieren“ in Photoshop), kann die Datei nicht gezeigt werden. GIMP speichert es nicht, deshalb setzt der Betrachter die Ebenen selbst zusammen: Deckkraft, Masken, Gruppen und Ebenenmodi. Zwei Dinge fehlen: die Filter, die GIMP 3 neben einer Ebene aufbewahrt, und der Modus „Farbe entfernen“.
+
+### Stimmen die Farben?
+
+Ein Bild kann ein **Farbprofil** enthalten: Es sagt, was seine Zahlen bedeuten. Kameras mit der Einstellung Adobe RGB und Telefone (Display P3) verwenden andere als das übliche sRGB, und ein Programm, das dies nicht beachtet, zeigt solche Bilder etwas blass. Der Betrachter liest das Profil des Bildes und auch das Zeichen, das viele Kameras statt eines Profils nur in die EXIF-Daten schreiben.
+
+- **Auf dem Bildschirm** werden die Farben in die Ihres Monitors umgerechnet: unter Windows mit dem Profil, das in der Farbverwaltung von Windows gewählt ist, unter Linux mit X11 mit dem, das der Desktop gesetzt hat. Unter Wayland übernimmt der Desktop den Teil des Monitors selbst. Unter macOS wird das Profil des Monitors noch nicht verwendet.
+- **Das Bild selbst ändert sich nicht.** Bearbeitet und als JPEG, PNG, WebP oder TIFF gespeichert, behält es sein Profil und alle seine Farben. BMP und ICO können kein Profil enthalten, dort werden die Farben zu sRGB; ebenso beim Drucken, in der Zwischenablage und beim Hintergrundbild.
+- Die Seitenleiste zeigt den Namen des Profils unter **Farbprofil**, wenn es nicht sRGB ist.
+- **Einstellungen → Ansicht → Exakte Farben** schaltet es aus, zum Vergleichen.
 
 ### Was sind Erweiterungen?
 

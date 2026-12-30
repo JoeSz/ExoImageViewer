@@ -167,7 +167,7 @@ struct Animation {
 impl Pictures {
     fn get(&mut self, source: &Source) -> Result<Arc<DynamicImage>, LoadError> {
         let Some(wanted) = source.frame else {
-            return Ok(load_image(&source.path)?.image);
+            return Ok(load_image(&source.path)?.seen());
         };
         if let Some(animation) = self.animation.as_ref().filter(|a| a.path == source.path) {
             if let Some((_, picture)) = animation.last.iter().find(|(index, _)| *index == wanted) {

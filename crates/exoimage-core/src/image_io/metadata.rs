@@ -8,7 +8,7 @@ use img_parts::{Bytes, DynImage, ImageEXIF, ImageICC};
 
 use super::exif_write::Tiff;
 use super::notes;
-use super::{special_format, FileFormat};
+use super::{special_format, FileFormat, LayeredKind};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Metadata {
@@ -29,7 +29,9 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
             return reader.read_raw(super::heic::exif(path)?).ok();
         }
         Ok(Some(FileFormat::Raw)) => return reader.read_raw(crate::raw::exif(path)?).ok(),
-        Ok(Some(FileFormat::Psd)) => return reader.read_raw(super::psd::notes(path)?.exif?).ok(),
+        Ok(Some(FileFormat::Layered(LayeredKind::Photoshop))) => {
+            return reader.read_raw(super::layers::notes(path)?.exif?).ok();
+        }
         _ => {}
     }
     reader.read_from_container(&mut std::io::BufReader::new(super::opened::open(path).ok()?)).ok()
@@ -49,8 +51,8 @@ fn exif_and_icc(path: &Path) -> Metadata {
             return Metadata { exif: super::heic::exif(path), ..Default::default() };
         }
         Ok(Some(FileFormat::Raw)) => return Metadata { exif: crate::raw::exif(path), ..Default::default() },
-        Ok(Some(FileFormat::Psd)) => {
-            let notes = super::psd::notes(path).unwrap_or_default();
+        Ok(Some(FileFormat::Layered(LayeredKind::Photoshop))) => {
+            let notes = super::layers::notes(path).unwrap_or_default();
             return Metadata { exif: notes.exif, icc: notes.icc, ..Default::default() };
         }
         _ => {}

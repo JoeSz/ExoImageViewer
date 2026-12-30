@@ -6,7 +6,7 @@ A shorter beginning, with a small finished example: [A first plugin](developer/e
 
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
-the user switches it on; only those of this project are on from the start: the video player, the AI image tools, the AI assistant, the AI image editor, the one that encrypts and hides files, PDF and DjVu, the services in the internet, and the text documents,
+the user switches it on; only those of this project are on from the start: the video player, the AI image tools, the AI assistant, the AI image editor, the one that encrypts and hides files, PDF and DjVu, Photoshop, Krita and GIMP, the services in the internet, and the text documents,
 whose program is loaded into `plugins/text-documents/downloaded` when the user presses the button.
 
 There are two kinds:
@@ -247,3 +247,26 @@ The viewer starts the program once, without arguments, and opens all files in it
 
 Pages count from 0. The files are independent of each other: a long one must not keep another one waiting. The program ends by itself when it has had nothing to do for
 some minutes; the viewer starts it again.
+
+## Pictures of other formats
+
+A program can read files the viewer does not know, and give the picture. It has a part `[pictures]`:
+
+```toml
+[pictures]
+types = ["psd", "kra", "xcf"]   # endings of file names
+```
+
+The only one so far is [plugins/layered-pictures](../plugins/layered-pictures), and the viewer asks it for exactly these files: Photoshop, Krita, OpenRaster and
+GIMP. Everywhere a picture is loaded (the window, the thumbnails, batch processing) it comes from there; without the plugin such files are left out of a folder.
+
+The talk is that of an action: `run` with `action = "picture"` and the `path`, no picture in it. The program answers with `image`, writes the pixels into the
+memory it gets, and says `done`; or `failed` with a `reason`. Two more messages are possible:
+
+| From the program | |
+|---|---|
+| `deep-image` | instead of `image`: 16 bits per colour, two bytes each, the lower one first |
+| `profile` | `data`: the colour profile (ICC) of these pixels as Base64, before `done` |
+
+If the file was encrypted, it is only in the memory and must not come to a disk: then `path` is empty, and in the `settings` stand `content` (the name of a memory
+with the file) and `length` (its bytes).

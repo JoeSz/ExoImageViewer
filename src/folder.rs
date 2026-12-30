@@ -14,7 +14,7 @@ use crate::settings::SortOrder;
 
 /// True if the file name has one of the endings of images. Does not look into the file.
 pub fn is_supported_image(path: &Path) -> bool {
-    matches!(filetypes::kind_of(path), Some(Kind::Image | Kind::Raw))
+    matches!(filetypes::kind_of(path), Some(Kind::Image | Kind::Raw)) && !crate::layers::is_missing(path)
 }
 
 /// Not one of the images that are loaded ahead and compared.

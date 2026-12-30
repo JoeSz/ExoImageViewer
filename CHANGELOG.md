@@ -2,6 +2,12 @@
 
 The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
 
+## 0.47.0
+
+- Colours are right for pictures in Adobe RGB, Display P3 and other colour profiles, and on a monitor with a profile of its own. Edited and saved, such pictures keep all their colours.
+- Pictures of Krita (`.kra`), OpenRaster (`.ora`) and GIMP (`.xcf`). Together with those of Photoshop they are read by a plugin of their own.
+- The user guide in the program is complete now, and there is one for developers, both in three languages.
+
 ## 0.46.0
 
 - Encrypted pictures can be changed: description, camera data and the picture itself. **Save** encrypts them again with the same password.

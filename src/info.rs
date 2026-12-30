@@ -40,6 +40,9 @@ pub fn image_info(loaded: &LoadedImage, notes: &Notes) -> Vec<InfoLine> {
         line("format", loaded.format.to_string()),
         line("dimensions", format!("{w} × {h} ({megapixels:.1} MP)")),
     ];
+    if let Some(name) = loaded.colours.as_ref().and_then(|icc| crate::colour::name(icc)) {
+        lines.push(line("colour-profile", name));
+    }
 
     let mut texts = descriptions(notes);
     let Some(exif) = read_exif(path) else {

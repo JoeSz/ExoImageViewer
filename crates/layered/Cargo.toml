@@ -1,0 +1,19 @@
+# Files of programs that paint in layers: Photoshop, Krita, OpenRaster, GIMP. The plugin plugins/layered-pictures reads the pictures with
+# it; exoimage-core only needs what stands at the beginning (kind, size, notes); without its feature "layers-by-plugin" it reads the pictures, too.
+[package]
+name = "layered"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Reads the files of Photoshop, Krita, OpenRaster and GIMP"
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+# Holds the pixels; the finished picture in the files of Krita and OpenRaster is a PNG.
+image = { version = "0.25", default-features = false, features = ["png"] }
+# Unpacking parts of the files (already used by image).
+flate2 = "1"

@@ -371,7 +371,7 @@ pub fn small_picture(path: &Path, side: u32) -> Option<image::RgbaImage> {
     }
     let _alone = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let loaded = load(path).ok()?;
-    Some(with_sign(&loaded.image, side))
+    Some(with_sign(&loaded.seen(), side))
 }
 
 fn json(value: &(impl Serialize + ?Sized)) -> String {

@@ -385,15 +385,15 @@ fn start(ui: &MainWindow, window: &PrintWindow, quick: bool) {
         st.settings.print_fit = layout.fit;
         st.settings.print_paper = layout.paper.map(|paper| paper.key.to_string()).unwrap_or_default();
         st.settings.print = used;
-        let img = st.current_image()?.clone();
+        let (img, own) = (st.current_image()?.clone(), super::colours::of_shown(st).cloned());
         let title =
             st.shown.as_ref().map(|s| file_name(&s.loaded.path)).unwrap_or_else(|| "ExoImageViewer".into());
-        Some((img, title))
+        Some((img, own, title))
     });
-    let Some((img, title)) = job else { return };
+    let Some((img, own, title)) = job else { return };
     let weak = ui.as_weak();
     let spawned = std::thread::Builder::new().name("print".into()).spawn(move || {
-        let rgba = img.to_rgba8();
+        let rgba = super::colours::usual(img, own.as_ref()).to_rgba8();
         let result = if quick {
             crate::print::quick_print(&rgba, caption.as_ref(), layout, &title).map(|()| PrintOutcome::Printed)
         } else {

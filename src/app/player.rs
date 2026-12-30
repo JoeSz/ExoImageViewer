@@ -159,6 +159,7 @@ fn read(first: &Prepared, budget: usize, shared: &Shared, news: fn()) {
             orientation: file.orientation,
             file_size: file.file_size,
             modified: file.modified,
+            colours: file.colours.clone(),
         };
         let prepared = Prepared::new(loaded);
         // Made here and kept: there is no time for it while the animation runs.

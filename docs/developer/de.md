@@ -32,6 +32,7 @@ flowchart LR
 | `src/app.rs`, `src/app/` | was geschieht, wenn man etwas anklickt: eine Datei für jedes Fenster oder jede Leiste |
 | `src/` | die Arbeit selbst, eine Datei je Thema: `prefetch.rs` Vorladen, `edit/` ein Bild ändern, `batch/` viele Bilder, `screenshot/`, `print.rs`, `settings.rs` … Die ersten Zeilen jeder Datei sagen, wofür sie da ist. |
 | `crates/exoimage-core/` | gemeinsam mit dem [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser): Bilddateien lesen und schreiben (`image_io/`), Dateitypen, kleine Bilder, Erweiterungen finden und ausführen (`plugins/`), Ollama einrichten (`setup/`) |
+| `crates/layered/` | liest die Dateien von Photoshop, Krita, OpenRaster und GIMP; bei GIMP legt es die Ebenen selbst übereinander (`blend.rs`) |
 | `plugins/` | die mitgelieferten Erweiterungen und zwei Beispiele |
 | `skins/` | die mitgelieferten Skins |
 | `lang/` | die Übersetzungen |
@@ -44,7 +45,7 @@ flowchart LR
 
 1. `src/folder.rs` kennt die Bilder des Ordners und ihre Reihenfolge.
 2. `src/prefetch.rs` hat einige Threads, die das Bild und seine Nachbarn lesen. Sie bleiben bis zur Grenze aus den Einstellungen im Speicher, darum ist das nächste Bild sofort da.
-3. `crates/exoimage-core/src/image_io/load.rs` erkennt die Datei an ihren ersten Bytes, nicht am Namen, und entpackt sie. Besondere Formate haben daneben eigene Dateien (`heic.rs`, `jxl.rs`, `psd.rs`, `svg.rs`).
+3. `crates/exoimage-core/src/image_io/load.rs` erkennt die Datei an ihren ersten Bytes, nicht am Namen, und entpackt sie. Besondere Formate haben daneben eigene Dateien (`heic.rs`, `jxl.rs`, `layers.rs`, `svg.rs`). Farbprofile verändern die Pixel nicht, sie bleiben daneben (`LoadedImage::colours`) und zählen erst beim Zeichnen (`colour.rs`, `src/app/colours.rs`).
 4. `src/view/` zeichnet den sichtbaren Teil in der nötigen Größe. Kleinere Kopien entstehen vorher, darum bleibt das Zoomen schnell.
 
 **Im Thread des Fensters läuft nichts Langsames.** Die Arbeit geht in einen eigenen Thread, und ihr Ergebnis kommt mit `slint::invoke_from_event_loop` zurück; `in_thread` in `src/app.rs` erledigt beides.
@@ -160,6 +161,7 @@ Die eigenen Erweiterungen des Programms arbeiten genauso:
 | `secret-files` | verschlüsseln und verstecken | Ergebnisse nur für das Programm (`data`) |
 | `video-player` | Videos | ein Programm, das weiterläuft und zeichnet |
 | `pdf-djvu`, `text-documents` | Dokumente | Dateien Seite für Seite, mit `document-host` |
+| `layered-pictures` | Bilder | Dateien von Photoshop, Krita, OpenRaster und GIMP, mit `crates/layered` |
 
 ## Skins
 

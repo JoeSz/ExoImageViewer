@@ -12,6 +12,7 @@ mod bars;
 mod batch_window;
 mod clear;
 mod cloud;
+mod colours;
 mod compare;
 mod details;
 mod develop;
@@ -1403,9 +1404,9 @@ fn save_as(ui: &MainWindow) {
     let t = tr(ui);
     let inside = crate::sealed::name_inside(&source);
     let (sealed, source) = (inside.is_some(), inside.unwrap_or(source));
-    // A drawing or a Photoshop file is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
+    // A drawing or a file with layers is saved as PNG (lossless, transparent), a JPEG XL or HEIC image as JPEG, both under a new name.
     let source = match special_format(&source) {
-        Ok(Some(FileFormat::Svg | FileFormat::Psd)) => source.with_extension("png"),
+        Ok(Some(FileFormat::Svg | FileFormat::Layered(_))) => source.with_extension("png"),
         Ok(Some(_)) => source.with_extension("jpg"),
         _ => source,
     };
@@ -1609,6 +1610,8 @@ struct SaveJob {
     target: PathBuf,
     mode: SaveMode,
     source_path: PathBuf,
+    /// The colour profile of the pixels, if they are not sRGB.
+    colours: Option<crate::colour::Profile>,
     ops: Vec<EditOp>,
     /// The pixels to encode; None when the lossless JPEG way is tried first (no copy needed then).
     image: Option<image::DynamicImage>,
@@ -1713,6 +1716,7 @@ fn prepare_save(st: &AppState, target: &Path, mode: SaveMode) -> Result<SaveJob,
         target: target.to_path_buf(),
         mode,
         source_path: source.path.clone(),
+        colours: source.colours.clone(),
         ops,
         image: if lossless_first { None } else { Some(image.clone()) },
         options: SaveOptions {
@@ -1754,7 +1758,11 @@ fn run_save(job: &SaveJob, progress: &AtomicU8) -> SaveResult {
             Err(_) => SaveResult::Reencode,
         };
     };
-    let meta = crate::sealed::read_metadata(&job.source_path);
+    let mut meta = crate::sealed::read_metadata(&job.source_path);
+    // (Not every file says it where the notes are.)
+    if let Some(own) = &job.colours {
+        meta.icc = Some(own.to_vec());
+    }
     let save = |place: &Path| save_image_with_progress(image, &meta, place, &job.options, progress);
     match crate::sealed::save(&job.target, &job.source_path, save) {
         Ok(()) => SaveResult::Done { lossless: false },
@@ -1968,7 +1976,7 @@ fn open_browser(ui: &MainWindow) {
 /// Ctrl+C: the selection, or the whole (edited) image, to the clipboard.
 fn copy_image(ui: &MainWindow) {
     let result = with_state(|st| {
-        let image = tone::finished_image(st)?;
+        let image = colours::usual(tone::finished_image(st)?, colours::of_shown(st));
         let rgba = match st.selection {
             Some(sel) => crate::view::cut_out(&image, sel, &st.shape),
             None => image.to_rgba8(),
@@ -2004,6 +2012,7 @@ fn show_untitled(ui: &MainWindow, rgba: image::RgbaImage) {
         orientation: 1,
         file_size: 0,
         modified: SystemTime::now(),
+        colours: None,
     };
     display(ui, Arc::new(Prepared::new(loaded)));
     with_state(|st| {
@@ -2184,13 +2193,21 @@ fn small_copy(st: &AppState, max_w: f64, max_h: f64, background: [u8; 4]) -> Opt
         let scale = (max_w / f64::from(iw)).min(max_h / f64::from(ih)).min(1.0);
         let side = |v: u32| ((f64::from(v) * scale).round() as u32).max(1);
         let rgba = st.current_image()?.to_rgba8();
-        return Some(image::imageops::thumbnail(&rgba, side(iw), side(ih)));
+        let mut small = image::imageops::thumbnail(&rgba, side(iw), side(ih));
+        if let Some(change) = colours::change(st, colours::of_shown(st)) {
+            change.plain(&mut small);
+        }
+        return Some(small);
     }
     let zoom = (max_w / f64::from(iw)).min(max_h / f64::from(ih)).min(1.0);
     let pw = (f64::from(iw) * zoom).round().max(1.0);
     let ph = (f64::from(ih) * zoom).round().max(1.0);
     let buffer = render_view(st.current_mips()?, &ViewState::new(iw, ih, pw, ph), background, Under::Canvas);
-    image::RgbaImage::from_raw(buffer.width(), buffer.height(), buffer.as_bytes().to_vec())
+    let mut small = image::RgbaImage::from_raw(buffer.width(), buffer.height(), buffer.as_bytes().to_vec())?;
+    if let Some(change) = colours::change(st, colours::of_shown(st)) {
+        change.plain(&mut small);
+    }
+    Some(small)
 }
 
 fn slint_image(img: &image::RgbaImage) -> slint::Image {
@@ -3273,7 +3290,10 @@ fn set_wallpaper(ui: &MainWindow, index: i32) {
         ui.set_info_note(tr(ui).invoke_sealed_no_wallpaper());
         return;
     }
-    let Some(img) = with_state(|st| tone::finished_image(st)) else { return };
+    let Some((img, own)) = with_state(|st| Some((tone::finished_image(st)?, colours::of_shown(st).cloned())))
+    else {
+        return;
+    };
     let weak = ui.as_weak();
     // One after the other: a quick second choice waits for the first.
     let before = WALLPAPER_JOB.with(|job| job.borrow_mut().take());
@@ -3283,7 +3303,7 @@ fn set_wallpaper(ui: &MainWindow, index: i32) {
         }
         let result = crate::wallpaper::folder().ok_or_else(|| "no data folder".to_string()).and_then(|dir| {
             let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f").to_string();
-            let file = crate::wallpaper::write_copy(&img, &dir, &stamp)?;
+            let file = crate::wallpaper::write_copy(&colours::usual(img, own.as_ref()), &dir, &stamp)?;
             crate::wallpaper::set(&file, mode, crate::wallpaper::desktop())?;
             // Only now nobody needs the old copy any more.
             crate::wallpaper::remove_others(&dir, &file);
@@ -3602,6 +3622,7 @@ fn open_settings(ui: &MainWindow) {
         window.set_show_strip(ui.get_show_strip());
         window.set_see_through_menus(settings.see_through_menus);
         window.set_magnifier_size(settings.magnifier.size as i32);
+        window.set_colour_profiles(settings.colour_profiles);
         window.set_least_w(settings.least_canvas[0] as i32);
         window.set_least_h(settings.least_canvas[1] as i32);
         let own = settings.canvas_color.unwrap_or([64, 64, 64]);
@@ -3737,6 +3758,7 @@ fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
         (s.toolbar, s.own_buttons) = toolbar::from_settings_window(ui);
         s.show_statusbar = window.get_show_statusbar();
         s.magnifier.size = window.get_magnifier_size().max(0) as u32;
+        s.colour_profiles = window.get_colour_profiles();
         s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
         s.canvas_color = color;
         let types_changed = s.types_off != off || s.types_on != on || s.types_more != more;
@@ -4012,6 +4034,7 @@ fn error_text(t: &Tr<'_>, err: &LoadError) -> SharedString {
         LoadError::Decode(detail) => t.invoke_damaged(detail.into()),
         LoadError::TooLarge { width, height } => t.invoke_too_large(*width as i32, *height as i32),
         LoadError::TooComplex => t.invoke_too_complex(),
+        LoadError::NoPlugin => t.invoke_no_plugin(),
     }
 }
 
@@ -4670,13 +4693,36 @@ fn render_shown(
     let unchanged =
         st.shown.as_ref().filter(|shown| std::ptr::eq(&shown.mips, mips) && st.tone.shown().is_none());
     if let Some(picture) = unchanged.and_then(|shown| vector::picture(st, &shown.loaded, view)) {
-        return render_picture(&picture, view, around, under(st));
+        return draw_vector(st, &picture, view, around);
     }
-    match st.tone.shown() {
-        Some(tables) => {
-            render_view_with(mips, view, around, under(st), Some(&|row| tables.map_premultiplied(row)))
+    let change = colours::change(st, colours::of_shown(st));
+    match (st.tone.shown(), change) {
+        (None, None) => render_view(mips, view, around, under(st)),
+        (tables, change) => {
+            let recolor = |row: &mut [u8]| {
+                tables.iter().for_each(|tables| tables.map_premultiplied(row));
+                change.iter().for_each(|change| change.premultiplied(row));
+            };
+            render_view_with(mips, view, around, under(st), Some(&recolor))
         }
-        None => render_view(mips, view, around, under(st)),
+    }
+}
+
+/// A drawing that was made for this view (it is always sRGB).
+fn draw_vector(
+    st: &AppState,
+    picture: &image::RgbaImage,
+    view: &ViewState,
+    around: [u8; 4],
+) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    match colours::change(st, None) {
+        Some(change) => {
+            let mut picture = picture.clone();
+            let row = picture.width() as usize * 4;
+            crate::edit::par_rows(&mut picture, row, |_, row| change.premultiplied(row));
+            render_picture(&picture, view, around, under(st))
+        }
+        None => render_picture(picture, view, around, under(st)),
     }
 }
 
@@ -4689,14 +4735,21 @@ fn render_prepared(
 ) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
     let around = [around.red(), around.green(), around.blue(), 255];
     match vector::picture(st, &prepared.loaded, view) {
-        Some(picture) => render_picture(&picture, view, around, under(st)),
-        None => render_view(&prepared.mips, view, around, under(st)),
+        Some(picture) => draw_vector(st, &picture, view, around),
+        None => match colours::change(st, prepared.loaded.colours.as_ref()) {
+            Some(change) => {
+                let recolor = |row: &mut [u8]| change.premultiplied(row);
+                render_view_with(&prepared.mips, view, around, under(st), Some(&recolor))
+            }
+            None => render_view(&prepared.mips, view, around, under(st)),
+        },
     }
 }
 
 /// Renders the visible part into a new buffer of exactly the canvas size and shows it.
 fn redraw(ui: &MainWindow, st: &mut AppState) {
     place::tell_scale(ui);
+    colours::look_at_screen();
     st.draw_after_resize = false;
     st.pan_buffer = None;
     set_canvas_shift(ui, 0.0, 0.0);

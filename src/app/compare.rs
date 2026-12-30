@@ -464,7 +464,12 @@ pub fn draw(ui: &MainWindow, st: &mut AppState) {
     if let (true, None, [Some(a), Some(b)]) =
         (compare.marking, &compare.differences, [&compare.sides[0].prepared, &compare.sides[1].prepared])
     {
-        compare.differences = Some(Differences::between(&a.loaded.image, &b.loaded.image));
+        compare.differences = Some(if a.loaded.colours == b.loaded.colours {
+            Differences::between(&a.loaded.image, &b.loaded.image)
+        } else {
+            // The numbers mean different colours: compared is what is seen.
+            Differences::between(&a.loaded.seen(), &b.loaded.seen())
+        });
     }
     let marks = compare.differences.as_ref().filter(|_| compare.marking);
     let tolerance = (ui.get_compare_tolerance() * 2.55).round().clamp(0.0, 254.0) as u8;

@@ -79,6 +79,9 @@ export global Tr {
     public pure function too-complex() -> string {
         @tr("The drawing is too complex or damaged.")
     }
+    public pure function no-plugin() -> string {
+        @tr("the plugin for this kind of file is switched off (Tools → Settings… → Plugins)")
+    }
     public pure function too-large(width: int, height: int) -> string {
         @tr("the image is too large ({} × {} pixels)", width, height)
     }
@@ -546,6 +549,7 @@ export global Tr {
         if (key == "modified") { return @tr("Modified"); }
         if (key == "format") { return @tr("Format"); }
         if (key == "dimensions") { return @tr("Dimensions"); }
+        if (key == "colour-profile") { return @tr("Colour profile"); }
         if (key == "length") { return @tr("Length"); }
         if (key == "frame-rate") { return @tr("Frame rate"); }
         if (key == "video-codec") { return @tr("Video format"); }

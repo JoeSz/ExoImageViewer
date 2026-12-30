@@ -10,12 +10,14 @@ publish = false
 doctest = false
 
 [features]
+# The pictures of Photoshop, Krita, OpenRaster and GIMP are read by a plugin (`read_layers_with`), not in this crate.
+layers-by-plugin = []
 # Pictures and folders for tests, also for those of the programs.
 fixtures = []
 # Setting up programs with models (Ollama): loading files down, starting and ending a program.
 setup = ["dep:ureq", "dep:ring", "dep:serde_json", "dep:tar", "dep:zstd", "dep:libc", "dep:windows-sys"]
 # Finding and running plugins (docs/plugins.md of the viewer).
-plugins = ["setup", "dep:toml", "dep:libloading"]
+plugins = ["setup", "dep:toml", "dep:libloading", "dep:base64"]
 # libjpeg-turbo built from source and linked in (see the viewer).
 bundled-jpeg = ["turbojpeg/cmake"]
 
@@ -27,6 +29,10 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 # Decoders for JPEG, PNG, WebP, GIF, BMP, TIFF, ICO ... (pure Rust). All of its formats but "avif", which is only a
 # writer for AVIF (large, not used).
 image = { version = "0.25", default-features = false, features = ["rayon", "bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "tga", "tiff", "webp"] }
+# Colour profiles (pure Rust, already used by jxl-oxide).
+moxcms = "0.8"
+# Photoshop, Krita, OpenRaster, GIMP.
+layered = { path = "../layered" }
 # HEIC (iPhone photos) and AVIF, only reading (pure Rust; round 4, task 47).
 heifer = { version = "1.9", default-features = false, features = ["heic", "avif"] }
 # PNG written row by row, so saving can show its progress (already used by image).
@@ -68,6 +74,7 @@ zstd = { version = "0.13", default-features = false, optional = true }
 # Only for "plugins": plugin.toml, and plugins that are a library.
 toml = { version = "1", optional = true }
 libloading = { version = "0.8", optional = true }
+base64 = { version = "0.23", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }

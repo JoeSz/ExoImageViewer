@@ -4004,3 +4004,15 @@ msgstr "Ein verschlüsseltes Bild wird nicht als Hintergrund gesetzt: Dafür mü
 
 msgid "Save as (the copy is NOT encrypted)"
 msgstr "Speichern unter (die Kopie ist NICHT verschlüsselt)"
+
+msgid "Exact colours (colour profiles of the picture and of the monitor)"
+msgstr "Exakte Farben (Farbprofile des Bildes und des Monitors)"
+
+msgid "Colour profile"
+msgstr "Farbprofil"
+
+msgid "the plugin for this kind of file is switched off (Tools → Settings… → Plugins)"
+msgstr "die Erweiterung für diese Dateiart ist ausgeschaltet (Werkzeuge → Einstellungen… → Erweiterungen)"
+
+msgid "Comes with the program. Opens the pictures of Photoshop, Krita, GIMP and OpenRaster."
+msgstr "Gehört zum Programm. Öffnet Bilder von Photoshop, Krita, GIMP und OpenRaster."

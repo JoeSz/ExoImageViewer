@@ -598,6 +598,7 @@ export component SettingsWindow inherits Window {
     in-out property <int> canvas-index;
     in-out property <string> canvas-text;
     in-out property <int> magnifier-size: 260;
+    in-out property <bool> colour-profiles: true;
     in-out property <[TypeRow]> types;
     in property <string> types-known;
     in-out property <int> types-round;
@@ -642,6 +643,7 @@ export component SettingsWindow inherits Window {
             : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
             : plugin.id == "video-player" && plugin.own ? @tr("Comes with the program. Plays videos with the mpv of the system.")
             : plugin.id == "pdf-djvu" && plugin.own ? @tr("Comes with the program. Shows PDF and DjVu files page by page.")
+            : plugin.id == "layered-pictures" && plugin.own ? @tr("Comes with the program. Opens the pictures of Photoshop, Krita, GIMP and OpenRaster.")
             : plugin.id == "text-documents" && plugin.own ? @tr("Shows text files, web pages, Word, Excel, PowerPoint, OpenDocument and e-books page by page. Nothing in them is run, and nothing is loaded from the internet.")
             : plugin.id == "image-ai" && plugin.own ? @tr("Comes with the program. Works on this computer only, with models that you load once: Image → AI.")
             : plugin.id == "ai-assistant" && plugin.own ? @tr("Comes with the program. Writes title, description and tags with a language model of Ollama, LM Studio or Lemonade: in the \"Description\" card, and Image → AI.")
@@ -1043,6 +1045,10 @@ export component SettingsWindow inherits Window {
                                         step-size: 20;
                                         value <=> root.magnifier-size;
                                     }
+                                }
+                                CheckBox {
+                                    text: @tr("Exact colours (colour profiles of the picture and of the monitor)");
+                                    checked <=> root.colour-profiles;
                                 }
                                 CheckBox {
                                     text: @tr("Show the menu bar");

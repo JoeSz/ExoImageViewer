@@ -10,8 +10,9 @@ use std::time::SystemTime;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 
 use super::anim::animated_webp;
-use super::{heic, jxl, psd, svg};
-use crate::raw;
+use super::layers::{self, LayeredFile, LayeredKind};
+use super::{heic, jxl, svg};
+use crate::{colour, raw};
 
 /// Images with more pixels than this are refused before decoding (400 MP = 1.6 GB as RGBA).
 pub const MAX_PIXELS: u64 = 400_000_000;
@@ -27,8 +28,8 @@ pub enum FileFormat {
     Avif,
     /// Camera RAW files: only read, never written.
     Raw,
-    /// Photoshop: only read.
-    Psd,
+    /// Photoshop, Krita, OpenRaster, GIMP: only read.
+    Layered(LayeredKind),
 }
 
 impl From<ImageFormat> for FileFormat {
@@ -52,12 +53,15 @@ impl std::fmt::Display for FileFormat {
             FileFormat::Heic => f.write_str("HEIC"),
             FileFormat::Avif => f.write_str("AVIF"),
             FileFormat::Raw => f.write_str("RAW"),
-            FileFormat::Psd => f.write_str("PSD"),
+            FileFormat::Layered(LayeredKind::Photoshop) => f.write_str("PSD"),
+            FileFormat::Layered(LayeredKind::Krita) => f.write_str("KRA"),
+            FileFormat::Layered(LayeredKind::OpenRaster) => f.write_str("ORA"),
+            FileFormat::Layered(LayeredKind::Gimp) => f.write_str("XCF"),
         }
     }
 }
 
-/// SVG, JPEG XL, HEIC, AVIF, PSD or camera RAW, by the content of the file (RAW: with the name); None: something for the image library.
+/// SVG, JPEG XL, HEIC, AVIF, camera RAW or a file with layers, by the content of the file (RAW: with the name); None: something for the image library.
 pub fn special_format(path: &Path) -> io::Result<Option<FileFormat>> {
     let mut head = Vec::new();
     io::Read::read_to_end(&mut io::Read::take(super::opened::open(path)?, 2048), &mut head)?;
@@ -68,8 +72,8 @@ pub fn special_format(path: &Path) -> io::Result<Option<FileFormat>> {
 fn special_format_of(head: &[u8], path: &Path) -> Option<FileFormat> {
     if jxl::is_jxl(head) {
         Some(FileFormat::Jxl)
-    } else if psd::is_psd(head) {
-        Some(FileFormat::Psd)
+    } else if let Some(kind) = layered::kind(head) {
+        Some(FileFormat::Layered(kind))
     } else if let Some(format) = heic::kind(head) {
         Some(format)
     } else if svg::is_svg(head, path) {
@@ -93,12 +97,22 @@ pub struct LoadedImage {
     pub orientation: u8,
     pub file_size: u64,
     pub modified: SystemTime,
+    /// The colour profile of the pixels, if they are not sRGB.
+    pub colours: Option<colour::Profile>,
 }
 
 impl LoadedImage {
-    /// Only the pixels.
+    /// Only the picture, in the usual colours (sRGB).
     pub fn into_image(self) -> DynamicImage {
-        Arc::unwrap_or_clone(self.image)
+        Arc::unwrap_or_clone(self.seen())
+    }
+
+    /// The same.
+    pub fn seen(&self) -> Arc<DynamicImage> {
+        match colour::to_srgb(&self.image, self.colours.as_ref()) {
+            Some(image) => Arc::new(image),
+            None => Arc::clone(&self.image),
+        }
     }
 }
 
@@ -114,6 +128,8 @@ pub enum LoadError {
     TooLarge { width: u32, height: u32 },
     #[error("the drawing is too complex")]
     TooComplex,
+    #[error("the plugin for this kind of file is not switched on")]
+    NoPlugin,
 }
 
 /// Some decoders read files with "assert" here and there: a damaged file is then an error, not the end of the thread.
@@ -145,7 +161,7 @@ pub fn read_head(path: &Path) -> Result<ImageHead, LoadError> {
             FileFormat::Heic | FileFormat::Avif => {
                 heic::head(path).map(|(width, height, _)| (width, height))?
             }
-            FileFormat::Psd => psd::head(path)?,
+            FileFormat::Layered(_) => layers::head(path)?,
             _ => svg::load(path)?.1.dimensions(),
         };
         return Ok(ImageHead { format, orientation: 1, width, height });
@@ -173,7 +189,7 @@ pub fn more_pictures(path: &Path, format: impl Into<FileFormat>) -> bool {
         FileFormat::Known(format) => format,
         FileFormat::Jxl => return jxl::head(path).is_ok_and(|(_, _, animated)| animated),
         FileFormat::Heic | FileFormat::Avif => return heic::head(path).is_ok_and(|(_, _, more)| more),
-        FileFormat::Svg | FileFormat::Raw | FileFormat::Psd => return false,
+        FileFormat::Svg | FileFormat::Raw | FileFormat::Layered(_) => return false,
     };
     match format {
         ImageFormat::Gif => open()
@@ -205,15 +221,21 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
     let meta = fs::metadata(path)?;
     let modified = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
     if let Some(format) = special_format(path)? {
+        let mut colours = None;
         let (image, svg, orientation) = match format {
             FileFormat::Jxl => (jxl::load(path)?, None, 1),
             FileFormat::Heic | FileFormat::Avif => (heic::load(path)?, None, 1),
-            FileFormat::Psd => (psd::load(path)?, None, 1),
+            FileFormat::Layered(_) => {
+                let picture = layers::load(LayeredFile::Path(path))?;
+                colours = own_colours(picture.profile, &picture.image);
+                (picture.image, None, 1)
+            }
             FileFormat::Raw => raw::load(path).map(|(image, orientation)| (image, None, orientation))?,
             _ => svg::load(path).map(|(svg, picture)| (DynamicImage::ImageRgba8(picture), Some(svg), 1))?,
         };
         let (path, image) = (path.to_path_buf(), Arc::new(image));
-        return Ok(LoadedImage { path, image, svg, format, orientation, file_size: meta.len(), modified });
+        let file_size = meta.len();
+        return Ok(LoadedImage { path, image, svg, format, orientation, file_size, modified, colours });
     }
 
     // The format comes from the file content first, the extension only as a fallback (a .jpg may be a PNG).
@@ -221,7 +243,7 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
         Some(data) => Box::new(io::Cursor::new(data)),
         None => Box::new(io::BufReader::new(fs::File::open(path)?)),
     };
-    let (image, format, orientation) = decoded(source, path)?;
+    let (image, format, orientation, colours) = decoded(source, path)?;
     Ok(LoadedImage {
         path: path.to_path_buf(),
         image: Arc::new(image),
@@ -230,7 +252,12 @@ pub fn load_image(path: &Path) -> Result<LoadedImage, LoadError> {
         orientation,
         file_size: meta.len(),
         modified,
+        colours,
     })
+}
+
+fn own_colours(icc: Option<Vec<u8>>, image: &DynamicImage) -> Option<colour::Profile> {
+    icc.and_then(|icc| colour::own(icc, image.color().has_color()))
 }
 
 /// Of which file a picture is that was read somewhere else.
@@ -244,10 +271,15 @@ pub struct Origin {
 /// written anywhere.
 pub fn load_data(data: Vec<u8>, name: &Path, origin: Origin) -> Result<LoadedImage, LoadError> {
     let format = special_format_of(&data[..data.len().min(2048)], name);
+    let mut colours = None;
     let (image, svg, format, orientation) = match format {
         Some(format @ FileFormat::Jxl) => (jxl::load_data(&data)?, None, format, 1),
         Some(format @ (FileFormat::Heic | FileFormat::Avif)) => (heic::load_data(&data)?, None, format, 1),
-        Some(format @ FileFormat::Psd) => (psd::load_data(&data)?, None, format, 1),
+        Some(format @ FileFormat::Layered(_)) => {
+            let picture = layers::load(LayeredFile::Data(&data))?;
+            colours = own_colours(picture.profile, &picture.image);
+            (picture.image, None, format, 1)
+        }
         Some(format @ FileFormat::Raw) => {
             raw::load_data(data, name).map(|(image, orientation)| (image, None, format, orientation))?
         }
@@ -256,22 +288,37 @@ pub fn load_data(data: Vec<u8>, name: &Path, origin: Origin) -> Result<LoadedIma
             (DynamicImage::ImageRgba8(picture), Some(svg), format, 1)
         }
         None => {
-            let (image, format, orientation) = decoded(Box::new(io::Cursor::new(data)), name)?;
+            let (image, format, orientation, own) = decoded(Box::new(io::Cursor::new(data)), name)?;
+            colours = own;
             (image, None, format.into(), orientation)
         }
     };
     let Origin { path, size, modified } = origin;
-    Ok(LoadedImage { path, image: Arc::new(image), svg, format, orientation, file_size: size, modified })
+    let image = Arc::new(image);
+    Ok(LoadedImage { path, image, svg, format, orientation, file_size: size, modified, colours })
 }
 
-/// What the image library reads: the picture upright, its format, and the EXIF orientation it had.
-fn decoded(source: Box<dyn Source>, name: &Path) -> Result<(DynamicImage, ImageFormat, u8), LoadError> {
+/// What the image library reads: the picture upright, its format, the EXIF orientation it had, and its colour profile.
+type Decoded = (DynamicImage, ImageFormat, u8, Option<colour::Profile>);
+
+fn decoded(source: Box<dyn Source>, name: &Path) -> Result<Decoded, LoadError> {
     let mut reader = ImageReader::new(source);
     if let Some(format) = crate::filetypes::usual_ending(name).and_then(ImageFormat::from_extension) {
         reader.set_format(format);
     }
     let mut reader = reader.with_guessed_format()?;
     let format = reader.format().ok_or(LoadError::Unsupported)?;
+    // (The decoder below reads no profile that is larger than the picture itself, as in a small TIFF file.)
+    let mut tiff_icc = None;
+    if format == ImageFormat::Tiff {
+        let mut source = reader.into_inner();
+        source.rewind()?;
+        if let Ok(mut decoder) = image::codecs::tiff::TiffDecoder::new(&mut source) {
+            tiff_icc = decoder.icc_profile().ok().flatten();
+        }
+        source.rewind()?;
+        reader = ImageReader::with_format(source, format);
+    }
     // We do our own size check below; the library's default limit (512 MB) would refuse big photos.
     reader.no_limits();
 
@@ -283,10 +330,36 @@ fn decoded(source: Box<dyn Source>, name: &Path) -> Result<(DynamicImage, ImageF
     // A broken EXIF block is no reason to refuse the image: then it is shown as stored.
     let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
 
+    let icc = decoder.icc_profile().ok().flatten().or(tiff_icc);
+    let adobe = icc.is_none() && decoder.exif_metadata().ok().flatten().is_some_and(says_adobe_rgb);
+
     // JPEG goes through zune-jpeg (SIMD): measured 2026-12-21 as fast as libjpeg-turbo (72 vs 87 ms, 24 MP).
     let mut image = DynamicImage::from_decoder(decoder).map_err(to_load_error)?;
     image.apply_orientation(orientation);
-    Ok((image, format, orientation.to_exif()))
+    let colours = if adobe { colour::adobe_rgb() } else { own_colours(icc, &image) };
+    Ok((image, format, orientation.to_exif(), colours))
+}
+
+/// The colour profile of a JPEG whose picture somebody else decodes.
+pub fn jpeg_colours(data: &[u8]) -> Option<colour::Profile> {
+    let mut decoder = image::codecs::jpeg::JpegDecoder::new(io::Cursor::new(data)).ok()?;
+    match decoder.icc_profile().ok().flatten() {
+        Some(icc) => colour::own(icc, true),
+        None => decoder
+            .exif_metadata()
+            .ok()
+            .flatten()
+            .filter(|exif| says_adobe_rgb(exif.clone()))
+            .and_then(|_| colour::adobe_rgb()),
+    }
+}
+
+/// Cameras that are set to Adobe RGB often put no profile into the file, only this sign into the EXIF data.
+fn says_adobe_rgb(exif: Vec<u8>) -> bool {
+    let exif = exif.strip_prefix(b"Exif\0\0").map(<[u8]>::to_vec).unwrap_or(exif);
+    let Ok(exif) = exif::Reader::new().read_raw(exif) else { return false };
+    let sign = exif.get_field(exif::Tag::InteroperabilityIndex, exif::In::PRIMARY);
+    matches!(sign.map(|field| &field.value), Some(exif::Value::Ascii(text)) if text.first().is_some_and(|t| t.starts_with(b"R03")))
 }
 
 pub(super) fn to_load_error(err: image::ImageError) -> LoadError {
@@ -333,6 +406,51 @@ mod tests {
         }
         let origin = Origin { path: "x".into(), size: 0, modified: SystemTime::UNIX_EPOCH };
         assert!(load_data(b"no picture".to_vec(), Path::new("x.jpg"), origin).is_err());
+    }
+
+    #[test]
+    fn colours_of_the_file() {
+        use img_parts::ImageICC;
+        let dir = temp_dir("colours");
+        let adobe = colour::adobe_rgb().unwrap();
+        for name in ["a.jpg", "b.png", "c.webp"] {
+            let path = dir.join(name);
+            let plain = image::RgbImage::from_pixel(64, 64, image::Rgb([144, 255, 60]));
+            if name == "c.webp" {
+                plain.save_with_format(&path, ImageFormat::WebP).unwrap();
+            } else {
+                plain.save(&path).unwrap();
+            }
+            assert!(load_image(&path).unwrap().colours.is_none());
+            let data = img_parts::Bytes::from(fs::read(&path).unwrap());
+            let mut file = img_parts::DynImage::from_bytes(data).unwrap().unwrap();
+            file.set_icc_profile(Some(img_parts::Bytes::from(adobe.to_vec())));
+            file.encoder().write_to(fs::File::create(&path).unwrap()).unwrap();
+            let loaded = load_image(&path).unwrap();
+            assert_eq!(loaded.colours.as_ref(), Some(&adobe), "{name}");
+            // The pixels are as in the file, but what is seen is sRGB; in a small picture, too.
+            let near = |p: &[u8], want: [u8; 3]| p.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= 6);
+            assert!(near(&loaded.image.as_bytes()[..3], [144, 255, 60]));
+            let small = crate::small::small_picture(&path, 128).unwrap();
+            assert!(near(&small.get_pixel(9, 9).0[..3], [0, 255, 0]), "{name} {:?}", small.get_pixel(9, 9));
+            assert!(near(&loaded.into_image().as_bytes()[..3], [0, 255, 0]), "{name}");
+        }
+        // Only the sign of a camera: IFD0 with the EXIF part, that one with the interoperability part.
+        let mut exif = b"II*\0\x08\0\0\0".to_vec();
+        for (tag, kind, count, value) in
+            [(0x8769u16, 4u16, 1u32, 26u32), (0xA005, 4, 1, 44), (1, 2, 4, 0x0033_3052)]
+        {
+            exif.extend(1u16.to_le_bytes());
+            exif.extend(tag.to_le_bytes());
+            exif.extend(kind.to_le_bytes());
+            exif.extend(count.to_le_bytes());
+            exif.extend(value.to_le_bytes());
+            exif.extend([0; 4]);
+        }
+        assert!(says_adobe_rgb(exif.clone()));
+        let sign = exif.len() - 6;
+        exif[sign] = b'9';
+        assert!(!says_adobe_rgb(exif));
     }
 
     #[test]

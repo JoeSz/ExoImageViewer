@@ -125,6 +125,16 @@ pub enum ActionNews {
         height: u32,
         channels: u32,
     },
+    /// The same for 16 bits: two bytes per colour, the lower one first. (Only from a plugin that reads files.)
+    DeepImage {
+        width: u32,
+        height: u32,
+        channels: u32,
+    },
+    /// The colour profile of the image, as Base64. (Only from a plugin that reads files.)
+    Profile {
+        data: String,
+    },
     /// A result for the user to read.
     Text {
         text: String,

@@ -408,6 +408,8 @@ pub struct Settings {
     pub least_canvas: [u32; 2],
     /// The colour around the image; None = that of the program.
     pub canvas_color: Option<[u8; 3]>,
+    /// Shows the colours as the profiles of the picture and of the monitor say.
+    pub colour_profiles: bool,
     /// File types left out when paging through a folder ("cr2", "pdf"); a file opened by itself is always shown.
     pub types_off: Vec<String>,
     /// The same for types that are left out usually, because they lie everywhere ("txt"): these are paged through.
@@ -537,6 +539,7 @@ impl Default for Settings {
             window_mode: WindowMode::FitImage,
             least_canvas: [480, 320],
             canvas_color: None,
+            colour_profiles: true,
             types_off: Vec::new(),
             types_on: Vec::new(),
             types_more: BTreeMap::new(),

@@ -4,6 +4,8 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicU8;
+use std::sync::Arc;
 
 use image::ImageFormat;
 use serde::{Deserialize, Serialize};
@@ -16,7 +18,7 @@ use super::BatchSettings;
 use crate::edit::{EditOp, Enhance, OverlayError, Watermark};
 use crate::image_io::meta_edit::Edited;
 use crate::image_io::{
-    copy_atomic, edit_metadata, embed_metadata, encode, format_for_path, jpeg_extras, load_image,
+    copy_atomic, edit_metadata, encode_with_metadata, format_for_path, jpeg_extras, load_image,
     more_pictures, read_head, read_metadata, set_dpi, special_format, transform_jpeg, write_atomic, Clean,
     FileFormat, JpegExtras, LoadError, MetaEdit, MetaError, SaveError, SaveOptions,
 };
@@ -429,7 +431,7 @@ fn write_result(
     // reason to compress the image again.
     let mut finished = None;
     if ops.may_change(head.width, head.height)? || convert {
-        let (img, changed) = run_steps(load_image(src)?.into_image(), opts)?;
+        let (img, changed) = run_steps(Arc::unwrap_or_clone(load_image(src)?.image), opts)?;
         finished = (changed || convert).then_some(img);
     }
     let new_pixels = finished.is_some();
@@ -463,10 +465,17 @@ fn write_result(
         let data = std::fs::read(src).map_err(LoadError::Io)?;
         notes.extras_lost = jpeg_extras(&data) != JpegExtras::None;
     }
-    let meta = read_metadata(src);
+    let mut meta = read_metadata(src);
     let img = match finished {
         Some(img) => img,
-        None => run_steps(load_image(src)?.into_image(), opts)?.0,
+        // (The pixels as they are in the file: their colour profile goes with them.)
+        None => {
+            let loaded = load_image(src)?;
+            if let Some(own) = &loaded.colours {
+                meta.icc = Some(own.to_vec());
+            }
+            run_steps(Arc::unwrap_or_clone(loaded.image), opts)?.0
+        }
     };
     let save = SaveOptions {
         format,
@@ -476,7 +485,7 @@ fn write_result(
         webp_quality: f32::from(ops.quality),
         background: opts.background,
     };
-    target.write(embed_metadata(encode(&img, &save)?, &meta), ops, notes)?;
+    target.write(encode_with_metadata(&img, &meta, &save, &AtomicU8::new(0))?, ops, notes)?;
     Ok(if only_turned_jpeg { Made::Recompressed } else { Made::Encoded })
 }
 

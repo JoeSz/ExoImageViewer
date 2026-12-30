@@ -32,6 +32,7 @@ flowchart LR
 | `src/app.rs`, `src/app/` | mi történik, ha rákattintanak valamire: ablakonként vagy panelenként egy fájl |
 | `src/` | maga a munka, témánként egy fájl: `prefetch.rs` előtöltés, `edit/` egy kép módosítása, `batch/` sok kép, `screenshot/`, `print.rs`, `settings.rs` … Minden fájl első sorai megmondják, mire való. |
 | `crates/exoimage-core/` | közös az [ExoImageBrowserrel](https://github.com/JoeSz/ExoImageBrowser): képfájlok olvasása és írása (`image_io/`), fájltípusok, kis képek, a bővítmények keresése és futtatása (`plugins/`), az Ollama beállítása (`setup/`) |
+| `crates/layered/` | a Photoshop, a Krita, az OpenRaster és a GIMP fájljait olvassa; az utóbbinál ő rakja egymásra a rétegeket (`blend.rs`) |
 | `plugins/` | a programmal jövő bővítmények és két példa |
 | `skins/` | a programmal jövő skinek |
 | `lang/` | a fordítások |
@@ -44,7 +45,7 @@ A `src/main.rs` és a `src/starter.rs` csak az a kis fájl, amire rákattintanak
 
 1. A `src/folder.rs` tudja, milyen képek vannak a mappában, és milyen sorrendben.
 2. A `src/prefetch.rs` néhány szála beolvassa a képet és a szomszédait. A beállításokban megadott határig a memóriában maradnak, ezért a következő kép azonnal ott van.
-3. A `crates/exoimage-core/src/image_io/load.rs` az első bájtjairól ismeri fel a fájlt, nem a nevéről, és kicsomagolja. A különleges formátumoknak saját fájljuk van mellette (`heic.rs`, `jxl.rs`, `psd.rs`, `svg.rs`).
+3. A `crates/exoimage-core/src/image_io/load.rs` az első bájtjairól ismeri fel a fájlt, nem a nevéről, és kicsomagolja. A különleges formátumoknak saját fájljuk van mellette (`heic.rs`, `jxl.rs`, `layers.rs`, `svg.rs`). A színprofil nem írja át a képpontokat, mellettük marad (`LoadedImage::colours`), és csak rajzoláskor számít (`colour.rs`, `src/app/colours.rs`).
 4. A `src/view/` a látható részt rajzolja ki a szükséges méretben. Kisebb másolatok előre készülnek, ezért gyors a nagyítás.
 
 **Az ablak szálán semmi lassú nem fut.** A munka külön szálra megy, az eredménye pedig a `slint::invoke_from_event_loop` hívással jön vissza; a `src/app.rs` `in_thread` függvénye mindkettőt elintézi.
@@ -160,6 +161,7 @@ A program saját bővítményei is ugyanígy működnek:
 | `secret-files` | titkosítás és rejtés | csak a programnak szóló eredmények (`data`) |
 | `video-player` | videók | folyamatosan futó és rajzoló program |
 | `pdf-djvu`, `text-documents` | dokumentumok | fájlok oldalanként, a `document-host` segítségével |
+| `layered-pictures` | képek | a Photoshop, a Krita, az OpenRaster és a GIMP fájljai, a `crates/layered` segítségével |
 
 ## Skinek
 

@@ -502,7 +502,7 @@ fn read_file(round: usize, path: &Arc<Path>, frames: Option<usize>, side: (u32, 
     let source = |frame| Source { path: Arc::clone(path), frame };
     let Some(count) = frames else {
         let news = match load_image(path) {
-            Ok(loaded) => Arrived::Picture(source(None), small(&loaded.image, side, None)),
+            Ok(loaded) => Arrived::Picture(source(None), small(&loaded.seen(), side, None)),
             Err(err) => Arrived::Failed(source(None), err),
         };
         return send(round, news);

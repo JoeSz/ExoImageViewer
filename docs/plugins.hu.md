@@ -6,7 +6,7 @@ Rövidebb kezdés, egy kész kis példával: [Az első bővítmény](developer/h
 
 Egy bővítmény új menüpontokat tesz az **Eszközök → Bővítmények** menübe. Egy mappa, benne egy `plugin.toml` fájllal és egy programmal vagy könyvtárral. A néző ezeket a
 mappákat a beállításfájlja melletti `plugins` mappában (**Beállítások → Bővítmények → Mappa megnyitása**) és a program melletti `plugins` mappában keresi. Minden bővítmény ki van kapcsolva, amíg
-a felhasználó be nem kapcsolja; csak a projekt sajátjai működnek kezdettől fogva: a videólejátszó, az AI-képjavító, az AI-asszisztens, az AI-képszerkesztő, a titkosítás és rejtés, a PDF és DjVu, a felhős szolgáltatások, és a szöveges
+a felhasználó be nem kapcsolja; csak a projekt sajátjai működnek kezdettől fogva: a videólejátszó, az AI-képjavító, az AI-asszisztens, az AI-képszerkesztő, a titkosítás és rejtés, a PDF és DjVu, a Photoshop, Krita és GIMP, a felhős szolgáltatások, és a szöveges
 dokumentumok, amelynek a programja egy gombnyomásra a `plugins/text-documents/downloaded` mappába töltődik le.
 
 Két fajtája van:
@@ -247,3 +247,26 @@ A néző egyszer indítja el a programot, paraméterek nélkül, és minden fáj
 
 Az oldalak számozása 0-tól indul. A fájlok függetlenek egymástól: egy hosszú nem várakoztathat meg egy másikat. A program magától befejeződik, ha néhány percig nem volt
 dolga; a néző újra elindítja.
+
+## Más formátumú képek
+
+Egy program olyan fájlokat is beolvashat, amelyeket a néző nem ismer, és átadhatja a képet. Ehhez egy `[pictures]` rész kell:
+
+```toml
+[pictures]
+types = ["psd", "kra", "xcf"]   # fájlnév-végződések
+```
+
+Eddig egy ilyen van, a [plugins/layered-pictures](../plugins/layered-pictures), és a néző pontosan ezeknél a fájloknál kérdezi: Photoshop, Krita, OpenRaster és
+GIMP. Mindenhol tőle jön a kép, ahol a program képet tölt be (az ablak, a bélyegképek, a kötegelt feldolgozás); a bővítmény nélkül az ilyen fájlok kimaradnak a mappából.
+
+A beszélgetés ugyanaz, mint egy műveletnél: `run`, benne `action = "picture"` és a `path`, kép nélkül. A program `image` üzenettel válaszol, a képpontokat beírja a
+kapott memóriába, és `done` a vége; vagy `failed` egy `reason` szöveggel. Még két üzenet lehetséges:
+
+| A programtól | |
+|---|---|
+| `deep-image` | `image` helyett: színenként 16 bit, két bájt, az alacsonyabb elöl |
+| `profile` | `data`: a képpontok színprofilja (ICC) Base64-ben, a `done` előtt |
+
+Ha a fájl titkosítva volt, csak a memóriában van, és nem kerülhet lemezre: ilyenkor a `path` üres, a `settings` pedig tartalmazza a `content` (a fájlt tartalmazó
+memória neve) és a `length` (a bájtok száma) értéket.

@@ -339,7 +339,7 @@ pub fn preview(ui: &MainWindow, st: &AppState, view: &ViewState, buffer: &mut Sh
             view_h: 2.0 * r,
             ..view.clone()
         };
-        let mut picture = render_view(mips, &lens, [bg.red(), bg.green(), bg.blue(), 255], under(st));
+        let mut picture = render_shown(st, mips, &lens, bg);
         draw_corners(&edit.corners, usable, &lens, edit.scale, false, &mut picture);
         put_lens(&picture, view.image_to_screen(at.0, at.1), edit.scale, buffer);
     }

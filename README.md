@@ -11,7 +11,7 @@ one program, without installing anything.
 
 - **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
 - **Configurable.** Choose the buttons of the toolbar and their order, light or dark, one of sixteen skins, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
-- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), PDF, DjVu, RAW photos and more; Word, Excel, e-books and texts with a plugin that is loaded on request; videos with the mpv of your system.
+- **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), Krita, GIMP, PDF, DjVu, RAW photos and more; Word, Excel, e-books and texts with a plugin that is loaded on request; videos with the mpv of your system.
 - **Private.** The AI functions run on your own computer. Nothing goes into the internet unless you press a button for it.
 - **Free and open source.** GPL-3.0, no advertising, no account, no data collection. English, German and Hungarian.
 

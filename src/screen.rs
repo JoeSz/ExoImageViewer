@@ -55,6 +55,14 @@ pub fn real_frame() -> Option<(f64, f64)> {
     None
 }
 
+/// The colour profile of the monitor with the main window; None: it has none, or the system turns the colours itself (Wayland).
+/// Reads a small file: not more often than needed.
+pub fn profile() -> Option<crate::colour::Profile> {
+    let icc = imp::profile()?;
+    // (One that means sRGB is as good as none.)
+    crate::colour::own(icc, true)
+}
+
 /// What the size of the main window follows from (logical pixels): the image, the parts of the window around it, and
 /// the least size of the area for the image.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -116,6 +124,25 @@ mod imp {
     use std::sync::mpsc::{channel, Receiver, Sender};
     use std::sync::{Mutex, OnceLock};
     use std::time::Duration;
+
+    /// X11: programs for colour management leave the profile of the first monitor at the root window. With Wayland every
+    /// window counts as sRGB, and the compositor does the rest.
+    pub fn profile() -> Option<Vec<u8>> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+        if std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_none() {
+            return None;
+        }
+        thread_local! {
+            static SERVER: Option<(x11rb::rust_connection::RustConnection, usize)> = x11rb::connect(None).ok();
+        }
+        SERVER.with(|server| {
+            let (server, screen) = server.as_ref()?;
+            let root = x11rb::connection::Connection::setup(server).roots.get(*screen)?.root;
+            let name = server.intern_atom(true, b"_ICC_PROFILE").ok()?.reply().ok()?.atom;
+            let wanted = server.get_property(false, root, name, AtomEnum::ANY, 0, 4 << 20).ok()?;
+            Some(wanted.reply().ok()?.value).filter(|icc| !icc.is_empty())
+        })
+    }
 
     const REPLY_PATH: &str = "/org/exoimageviewer/Reply";
     const REPLY_INTERFACE: &str = "org.exoimageviewer.Reply";
@@ -448,6 +475,36 @@ mod imp {
         WS_OVERLAPPEDWINDOW,
     };
 
+    /// The one that is chosen for this monitor in the colour management of Windows.
+    pub fn profile() -> Option<Vec<u8>> {
+        use windows_sys::Win32::Graphics::Gdi::{CreateDCW, DeleteDC, MONITORINFOEXW};
+        use windows_sys::Win32::UI::ColorSystem::GetICMProfileW;
+        // SAFETY: plain Win32 calls with stack-allocated, correctly sized out-structures.
+        let name = unsafe {
+            let monitor = MonitorFromWindow(main_window()?, MONITOR_DEFAULTTONEAREST);
+            let mut info: MONITORINFOEXW = std::mem::zeroed();
+            info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+            if GetMonitorInfoW(monitor, (&raw mut info).cast()) == 0 {
+                return None;
+            }
+            let device = info.szDevice.as_ptr();
+            let dc = CreateDCW(device, device, std::ptr::null(), std::ptr::null());
+            if dc.is_null() {
+                return None;
+            }
+            let mut name = [0u16; 1024];
+            let mut length = name.len() as u32;
+            let found = GetICMProfileW(dc, &mut length, name.as_mut_ptr()) != 0;
+            DeleteDC(dc);
+            if !found {
+                return None;
+            }
+            let end = name.iter().position(|c| *c == 0)?;
+            String::from_utf16(&name[..end]).ok()?
+        };
+        std::fs::read(name).ok()
+    }
+
     pub fn query() -> Option<Screen> {
         // SAFETY: plain Win32 calls with stack-allocated, correctly sized out-structures.
         unsafe {
@@ -546,6 +603,9 @@ mod imp {
 #[cfg(not(any(target_os = "linux", windows)))]
 mod imp {
     use super::Screen;
+    pub fn profile() -> Option<Vec<u8>> {
+        None
+    }
     pub fn query() -> Option<Screen> {
         None
     }

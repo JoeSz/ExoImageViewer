@@ -18,7 +18,7 @@ slint::include_modules!();
 use exoimage_core::plugins::{messages, shared_memory};
 #[cfg(test)]
 use exoimage_core::test_fixtures;
-use exoimage_core::{filetypes, fonts, raw};
+use exoimage_core::{colour, filetypes, fonts, raw};
 
 mod animation;
 mod app;
@@ -48,6 +48,7 @@ mod image_editor;
 mod image_io;
 mod info;
 mod integrate;
+mod layers;
 mod map;
 mod memory;
 mod model_program;

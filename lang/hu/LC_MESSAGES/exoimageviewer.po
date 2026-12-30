@@ -4004,3 +4004,15 @@ msgstr "Titkosított kép nem lehet háttérkép: ahhoz a lemezre kellene írni.
 
 msgid "Save as (the copy is NOT encrypted)"
 msgstr "Mentés másként (a másolat NEM lesz titkosítva)"
+
+msgid "Exact colours (colour profiles of the picture and of the monitor)"
+msgstr "Pontos színek (a kép és a monitor színprofilja szerint)"
+
+msgid "Colour profile"
+msgstr "Színprofil"
+
+msgid "the plugin for this kind of file is switched off (Tools → Settings… → Plugins)"
+msgstr "az ehhez a fájltípushoz való bővítmény ki van kapcsolva (Eszközök → Beállítások… → Bővítmények)"
+
+msgid "Comes with the program. Opens the pictures of Photoshop, Krita, GIMP and OpenRaster."
+msgstr "A programmal jön. Megnyitja a Photoshop, a Krita, a GIMP és az OpenRaster képeit."

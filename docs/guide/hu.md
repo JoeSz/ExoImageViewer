@@ -378,7 +378,7 @@ A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a sk
 | Oldal | Mit találsz ott |
 |---|---|
 | **Általános** | nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az **Esc**, csak egy futó példány |
-| **Nézet** | az ablak igazodjon-e a képhez, a kép körüli szín, az átlátszó részek, a nagyító szélessége, melyik sávok látszanak, mi legyen a képre írva |
+| **Nézet** | az ablak igazodjon-e a képhez, a kép körüli szín, az átlátszó részek, a pontos színek, a nagyító szélessége, melyik sávok látszanak, mi legyen a képre írva |
 | **Megjelenés** | világos, sötét vagy a rendszeré, a gombok és listák kinézete, áttetsző menük, a skin |
 | **Eszköztár** | melyik gombok látszanak és milyen sorrendben, saját gombok |
 | **Fájltípusok** | melyik típusok jelennek meg lapozáskor, további végződések, a videók gyors végigpörgetése |
@@ -461,7 +461,18 @@ Az `--integrate` és a `--remove-integration` (Linux) felveszi a programot a Sta
 
 ### Milyen fájlokat nyit meg?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop: a kész kép, nem a rétegek), PDF, DjVu és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
+
+**A réteges fájloknak** (Photoshop, Krita, OpenRaster, GIMP) a kész képét látod, a rétegeket itt nem lehet külön szerkeszteni. Egy bővítmény olvassa őket, ami a programmal jön: **Beállítások → Bővítmények → Photoshop, Krita, GIMP**. A Photoshop és a Krita a kész képet is elmenti a rétegek mellé; ha valaki ezt kikapcsolta (a Photoshopban „Maximize compatibility”), a fájl nem mutatható meg. A GIMP nem menti el, ezért a rétegeket a néző rakja össze: átlátszóság, maszkok, csoportok és rétegmódok. Két dolog hiányzik: a szűrők, amelyeket a GIMP 3 a réteg mellett tárol, és a „Szín törlése” mód.
+
+### Jók a színek?
+
+Egy képben lehet **színprofil**: ez mondja meg, mit jelentenek a számai. Az Adobe RGB-re állított fényképezőgépek és a telefonok (Display P3) mást használnak, mint a szokásos sRGB, és ha egy program ezt nem veszi figyelembe, az ilyen kép kicsit fakó. A néző elolvassa a kép profilját, és azt a jelet is, amit sok fényképezőgép profil helyett csak az EXIF-adatokba ír.
+
+- **A képernyőn** a színeket a monitorodéra számolja át: Windowson a Windows színkezelésében kiválasztott profillal, Linuxon X11 alatt azzal, amit az asztal beállított. Wayland alatt a monitorra eső részt maga az asztal végzi. macOS-en a monitor profilját még nem használja.
+- **Maga a kép nem változik.** Szerkesztve és JPEG, PNG, WebP vagy TIFF formában mentve megtartja a profilját és minden színét. A BMP és az ICO nem tud profilt tárolni, ott a színek sRGB-re váltanak; ugyanígy a nyomtatott kép, a vágólapra másolt kép és a háttérkép.
+- Az oldalsáv a **Színprofil** sorban mutatja a profil nevét, ha az nem sRGB.
+- A **Beállítások → Nézet → Pontos színek** kikapcsolja, összehasonlításhoz.
 
 ### Mik azok a bővítmények?
 

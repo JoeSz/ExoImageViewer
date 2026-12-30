@@ -2,6 +2,7 @@
 // file types, small pictures, plugins. It is built into both programs; there is nothing to install for it.
 // Copyright (C) 2026 Joe Szalai. Licensed under the GNU GPL, version 3 or later (see LICENSE).
 
+pub mod colour;
 pub mod filetypes;
 pub mod fonts;
 pub mod image_io;

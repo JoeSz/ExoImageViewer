@@ -377,7 +377,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 | Page | What you find there |
 |---|---|
 | **General** | language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, **Esc** quits, only one running program |
-| **View** | whether the window follows the picture, the colour around it, transparent areas, width of the magnifier, which bars are seen, what is written on the picture |
+| **View** | whether the window follows the picture, the colour around it, transparent areas, exact colours, width of the magnifier, which bars are seen, what is written on the picture |
 | **Appearance** | light, dark or as the system, the look of buttons and lists, see-through menus, the skin |
 | **Toolbar** | which buttons are seen and in what order, buttons of your own |
 | **File types** | which types are shown when paging, further endings, the quick run through videos |
@@ -460,7 +460,18 @@ exoimageviewer --no-gui --batch ~/Pictures/holiday --batch-recursive --batch-res
 
 ### Which files can it open?
 
-JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
+
+**Files with layers** (Photoshop, Krita, OpenRaster, GIMP) are shown as the finished picture, the layers themselves cannot be changed here. A plugin that comes with the program reads them: **Settings → Plugins → Photoshop, Krita, GIMP**. Photoshop and Krita save the finished picture beside the layers; if somebody has switched that off ("Maximize compatibility" in Photoshop), the file cannot be shown. GIMP does not save it, so the viewer puts the layers together itself: opacity, masks, groups and the layer modes. Two things are missing: the filters that GIMP 3 keeps beside a layer, and the mode "Colour erase".
+
+### Are the colours right?
+
+A picture can carry a **colour profile**: it says what its numbers mean. Cameras set to Adobe RGB and phones (Display P3) use other ones than the usual sRGB, and a program that ignores this shows such pictures a little pale. The viewer reads the profile of the picture, and also the sign that many cameras write into the EXIF data instead of a profile.
+
+- **On the screen** the colours are turned into those of your monitor: on Windows with the profile chosen in the colour management of Windows, on Linux with X11 with the one that the desktop has set. With Wayland the desktop does the part of the monitor itself. On macOS the profile of the monitor is not used yet.
+- **The picture itself does not change.** Edited and saved as JPEG, PNG, WebP or TIFF it keeps its profile and all its colours. BMP and ICO cannot hold a profile, there the colours become sRGB; so do a printed picture, one on the clipboard and the wallpaper.
+- The sidebar shows the name of the profile under **Colour profile** if it is not sRGB.
+- **Settings → View → Exact colours** switches it off, for comparing.
 
 ### What are plugins?
 

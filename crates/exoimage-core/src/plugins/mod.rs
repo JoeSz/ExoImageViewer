@@ -16,6 +16,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use base64::prelude::{Engine, BASE64_STANDARD};
 use image::DynamicImage;
 use serde::Deserialize;
 
@@ -106,6 +107,13 @@ pub struct DocumentPart {
     pub types: Vec<String>,
 }
 
+/// `[pictures]`: the plugin reads the pictures of files that the program cannot read itself; see `read_picture`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PicturesPart {
+    /// Endings of file names in lower case.
+    pub types: Vec<String>,
+}
+
 /// A library of the system without which a plugin does nothing: the viewer looks for it and tells the plugin the place.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Needed {
@@ -147,6 +155,7 @@ pub struct Plugin {
     pub actions: Vec<Action>,
     pub player: Option<PlayerPart>,
     pub document: Option<DocumentPart>,
+    pub pictures: Option<PicturesPart>,
     /// The name in other languages.
     #[serde(default)]
     pub names: Names,
@@ -266,12 +275,12 @@ impl Host {
         if plugin.api > wanted {
             return Err(format!("api = {} (this program: {wanted})", plugin.api));
         }
-        let shows_files = plugin.player.is_some() || plugin.document.is_some();
+        let shows_files = plugin.player.is_some() || plugin.document.is_some() || plugin.pictures.is_some();
         if plugin.actions.is_empty() && !shows_files {
             return Err("no [[action]]".into());
         }
         if shows_files && plugin.kind != Kind::Program {
-            return Err("[player], [document]: type = \"program\"".into());
+            return Err("[player], [document], [pictures]: type = \"program\"".into());
         }
         plugin.models.iter().try_for_each(Model::check)?;
         plugin.path().map(|_| plugin)
@@ -384,7 +393,7 @@ pub struct Used {
 pub fn run(plugin: &Plugin, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
     let path = plugin.path().map_err(Problem::Said)?;
     match plugin.kind {
-        Kind::Program => run_program(plugin, &path, job, progress),
+        Kind::Program => run_program(plugin, &path, job, progress, &mut None),
         Kind::Library => run_library(&path, job, progress),
     }
 }
@@ -445,6 +454,45 @@ fn picture(width: u32, height: u32, channels: u32, bytes: Vec<u8>) -> Option<Dyn
         image::RgbImage::from_raw(width, height, bytes).map(DynamicImage::ImageRgb8)
     } else {
         image::RgbaImage::from_raw(width, height, bytes).map(DynamicImage::ImageRgba8)
+    }
+}
+
+fn deep_picture(width: u32, height: u32, channels: u32, values: Vec<u16>) -> Option<DynamicImage> {
+    if channels == 3 {
+        image::ImageBuffer::from_raw(width, height, values).map(DynamicImage::ImageRgb16)
+    } else {
+        image::ImageBuffer::from_raw(width, height, values).map(DynamicImage::ImageRgba16)
+    }
+}
+
+/// The picture of a file and its colour profile, from a plugin with a `[pictures]` part. A content that is only in the memory stays
+/// there: the plugin gets a shared piece of it.
+pub fn read_picture(
+    plugin: &Plugin,
+    file: crate::image_io::LayeredFile,
+) -> Result<(DynamicImage, Option<Vec<u8>>), Problem> {
+    use crate::image_io::LayeredFile;
+    let (mut path, mut set, mut given) = (PathBuf::new(), Vec::new(), None);
+    match file {
+        LayeredFile::Path(of) => path = std::path::absolute(of).unwrap_or_else(|_| of.to_path_buf()),
+        LayeredFile::Data(data) => {
+            let memory = SharedMemory::create(data.len()).map_err(|err| Problem::Said(err.to_string()))?;
+            // SAFETY: the plugin does not know of the memory yet.
+            unsafe { memory.bytes_mut(0, data.len()) }.copy_from_slice(data);
+            set = vec![("content", memory.name().to_string()), ("length", data.len().to_string())];
+            given = Some(memory);
+        }
+    }
+    let progress =
+        Progress { report: Box::new(|_| ()), cancelled: Arc::default(), used: Mutex::default(), other: None };
+    let job = Job { action: "picture".into(), image: None, part: None, path, set };
+    let program = plugin.path().map_err(Problem::Said)?;
+    let mut profile = None;
+    let answer = run_program(plugin, &program, &job, &progress, &mut profile)?;
+    drop(given);
+    match answer {
+        Answer::Image(image) => Ok((image, profile)),
+        _ => Err(Problem::Ended),
     }
 }
 
@@ -535,7 +583,14 @@ fn start(path: &Path, folder: &Path) -> Result<Running, Problem> {
     Ok(Running { child, input, lines, idle_since: Instant::now() })
 }
 
-fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
+/// `icc`: here goes the colour profile of the picture if the program tells one.
+fn run_program(
+    plugin: &Plugin,
+    path: &Path,
+    job: &Job,
+    progress: &Progress,
+    icc: &mut Option<Vec<u8>>,
+) -> Result<Answer, Problem> {
     let earlier = kept().get_mut(&plugin.id).and_then(|programs| {
         programs.retain_mut(|running| matches!(running.child.try_wait(), Ok(None)));
         programs.pop()
@@ -544,7 +599,7 @@ fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> 
         Some(running) => running,
         None => start(path, &plugin.folder)?,
     };
-    let answer = talk(&mut running, job, progress);
+    let answer = talk(&mut running, job, progress, icc);
     if plugin.keep_running && answer.is_ok() {
         running.idle_since = Instant::now();
         let mut kept_now = kept();
@@ -565,7 +620,12 @@ fn run_program(plugin: &Plugin, path: &Path, job: &Job, progress: &Progress) -> 
     answer
 }
 
-fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer, Problem> {
+fn talk(
+    running: &mut Running,
+    job: &Job,
+    progress: &Progress,
+    icc: &mut Option<Vec<u8>>,
+) -> Result<Answer, Problem> {
     let said = |err: std::io::Error| Problem::Said(err.to_string());
     // The picture, copied once into memory that the program sees; it goes with the end of this function.
     let mut given = None;
@@ -597,7 +657,7 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
     };
     running.input.write_all(&pack(&run)).map_err(said)?;
 
-    let mut result: Option<(SharedMemory, u32, u32, u32)> = None;
+    let mut result: Option<(SharedMemory, u32, u32, u32, bool)> = None;
     let mut answer = None;
     let mut stop_at: Option<Instant> = None;
     loop {
@@ -618,18 +678,24 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
         };
         match unpack(&line) {
             Some(ActionNews::Progress { value }) => (progress.report)(value.clamp(0.0, 1.0)),
-            Some(ActionNews::Image { width, height, channels }) => {
+            Some(
+                ref news @ (ActionNews::Image { width, height, channels }
+                | ActionNews::DeepImage { width, height, channels }),
+            ) => {
                 // Twice: at the end it is copied into the memory of the image.
-                let length = room_for(width, height, channels, 2)?;
+                let deep = matches!(news, ActionNews::DeepImage { .. });
+                let length = room_for(width, height, channels, if deep { 4 } else { 2 })?;
+                let length = if deep { length * 2 } else { length };
                 let memory = SharedMemory::create(length).map_err(said)?;
                 let name = memory.name().to_string();
                 running.input.write_all(&pack(&ActionOrder::Memory { name })).map_err(said)?;
-                result = Some((memory, width, height, channels));
+                result = Some((memory, width, height, channels, deep));
             }
             Some(ActionNews::Used { device, reason }) => {
                 let used = Used { graphics: device == "graphics", why: reason };
                 *progress.used.lock().unwrap_or_else(PoisonError::into_inner) = Some(used);
             }
+            Some(ActionNews::Profile { data }) => *icc = BASE64_STANDARD.decode(data).ok(),
             Some(ActionNews::Text { text }) => answer = Some(Answer::Text(text)),
             Some(ActionNews::Data { data }) => answer = Some(Answer::Data(data)),
             Some(ActionNews::Failed { gigabytes: Some(gigabytes), .. }) => {
@@ -640,7 +706,9 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
             Some(ActionNews::Done) => break,
             None => match unpack::<serde_json::Value>(&line) {
                 // It waits for the memory, but this is no size.
-                Some(other) if other["type"] == "image" => return Err(Problem::Said(other.to_string())),
+                Some(other) if other["type"] == "image" || other["type"] == "deep-image" => {
+                    return Err(Problem::Said(other.to_string()))
+                }
                 // What only one plugin says, or a later version.
                 Some(other) if other["type"].is_string() => {
                     progress.other.iter().for_each(|tell| tell(&other))
@@ -650,10 +718,15 @@ fn talk(running: &mut Running, job: &Job, progress: &Progress) -> Result<Answer,
         }
     }
     drop(given);
-    if let Some((memory, width, height, channels)) = result {
-        let length = width as usize * height as usize * channels as usize;
+    if let Some((memory, width, height, channels, deep)) = result {
+        let length = width as usize * height as usize * channels as usize * if deep { 2 } else { 1 };
         // SAFETY: with "done" the program has said that it does not write any more.
-        let bytes = unsafe { memory.bytes(0, length) }.to_vec();
+        let bytes = unsafe { memory.bytes(0, length) };
+        if deep {
+            let values = bytes.as_chunks::<2>().0.iter().map(|two| u16::from_le_bytes(*two)).collect();
+            return deep_picture(width, height, channels, values).map(Answer::Image).ok_or(Problem::Ended);
+        }
+        let bytes = bytes.to_vec();
         return picture(width, height, channels, bytes).map(Answer::Image).ok_or(Problem::Ended);
     }
     Ok(answer.unwrap_or(Answer::Nothing))

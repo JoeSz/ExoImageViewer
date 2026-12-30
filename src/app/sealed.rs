@@ -88,7 +88,7 @@ pub fn arrived(ui: &MainWindow, path: &Path) {
     }
     ui.set_password_known(crate::sealed::has_passwords());
     if let Some(prepared) = with_state(|st| st.prefetch.peek(path)) {
-        strip::give(path, &prepared.loaded.image);
+        strip::give(path, &prepared.loaded.seen());
     }
 }
 

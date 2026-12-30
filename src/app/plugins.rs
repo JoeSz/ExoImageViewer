@@ -92,7 +92,8 @@ pub fn offer(ui: &MainWindow) -> bool {
     }
     let other_pictures =
         crate::sealed::use_plugin(on.iter().find(|plugin| plugin.id == crate::plugins::SECRET));
-    let other = crate::documents::use_plugins(&on) || other_videos || other_pictures;
+    let other_layers = crate::layers::use_plugin(on.iter().find(|plugin| plugin.pictures.is_some()));
+    let other = crate::documents::use_plugins(&on) || other_videos || other_pictures || other_layers;
     if other {
         strip::forget_all();
     }

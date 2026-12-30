@@ -1,13 +1,11 @@
 // Photoshop files (.psd, and .psb for the very large ones): only read. Shown is the finished picture that Photoshop
 // saves beside the layers ("Maximize compatibility"); the layers themselves are not put together here.
 
-use std::fs::File;
-use std::io::{BufReader, Read, Seek, SeekFrom};
-use std::path::Path;
+use std::io::{Read, Seek, SeekFrom};
 
 use image::{DynamicImage, GrayAlphaImage, GrayImage, ImageBuffer, RgbImage, RgbaImage};
 
-use super::load::{careful, LoadError, MAX_PIXELS};
+use crate::{damaged, fits, Error, Picture};
 
 /// No single part besides the pixels (a profile, the notes) is longer in a sound file.
 const LARGEST: u64 = 64 << 20;
@@ -55,26 +53,22 @@ pub struct Notes {
     pub icc: Option<Vec<u8>>,
 }
 
-fn damaged(what: &str) -> LoadError {
-    LoadError::Decode(what.into())
-}
-
-fn bytes<const N: usize>(from: &mut impl Read) -> Result<[u8; N], LoadError> {
+fn bytes<const N: usize>(from: &mut impl Read) -> Result<[u8; N], Error> {
     let mut data = [0; N];
     from.read_exact(&mut data).map_err(|err| damaged(&err.to_string()))?;
     Ok(data)
 }
 
-fn u16_of(from: &mut impl Read) -> Result<u16, LoadError> {
+fn u16_of(from: &mut impl Read) -> Result<u16, Error> {
     bytes(from).map(u16::from_be_bytes)
 }
 
-fn u32_of(from: &mut impl Read) -> Result<u32, LoadError> {
+fn u32_of(from: &mut impl Read) -> Result<u32, Error> {
     bytes(from).map(u32::from_be_bytes)
 }
 
 /// A length: 8 bytes in some places of a .psb.
-fn length(from: &mut impl Read, long: bool) -> Result<u64, LoadError> {
+fn length(from: &mut impl Read, long: bool) -> Result<u64, Error> {
     if long {
         bytes(from).map(u64::from_be_bytes)
     } else {
@@ -82,9 +76,9 @@ fn length(from: &mut impl Read, long: bool) -> Result<u64, LoadError> {
     }
 }
 
-fn part(from: &mut impl Read, len: u64) -> Result<Vec<u8>, LoadError> {
+fn part(from: &mut impl Read, len: u64) -> Result<Vec<u8>, Error> {
     let mut data = Vec::new();
-    let read = from.take(len.min(LARGEST)).read_to_end(&mut data).map_err(LoadError::Io)?;
+    let read = from.take(len.min(LARGEST)).read_to_end(&mut data).map_err(Error::Io)?;
     if read as u64 == len {
         Ok(data)
     } else {
@@ -92,10 +86,10 @@ fn part(from: &mut impl Read, len: u64) -> Result<Vec<u8>, LoadError> {
     }
 }
 
-fn read_first(file: &mut impl Read) -> Result<Head, LoadError> {
+fn read_first(file: &mut impl Read) -> Result<Head, Error> {
     let start: [u8; 12] = bytes(file)?;
     if !is_psd(&start) {
-        return Err(LoadError::Unsupported);
+        return Err(Error::Unsupported);
     }
     let channels = u16_of(file)?;
     let (height, width) = (u32_of(file)?, u32_of(file)?);
@@ -106,13 +100,13 @@ fn read_first(file: &mut impl Read) -> Result<Head, LoadError> {
     Ok(Head { big: start[5] == 2, channels, width, height, depth, mode })
 }
 
-pub fn head(path: &Path) -> Result<(u32, u32), LoadError> {
-    let head = read_first(&mut BufReader::new(File::open(path)?))?;
+pub fn size(file: &mut impl Read) -> Result<(u32, u32), Error> {
+    let head = read_first(file)?;
     Ok((head.width, head.height))
 }
 
 /// Everything up to the layers.
-fn read_parts(file: &mut (impl Read + Seek)) -> Result<Parts, LoadError> {
+fn read_parts(file: &mut (impl Read + Seek)) -> Result<Parts, Error> {
     let len = u64::from(u32_of(file)?);
     let mut parts = Parts { palette: part(file, len)?, ..Parts::default() };
     let len = u64::from(u32_of(file)?);
@@ -123,7 +117,7 @@ fn read_parts(file: &mut (impl Read + Seek)) -> Result<Parts, LoadError> {
     Ok(parts)
 }
 
-fn read_resources(file: &mut (impl Read + Seek), end: u64, parts: &mut Parts) -> Result<(), LoadError> {
+fn read_resources(file: &mut (impl Read + Seek), end: u64, parts: &mut Parts) -> Result<(), Error> {
     while file.stream_position()? + 12 <= end {
         if &bytes::<4>(file)? != b"8BIM" {
             break;
@@ -151,7 +145,7 @@ fn read_resources(file: &mut (impl Read + Seek), end: u64, parts: &mut Parts) ->
 }
 
 /// Skips the layers. True: the first channel after the colours is the transparency of the picture.
-fn skip_layers(file: &mut (impl Read + Seek), big: bool) -> Result<bool, LoadError> {
+fn skip_layers(file: &mut (impl Read + Seek), big: bool) -> Result<bool, Error> {
     let len = length(file, big)?;
     let end = file.stream_position()?.saturating_add(len);
     let transparent = len > 0 && is_transparent(file, big, end).unwrap_or(false);
@@ -160,7 +154,7 @@ fn skip_layers(file: &mut (impl Read + Seek), big: bool) -> Result<bool, LoadErr
 }
 
 /// A negative number of layers says so.
-fn is_transparent(file: &mut (impl Read + Seek), big: bool, end: u64) -> Result<bool, LoadError> {
+fn is_transparent(file: &mut (impl Read + Seek), big: bool, end: u64) -> Result<bool, Error> {
     let negative = |file: &mut _| bytes::<2>(file).map(|count| i16::from_be_bytes(count) < 0);
     let len = length(file, big)?;
     if len > 0 {
@@ -192,34 +186,28 @@ fn is_transparent(file: &mut (impl Read + Seek), big: bool, end: u64) -> Result<
     Ok(false)
 }
 
-pub fn notes(path: &Path) -> Option<Notes> {
-    let mut file = BufReader::new(super::opened::open(path).ok()?);
-    read_first(&mut file).ok()?;
-    let parts = read_parts(&mut file).ok()?;
+pub fn notes(file: &mut (impl Read + Seek)) -> Option<Notes> {
+    read_first(file).ok()?;
+    let parts = read_parts(file).ok()?;
     Some(Notes { exif: parts.exif, xmp: parts.xmp, iptc: parts.iptc, icc: parts.icc })
 }
 
-pub fn load(path: &Path) -> Result<DynamicImage, LoadError> {
-    let mut file = BufReader::with_capacity(1 << 18, File::open(path)?);
-    careful("damaged Photoshop file", || read(&mut file))
+/// (A profile for ink does not fit any more: the colours are turned into light here.)
+pub fn read(file: &mut (impl Read + Seek)) -> Result<Picture, Error> {
+    let (image, icc) = read_image(file)?;
+    let wanted: &[u8] = if image.color().has_color() { b"RGB " } else { b"GRAY" };
+    Ok(Picture { image, profile: icc.filter(|icc| icc.get(16..20) == Some(wanted)) })
 }
 
-/// The same with a file that is in the memory.
-pub fn load_data(data: &[u8]) -> Result<DynamicImage, LoadError> {
-    careful("damaged Photoshop file", || read(&mut std::io::Cursor::new(data)))
-}
-
-fn read(file: &mut (impl Read + Seek)) -> Result<DynamicImage, LoadError> {
+fn read_image(file: &mut (impl Read + Seek)) -> Result<(DynamicImage, Option<Vec<u8>>), Error> {
     let head = read_first(file)?;
     let (width, height) = (head.width, head.height);
-    if u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(LoadError::TooLarge { width, height });
-    }
+    fits(width, height)?;
     let colors: usize = match head.mode {
         0 | GRAY | INDEXED | DUOTONE => 1,
         RGB | LAB => 3,
         CMYK => 4,
-        _ => return Err(LoadError::Unsupported),
+        _ => return Err(Error::Unsupported),
     };
     let known = match head.mode {
         0 => head.depth == 1,
@@ -227,13 +215,13 @@ fn read(file: &mut (impl Read + Seek)) -> Result<DynamicImage, LoadError> {
         _ => matches!(head.depth, 8 | 16 | 32),
     };
     if !known || usize::from(head.channels) < colors {
-        return Err(LoadError::Unsupported);
+        return Err(Error::Unsupported);
     }
-    let parts = read_parts(file)?;
+    let mut parts = read_parts(file)?;
+    // (Lab and 32 bits become sRGB here.)
+    let icc = parts.icc.take().filter(|_| head.mode != LAB && head.depth != 32);
     if parts.only_layers {
-        return Err(damaged(
-            "this Photoshop file holds only layers, saved without \"Maximize compatibility\"",
-        ));
+        return Err(Error::OnlyLayers);
     }
     let transparent = skip_layers(file, head.big)?;
     let alpha = transparent && usize::from(head.channels) > colors && !matches!(head.mode, 0 | INDEXED);
@@ -246,7 +234,7 @@ fn read(file: &mut (impl Read + Seek)) -> Result<DynamicImage, LoadError> {
             if alpha {
                 let mut image = ImageBuffer::from_raw(width, height, data).ok_or_else(|| damaged("size"))?;
                 image.pixels_mut().for_each(|p: &mut image::Rgba<u16>| without_white(&mut p.0, 65535.0));
-                return Ok(DynamicImage::ImageRgba16(image));
+                return Ok((DynamicImage::ImageRgba16(image), icc));
             }
             ImageBuffer::from_raw(width, height, data).map(DynamicImage::ImageRgb16)
         }
@@ -290,6 +278,7 @@ fn read(file: &mut (impl Read + Seek)) -> Result<DynamicImage, LoadError> {
             }
         }
     }
+    .map(|image| (image, icc))
     .ok_or_else(|| damaged("size"))
 }
 
@@ -379,7 +368,7 @@ impl<R: Read> Read for Source<'_, R> {
 }
 
 impl<'a, R: Read> Planes<'a, R> {
-    fn new(file: &'a mut R, head: &Head) -> Result<Planes<'a, R>, LoadError> {
+    fn new(file: &'a mut R, head: &Head) -> Result<Planes<'a, R>, Error> {
         let (width, height) = (head.width as usize, head.height as usize);
         let packing = u16_of(file)?;
         let mut rows = Vec::new();
@@ -393,7 +382,7 @@ impl<'a, R: Read> Planes<'a, R> {
                 .collect();
         }
         if packing > 3 || (packing == 3 && head.depth == 32) {
-            return Err(LoadError::Unsupported);
+            return Err(Error::Unsupported);
         }
         let from = if packing >= 2 {
             Source::Zip(flate2::read::ZlibDecoder::new(file))
@@ -405,7 +394,7 @@ impl<'a, R: Read> Planes<'a, R> {
     }
 
     /// Row `number` of all rows into `row`.
-    fn next_row(&mut self, number: usize, packed: &mut Vec<u8>, row: &mut [u8]) -> Result<(), LoadError> {
+    fn next_row(&mut self, number: usize, packed: &mut Vec<u8>, row: &mut [u8]) -> Result<(), Error> {
         let Some(&len) = self.rows.get(number) else {
             self.from.read_exact(row).map_err(|err| damaged(&err.to_string()))?;
             if self.differences && self.depth == 16 {
@@ -430,11 +419,7 @@ impl<'a, R: Read> Planes<'a, R> {
     }
 
     /// The first `used` channels, pixel by pixel.
-    fn read<T: Copy + Default>(
-        mut self,
-        used: usize,
-        value: impl Fn(&[u8]) -> T,
-    ) -> Result<Vec<T>, LoadError> {
+    fn read<T: Copy + Default>(mut self, used: usize, value: impl Fn(&[u8]) -> T) -> Result<Vec<T>, Error> {
         let size = usize::from(self.depth / 8);
         let mut data = vec![T::default(); self.width * self.height * used];
         let (mut packed, mut row) = (Vec::new(), vec![0; self.row_len]);
@@ -450,7 +435,7 @@ impl<'a, R: Read> Planes<'a, R> {
     }
 
     /// Black and white: one bit per pixel, 1 is black.
-    fn read_bits(mut self) -> Result<Vec<u8>, LoadError> {
+    fn read_bits(mut self) -> Result<Vec<u8>, Error> {
         let mut data = Vec::with_capacity(self.width * self.height);
         let (mut packed, mut row) = (Vec::new(), vec![0; self.row_len]);
         for y in 0..self.height {
@@ -529,8 +514,8 @@ mod tests {
         f
     }
 
-    fn open(s: &Sample) -> Result<DynamicImage, LoadError> {
-        read(&mut Cursor::new(file(s, false)))
+    fn open(s: &Sample) -> Result<DynamicImage, Error> {
+        crate::read(&mut Cursor::new(file(s, false))).map(|picture| picture.image)
     }
 
     const COLORS: [u8; 12] = [255, 0, 0, 10, 0, 255, 0, 20, 0, 0, 255, 30];
@@ -546,7 +531,7 @@ mod tests {
         let mut long: Vec<u8> = [[0, 0, 0, 3]; 6].concat();
         long.extend(&packed[12..]);
         let big = read(&mut Cursor::new(file(&Sample { packing: 1, data: &long, ..PLAIN }, true))).unwrap();
-        assert_eq!(big.as_bytes(), PIXELS);
+        assert_eq!(big.image.as_bytes(), PIXELS);
         let mut row = [0; 5];
         unpack(&[254, 7, 128, 1, 8, 9], &mut row);
         assert_eq!(row, [7, 7, 7, 8, 9]);
@@ -610,22 +595,28 @@ mod tests {
             r.resize(r.len().next_multiple_of(2), 0);
             r
         };
-        let resources =
-            [one(1005, &[1; 16]), one(1060, b"<xmp"), one(1058, b"II*"), one(1028, b"iptc")].concat();
-        let dir = crate::test_fixtures::temp_dir("psd");
-        let path = dir.join("notes.psd");
-        std::fs::write(&path, file(&Sample { resources: &resources, data: &COLORS, ..PLAIN }, false))
-            .unwrap();
-        let notes = notes(&path).unwrap();
+        let profile = |of: &[u8; 4]| [&[0; 16][..], of, &[0; 4]].concat();
+        let resources = [
+            one(1005, &[1; 16]),
+            one(1060, b"<xmp"),
+            one(1058, b"II*"),
+            one(1028, b"iptc"),
+            one(1039, &profile(b"RGB ")),
+        ]
+        .concat();
+        let mut whole = Cursor::new(file(&Sample { resources: &resources, data: &COLORS, ..PLAIN }, false));
+        let notes = notes(&mut whole).unwrap();
         assert_eq!(notes.xmp.as_deref(), Some(&b"<xmp"[..]));
         assert_eq!((notes.exif.unwrap(), notes.iptc.unwrap()), (b"II*".to_vec(), b"iptc".to_vec()));
-        let loaded = crate::image_io::load_image(&path).unwrap();
-        assert_eq!((loaded.format.to_string().as_str(), loaded.image.as_bytes()), ("PSD", &PIXELS[..]));
-        let head = crate::image_io::read_head(&path).unwrap();
-        assert_eq!((head.width, head.height), (2, 2));
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(crate::size(&mut whole).unwrap(), (2, 2));
+        assert_eq!(crate::read(&mut whole).unwrap().profile, Some(profile(b"RGB ")));
+        // The one of a printer is for colours that are not there any more.
+        let printer = one(1039, &profile(b"CMYK"));
+        let ink = Sample { mode: CMYK, channels: 4, data: &[9; 16], resources: &printer, ..PLAIN };
+        assert!(crate::read(&mut Cursor::new(file(&ink, false))).unwrap().profile.is_none());
         let layers_only = one(1057, &[0, 0, 0, 1, 0, 0]);
-        assert!(open(&Sample { resources: &layers_only, data: &COLORS, ..PLAIN }).is_err());
+        let missing = open(&Sample { resources: &layers_only, data: &COLORS, ..PLAIN });
+        assert!(matches!(missing, Err(Error::OnlyLayers)));
     }
 
     #[test]
@@ -635,41 +626,6 @@ mod tests {
             assert!(read(&mut Cursor::new(&good[..len])).is_err(), "{len}");
         }
         assert!(open(&Sample { packing: 1, data: &[0xFF; 40], ..PLAIN }).is_err());
-        assert!(matches!(open(&Sample { mode: 7, data: &COLORS, ..PLAIN }), Err(LoadError::Unsupported)));
-    }
-
-    /// The samples of other PSD readers: `PSD_SAMPLES=<folder> cargo test psd -- --ignored --nocapture`
-    #[test]
-    #[ignore]
-    fn real_files() {
-        fn walk(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
-            for entry in std::fs::read_dir(dir).unwrap().flatten() {
-                let path = entry.path();
-                if path.is_dir() {
-                    walk(&path, found);
-                } else if path.extension().is_some_and(|e| e == "psd" || e == "psb") {
-                    found.push(path);
-                }
-            }
-        }
-        let mut files = Vec::new();
-        walk(Path::new(&std::env::var("PSD_SAMPLES").unwrap()), &mut files);
-        for path in files {
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            match load(&path) {
-                Ok(image) => {
-                    let first =
-                        image::GenericImageView::get_pixel(&image, image.width() / 2, image.height() / 2);
-                    println!(
-                        "{name}: {} x {} {:?} {:?}",
-                        image.width(),
-                        image.height(),
-                        image.color(),
-                        first.0
-                    );
-                }
-                Err(err) => println!("{name}: ERROR {err}"),
-            }
-        }
+        assert!(matches!(open(&Sample { mode: 7, data: &COLORS, ..PLAIN }), Err(Error::Unsupported)));
     }
 }

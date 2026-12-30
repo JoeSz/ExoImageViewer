@@ -2192,6 +2192,7 @@ name = "exoimage-core"
 version = "0.1.0"
 dependencies = [
  "ab_glyph",
+ "base64",
  "chrono",
  "fast_image_resize",
  "flate2",
@@ -2202,9 +2203,11 @@ dependencies = [
  "img-parts",
  "jxl-oxide",
  "kamadak-exif",
+ "layered",
  "libc",
  "libloading 0.8.9",
  "libwebp-sys",
+ "moxcms",
  "png",
  "rawler",
  "resvg",
@@ -4315,6 +4318,27 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "layered"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "image",
+]
+
+[[package]]
+name = "layered-pictures"
+version = "1.0.0"
+dependencies = [
+ "base64",
+ "image",
+ "layered",
+ "libc",
+ "serde",
+ "serde_json",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

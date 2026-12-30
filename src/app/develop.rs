@@ -165,6 +165,14 @@ pub fn draw(ui: &MainWindow, st: &AppState) -> bool {
     view.fit_window();
     let colour = ui.get_canvas_background().color().to_argb_u8();
     let background = [colour.red, colour.green, colour.blue, colour.alpha];
-    ui.set_canvas_image(slint::Image::from_rgba8(render_view(mips, &view, background, Under::Canvas)));
+    // (What is developed here is sRGB.)
+    let buffer = match super::colours::change(st, None) {
+        Some(change) => {
+            let recolor = |row: &mut [u8]| change.premultiplied(row);
+            render_view_with(mips, &view, background, Under::Canvas, Some(&recolor))
+        }
+        None => render_view(mips, &view, background, Under::Canvas),
+    };
+    ui.set_canvas_image(slint::Image::from_rgba8(buffer));
     true
 }

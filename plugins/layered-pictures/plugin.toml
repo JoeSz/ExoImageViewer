@@ -1,0 +1,10 @@
+api = 2
+type = "program"
+name = "Photoshop, Krita, GIMP"
+version = "1.0.0"
+file = "layered-pictures"
+keep_running = true
+
+# It reads the pictures of files that the viewer does not read itself (docs/plugins.md, "Pictures of other formats").
+[pictures]
+types = ["psd", "psb", "kra", "ora", "xcf"]

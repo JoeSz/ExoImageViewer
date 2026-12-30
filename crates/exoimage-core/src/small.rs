@@ -65,6 +65,8 @@ fn small_jpeg(path: &Path, side: u32) -> Option<DynamicImage> {
     decoder.decompress(&data, image).ok()?;
     let rgb = image::RgbImage::from_raw(small.width as u32, small.height as u32, pixels)?;
     let mut picture = DynamicImage::ImageRgb8(rgb);
+    let own = crate::image_io::jpeg_colours(&data);
+    picture = crate::colour::to_srgb(&picture, own.as_ref()).unwrap_or(picture);
     let turned = crate::image_io::read_exif(path)
         .and_then(|exif| exif.get_field(exif::Tag::Orientation, exif::In::PRIMARY)?.value.get_uint(0))
         .and_then(|value| image::metadata::Orientation::from_exif(value as u8));

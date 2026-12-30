@@ -6,7 +6,7 @@ Ein kürzerer Einstieg mit einem kleinen fertigen Beispiel: [Eine erste Erweiter
 
 Eine Erweiterung fügt Einträge in **Werkzeuge → Erweiterungen** hinzu. Sie ist ein Ordner mit einer Datei `plugin.toml` und einem Programm oder einer Bibliothek. Der
 Bildbetrachter sucht solche Ordner in `plugins` neben seiner Einstellungsdatei (**Einstellungen → Erweiterungen → Ordner öffnen**) und in `plugins` neben dem Programm. Jede Erweiterung ist aus, bis
-der Benutzer sie einschaltet; nur die eigenen dieses Projekts sind von Anfang an eingeschaltet: Videoplayer, KI-Bildwerkzeuge, KI-Assistent, KI-Bildbearbeitung, Verschlüsseln und Verstecken, PDF und DjVu, die Cloud-Dienste und die
+der Benutzer sie einschaltet; nur die eigenen dieses Projekts sind von Anfang an eingeschaltet: Videoplayer, KI-Bildwerkzeuge, KI-Assistent, KI-Bildbearbeitung, Verschlüsseln und Verstecken, PDF und DjVu, Photoshop, Krita und GIMP, die Cloud-Dienste und die
 Textdokumente, deren Programm auf Knopfdruck nach `plugins/text-documents/downloaded` geladen wird.
 
 Es gibt zwei Arten:
@@ -247,3 +247,26 @@ Der Bildbetrachter startet das Programm einmal, ohne Parameter, und öffnet alle
 
 Seiten zählen ab 0. Die Dateien sind unabhängig voneinander: Eine lange darf eine andere nicht warten lassen. Das Programm beendet sich von selbst, wenn es einige Minuten nichts zu
 tun hatte; der Bildbetrachter startet es wieder.
+
+## Bilder anderer Formate
+
+Ein Programm kann Dateien lesen, die der Betrachter nicht kennt, und das Bild liefern. Dafür hat es einen Teil `[pictures]`:
+
+```toml
+[pictures]
+types = ["psd", "kra", "xcf"]   # Endungen der Dateinamen
+```
+
+Bisher gibt es eines, [plugins/layered-pictures](../plugins/layered-pictures), und der Betrachter fragt es bei genau diesen Dateien: Photoshop, Krita, OpenRaster
+und GIMP. Überall, wo ein Bild geladen wird (Fenster, Vorschaubilder, Stapelverarbeitung), kommt es von dort; ohne die Erweiterung werden solche Dateien in einem Ordner ausgelassen.
+
+Das Gespräch ist das einer Aktion: `run` mit `action = "picture"` und dem `path`, ohne Bild. Das Programm antwortet mit `image`, schreibt die Pixel in den
+Speicher, den es bekommt, und meldet `done`; oder `failed` mit einem `reason`. Zwei weitere Nachrichten sind möglich:
+
+| Vom Programm | |
+|---|---|
+| `deep-image` | statt `image`: 16 Bit pro Farbe, je zwei Bytes, das niedrigere zuerst |
+| `profile` | `data`: das Farbprofil (ICC) dieser Pixel als Base64, vor `done` |
+
+War die Datei verschlüsselt, liegt sie nur im Arbeitsspeicher und darf auf keinen Datenträger: Dann ist `path` leer, und in den `settings` stehen `content` (der Name
+eines Speichers mit der Datei) und `length` (ihre Bytes).
