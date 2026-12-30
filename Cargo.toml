@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.46.0"
+version = "0.47.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -29,6 +29,8 @@ bundled-jpeg = ["turbojpeg/cmake", "exoimage-core/bundled-jpeg"]
 # Shared with ExoImageBrowser: image files, their data, file types, small pictures, plugins.
 # (Files with layers: the plugin plugins/layered-pictures.)
 exoimage-core = { path = "crates/exoimage-core", features = ["setup", "plugins", "layers-by-plugin"] }
+# The settings window and the skins, the same in all Exo programs: https://github.com/JoeSz/exocommon, beside this folder.
+exocommon = { path = "../exocommon" }
 # UI toolkit. What draws the windows is chosen per system below, so that nothing unused is in the program.
 slint = { version = "1.19", default-features = false, features = ["std", "accessibility", "compat-1-2", "system-tray"] }
 serde = { version = "1", features = ["derive"] }
@@ -97,6 +99,9 @@ cpp = "0.5"
 qttypes = { version = "0.2", default-features = false }
 # The message window of the starter, for when Qt is missing (pure Rust; already used by Slint).
 x11rb = { version = "0.13", features = ["resource_manager"] }
+# (Not used here: with "dlopen" the libraries of Wayland are looked for only when they are needed. Otherwise the starter
+# itself could not start where they are missing.)
+wayland-sys = { version = "0.31", features = ["dlopen"] }
 
 # Memory that two programs see at the same time.
 [target.'cfg(unix)'.dependencies]
@@ -123,6 +128,7 @@ exoimage-core = { path = "crates/exoimage-core", features = ["fixtures"] }
 slint = { version = "1.19", default-features = false, features = ["renderer-software"] }
 
 [build-dependencies]
+exocommon-build = { path = "../exocommon/build-help" }
 slint-build = "1.19"
 cpp_build = "0.5"
 

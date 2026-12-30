@@ -85,7 +85,7 @@ main() {
         install -D -m 755 "$BUILT/$plugin" "$app/usr/bin/plugins/$plugin/$plugin"
         install -m 644 "plugins/$plugin/plugin.toml" "$app/usr/bin/plugins/$plugin/"
     done
-    bash tools/pack-skins.sh "$app/usr/bin"
+    bash ../exocommon/tools/pack-skins.sh "$app/usr/bin"
     cp LICENSE "$app/usr/share/licenses/exoimageviewer/"
     printf '[Paths]\nPrefix = ../lib/exoimageviewer\nPlugins = qt6/plugins\n' > "$app/usr/bin/qt.conf"
     sources=("$STARTER" "$PROGRAM")

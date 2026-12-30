@@ -55,8 +55,7 @@ pub fn start(ui: &MainWindow) {
     };
     let asked: Asked = SHOT_KINDS.iter().enumerate().filter_map(keys).collect();
     if asked.is_empty() {
-        open_settings(ui);
-        SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_standby()));
+        options::open(ui, "system");
         ui.set_info_text(t.invoke_standby_needs_keys());
         return;
     }
@@ -64,8 +63,7 @@ pub fn start(ui: &MainWindow) {
     let single = asked.iter().any(|(place, _)| *place != SERIES);
     let named = !settings.folder.as_os_str().is_empty() && !settings.name_pattern.trim().is_empty();
     if single && !all.standby.into_series && !(settings.save_to_file && named) {
-        open_settings(ui);
-        SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_screenshots()));
+        options::open(ui, "screenshot");
         ui.set_info_text(t.invoke_standby_needs_saving());
         return;
     }

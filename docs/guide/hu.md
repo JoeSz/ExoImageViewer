@@ -148,7 +148,7 @@ A PDF és a DjVu oldalanként látszik. Lapozni az ablak alján lehet, vagy **Sh
 
 **A dokumentum szövege:** a **Szerkesztés → Az oldal szövege…** és **Az egész dokumentum szövege…** ablakba írja a szöveget, onnan másolható vagy menthető. Ha egy oldalnak nincs saját szövege (beszkennelt lap), az **AI-képjavító** olvassa ki a képből; ehhez a „Szöveg kiolvasása” modell kell.
 
-**Szövegek, Office-fájlok, e-könyvek:** a **Szöveges dokumentumok** bővítmény egy gombnyomásra töltődik le: **Beállítások → Bővítmények → Kezelés**. Ezeket mutatja:
+**Szövegek, Office-fájlok, e-könyvek:** a **Szöveges dokumentumok** bővítmény egy gombnyomásra töltődik le: **Beállítások → Bővítmények**. Ezeket mutatja:
 
 - Word, Excel, PowerPoint (a régieket is), OpenDocument (LibreOffice), RTF
 - EPUB, FB2 és másolásvédelem nélküli MOBI
@@ -237,7 +237,7 @@ Ha fut nálad **Ollama**, **LM Studio** vagy **Lemonade** egy képet értő mode
 
 ### Internetes modellek
 
-A néző a saját gépeden futó modellekkel dolgozik, és **amíg meg nem engeded, egyetlen kép sem megy ki az internetre**. Ha mégis ilyen modellt szeretnél, az AI-asszisztens vagy az AI-képszerkesztő oldalán a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget. A programnak csak egyetlen része tud kimenni, a **Felhős szolgáltatások** bővítmény. Ha a **Beállítások → Bővítmények → Kezelés** oldalon kikapcsolod, semmi nem küldhető el.
+A néző a saját gépeden futó modellekkel dolgozik, és **amíg meg nem engeded, egyetlen kép sem megy ki az internetre**. Ha mégis ilyen modellt szeretnél, az AI-asszisztens vagy az AI-képszerkesztő oldalán a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget. A programnak csak egyetlen része tud kimenni, a **Felhős szolgáltatások** bővítmény. Ha a **Beállítások → Bővítmények** oldalon kikapcsolod, semmi nem küldhető el.
 
 - **OpenAI kulccsal:** add meg az ott kapott API-kulcsot. Minden kép pénzbe kerül. Leír, válaszol, dokumentumot olvas, és képrészt is átrajzol.
 - **A ChatGPT-csomagod** (Plus vagy Pro): válaszd a listában a **ChatGPT**-t, és nyomd meg a **Folytatás a ChatGPT-vel** gombot. A böngésződben megnyílik az OpenAI oldala, ott jelentkezel be és engedélyezed; a jelszavadat a program sosem látja. Külön nem kerül semmibe, a kérdések a csomagod keretéből mennek. A **Használat kezelése** megmutatja, mennyi fogyott, a **Kijelentkezés** visszavonja az engedélyt. A csomag leír és válaszol, de rajzolni nem tud. Hogy melyik csomaghoz és melyik országban jár, azt az OpenAI dönti el.
@@ -373,7 +373,7 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 
 ![A beállítások](pictures/general-hu.webp)
 
-A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a skin látszik azonnal.
+A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a skin és a színei látszanak azonnal. A bal felső keresőmező oldalt és egyes beállítást is megtalál a neve alapján.
 
 | Oldal | Mit találsz ott |
 |---|---|
@@ -388,7 +388,7 @@ A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a sk
 | **Készenlét** | billentyűk mindegyik fajta képernyőképhez |
 | **Kedvenc mappák** | a tíz mappa a **Ctrl** és az **Alt** + szám billentyűkhöz |
 | **Rendszer** | Start menü és „Megnyitás ezzel”, és hogy melyik fájlban vannak a beállítások |
-| **Bővítmények** | a **Kezelés** kapcsolja ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van |
+| **Bővítmények** | itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van |
 | **Állapot** | mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be |
 
 ![Az eszköztár gombjainak kiválasztása](pictures/toolbar-hu.webp)
@@ -480,9 +480,13 @@ További funkciók az **Eszközök → Bővítmények** menüben, vagy további 
 
 ### Lehet más színeket és ikonokat?
 
-![Négy a tizenhat skinből](pictures/skins-hu.webp)
+![Négy a tizenhét skinből](pictures/skins-hu.webp)
 
-Igen: **Beállítások → Megjelenés**. A programmal tizenhat skin jön. Az **Éjkék** (sötét), a **Papír** (világos) és a **Nagy kontraszt** a színeket cseréli, a **Vonalas ikonok** az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A **Szalon** a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
+Igen: **Beállítások → Megjelenés**. A programmal tizenhét skin jön. Az **Éjkék** (sötét), a **Papír** (világos) és a **Nagy kontraszt** a színeket cseréli, a **Vonalas ikonok** az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A **Szalon** a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
+
+**Egy skin minden színét te magad is átírhatod**, bármikor: **Beállítások → Megjelenés → A skin színei**. Kattints egy színre, és válassz másikat, vagy írd be így: `#c58be6`. Minden ablakon azonnal látszik, és az **OK** után marad meg. Minden skin megőrzi a saját változtatásait, külön a világos és külön a sötét kinézethez; a mellette lévő gomb eltünteti őket. A skin fájljaihoz a program nem nyúl.
+
+**Az ikonok** egy másik skinből is jöhetnek: **Beállítások → Megjelenés → Ikonok**. A színek a kiválasztott skinéi maradnak.
 
 ### Mi van valójában egy fájlban?
 
@@ -498,7 +502,7 @@ Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a
 
 ### Linuxon nem indul el
 
-A letöltött fájlnál előbb engedélyezni kell a futtatást: `chmod +x FÁJL`, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.
+A letöltött fájlnál előbb engedélyezni kell a futtatást: `chmod +x FÁJL`, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6.8 vagy újabb és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.
 
 ### Normál program vagy AppImage?
 

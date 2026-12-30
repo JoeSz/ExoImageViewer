@@ -66,10 +66,7 @@ pub fn connect(ui: &MainWindow, saved: &[String], own: &[OwnButton]) {
             start_own(&ui, id);
         }
     });
-    ui.on_open_toolbar_settings(when_free(ui, |ui| {
-        open_settings(ui);
-        SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_tools()));
-    }));
+    ui.on_open_toolbar_settings(when_free(ui, |ui| options::open(ui, "toolbar")));
 }
 
 /// Starts the program of a button; after the question about unsaved changes if it gets the file.
@@ -276,7 +273,7 @@ fn connect_form(window: &SettingsWindow) {
                 rows.row_count() - 1
             }
         };
-        window.invoke_choose_tool(place as i32);
+        window.set_wanted_tool(place as i32);
     }));
 }
 

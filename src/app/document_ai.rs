@@ -81,7 +81,7 @@ fn create() -> Result<DocumentWindow, slint::PlatformError> {
     window.on_save(save);
     window.on_settings(|| {
         if let Some(ui) = editors::window() {
-            plugins::show_settings(&ui, crate::plugins::ASSISTANT);
+            options::open_plugin(&ui, crate::plugins::ASSISTANT);
         }
     });
     window.on_closed(|| {

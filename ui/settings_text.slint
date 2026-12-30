@@ -1,0 +1,121 @@
+// The texts of the settings that stand on the common pages: src/app/options.rs lists them. (Here, so that they are translated like all the
+// others.)
+
+export global SettingsText {
+    // General
+    out property <string> language: @tr("Language");
+    out property <string> system-language: @tr("System language");
+    out property <string> order: @tr("Order of the images");
+    out property <string> by-name: @tr("By name");
+    out property <string> by-time: @tr("By modification time");
+    out property <string> wheel: @tr("Mouse wheel");
+    out property <string> wheel-pages: @tr("Wheel: next image, Ctrl + wheel: zoom");
+    out property <string> wheel-zooms: @tr("Wheel: zoom, Ctrl + wheel: next image");
+    out property <string> memory: @tr("Memory for loading ahead");
+    out property <string> memory-what: @tr("In MB. More images are ready when you page; it counts from the next start.");
+    out property <string> browser: @tr("Image browser");
+    out property <string> browser-what: @tr("Ctrl+Shift+B opens the folder of the image in it.");
+    out property <string> again: @tr("After the last image, start again with the first");
+    out property <string> esc: @tr("Esc quits the program");
+    out property <string> single: @tr("Only one running program");
+    out property <string> single-what: @tr("A second start opens its image in the window that is there. It counts from the next start.");
+    // View
+    out property <string> window: @tr("Window");
+    out property <string> window-size: @tr("Window size");
+    out property <string> window-fits: @tr("Fits the image (at most the free screen)");
+    out property <string> window-stays: @tr("Stays as I set it");
+    out property <string> least: @tr("Smallest area for the image");
+    out property <string> least-what: @tr("In pixels, when the window fits the image.");
+    out property <string> menubar: @tr("Show the menu bar");
+    out property <string> toolbar: @tr("Show the toolbar");
+    out property <string> statusbar: @tr("Show the status bar");
+    out property <string> strip: @tr("Show the thumbnail strip");
+    out property <string> image: @tr("Image");
+    out property <string> exact: @tr("Exact colours");
+    out property <string> exact-what: @tr("As the colour profiles of the picture and of the monitor say. The picture itself does not change.");
+    out property <string> around: @tr("Around the image");
+    out property <string> as-program: @tr("As the program");
+    out property <string> white: @tr("White");
+    out property <string> black: @tr("Black");
+    out property <string> grey: @tr("Grey");
+    out property <string> own-colour: @tr("Own colour");
+    out property <string> transparent: @tr("Transparent areas");
+    out property <string> squares: @tr("Squares");
+    out property <string> as-around: @tr("As around the image");
+    out property <string> magnifier: @tr("Width of the magnifier");
+    out property <string> magnifier-what: @tr("In pixels. It is there while you hold Z.");
+    out property <string> hud-position: @tr("Type and position on the image");
+    out property <string> hud-date: @tr("File date on the image");
+    // Appearance
+    out property <string> look: @tr("Look of buttons and lists");
+    out property <string> as-system: @tr("As the system");
+    out property <string> see-through: @tr("Slightly see-through menus");
+    out property <string> without-skin: @tr("Without");
+    // The pages that only the viewer has
+    out property <string> page-toolbar: @tr("Toolbar");
+    out property <string> page-types: @tr("File types");
+    out property <string> page-saving: @tr("Saving");
+    out property <string> page-screenshot: @tr("Screenshot");
+    out property <string> page-plugins: @tr("Plugins");
+    out property <string> tools-names: @tr("Buttons of the toolbar");
+    out property <string> tools-add: @tr("Add a button…");
+    out property <string> types-more: @tr("Further endings");
+    out property <string> types-videos: @tr("Videos");
+    out property <string> types-documents: @tr("Documents");
+    out property <string> programs-edit: @tr("Programs for \"Edit\" (Ctrl+E)");
+    out property <string> plugins-folder: @tr("Folder of the plugins");
+    // Saving
+    out property <string> ask: @tr("Ask for these options at \"Save as\"");
+    out property <string> ask-what: @tr("Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss.");
+    out property <string> jpeg: @tr("JPEG quality");
+    out property <string> jpeg-what: @tr("From 1 to 100. Below 80 it can be seen.");
+    out property <string> png: @tr("PNG compression");
+    out property <string> png-what: @tr("The picture is always the same, only the size of the file differs.");
+    out property <string> fast: @tr("Fast");
+    out property <string> normal: @tr("Normal");
+    out property <string> best: @tr("Best (slow)");
+    out property <string> webp-lossless: @tr("WebP without quality loss");
+    out property <string> webp: @tr("WebP quality");
+    // Favourite folders
+    out property <string> favourites-what: @tr("Favourite folders: Ctrl+number copies the image there, Alt+number moves it.");
+    // Screenshot
+    out property <string> by: @tr("Taken by");
+    out property <string> by-itself: @tr("Automatic (best for this desktop)");
+    out property <string> by-kwin: @tr("KWin directly (KDE)");
+    out property <string> by-portal: @tr("Desktop portal (GNOME, COSMIC …)");
+    out property <string> by-program: @tr("Another program");
+    out property <string> command: @tr("Its command");
+    out property <string> command-what: @tr("{{file}} = where to save, {{what}} = all, monitor, window or area");
+    out property <string> pointer: @tr("With the mouse pointer");
+    out property <string> wait: @tr("Seconds to wait");
+    out property <string> wait-what: @tr("When waiting is switched on in the menu.");
+    out property <string> after: @tr("After a screenshot");
+    out property <string> show: @tr("Show it here");
+    out property <string> copy: @tr("Copy it to the clipboard");
+    out property <string> save: @tr("Save it to a file");
+    out property <string> file-type: @tr("File type");
+    out property <string> file-type-what: @tr("The quality is that of the page \"Saving\".");
+    out property <string> folder: @tr("Folder");
+    out property <string> file-name: @tr("File name");
+    out property <string> file-name-what: @tr("The date: %Y %m %d %H %M %S");
+    out property <string> rect: @tr("Fixed rectangle");
+    out property <string> rect-what: @tr("In pixels, on the picture of all monitors: take one, select the part, and press the button.");
+    out property <string> rect-none: @tr("There is no selection in the picture.");
+    out property <string> rect-button: @tr("From the selection");
+    out property <string> rect-place: @tr("Place (X × Y)");
+    out property <string> rect-size: @tr("Size (W × H)");
+    out property <string> series: @tr("Series");
+    out property <string> series-what: @tr("Timed from the menu, or with --screenshot all --series.");
+    out property <string> series-folder: @tr("Folder of the series");
+    out property <string> series-name-what: @tr("### = number");
+    // System
+    out property <string> integrate: @tr("Integrate into the system");
+    out property <string> integrate-remove: @tr("Remove integration");
+    out property <string> settings-file: @tr("File of the settings");
+    out property <string> open-folder: @tr("Open folder");
+    out property <string> stand-by: @tr("Stand-by");
+    out property <string> stand-by-what: @tr("Tools → Screenshot → Stand by: the window goes away, and every press of these keys saves a picture. An empty field: no keys for it.");
+    out property <string> stand-by-examples: @tr("Examples: Ctrl+Print, Ctrl+Alt+F9. The Print key does not reach the window: type it, or choose another one.");
+    out property <string> stand-by-series: @tr("Number the pictures in the folder of the series");
+    out property <string> stand-by-timed: @tr("The timed series is taken as it was set the last time in Tools → Screenshot → Timed series…");
+}

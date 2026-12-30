@@ -150,7 +150,7 @@
 <p><img src="pictures/document-hu.webp" alt="Egy PDF-fájl, oldalanként"></p>
 <p>A PDF és a DjVu oldalanként látszik. Lapozni az ablak alján lehet, vagy <strong>Shift + görgővel</strong>; a <strong>Ctrl+G</strong> egy megadott oldalra ugrik. A görgő magában itt is a következő fájlra lép. Egy oldal képként is elmenthető, és nyomtatható.</p>
 <p><strong>A dokumentum szövege:</strong> a <strong>Szerkesztés → Az oldal szövege…</strong> és <strong>Az egész dokumentum szövege…</strong> ablakba írja a szöveget, onnan másolható vagy menthető. Ha egy oldalnak nincs saját szövege (beszkennelt lap), az <strong>AI-képjavító</strong> olvassa ki a képből; ehhez a „Szöveg kiolvasása” modell kell.</p>
-<p><strong>Szövegek, Office-fájlok, e-könyvek:</strong> a <strong>Szöveges dokumentumok</strong> bővítmény egy gombnyomásra töltődik le: <strong>Beállítások → Bővítmények → Kezelés</strong>. Ezeket mutatja:</p>
+<p><strong>Szövegek, Office-fájlok, e-könyvek:</strong> a <strong>Szöveges dokumentumok</strong> bővítmény egy gombnyomásra töltődik le: <strong>Beállítások → Bővítmények</strong>. Ezeket mutatja:</p>
 <ul>
 <li>Word, Excel, PowerPoint (a régieket is), OpenDocument (LibreOffice), RTF</li>
 <li>EPUB, FB2 és másolásvédelem nélküli MOBI</li>
@@ -222,7 +222,7 @@
 <li>A leírás és a válasz tévedhet. Olvasd el, mielőtt mented.</li>
 </ul>
 <h3 id="internetes-modellek">Internetes modellek</h3>
-<p>A néző a saját gépeden futó modellekkel dolgozik, és <strong>amíg meg nem engeded, egyetlen kép sem megy ki az internetre</strong>. Ha mégis ilyen modellt szeretnél, az AI-asszisztens vagy az AI-képszerkesztő oldalán a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget. A programnak csak egyetlen része tud kimenni, a <strong>Felhős szolgáltatások</strong> bővítmény. Ha a <strong>Beállítások → Bővítmények → Kezelés</strong> oldalon kikapcsolod, semmi nem küldhető el.</p>
+<p>A néző a saját gépeden futó modellekkel dolgozik, és <strong>amíg meg nem engeded, egyetlen kép sem megy ki az internetre</strong>. Ha mégis ilyen modellt szeretnél, az AI-asszisztens vagy az AI-képszerkesztő oldalán a „Meddig mehet a kép” beállításnál válaszd „Az internetre is” lehetőséget. A programnak csak egyetlen része tud kimenni, a <strong>Felhős szolgáltatások</strong> bővítmény. Ha a <strong>Beállítások → Bővítmények</strong> oldalon kikapcsolod, semmi nem küldhető el.</p>
 <ul>
 <li><strong>OpenAI kulccsal:</strong> add meg az ott kapott API-kulcsot. Minden kép pénzbe kerül. Leír, válaszol, dokumentumot olvas, és képrészt is átrajzol.</li>
 <li><strong>A ChatGPT-csomagod</strong> (Plus vagy Pro): válaszd a listában a <strong>ChatGPT</strong>-t, és nyomd meg a <strong>Folytatás a ChatGPT-vel</strong> gombot. A böngésződben megnyílik az OpenAI oldala, ott jelentkezel be és engedélyezed; a jelszavadat a program sosem látja. Külön nem kerül semmibe, a kérdések a csomagod keretéből mennek. A <strong>Használat kezelése</strong> megmutatja, mennyi fogyott, a <strong>Kijelentkezés</strong> visszavonja az engedélyt. A csomag leír és válaszol, de rajzolni nem tud. Hogy melyik csomaghoz és melyik országban jár, azt az OpenAI dönti el.</li>
@@ -325,7 +325,7 @@
 </ul>
 <h2 id="a-beállítások-oldalanként">A beállítások oldalanként</h2>
 <p><img src="pictures/general-hu.webp" alt="A beállítások"></p>
-<p>A <strong>Ctrl+,</strong> nyitja meg. Amit választasz, az <strong>OK</strong> után érvényes; csak a skin látszik azonnal.</p>
+<p>A <strong>Ctrl+,</strong> nyitja meg. Amit választasz, az <strong>OK</strong> után érvényes; csak a skin és a színei látszanak azonnal. A bal felső keresőmező oldalt és egyes beállítást is megtalál a neve alapján.</p>
 <div class="table"><table>
 <thead><tr><th>Oldal</th><th>Mit találsz ott</th></tr></thead>
 <tbody>
@@ -340,7 +340,7 @@
 <tr><td><strong>Készenlét</strong></td><td>billentyűk mindegyik fajta képernyőképhez</td></tr>
 <tr><td><strong>Kedvenc mappák</strong></td><td>a tíz mappa a <strong>Ctrl</strong> és az <strong>Alt</strong> + szám billentyűkhöz</td></tr>
 <tr><td><strong>Rendszer</strong></td><td>Start menü és „Megnyitás ezzel”, és hogy melyik fájlban vannak a beállítások</td></tr>
-<tr><td><strong>Bővítmények</strong></td><td>a <strong>Kezelés</strong> kapcsolja ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van</td></tr>
+<tr><td><strong>Bővítmények</strong></td><td>itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van</td></tr>
 <tr><td><strong>Állapot</strong></td><td>mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be</td></tr>
 </tbody></table></div>
 <p><img src="pictures/toolbar-hu.webp" alt="Az eszköztár gombjainak kiválasztása"></p>
@@ -417,8 +417,10 @@
 <h3 id="mik-azok-a-bővítmények">Mik azok a bővítmények?</h3>
 <p>További funkciók az <strong>Eszközök → Bővítmények</strong> menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A <strong>Szöveges dokumentumok</strong> a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a letöltött fájlja a <code>plugins/text-documents/downloaded</code> mappába kerül. A többit mások készítik, egy ilyen bővítmény egy mappa: a <strong>Beállítások → Bővítmények</strong> oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.hu.md">plugins.md</a>.</p>
 <h3 id="lehet-más-színeket-és-ikonokat">Lehet más színeket és ikonokat?</h3>
-<p><img src="pictures/skins-hu.webp" alt="Négy a tizenhat skinből"></p>
-<p>Igen: <strong>Beállítások → Megjelenés</strong>. A programmal tizenhat skin jön. Az <strong>Éjkék</strong> (sötét), a <strong>Papír</strong> (világos) és a <strong>Nagy kontraszt</strong> a színeket cseréli, a <strong>Vonalas ikonok</strong> az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A <strong>Szalon</strong> a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az <strong>OK</strong> után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a <strong>Mappa megnyitása</strong> gombbal megnyíló mappába kell tenni. Így készül: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md">skins.md</a>. Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.</p>
+<p><img src="pictures/skins-hu.webp" alt="Négy a tizenhét skinből"></p>
+<p>Igen: <strong>Beállítások → Megjelenés</strong>. A programmal tizenhét skin jön. Az <strong>Éjkék</strong> (sötét), a <strong>Papír</strong> (világos) és a <strong>Nagy kontraszt</strong> a színeket cseréli, a <strong>Vonalas ikonok</strong> az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A <strong>Szalon</strong> a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az <strong>OK</strong> után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a <strong>Mappa megnyitása</strong> gombbal megnyíló mappába kell tenni. Így készül: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md">skins.md</a>. Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.</p>
+<p><strong>Egy skin minden színét te magad is átírhatod</strong>, bármikor: <strong>Beállítások → Megjelenés → A skin színei</strong>. Kattints egy színre, és válassz másikat, vagy írd be így: <code>#c58be6</code>. Minden ablakon azonnal látszik, és az <strong>OK</strong> után marad meg. Minden skin megőrzi a saját változtatásait, külön a világos és külön a sötét kinézethez; a mellette lévő gomb eltünteti őket. A skin fájljaihoz a program nem nyúl.</p>
+<p><strong>Az ikonok</strong> egy másik skinből is jöhetnek: <strong>Beállítások → Megjelenés → Ikonok</strong>. A színek a kiválasztott skinéi maradnak.</p>
 <h3 id="mi-van-valójában-egy-fájlban">Mi van valójában egy fájlban?</h3>
 <p><img src="pictures/hex-hu.webp" alt="Egy fotó bájtjai, a részei színezve"></p>
 <p>Az <strong>Eszközök → A fájl bájtjai (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (<code>FF D8</code>), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz.</p>
@@ -426,7 +428,7 @@
 <h3 id="küld-valamit-az-internetre">Küld valamit az internetre?</h3>
 <p>Magától nem. Három dolog használ hálózatot, és csak akkor, ha megnyomod a gombját: a fotó térképe (OpenStreetMap), az újabb verzió keresése és letöltése (GitHub), valamint az AI-modellek letöltése (Hugging Face, Python Package Index). A képeid nem mennek el a gépedről. Egy kivétel lehet, és csak akkor, ha te engedélyezed: az AI-asszisztens „Meddig mehet a kép” beállítása alapból csak ezt a gépet engedi, de megengedheted a saját hálózatodat vagy az internetet is.</p>
 <h3 id="linuxon-nem-indul-el">Linuxon nem indul el</h3>
-<p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6 és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
+<p>A letöltött fájlnál előbb engedélyezni kell a futtatást: <code>chmod +x FÁJL</code>, vagy a fájlkezelőben a tulajdonságainál. A normál programnak a rendszerből kell a Qt 6.8 vagy újabb és a fontconfig. Ha valami hiányzik, egy ablak megmondja, mi az, és mutatja a telepítő parancsot. Az AppImage-ben ezek a könyvtárak benne vannak.</p>
 <h3 id="normál-program-vagy-appimage">Normál program vagy AppImage?</h3>
 <p>A normál program két fájl egy mappában: az <code>exoimageviewer</code>, ezt indítod, és mellette az <code>exoimageviewer.app</code>. Gyorsabban indul, kevesebb memóriát használ, és a rendszer Qt 6-ját használja. Az AppImage egyetlen fájl. Az AppImage magával hozza a Qt-t és a KDE Breeze kinézetét, Qt 6 nélküli rendszerekre. A kinézetet a <strong>Beállítások → Gombok és listák kinézete</strong> sorban változtathatod meg.</p>
 <h3 id="hogyan-kapok-újabb-verziót">Hogyan kapok újabb verziót?</h3>

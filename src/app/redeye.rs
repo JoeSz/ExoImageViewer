@@ -81,7 +81,7 @@ fn automatic(ui: &MainWindow) {
         return;
     }
     let Some((plugin, place)) = plugins::eye_finder() else {
-        return plugins::show_settings(ui, crate::plugins::IMAGE_AI);
+        return options::open_plugin(ui, crate::plugins::IMAGE_AI);
     };
     let Some(image) = with_state(|st| plugins::shown_image(st)) else { return };
     let seen = Arc::clone(&image);

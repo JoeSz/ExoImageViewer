@@ -422,6 +422,11 @@ pub struct Settings {
     pub look: String,
     /// The folder of the skin (docs/skins.md); "" = without.
     pub skin: String,
+    /// Whose icons are shown: "" = those of the skin, "*own" = those of the program, otherwise the folder of another skin.
+    pub icons: String,
+    /// The colours that the user has changed, by the folder of the skin.
+    #[serde(rename = "own-colors")]
+    pub own_colors: BTreeMap<String, crate::skin::OwnColors>,
     /// Linux: the menus let a little of what is behind them through.
     pub see_through_menus: bool,
     /// The wheel alone zooms and Ctrl + wheel pages (normally the other way round).
@@ -547,6 +552,8 @@ impl Default for Settings {
             theme: ThemeChoice::System,
             look: String::new(),
             skin: String::new(),
+            icons: String::new(),
+            own_colors: BTreeMap::new(),
             see_through_menus: true,
             wheel_zooms: false,
             single_instance: false,
@@ -910,6 +917,17 @@ mod tests {
             transparency: Transparency::Black,
             theme: ThemeChoice::Dark,
             skin: "midnight".to_string(),
+            icons: "breeze".to_string(),
+            own_colors: BTreeMap::from([(
+                "midnight".to_string(),
+                crate::skin::OwnColors {
+                    dark: crate::skin::Colors {
+                        accent: Some(crate::skin::Rgb([9, 8, 7])),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+            )]),
             see_through_menus: false,
             wheel_zooms: true,
             single_instance: true,

@@ -10,7 +10,7 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 ### [📖 Használati útmutató](docs/guide/hu.md) · [🛠 Fejlesztőknek](docs/developer/hu.md) · [⬇ Letöltés](#letöltés)
 
 - **Gyors.** Rustban készült, nincs benne böngésző. A következő képeket előre betölti, így lapozáskor nem kell várni. [Megmértük](#mennyire-gyors)
-- **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a tizenhat skin egyikét, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
+- **Testre szabható.** Te választod ki az eszköztár gombjait és a sorrendjüket, a világos vagy sötét kinézetet, a tizenhét skin egyikét, a görgő szerepét és a látható sávokat. Vagy elrejtesz mindent a képen kívül.
 - **Sok formátumot ismer.** JPEG, PNG, WebP, GIF, APNG, TIFF, az iPhone HEIC-fotói, AVIF, JPEG XL, SVG, Photoshop (PSD), Krita, GIMP, PDF, DjVu, RAW fotók és mások; Word, Excel, e-könyvek és szövegek egy gombbal letölthető bővítménnyel; videók a rendszer mpv lejátszójával.
 - **A képeid nálad maradnak.** Az AI-funkciók a saját gépeden futnak. Semmi nem megy az internetre, hacsak nem nyomsz meg egy olyan gombot, ami ezt kéri.
 - **Szabad és nyílt forrású.** GPL-3.0, nincs reklám, nincs fiók, nincs adatgyűjtés. Magyarul, németül és angolul.
@@ -24,7 +24,7 @@ Gyors képnézegető Linuxra, Windowsra és macOS-re. Megnyitod a fotót, végig
 | ![Rajzolás a képre](docs/pictures/draw-hu.webp) | ![Kötegelt feldolgozás](docs/pictures/batch-hu.webp) |
 | **Miben különbözik két kép** | **Animáció a képeidből** |
 | ![Két kép, a különbségek pirosak](docs/guide/pictures/compare-hu.webp) | ![Animáció készítése](docs/guide/pictures/animation-hu.webp) |
-| **Mást rajzol a befestett részre, a saját gépeden** | **Tizenhat skin** |
+| **Mást rajzol a befestett részre, a saját gépeden** | **Tizenhét skin** |
 | ![Előtte és utána](docs/pictures/change-hu.webp) | ![Négy a skinekből](docs/pictures/skins-hu.webp) |
 
 ## Mit tud?
@@ -67,13 +67,14 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 |---|---|
 | Windows 10 / 11 | `exoimageviewer-VERZIÓ-windows-x86_64.zip` |
 | Linux, a rendszer Qt 6-jával | `exoimageviewer-VERZIÓ-linux-x86_64.tar.gz` |
-| Linux, minden egy fájlban | `exoimageviewer-VERZIÓ-linux-x86_64.AppImage` |
+| Linux, tartalék: minden egy fájlban | `exoimageviewer-VERZIÓ-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERZIÓ-macos-arm64.zip` / `…-x86_64.zip` |
 
 - **Windows:** csomagold ki a `.zip`-et, és indítsd az `exoimageviewer.exe`-t. A külön letölthető `.exe` ugyanaz a program a bővítmények (videó, AI) nélkül.
-- **Linux:** csomagold ki a `.tar.gz`-t, és indítsd az `exoimageviewer`-t; az `exoimageviewer.app` és a `plugins` mappa maradjon mellette. Az AppImage-et
-  előbb futtathatóvá kell tenni (`chmod +x FÁJL`). Mindkettőhöz glibc 2.41 vagy újabb kell (Debian 13, Fedora 42, Ubuntu 25.04,
-  Arch …). Ha a Qt 6 hiányzik, egy ablak megmondja, mit kell telepíteni.
+- **Linux:** csomagold ki a `.tar.gz`-t, és indítsd az `exoimageviewer`-t; az `exoimageviewer.app` és a `plugins` mappa maradjon mellette. A rendszerből
+  Qt 6.8 vagy újabb kell hozzá: kipróbálva Ubuntu 26.04, Debian 13, Fedora 44, openSUSE Tumbleweed és Arch alatt. Ha valami hiányzik,
+  egy ablak megmondja, mit kell telepíteni.
+- **AppImage:** csak arra az esetre, ha a normál program nem indul el; saját Qt-t hoz magával. Előbb futtathatóvá kell tenni (`chmod +x FÁJL`).
 - **Windows, macOS:** a fájlok nincsenek aláírva. A rendszer az első indításkor rákérdezhet; a Smart App Control a Windowson
   megtagadhatja az indítást. A macOS-változat magától készül, még senki nem próbálta ki.
 

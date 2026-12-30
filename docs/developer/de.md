@@ -34,7 +34,7 @@ flowchart LR
 | `crates/exoimage-core/` | gemeinsam mit dem [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser): Bilddateien lesen und schreiben (`image_io/`), Dateitypen, kleine Bilder, Erweiterungen finden und ausführen (`plugins/`), Ollama einrichten (`setup/`) |
 | `crates/layered/` | liest die Dateien von Photoshop, Krita, OpenRaster und GIMP; bei GIMP legt es die Ebenen selbst übereinander (`blend.rs`) |
 | `plugins/` | die mitgelieferten Erweiterungen und zwei Beispiele |
-| `skins/` | die mitgelieferten Skins |
+| `../exocommon/` | neben dem Projekt: das Einstellungsfenster und die Skins aller Exo-Programme ([exocommon](https://github.com/JoeSz/exocommon)) |
 | `lang/` | die Übersetzungen |
 | `docs/` | das Benutzerhandbuch (es steckt auch im Programm), diese Seiten, die Anleitungen für Erweiterungen und Skins |
 | `tools/` | die Skripte, die die Pakete erstellen |
@@ -63,11 +63,14 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
 target/debug/exoimageviewer bild.jpg
 ```
+
+`exocommon` ist das gemeinsame Einstellungsfenster aller Exo-Programme; es muss neben dem Ordner des Projekts liegen.
 
 (Unter Linux legt `cargo run` allein die Bibliothek des Programms nicht neben den Starter.)
 
@@ -107,7 +110,7 @@ Nützlich beim Ausprobieren:
 
 Eine Erweiterung lässt sich in jeder Sprache schreiben. Diese ist in Python, für Linux und macOS, und zeigt die Größe des Bildes als Text.
 
-1. **Einstellungen → Erweiterungen → Verwalten → Ordner öffnen.** Legen Sie dort einen Ordner `picture-size` an.
+1. **Einstellungen → Erweiterungen → Ordner öffnen.** Legen Sie dort einen Ordner `picture-size` an.
 2. Legen Sie eine Datei `plugin.toml` hinein:
 
    ```toml

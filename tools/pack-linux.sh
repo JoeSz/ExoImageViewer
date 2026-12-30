@@ -45,7 +45,7 @@ main() {
     files+=(exoimageviewer/plugins/text-documents/plugin.toml)
 
     # The skins: only colours and pictures.
-    bash tools/pack-skins.sh "$folder"
+    bash ../exocommon/tools/pack-skins.sh "$folder"
     files+=(exoimageviewer/skins)
 
     tar --create --format=ustar --owner=0 --group=0 --numeric-owner -C "$OUTPUT" "${files[@]}" | gzip -9 > "$archive.new"

@@ -42,7 +42,7 @@ main() {
         # This one is loaded down on request: only its description comes with the program (src/downloads.rs).
         mkdir -p "$file/plugins/text-documents"
         cp plugins/text-documents/plugin.toml "$file/plugins/text-documents/"
-        bash tools/pack-skins.sh "$file"
+        bash ../exocommon/tools/pack-skins.sh "$file"
     done
     rm -f "$archive"
     cd "$folder"

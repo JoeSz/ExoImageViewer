@@ -2188,6 +2188,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "exocommon"
+version = "0.5.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "toml 1.2.3+spec-1.1.0",
+ "zbus",
+]
+
+[[package]]
+name = "exocommon-build"
+version = "0.5.0"
+
+[[package]]
 name = "exoimage-core"
 version = "0.1.0"
 dependencies = [
@@ -2229,7 +2243,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -2239,6 +2253,8 @@ dependencies = [
  "cpp",
  "cpp_build",
  "directories",
+ "exocommon",
+ "exocommon-build",
  "exoimage-core",
  "fast_image_resize",
  "flate2",
@@ -2266,6 +2282,7 @@ dependencies = [
  "trash",
  "turbojpeg",
  "ureq",
+ "wayland-sys",
  "windows",
  "windows-sys 0.59.0",
  "x11rb",

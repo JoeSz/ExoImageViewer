@@ -1,10 +1,8 @@
 // Setting something up with one question: what is loaded, how much, and where; then the progress. Used by the AI image editor
 // (src/app/image_editor.rs) and for Ollama (src/app/ollama.rs).
 
-import { Theme } from "tr.slint";
-import { Button, LineEdit, ProgressIndicator } from "std-widgets.slint";
-import { ChoiceBox } from "fields.slint";
-import { Hint, Row } from "rows.slint";
+import { ProgressIndicator } from "std-widgets.slint";
+import { Button, ChoiceBox, ExoLook, Hint, LineEdit, Setting } from "@exo/settings.slint";
 
 export component SetUpBox inherits Rectangle {
     // 1 = offered, 2 = the question, 3 = works, 4 = is there.
@@ -43,15 +41,15 @@ export component SetUpBox inherits Rectangle {
     callback remove();
     property <bool> removes;
     property <bool> enough: root.free > root.room[root.choice];
-    border-color: Theme.border;
-    border-width: 1px;
-    border-radius: 6px;
+    background: ExoLook.well;
+    border-radius: 9px;
 
     VerticalLayout {
-        padding: 10px;
+        padding: 14px;
         spacing: 8px;
-        if root.state == 1: Row {
-            label: root.offer;
+        if root.state == 1: Setting {
+            plain: true;
+            name: root.offer;
             VerticalLayout {
                 alignment: center;
                 Button {
@@ -75,12 +73,12 @@ export component SetUpBox inherits Rectangle {
             }
             Text {
                 text: @tr("Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB.", root.download[root.choice], root.room[root.choice], root.free);
-                color: root.enough ? Theme.foreground : #d43c3c;
+                color: root.enough ? ExoLook.text : ExoLook.bad;
                 font-weight: 700;
                 wrap: word-wrap;
             }
-            if !root.only-models: Row {
-                label: @tr("Folder of the program");
+            if !root.only-models: Setting {
+                name: @tr("Folder of the program");
                 LineEdit {
                     width: 340px;
                     text <=> root.folder;
@@ -96,8 +94,8 @@ export component SetUpBox inherits Rectangle {
                     }
                 }
             }
-            if root.only-models || root.with-models: Row {
-                label: @tr("Folder of the models");
+            if root.only-models || root.with-models: Setting {
+                name: @tr("Folder of the models");
                 LineEdit {
                     width: 340px;
                     text <=> root.models;
@@ -113,15 +111,13 @@ export component SetUpBox inherits Rectangle {
                     }
                 }
             }
-            if root.warning != "": Text {
+            if root.warning != "": Hint {
                 text: root.warning;
-                color: #d43c3c;
-                wrap: word-wrap;
+                bad: true;
             }
-            if !root.enough: Text {
+            if !root.enough: Hint {
                 text: @tr("There is not enough room on the disk. Another folder for models can be chosen under Plugins → Manage.");
-                color: #d43c3c;
-                wrap: word-wrap;
+                bad: true;
             }
             HorizontalLayout {
                 alignment: end;
@@ -146,14 +142,14 @@ export component SetUpBox inherits Rectangle {
             spacing: 8px;
             Text {
                 text: root.stopping ? @tr("Is being stopped…") : root.one-step != "" ? root.one-step : root.step;
-                color: Theme.foreground;
+                color: ExoLook.text;
                 wrap: word-wrap;
             }
             ProgressIndicator {
                 progress: root.share;
             }
-            Row {
-                label: @tr("You can go on working, and close the settings. What has come so far stays if you stop.");
+            Setting {
+                name: @tr("You can go on working, and close the settings. What has come so far stays if you stop.");
                 Button {
                     text: @tr("Stop");
                     enabled: !root.stopping;
@@ -163,8 +159,9 @@ export component SetUpBox inherits Rectangle {
                 }
             }
         }
-        if root.state == 4: Row {
-            label: root.removes ? @tr("Remove all of it? Models and pictures that you have put into its folder go, too: {}", root.folder) : root.there;
+        if root.state == 4: Setting {
+            plain: true;
+            name: root.removes ? @tr("Remove all of it? Models and pictures that you have put into its folder go, too: {}", root.folder) : root.there;
             Button {
                 text: root.removes ? @tr("Yes, remove it") : @tr("Remove…");
                 clicked => {

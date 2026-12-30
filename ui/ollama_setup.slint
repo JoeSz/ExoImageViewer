@@ -1,8 +1,7 @@
 // On the page of the AI assistant: Ollama and a model with one question, and another model for the Ollama that runs
 // (src/app/ollama.rs).
 
-import { Button, CheckBox, LineEdit } from "std-widgets.slint";
-import { Hint, Row } from "rows.slint";
+import { Button, Hint, LineEdit, Setting, Switch } from "@exo/settings.slint";
 import { SetUpBox } from "set_up.slint";
 
 export component OllamaSetup inherits VerticalLayout {
@@ -33,7 +32,6 @@ export component OllamaSetup inherits VerticalLayout {
     callback browse(bool);
     callback load-model(string);
     property <string> typed;
-    spacing: 8px;
 
     if root.state >= 2 || (root.state == 1 && root.none-found): SetUpBox {
         state: root.state;
@@ -74,12 +72,12 @@ export component OllamaSetup inherits VerticalLayout {
             root.remove();
         }
     }
-    if root.state == 4: CheckBox {
-        text: @tr("Start Ollama by itself when it is needed");
+    if root.state == 4: Switch {
+        name: @tr("Start Ollama by itself when it is needed");
         checked <=> root.by-itself;
     }
-    if root.runs && root.state != 2 && root.state != 3: Row {
-        label: @tr("Load another model (its name on ollama.com)");
+    if root.runs && root.state != 2 && root.state != 3: Setting {
+        name: @tr("Load another model (its name on ollama.com)");
         LineEdit {
             width: 230px;
             placeholder-text: "qwen3.5:9b";
@@ -99,9 +97,8 @@ export component OllamaSetup inherits VerticalLayout {
             }
         }
     }
-    if root.problem != "": Text {
+    if root.problem != "": Hint {
         text: root.problem;
-        color: #d43c3c;
-        wrap: word-wrap;
+        bad: true;
     }
 }

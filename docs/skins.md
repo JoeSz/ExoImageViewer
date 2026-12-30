@@ -5,7 +5,7 @@ English · [Magyar](skins.hu.md) · [Deutsch](skins.de.md)
 A skin changes the colours and the icons of the program. It is a folder with a file `skin.toml` and, if you like, a folder `icons`. There is no
 program in it, only colours and pictures. ExoImageViewer, ExoImageBrowser and ExoMotion read the same format, so one skin works in all three.
 
-![Four of the sixteen skins](guide/pictures/skins-en.webp)
+![Four of the seventeen skins](guide/pictures/skins-en.webp)
 
 The program looks for such folders in `skins` beside its settings file (**Settings → Appearance → Open folder**) and in `skins` beside the program. If both
 have a folder of the same name, the one beside the settings file is taken. The skin is chosen in **Settings → Appearance**.
@@ -52,6 +52,8 @@ one-color = true          # all icons of the skin are drawn in the colour of the
 - A pale `accent` is no problem: where it is the colour of a text, the program makes it darker (or lighter) until it can be read.
 - Colours are written `#rrggbb`. The text on `accent` is black or white, whichever can be read better.
 - If the user has chosen a colour of their own around the image, that one is used and not `canvas`.
+- The user can change every colour in the settings, for the light and for the dark look. That is kept in the settings of the program,
+  `[own-colors."midnight".dark]` with the same names as here, and never written into the skin.
 - A key that the program does not know is ignored. A skin with an `api` that is too new is not used, and the settings say so.
 
 On Linux the buttons, fields and menus take the colours of the skin, too. On Windows and macOS they keep the light or dark colours of the system, and

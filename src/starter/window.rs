@@ -390,13 +390,13 @@ mod tests {
         let Some(font) = system_font() else { return };
         let missing = ["libQt6Core.so.6", "libQt6Gui.so.6", "libQt6Widgets.so.6", "libturbojpeg.so.0"];
         let problem = Problem::Missing(missing.map(str::to_string).to_vec());
-        for (locale, manager, scale) in [("hu", "pacman", 1.0), ("de", "dnf", 1.5), ("en", "apt", 1.0)] {
+        for (locale, manager, scale) in [("hu", "pacman", 1.0), ("de", "dnf", 1.5), ("en", "emerge", 1.0)] {
             let help = Help::new(&problem, Language::of(locale), &|name| name == manager, &|_| true);
             let (picture, buttons) = draw(&help, "", &font, scale).unwrap();
             // With a note it keeps its size.
             let noted = draw(&help, "note", &font, scale).unwrap().0;
             assert_eq!((picture.width(), picture.height()), (noted.width(), noted.height()));
-            assert_eq!(buttons.len(), if manager == "apt" { 1 } else { 3 });
+            assert_eq!(buttons.len(), if manager == "emerge" { 1 } else { 3 });
             for button in &buttons {
                 let [left, top, width, height] = button.area;
                 assert!(left > 0.0 && top + height < picture.height() as f32);

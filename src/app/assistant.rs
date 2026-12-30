@@ -109,7 +109,7 @@ pub fn connect(ui: &MainWindow) {
         }
     });
     ui.on_assistant_use(cloud::show_use);
-    ui.on_assistant_settings(action(ui, |ui| plugins::show_settings(ui, crate::plugins::ASSISTANT)));
+    ui.on_assistant_settings(action(ui, |ui| options::open_plugin(ui, crate::plugins::ASSISTANT)));
 }
 
 /// Tells the one that works to stop.

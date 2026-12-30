@@ -149,7 +149,7 @@
 <p><img src="pictures/document-en.webp" alt="A PDF file, page by page"></p>
 <p>PDF and DjVu files are shown page by page. Change the page at the bottom of the window or with <strong>Shift + wheel</strong>; <strong>Ctrl+G</strong> goes to a page. The wheel alone goes to the next file, as everywhere. A page can be saved as a picture or printed.</p>
 <p><strong>The text of a document:</strong> <strong>Edit → Text of the page…</strong> and <strong>Text of the whole document…</strong> put the text into a window, where you can copy or save it. If a page has no text of its own (a scan), the <strong>AI image tools</strong> read it from the picture; they need the model &quot;Read the text&quot; for that.</p>
-<p><strong>Texts, office files, e-books:</strong> the plugin <strong>Text documents</strong> is loaded with one button: <strong>Settings → Plugins → Manage</strong>. It shows:</p>
+<p><strong>Texts, office files, e-books:</strong> the plugin <strong>Text documents</strong> is loaded with one button: <strong>Settings → Plugins</strong>. It shows:</p>
 <ul>
 <li>Word, Excel, PowerPoint (also the old ones), OpenDocument (LibreOffice), RTF</li>
 <li>EPUB, FB2, and MOBI without copy protection</li>
@@ -221,7 +221,7 @@
 <li>Descriptions and answers can be wrong. Read them before you save them.</li>
 </ul>
 <h3 id="models-in-the-internet">Models in the internet</h3>
-<p>The viewer works with models on your own computer, and <strong>no picture goes into the internet unless you allow it</strong>: choose “Into the internet, too” at “The picture may go”, on the page of the AI assistant or of the AI image editor. Only one part of the program can go there, the plugin <strong>Cloud services</strong>. If you switch it off in <strong>Settings → Plugins → Manage</strong>, nothing can be sent at all.</p>
+<p>The viewer works with models on your own computer, and <strong>no picture goes into the internet unless you allow it</strong>: choose “Into the internet, too” at “The picture may go”, on the page of the AI assistant or of the AI image editor. Only one part of the program can go there, the plugin <strong>Cloud services</strong>. If you switch it off in <strong>Settings → Plugins</strong>, nothing can be sent at all.</p>
 <ul>
 <li><strong>OpenAI with a key:</strong> enter the API key that you got there. Each picture costs money. It describes, answers, reads documents and changes a part of a picture.</li>
 <li><strong>Your ChatGPT plan</strong> (Plus or Pro): choose <strong>ChatGPT</strong> in the list and press <strong>Continue with ChatGPT</strong>. The page of OpenAI opens in your browser, where you sign in and allow it; the program never sees your password. There are no further costs, what you ask counts for the limits of your plan. <strong>Manage usage</strong> shows how much is used, <strong>Sign out</strong> takes it back. The plan describes and answers, but it does not draw. OpenAI decides for which plans and countries it offers this.</li>
@@ -324,7 +324,7 @@
 </ul>
 <h2 id="the-settings-page-by-page">The settings, page by page</h2>
 <p><img src="pictures/general-en.webp" alt="The settings"></p>
-<p><strong>Ctrl+,</strong> opens them. What you choose counts from <strong>OK</strong> on; only a skin is shown at once.</p>
+<p><strong>Ctrl+,</strong> opens them. What you choose counts from <strong>OK</strong> on; only a skin and its colours are shown at once. The search field at the upper left finds a page or a single setting by its name.</p>
 <div class="table"><table>
 <thead><tr><th>Page</th><th>What you find there</th></tr></thead>
 <tbody>
@@ -339,7 +339,7 @@
 <tr><td><strong>Stand-by</strong></td><td>the keys for each kind of screenshot</td></tr>
 <tr><td><strong>Favourite folders</strong></td><td>the ten folders for <strong>Ctrl</strong> and <strong>Alt</strong> with a number</td></tr>
 <tr><td><strong>System</strong></td><td>start menu and “Open with”, and in which file the settings are</td></tr>
-<tr><td><strong>Plugins</strong></td><td><strong>Manage</strong> switches them on and off; below it every plugin that has something to set has a page of its own</td></tr>
+<tr><td><strong>Plugins</strong></td><td>switches them on and off; below it every plugin that has something to set has a page of its own</td></tr>
 <tr><td><strong>Status</strong></td><td>what the program uses from the system, whether it is there, and how to get it</td></tr>
 </tbody></table></div>
 <p><img src="pictures/toolbar-en.webp" alt="Choosing the buttons of the toolbar"></p>
@@ -416,8 +416,10 @@
 <h3 id="what-are-plugins">What are plugins?</h3>
 <p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. <strong>Text documents</strong> can be loaded with a button on the page &quot;Manage&quot;, and removed there; the loaded file goes into the folder <code>plugins/text-documents/downloaded</code>. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
 <h3 id="can-it-have-other-colours-and-icons">Can it have other colours and icons?</h3>
-<p><img src="pictures/skins-en.webp" alt="Four of the sixteen skins"></p>
-<p>Yes: <strong>Settings → Appearance</strong>. Sixteen skins come with the program. <strong>Midnight</strong> (dark), <strong>Paper</strong> (light) and <strong>High contrast</strong> change the colours, <strong>Line icons</strong> the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. <strong>Szalon</strong> is the look of the image browser (ExoImageBrowser). A click shows one at once, but it is only kept with <strong>OK</strong>. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that <strong>Open folder</strong> shows. How to make one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md">skins.md</a>. On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.</p>
+<p><img src="pictures/skins-en.webp" alt="Four of the seventeen skins"></p>
+<p>Yes: <strong>Settings → Appearance</strong>. Seventeen skins come with the program. <strong>Midnight</strong> (dark), <strong>Paper</strong> (light) and <strong>High contrast</strong> change the colours, <strong>Line icons</strong> the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. <strong>Szalon</strong> is the look of the image browser (ExoImageBrowser). A click shows one at once, but it is only kept with <strong>OK</strong>. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that <strong>Open folder</strong> shows. How to make one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md">skins.md</a>. On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.</p>
+<p><strong>You can change every colour of a skin yourself</strong>, at any time: <strong>Settings → Appearance → Colours of this skin</strong>. Click a colour and choose another one, or type it as <code>#c58be6</code>. All windows show it at once, and it is kept with <strong>OK</strong>. Every skin keeps its own changes, for the light and for the dark look, and a button beside it takes them away again. The files of the skin are not touched.</p>
+<p><strong>The icons</strong> can be those of another skin: <strong>Settings → Appearance → Icons</strong>. The colours stay those of the chosen skin.</p>
 <h3 id="what-is-really-in-a-file">What is really in a file?</h3>
 <p><img src="pictures/hex-en.webp" alt="The bytes of a photo, its parts in colour"></p>
 <p><strong>Tools → Bytes of the file (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (<code>FF D8</code>), go to an address, and select with the mouse and copy.</p>
@@ -425,7 +427,7 @@
 <h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>
 <p>No, not by itself. Three things use the network, and only when you press their button: the map of a photo (OpenStreetMap), looking for and loading a newer version (GitHub), and loading the AI models (Hugging Face, Python Package Index). Your pictures do not leave your computer. There is one possible exception, and only if you allow it: “The picture may go” in the settings of the AI assistant is limited to this computer at first, but you can allow your own network or the internet.</p>
 <h3 id="it-does-not-start-on-linux">It does not start on Linux</h3>
-<p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
+<p>A downloaded file must first be allowed to run: <code>chmod +x FILE</code>, or in its properties in the file manager. The normal program needs Qt 6.8 or newer and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.</p>
 <h3 id="normal-program-or-appimage">Normal program or AppImage?</h3>
 <p>The normal program is two files in one folder: <code>exoimageviewer</code>, which you start, and <code>exoimageviewer.app</code> beside it. It starts faster, needs less memory and uses the Qt 6 of the system. The AppImage is one single file. The AppImage brings Qt and the Breeze look of KDE with it, for systems without Qt 6. <strong>Settings → Look of buttons and lists</strong> changes the look.</p>
 <h3 id="how-do-i-get-a-newer-version">How do I get a newer version?</h3>

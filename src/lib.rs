@@ -13,8 +13,11 @@ use clap::{Parser, ValueEnum};
 
 // Pulls in the Rust code that build.rs generated from ui/main.slint (MainWindow, Tr, ...).
 slint::include_modules!();
+// The settings window that all Exo programs have (../exocommon): ties its lines to `SettingsWindow`.
+exocommon::settings_window!(SettingsWindow);
 
 // Shared with ExoImageBrowser (crates/exoimage-core); known here under their old names.
+use exocommon::skin;
 use exoimage_core::plugins::{messages, shared_memory};
 #[cfg(test)]
 use exoimage_core::test_fixtures;
@@ -64,7 +67,6 @@ mod sealed;
 mod settings;
 mod shared_models;
 mod single_instance;
-mod skin;
 mod theme;
 mod thumbs;
 mod toolbar;

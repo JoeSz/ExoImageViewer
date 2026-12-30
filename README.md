@@ -10,7 +10,7 @@ one program, without installing anything.
 ### [📖 User guide](docs/guide/en.md) · [🛠 For developers](docs/developer/en.md) · [⬇ Download](#download)
 
 - **Fast.** Written in Rust, without a browser inside. The next pictures are loaded ahead, so paging does not wait. [Measured](#how-fast-is-it)
-- **Configurable.** Choose the buttons of the toolbar and their order, light or dark, one of sixteen skins, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
+- **Configurable.** Choose the buttons of the toolbar and their order, light or dark, one of seventeen skins, what the mouse wheel does, which bars are seen. Or hide everything but the picture.
 - **Compatible.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC of iPhones, AVIF, JPEG XL, SVG, Photoshop (PSD), Krita, GIMP, PDF, DjVu, RAW photos and more; Word, Excel, e-books and texts with a plugin that is loaded on request; videos with the mpv of your system.
 - **Private.** The AI functions run on your own computer. Nothing goes into the internet unless you press a button for it.
 - **Free and open source.** GPL-3.0, no advertising, no account, no data collection. English, German and Hungarian.
@@ -24,7 +24,7 @@ one program, without installing anything.
 | ![Drawing on a picture](docs/pictures/draw-en.webp) | ![Batch processing](docs/pictures/batch-en.webp) |
 | **What is different between two pictures** | **Animations from your pictures** |
 | ![Two pictures, the differences are red](docs/guide/pictures/compare-en.webp) | ![Making an animation](docs/guide/pictures/animation-en.webp) |
-| **Drawing something else into a painted part, on your own computer** | **Sixteen skins** |
+| **Drawing something else into a painted part, on your own computer** | **Seventeen skins** |
 | ![Before and after](docs/pictures/change-en.webp) | ![Four of the skins](docs/pictures/skins-en.webp) |
 
 ## What it can do
@@ -67,13 +67,14 @@ On the [releases page](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 |---|---|
 | Windows 10 / 11 | `exoimageviewer-VERSION-windows-x86_64.zip` |
 | Linux, with the Qt 6 of the system | `exoimageviewer-VERSION-linux-x86_64.tar.gz` |
-| Linux, everything in one file | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
+| Linux, spare: everything in one file | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
 - **Windows:** unpack the `.zip` and start `exoimageviewer.exe`. The single `.exe` is the same program without the plugins (videos, AI).
-- **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` and `plugins` have to stay beside it. The AppImage has to
-  be made executable first (`chmod +x FILE`). Both need glibc 2.41 or newer (Debian 13, Fedora 42, Ubuntu 25.04,
-  Arch …). If Qt 6 is missing, a window tells what to install.
+- **Linux:** unpack the `.tar.gz` and start `exoimageviewer`; `exoimageviewer.app` and `plugins` have to stay beside it. It needs Qt 6.8 or
+  newer from the system: tried on Ubuntu 26.04, Debian 13, Fedora 44, openSUSE Tumbleweed and Arch. If something is missing, a window
+  tells what to install.
+- **AppImage:** only for when the normal program does not start; it brings its own Qt. Make it executable first (`chmod +x FILE`).
 - **Windows, macOS:** the files are not signed. The system may ask at the first start; Windows with Smart App Control may
   refuse to start it. The macOS version is built automatically and nobody has tried it yet.
 

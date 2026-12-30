@@ -7,8 +7,9 @@ import { ChoiceBox } from "fields.slint";
 import { SlidePanel } from "slide.slint";
 import { Pixels, SkinColors, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
-import { ModelRow, ProgramRow, RectField, PluginRow, SettingsWindow, SkinRow, StatusRow, TypeRow } from "settings_window.slint";
-import { PageEntry } from "page_list.slint";
+import { LoadRow, ModelRow, PluginRow, ProgramRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
+import { SettingsText } from "settings_text.slint";
+import { Exo } from "@exo/settings.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -42,7 +43,7 @@ import { DocumentWindow, FactRow } from "document_window.slint";
 import { SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow } from "secret_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { Icons, SkinColors, SkinRow, ModelRow, PluginAction, PluginName, PageEntry, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, DocumentWindow, FactRow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, RectField, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { Icons, SkinColors, ModelRow, PluginAction, PluginName, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, DocumentWindow, FactRow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, SettingsText, Exo, LoadRow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 export struct SelNumbers {
     x: float,

@@ -3,7 +3,8 @@
 
 import { Icons } from "icons.slint";
 import { Theme } from "tr.slint";
-import { Button, CheckBox, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Button, ExoLook, Toggle } from "@exo/settings.slint";
 
 // One line of the list: a button, or "-", a line between two groups.
 export struct ToolRow {
@@ -284,7 +285,7 @@ component RowSign inherits Rectangle {
 export component ToolList inherits HorizontalLayout {
     in property <[ToolRow]> rows;
     property <int> current;
-    property <length> line-height: 30px;
+    property <length> line-height: 34px;
     // The row that the mouse holds (-1: none) and where the mouse is, from the upper edge of the list.
     property <int> dragged: -1;
     property <length> drag-y;
@@ -296,8 +297,14 @@ export component ToolList inherits HorizontalLayout {
     // A button of the user: the row, or -1 for a new one.
     callback edit(int);
 
+    // The program has added or changed this row: it is chosen and shown.
+    in property <int> wanted;
+    changed wanted => {
+        root.choose(root.wanted);
+    }
+
     // Keeps the chosen row on the screen.
-    public function choose(index: int) {
+    function choose(index: int) {
         root.current = index;
         if (index * root.line-height < -list.content-y) {
             list.content-y = -index * root.line-height;
@@ -323,8 +330,9 @@ export component ToolList inherits HorizontalLayout {
         }
     }
 
-    spacing: 12px;
+    spacing: 16px;
     list := ScrollView {
+        horizontal-scrollbar-policy: always-off;
         horizontal-stretch: 1;
         min-height: 300px;
         VerticalLayout {
@@ -333,8 +341,7 @@ export component ToolList inherits HorizontalLayout {
                 height: root.line-height;
                 border-radius: 4px;
                 clip: true;
-                background: index == root.current ? Theme.accent-background.transparentize(0.75)
-                    : area.has-hover ? Theme.accent-background.transparentize(0.9) : transparent;
+                background: index == root.current ? ExoLook.raised : area.has-hover ? ExoLook.well : transparent;
                 accessible-role: list-item;
                 accessible-label: row.own ? row.name : ToolInfo.name(row.key);
                 area := TouchArea {
@@ -370,20 +377,22 @@ export component ToolList inherits HorizontalLayout {
                     }
                 }
                 if row.key == "-": Rectangle {
-                    x: 62px;
-                    width: parent.width - 82px;
+                    x: 76px;
+                    width: parent.width - 96px;
                     height: 1px;
                     background: Theme.foreground.transparentize(0.5);
                 }
                 if row.key != "-": HorizontalLayout {
                     padding-left: 32px;
                     spacing: 6px;
-                    CheckBox {
-                        width: 26px;
-                        accessible-label: row.own ? row.name : ToolInfo.name(row.key);
-                        checked <=> row.shown;
-                        toggled => {
-                            root.current = index;
+                    VerticalLayout {
+                        alignment: center;
+                        Toggle {
+                            name: row.own ? row.name : ToolInfo.name(row.key);
+                            checked <=> row.shown;
+                            toggled => {
+                                root.current = index;
+                            }
                         }
                     }
                     Rectangle {

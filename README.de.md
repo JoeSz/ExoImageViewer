@@ -10,7 +10,7 @@ zeichnen, umwandeln: alles in einem Programm, ohne etwas zu installieren.
 ### [📖 Benutzerhandbuch](docs/guide/de.md) · [🛠 Für Entwickler](docs/developer/de.md) · [⬇ Herunterladen](#herunterladen)
 
 - **Schnell.** In Rust geschrieben, ohne Browser darin. Die nächsten Bilder werden im Voraus geladen, beim Blättern gibt es kein Warten. [Gemessen](#wie-schnell-ist-er)
-- **Anpassbar.** Sie wählen die Schaltflächen der Werkzeugleiste und ihre Reihenfolge, hell oder dunkel, einen von sechzehn Skins, was das Mausrad tut und welche Leisten zu sehen sind. Oder Sie blenden alles außer dem Bild aus.
+- **Anpassbar.** Sie wählen die Schaltflächen der Werkzeugleiste und ihre Reihenfolge, hell oder dunkel, einen von siebzehn Skins, was das Mausrad tut und welche Leisten zu sehen sind. Oder Sie blenden alles außer dem Bild aus.
 - **Vielseitig.** JPEG, PNG, WebP, GIF, APNG, TIFF, HEIC vom iPhone, AVIF, JPEG XL, SVG, Photoshop (PSD), Krita, GIMP, PDF, DjVu, RAW-Fotos und mehr; Word, Excel, E-Books und Texte mit einer Erweiterung, die auf Wunsch geladen wird; Videos mit dem mpv Ihres Systems.
 - **Ihre Bilder bleiben bei Ihnen.** Die KI-Funktionen laufen auf Ihrem eigenen Computer. Nichts geht ins Internet, solange Sie nicht eine Schaltfläche dafür drücken.
 - **Frei und quelloffen.** GPL-3.0, keine Werbung, kein Konto, keine Datensammlung. Deutsch, Englisch und Ungarisch.
@@ -24,7 +24,7 @@ zeichnen, umwandeln: alles in einem Programm, ohne etwas zu installieren.
 | ![Auf ein Bild zeichnen](docs/pictures/draw-de.webp) | ![Stapelverarbeitung](docs/pictures/batch-de.webp) |
 | **Worin sich zwei Bilder unterscheiden** | **Animationen aus Ihren Bildern** |
 | ![Zwei Bilder, die Unterschiede sind rot](docs/guide/pictures/compare-de.webp) | ![Eine Animation erstellen](docs/guide/pictures/animation-de.webp) |
-| **Etwas anderes in einen übermalten Teil zeichnen, auf Ihrem eigenen Computer** | **Sechzehn Skins** |
+| **Etwas anderes in einen übermalten Teil zeichnen, auf Ihrem eigenen Computer** | **Siebzehn Skins** |
 | ![Vorher und nachher](docs/pictures/change-de.webp) | ![Vier der Skins](docs/pictures/skins-de.webp) |
 
 ## Was er kann
@@ -67,13 +67,14 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoImageViewer/
 |---|---|
 | Windows 10 / 11 | `exoimageviewer-VERSION-windows-x86_64.zip` |
 | Linux, mit dem Qt 6 des Systems | `exoimageviewer-VERSION-linux-x86_64.tar.gz` |
-| Linux, alles in einer Datei | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
+| Linux, Reserve: alles in einer Datei | `exoimageviewer-VERSION-linux-x86_64.AppImage` |
 | macOS (Apple / Intel) | `exoimageviewer-VERSION-macos-arm64.zip` / `…-x86_64.zip` |
 
 - **Windows:** `.zip` entpacken und `exoimageviewer.exe` starten. Die einzelne `.exe` ist dasselbe Programm ohne die Erweiterungen (Videos, KI).
-- **Linux:** `.tar.gz` entpacken und `exoimageviewer` starten; `exoimageviewer.app` und `plugins` müssen daneben bleiben. Das AppImage muss
-  zuerst ausführbar gemacht werden (`chmod +x DATEI`). Beide brauchen glibc 2.41 oder neuer (Debian 13, Fedora 42, Ubuntu 25.04,
-  Arch …). Fehlt Qt 6, sagt ein Fenster, was zu installieren ist.
+- **Linux:** `.tar.gz` entpacken und `exoimageviewer` starten; `exoimageviewer.app` und `plugins` müssen daneben bleiben. Es braucht Qt 6.8
+  oder neuer aus dem System: ausprobiert unter Ubuntu 26.04, Debian 13, Fedora 44, openSUSE Tumbleweed und Arch. Fehlt etwas, sagt ein
+  Fenster, was zu installieren ist.
+- **AppImage:** nur für den Fall, dass das normale Programm nicht startet; es bringt sein eigenes Qt mit. Zuerst ausführbar machen (`chmod +x DATEI`).
 - **Windows, macOS:** Die Dateien sind nicht signiert. Das System kann beim ersten Start nachfragen; Windows mit Smart App Control
   kann den Start verweigern. Die macOS-Version entsteht automatisch, und noch niemand hat sie ausprobiert.
 

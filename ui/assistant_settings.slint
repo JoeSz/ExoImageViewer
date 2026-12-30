@@ -1,12 +1,10 @@
 // The page of the AI assistant in the settings: which server and which models, how far it may go, what the model is asked
 // (src/app/assistant.rs).
 
-import { Theme } from "tr.slint";
-import { Button, LineEdit, TextEdit } from "std-widgets.slint";
-import { ChoiceBox } from "fields.slint";
+import { TextEdit } from "std-widgets.slint";
 import { PlaceChip } from "assistant.slint";
 import { CloudAccount, CloudHint } from "cloud_account.slint";
-import { Hint, Row } from "rows.slint";
+import { Button, ChoiceBox, Hint, LineEdit, Setting } from "@exo/settings.slint";
 
 export component AssistantSettings inherits VerticalLayout {
     in property <bool> looking;
@@ -44,7 +42,6 @@ export component AssistantSettings inherits VerticalLayout {
     callback keep-key(string);
     callback server-chosen();
     callback usual-prompt();
-    spacing: 8px;
 
     if root.looking: Hint {
         text: @tr("Looking for Ollama, LM Studio and Lemonade…");
@@ -52,8 +49,8 @@ export component AssistantSettings inherits VerticalLayout {
     if !root.looking && !root.found: Hint {
         text: @tr("Neither Ollama nor LM Studio nor Lemonade runs on this computer. Start one of them, then look again.");
     }
-    if root.found: Row {
-        label: @tr("Program with the models");
+    if root.found: Setting {
+        name: @tr("Program with the models");
         VerticalLayout {
             alignment: center;
             PlaceChip {
@@ -94,21 +91,20 @@ export component AssistantSettings inherits VerticalLayout {
         }
     }
     // (Without a key or a sign-in a service does not tell its models.)
-    if root.found && root.has-models: Row {
-        label: @tr("Looks at the picture");
+    if root.found && root.has-models: Setting {
+        name: @tr("Looks at the picture");
         ChoiceBox {
             width: 340px;
             model: root.models;
             current-index <=> root.model;
         }
     }
-    if root.found && root.models.length == 0 && root.place != "internet": Text {
+    if root.found && root.models.length == 0 && root.place != "internet": Hint {
         text: @tr("It has no model that understands pictures. A good one for Ollama: qwen3.5:9b");
-        color: #d43c3c;
-        wrap: word-wrap;
+        bad: true;
     }
-    if root.found && root.has-models: Row {
-        label: @tr("Translates from English");
+    if root.found && root.has-models: Setting {
+        name: @tr("Translates from English");
         ChoiceBox {
             width: 340px;
             model: root.translators;
@@ -118,24 +114,24 @@ export component AssistantSettings inherits VerticalLayout {
     if root.found && root.in-cloud > 0: Hint {
         text: @tr("Not in the lists, because they run in the internet: {}", root.in-cloud);
     }
-    Row {
-        label: @tr("Language of the description");
+    Setting {
+        name: @tr("Language of the description");
         ChoiceBox {
             width: 340px;
             model: [@tr("As the program"), "Magyar", "Deutsch", "English"];
             current-index <=> root.language;
         }
     }
-    Row {
-        label: @tr("Size of the picture for the model (longer side)");
+    Setting {
+        name: @tr("Size of the picture for the model (longer side)");
         ChoiceBox {
             width: 340px;
             model: [@tr("1024 pixels: fast"), @tr("2048 pixels"), @tr("4096 pixels"), @tr("As it is: slow, needs much memory")];
             current-index <=> root.side;
         }
     }
-    Row {
-        label: @tr("The picture may go");
+    Setting {
+        name: @tr("The picture may go");
         ChoiceBox {
             width: 340px;
             // (Farther only with the plugin for it, or if it was chosen before.)
@@ -156,8 +152,8 @@ export component AssistantSettings inherits VerticalLayout {
             root.show-plugins();
         }
     }
-    if root.reach > 0: Row {
-        label: @tr("Another address");
+    if root.reach > 0: Setting {
+        name: @tr("Another address");
         LineEdit {
             width: 340px;
             placeholder-text: root.reach == 1 ? "192.168.1.20:11434" : "https://example.com/v1";
@@ -167,12 +163,13 @@ export component AssistantSettings inherits VerticalLayout {
             }
         }
     }
-    if root.problem != "": Text {
+    if root.problem != "": Hint {
         text: root.problem;
-        color: #d43c3c;
-        wrap: word-wrap;
+        bad: true;
     }
     HorizontalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
         alignment: start;
         Button {
             text: @tr("Look again");
@@ -182,16 +179,16 @@ export component AssistantSettings inherits VerticalLayout {
             }
         }
     }
-    Text {
+    Hint {
         text: @tr("What the model is asked (the words in curly brackets are filled in):");
-        color: Theme.foreground;
-        wrap: word-wrap;
     }
     TextEdit {
         height: 96px;
         text <=> root.prompt;
     }
     HorizontalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
         alignment: start;
         Button {
             text: @tr("The usual text");

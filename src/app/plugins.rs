@@ -52,28 +52,12 @@ pub fn connect(ui: &MainWindow) {
     ui.on_cancel_plugin(|| {
         cancel();
     });
-    ui.on_manage_plugins(action(ui, |ui| {
-        open_settings(ui);
-        SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_plugins()));
-    }));
-    ui.on_manage_models(action(ui, |ui| show_settings(ui, crate::plugins::IMAGE_AI)));
+    ui.on_manage_plugins(action(ui, |ui| options::open(ui, "plugins")));
+    ui.on_manage_models(action(ui, |ui| options::open_plugin(ui, crate::plugins::IMAGE_AI)));
     let weak = ui.as_weak();
     ui.on_plugin_settings(move |id| {
         if let Some(ui) = weak.upgrade() {
-            show_settings(&ui, &id);
-        }
-    });
-}
-
-/// The settings with the page of this plugin.
-pub fn show_settings(ui: &MainWindow, id: &str) {
-    open_settings(ui);
-    SETTINGS_WINDOW.with(|w| {
-        if let Some(window) = w.borrow().as_ref() {
-            match window.get_plugins().iter().position(|row| row.id == id) {
-                Some(place) => window.invoke_show_plugin(place as i32),
-                None => window.invoke_show_plugins(),
-            }
+            options::open_plugin(&ui, &id);
         }
     });
 }
@@ -605,7 +589,7 @@ pub fn connect_settings(window: &SettingsWindow) {
     let weak = window.as_weak();
     window.on_plugins_switched(move || {
         if let Some(window) = weak.upgrade() {
-            show_pages(&window);
+            options::plugins_changed(&window);
         }
     });
     let weak = window.as_weak();
@@ -726,20 +710,6 @@ pub fn stop_loading() {
     LOAD.with_borrow(|load| load.iter().for_each(|load| load.stop.store(true, Ordering::Relaxed)));
 }
 
-/// A page for every plugin that is switched on; the one that is open stays, also when it was just switched off.
-fn show_pages(window: &SettingsWindow) {
-    let page = window.get_page();
-    let pages: Vec<PageEntry> = (100..)
-        .zip(window.get_plugins().iter())
-        .filter(|(number, row)| (row.on && row.problem.is_empty()) || *number == page)
-        .map(|(number, row)| PageEntry { title: row.name, page: number })
-        .collect();
-    // (Not anew if nothing has changed: the row under the mouse would be another one.)
-    if pages != window.get_plugin_pages().iter().collect::<Vec<_>>() {
-        window.set_plugin_pages(ModelRc::new(VecModel::from(pages)));
-    }
-}
-
 pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     let language = shown_language();
     let row = |found: crate::plugins::Found| {
@@ -827,10 +797,7 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
     window.set_models_device(i32::from(processor));
     cloud::fill(window);
     models::fill(window);
-    if window.get_page() >= 100 + window.get_plugins().row_count() as i32 {
-        window.invoke_show_plugins();
-    }
-    window.invoke_page_of_plugin();
+    options::plugins_changed(window);
 }
 
 fn chosen(window: &SettingsWindow) -> Switched {

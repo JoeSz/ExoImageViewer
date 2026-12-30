@@ -171,9 +171,6 @@ msgstr "Méretarány megtartása"
 msgid "Discard changes"
 msgstr "Módosítások elvetése"
 
-msgid "The image has unsaved changes. Discard them?"
-msgstr "A képen nem mentett módosítások vannak. Elveted őket?"
-
 # Saving (task 8)
 msgid "The image has unsaved changes."
 msgstr "A képen nem mentett módosítások vannak."
@@ -312,12 +309,6 @@ msgstr "A képhez igazodik (legfeljebb a szabad képernyőterületig)"
 
 msgid "Stays as I set it"
 msgstr "Úgy marad, ahogy beállítom"
-
-msgid "JPEG quality when saving"
-msgstr "JPEG-minőség mentéskor"
-
-msgid "Memory for loading ahead (MB, from the next start)"
-msgstr "Memória az előtöltéshez (MB, a következő indítástól)"
 
 msgid "After the last image, start again with the first"
 msgstr "Az utolsó kép után kezdje újra az elsővel"
@@ -459,14 +450,8 @@ msgstr "Részletek"
 msgid "All properties copied as text"
 msgstr "Minden tulajdonság szövegként a vágólapra másolva"
 
-msgid "General"
-msgstr "Általános"
-
 msgid "Saving"
 msgstr "Mentés"
-
-msgid "Favourite folders"
-msgstr "Kedvenc mappák"
 
 msgid "System"
 msgstr "Rendszer"
@@ -479,9 +464,6 @@ msgstr "A „Mentés másként” kérdezzen rá ezekre a beállításokra"
 
 msgid "Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss."
 msgstr "A Ctrl+S az eredeti fájlt írja felül, a beállítások megkérdezése nélkül. A csak forgatott, tükrözött vagy vágott JPEG-et minőségvesztés nélkül menti."
-
-msgid "Only one running program: a second start opens its image here (from the next start)"
-msgstr "Csak egy futó példány: újabb indításkor a kép ebben az ablakban nyílik meg (a következő indítástól)"
 
 msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and to \"Open with\", and lets KDE allow the screenshot of all monitors. Removing it deletes these two files again."
 msgstr "A program hordozható: telepítés nélkül fut bármelyik mappából. Az integráció csak felveszi a Start menübe és a „Megnyitás ezzel” listába, és így a KDE engedélyezi az összes monitorról készülő képernyőképet. Eltávolításkor ez a két fájl újra törlődik."
@@ -537,9 +519,6 @@ msgstr "Aktív ablak"
 msgid "Area…"
 msgstr "Terület…"
 
-msgid "After a screenshot:"
-msgstr "Képernyőkép után:"
-
 msgid "Show it here"
 msgstr "Megjelenítés itt"
 
@@ -548,9 +527,6 @@ msgstr "Vágólapra másolás"
 
 msgid "Save it to a file"
 msgstr "Mentés fájlba"
-
-msgid "File name (date with %Y %m %d %H %M %S)"
-msgstr "Fájlnév (dátum: %Y %m %d %H %M %S)"
 
 msgid "Screenshot not possible: {}"
 msgstr "Képernyőkép nem készíthető: {}"
@@ -1080,15 +1056,8 @@ msgstr "a metaadatok sérültek, nem módosíthatók"
 msgid "the metadata does not fit into the file"
 msgstr "a metaadatok nem férnek bele a fájlba"
 
-# Series of screenshots (task 22)
-msgid "Series (--screenshot all --series, or timed from the menu):"
-msgstr "Sorozat (--screenshot all --series, vagy időzítve a menüből):"
-
 msgid "Folder of the series"
 msgstr "A sorozat mappája"
-
-msgid "File name (### = number)"
-msgstr "Fájlnév (### = sorszám)"
 
 msgid "Series: {} / {}"
 msgstr "Sorozat: {} / {}"
@@ -1199,13 +1168,6 @@ msgstr "Görgő: lapozás, Ctrl + görgő: nagyítás"
 
 msgid "Wheel: zoom, Ctrl + wheel: next image"
 msgstr "Görgő: nagyítás, Ctrl + görgő: lapozás"
-
-# Edit in other programs (task 26)
-msgid "Image browser (Ctrl+Shift+B)"
-msgstr "Képböngésző (Ctrl+Shift+B)"
-
-msgid "Programs"
-msgstr "Programok"
 
 msgid "The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file."
 msgstr "A Szerkesztés gomb (Ctrl+E) a fájl típusához illő első programot indítja, a mellette lévő nyíl mindet megmutatja. Típus nélkül a program minden fájlhoz jó."
@@ -1991,13 +1953,6 @@ msgstr "A „{}” nem billentyűkombináció: a régi marad. Például: Ctrl+Pr
 msgid "{} (as set for the printer)"
 msgstr "{} (a nyomtató beállítása)"
 
-# Task 39 extras: About, guide, file type of screenshots
-msgid "File type (quality: page \"Saving\")"
-msgstr "Fájltípus (minőség: „Mentés” oldal)"
-
-msgid "PNG (lossless)"
-msgstr "PNG (veszteségmentes)"
-
 msgid "User guide"
 msgstr "Használati útmutató"
 
@@ -2094,9 +2049,6 @@ msgstr "Tallózás"
 msgid "Open folder"
 msgstr "Mappa megnyitása"
 
-msgid "These settings are kept in this file:"
-msgstr "Ezek a beállítások ebben a fájlban vannak:"
-
 msgid "Differences (D)"
 msgstr "Különbségek (D)"
 
@@ -2169,9 +2121,6 @@ msgstr "Kijelölés: szélesség"
 msgid "Selection: height"
 msgstr "Kijelölés: magasság"
 
-msgid "Then the area for the image is at least"
-msgstr "Ilyenkor a kép helye legalább ekkora"
-
 msgid "Around the image"
 msgstr "A kép körül"
 
@@ -2183,9 +2132,6 @@ msgstr "Szürke"
 
 msgid "Own colour"
 msgstr "Saját szín"
-
-msgid "Width of the magnifier (pixels)"
-msgstr "A nagyító szélessége (képpont)"
 
 msgid "Show the toolbar"
 msgstr "Eszköztár megjelenítése"
@@ -2270,15 +2216,6 @@ msgstr "Az időzített sorozat indítása és leállítása"
 
 msgid "With the mouse pointer"
 msgstr "Az egérmutató is legyen a képen"
-
-msgid "Seconds to wait (when switched on in the menu)"
-msgstr "Várakozás másodpercben (ha a menüben be van kapcsolva)"
-
-msgid "W"
-msgstr "Sz"
-
-msgid "H"
-msgstr "M"
 
 msgid "There is no selection in the picture."
 msgstr "A képen nincs kijelölés."
@@ -2577,9 +2514,6 @@ msgstr "Ennek a képkockának a megnyitása új ablakban"
 msgid "Videos: when you stay on one, run through it quickly without sound"
 msgstr "Videók: ha megállsz egynél, hang nélkül gyorsan végigpörög"
 
-msgid "Status"
-msgstr "Állapot"
-
 msgid "What the program uses from the system, and whether it is there:"
 msgstr "Mit használ a program a rendszerből, és megvan-e:"
 
@@ -2709,23 +2643,11 @@ msgstr "{}: ez videó. A videólejátszó bővítmény ki van kapcsolva vagy hi�
 msgid "A program of its own"
 msgstr "Külön program"
 
-msgid "Files"
-msgstr "Fájlok"
-
-msgid "More"
-msgstr "Egyéb"
-
 msgid "AI"
 msgstr "AI"
 
 msgid "Models…"
 msgstr "Modellek…"
-
-msgid "Comes with the program. Plays videos with the mpv of the system, see the page \"Status\"."
-msgstr "A programmal együtt jön. A rendszer mpv-jével játssza le a videókat, lásd az „Állapot” oldalt."
-
-msgid "Comes with the program. Works on this computer only, with the models below: Image → AI."
-msgstr "A programmal együtt jön. Csak ezen a gépen dolgozik, az alábbi modellekkel: Kép → AI."
 
 msgid "Models, loaded from the internet only when you press the button:"
 msgstr "Modellek, csak gombnyomásra töltődnek le az internetről:"
@@ -2799,15 +2721,6 @@ msgstr "A program mellé"
 msgid "{}: no text was found."
 msgstr "{}: nincs benne szöveg."
 
-msgid "Further endings:"
-msgstr "További végződések:"
-
-msgid "Further endings for {}:"
-msgstr "További végződések ({}):"
-
-msgid "Click a type first"
-msgstr "Előbb kattints egy típusra"
-
 msgid "Already there: {}"
 msgstr "Ez már megvan: {}"
 
@@ -2825,9 +2738,6 @@ msgstr "Videók"
 
 msgid "Images"
 msgstr "Képek"
-
-msgid "Manage"
-msgstr "Kezelés"
 
 msgid "Switched on"
 msgstr "Bekapcsolva"
@@ -3261,29 +3171,8 @@ msgstr "Az arcokon nem találtam vörös szemet. Ha mégis van, kattints a pupil
 msgid "it was made for an older version of this program"
 msgstr "a program egy régebbi változatához készült"
 
-msgid "Appearance"
-msgstr "Megjelenés"
-
-msgid "Skin: other colours and icons"
-msgstr "Skin: más színek és ikonok"
-
-msgid "This skin is always light."
-msgstr "Ez a skin mindig világos."
-
-msgid "This skin is always dark."
-msgstr "Ez a skin mindig sötét."
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
-msgstr "A skin egy mappa vagy egy zip fájl, benne egy skin.toml és ha vannak, az ikonok. Ide kerül:"
-
 msgid "Without"
 msgstr "Skin nélkül"
-
-msgid "{} needs a newer version of the program."
-msgstr "A(z) {} skinhez a program újabb változata kell."
-
-msgid "{} cannot be used: {}"
-msgstr "A(z) {} nem használható: {}"
 
 msgid "Change bytes"
 msgstr "Bájtok átírása"
@@ -3768,9 +3657,6 @@ msgstr "Beállítás helyettem…"
 msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
 msgstr "Letöltés: kb. {0} GB. Hely a lemezen: kb. {1} GB, szabad: {2} GB."
 
-msgid "Into this folder: {}"
-msgstr "Ebbe a mappába: {}"
-
 msgid "There is not enough room on the disk. Another folder for models can be chosen under Plugins → Manage."
 msgstr "Nincs elég hely a lemezen. Másik mappát a modelleknek a Bővítmények → Kezelés oldalon választhatsz."
 
@@ -4005,9 +3891,6 @@ msgstr "Titkosított kép nem lehet háttérkép: ahhoz a lemezre kellene írni.
 msgid "Save as (the copy is NOT encrypted)"
 msgstr "Mentés másként (a másolat NEM lesz titkosítva)"
 
-msgid "Exact colours (colour profiles of the picture and of the monitor)"
-msgstr "Pontos színek (a kép és a monitor színprofilja szerint)"
-
 msgid "Colour profile"
 msgstr "Színprofil"
 
@@ -4016,3 +3899,106 @@ msgstr "az ehhez a fájltípushoz való bővítmény ki van kapcsolva (Eszközö
 
 msgid "Comes with the program. Opens the pictures of Photoshop, Krita, GIMP and OpenRaster."
 msgstr "A programmal jön. Megnyitja a Photoshop, a Krita, a GIMP és az OpenRaster képeit."
+
+msgid "### = number"
+msgstr "### = sorszám"
+
+msgid "A second start opens its image in the window that is there. It counts from the next start."
+msgstr "Egy újabb indítás a már nyitott ablakban nyitja meg a képét. A következő indítástól érvényes."
+
+msgid "After a screenshot"
+msgstr "Képernyőkép után"
+
+msgid "As the colour profiles of the picture and of the monitor say. The picture itself does not change."
+msgstr "A kép és a monitor színprofilja szerint. Maga a kép nem változik."
+
+msgid "Buttons of the toolbar"
+msgstr "Az eszköztár gombjai"
+
+msgid "Click a type to give it further endings."
+msgstr "Kattints egy típusra, ha további végződéseket adnál hozzá."
+
+msgid "Ctrl+Shift+B opens the folder of the image in it."
+msgstr "A Ctrl+Shift+B ebben nyitja meg a kép mappáját."
+
+msgid "Exact colours"
+msgstr "Pontos színek"
+
+msgid "File of the settings"
+msgstr "A beállítások fájlja"
+
+msgid "File type"
+msgstr "Fájltípus"
+
+msgid "Folder of the plugins"
+msgstr "A bővítmények mappája"
+
+msgid "From 1 to 100. Below 80 it can be seen."
+msgstr "1 és 100 között. 80 alatt már látszik."
+
+msgid "Further endings"
+msgstr "További végződések"
+
+msgid "Image browser"
+msgstr "Képböngésző"
+
+msgid "In MB. More images are ready when you page; it counts from the next start."
+msgstr "MB-ban. Lapozáskor több kép áll készen; a következő indítástól érvényes."
+
+msgid "In pixels, when the window fits the image."
+msgstr "Képpontban, ha az ablak a képhez igazodik."
+
+msgid "In pixels. It is there while you hold Z."
+msgstr "Képpontban. Addig látszik, amíg a Z-t nyomva tartod."
+
+msgid "Load mpv"
+msgstr "Az mpv letöltése"
+
+msgid "Memory for loading ahead"
+msgstr "Memória az előtöltéshez"
+
+msgid "Models"
+msgstr "Modellek"
+
+msgid "Only one running program"
+msgstr "Csak egy futó példány"
+
+msgid "Programs for \"Edit\" (Ctrl+E)"
+msgstr "Programok a szerkesztéshez (Ctrl+E)"
+
+msgid "Seconds to wait"
+msgstr "Várakozás másodpercben"
+
+msgid "Series"
+msgstr "Sorozat"
+
+msgid "Smallest area for the image"
+msgstr "A kép legkisebb helye"
+
+msgid "The date: %Y %m %d %H %M %S"
+msgstr "A dátum: %Y %m %d %H %M %S"
+
+msgid "The picture is always the same, only the size of the file differs."
+msgstr "A kép mindig ugyanaz, csak a fájl mérete más."
+
+msgid "The quality is that of the page \"Saving\"."
+msgstr "A minőséget a „Mentés” oldalon állítod be."
+
+msgid "Timed from the menu, or with --screenshot all --series."
+msgstr "A menüből időzítve, vagy így: --screenshot all --series."
+
+msgid "When waiting is switched on in the menu."
+msgstr "Ha a menüben be van kapcsolva a várakozás."
+
+msgid "Width of the magnifier"
+msgstr "A nagyító szélessége"
+
+msgid "Window"
+msgstr "Ablak"
+
+# The common settings window
+msgid "Place (X × Y)"
+msgstr "Hely (X × Y)"
+
+msgid "Size (W × H)"
+msgstr "Méret (szélesség × magasság)"

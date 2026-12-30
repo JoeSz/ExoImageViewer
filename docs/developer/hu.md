@@ -34,7 +34,7 @@ flowchart LR
 | `crates/exoimage-core/` | közös az [ExoImageBrowserrel](https://github.com/JoeSz/ExoImageBrowser): képfájlok olvasása és írása (`image_io/`), fájltípusok, kis képek, a bővítmények keresése és futtatása (`plugins/`), az Ollama beállítása (`setup/`) |
 | `crates/layered/` | a Photoshop, a Krita, az OpenRaster és a GIMP fájljait olvassa; az utóbbinál ő rakja egymásra a rétegeket (`blend.rs`) |
 | `plugins/` | a programmal jövő bővítmények és két példa |
-| `skins/` | a programmal jövő skinek |
+| `../exocommon/` | a projekt mellett: az összes Exo program beállítás-ablaka és skinjei ([exocommon](https://github.com/JoeSz/exocommon)) |
 | `lang/` | a fordítások |
 | `docs/` | a használati útmutató (a programba is belefordul), ezek az oldalak, a bővítmények és skinek leírása |
 | `tools/` | a csomagokat készítő szkriptek |
@@ -63,11 +63,14 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
 target/debug/exoimageviewer kep.jpg
 ```
+
+Az `exocommon` az összes Exo program közös beállítás-ablaka; a projekt mappája mellett kell lennie.
 
 (Linuxon a `cargo run` önmagában nem teszi a program könyvtárát az indító mellé.)
 
@@ -107,7 +110,7 @@ Próbálgatáshoz hasznosak:
 
 Bővítmény bármilyen nyelven írható. Ez Pythonban van, Linuxra és macOS-re, és szövegként kiírja a kép méretét.
 
-1. **Beállítások → Bővítmények → Kezelés → Mappa megnyitása.** Készíts ott egy `picture-size` nevű mappát.
+1. **Beállítások → Bővítmények → Mappa megnyitása.** Készíts ott egy `picture-size` nevű mappát.
 2. Tegyél bele egy `plugin.toml` fájlt:
 
    ```toml

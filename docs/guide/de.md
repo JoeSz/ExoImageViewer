@@ -147,7 +147,7 @@ PDF- und DjVu-Dateien werden Seite für Seite gezeigt. Blättern Sie unten im Fe
 
 **Der Text eines Dokuments:** **Bearbeiten → Text der Seite…** und **Text des ganzen Dokuments…** zeigen den Text in einem Fenster, dort können Sie ihn kopieren oder speichern. Hat eine Seite keinen eigenen Text (ein Scan), lesen ihn die **KI-Bildwerkzeuge** aus dem Bild; dafür brauchen sie das Modell „Text auslesen“.
 
-**Texte, Office-Dateien, E-Books:** Die Erweiterung **Textdokumente** laden Sie mit einer Schaltfläche: **Einstellungen → Erweiterungen → Verwalten**. Sie zeigt:
+**Texte, Office-Dateien, E-Books:** Die Erweiterung **Textdokumente** laden Sie mit einer Schaltfläche: **Einstellungen → Erweiterungen**. Sie zeigt:
 
 - Word, Excel, PowerPoint (auch die alten), OpenDocument (LibreOffice), RTF
 - EPUB, FB2 und MOBI ohne Kopierschutz
@@ -236,7 +236,7 @@ Wenn auf Ihrem Computer **Ollama**, **LM Studio** oder **Lemonade** mit einem Mo
 
 ### Modelle im Internet
 
-Der Betrachter arbeitet mit Modellen auf Ihrem eigenen Computer, und **ohne Ihre Erlaubnis geht kein Bild ins Internet**: Wählen Sie dafür auf der Seite des KI-Assistenten oder der KI-Bildbearbeitung bei „Wohin das Bild darf“ „Auch ins Internet“. Nur ein Teil des Programms kann dorthin, die Erweiterung **Cloud-Dienste**. Wenn Sie sie unter **Einstellungen → Erweiterungen → Verwalten** ausschalten, kann gar nichts gesendet werden.
+Der Betrachter arbeitet mit Modellen auf Ihrem eigenen Computer, und **ohne Ihre Erlaubnis geht kein Bild ins Internet**: Wählen Sie dafür auf der Seite des KI-Assistenten oder der KI-Bildbearbeitung bei „Wohin das Bild darf“ „Auch ins Internet“. Nur ein Teil des Programms kann dorthin, die Erweiterung **Cloud-Dienste**. Wenn Sie sie unter **Einstellungen → Erweiterungen** ausschalten, kann gar nichts gesendet werden.
 
 - **OpenAI mit Schlüssel:** Geben Sie den API-Schlüssel ein, den Sie dort bekommen haben. Jedes Bild kostet Geld. Beschreibt, antwortet, liest Dokumente und ändert einen Teil des Bildes.
 - **Ihr ChatGPT-Abo** (Plus oder Pro): Wählen Sie in der Liste **ChatGPT** und drücken Sie **Weiter mit ChatGPT**. In Ihrem Browser öffnet sich die Seite von OpenAI, dort melden Sie sich an und erlauben es; Ihr Passwort sieht das Programm nie. Weitere Kosten entstehen nicht, die Fragen zählen zum Limit Ihres Abos. **Nutzung verwalten** zeigt den Verbrauch, **Abmelden** nimmt die Erlaubnis zurück. Das Abo beschreibt und antwortet, zeichnen kann es nicht. Für welche Abos und Länder das gilt, entscheidet OpenAI.
@@ -372,7 +372,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 ![Die Einstellungen](pictures/general-de.webp)
 
-**Strg+,** öffnet sie. Was Sie wählen, gilt ab **OK**; nur ein Skin ist sofort zu sehen.
+**Strg+,** öffnet sie. Was Sie wählen, gilt ab **OK**; nur ein Skin und seine Farben sind sofort zu sehen. Das Suchfeld links oben findet eine Seite oder eine einzelne Einstellung über ihren Namen.
 
 | Seite | Was Sie dort finden |
 |---|---|
@@ -387,7 +387,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 | **Bereitschaft** | die Tasten für jede Art von Bildschirmfoto |
 | **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl |
 | **System** | Startmenü und „Öffnen mit“, und in welcher Datei die Einstellungen stehen |
-| **Erweiterungen** | **Verwalten** schaltet sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite |
+| **Erweiterungen** | hier schalten Sie sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite |
 | **Status** | was das Programm vom System benutzt, ob es vorhanden ist und wie Sie es bekommen |
 
 ![Die Schaltflächen der Werkzeugleiste auswählen](pictures/toolbar-de.webp)
@@ -479,9 +479,13 @@ Zusätzliche Funktionen unter **Werkzeuge → Erweiterungen** oder weitere Datei
 
 ### Gibt es andere Farben und Symbole?
 
-![Vier der sechzehn Skins](pictures/skins-de.webp)
+![Vier der siebzehn Skins](pictures/skins-de.webp)
 
-Ja: **Einstellungen → Darstellung**. Sechzehn Skins sind beim Programm dabei. **Nachtblau** (dunkel), **Papier** (hell) und **Hoher Kontrast** ändern die Farben, **Linien-Symbole** die Symbole, die übrigen elf (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) beides, mit Pastellfarben. **Salon** ist das Aussehen des Bildbrowsers (ExoImageBrowser). Ein Klick zeigt einen Skin sofort, er bleibt aber erst mit **OK**. Sie können auch eigene machen: Ein Skin ist ein Ordner oder eine Zip-Datei mit einer Textdatei für die Farben und auf Wunsch mit SVG-Symbolen, ein Programm ist nicht darin. Eine Zip-Datei muss nicht entpackt werden, sie kommt einfach in den Ordner, den **Ordner öffnen** zeigt. So entsteht einer: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md). Unter Windows und auf dem Mac behalten Schaltflächen und Eingabefelder die helle oder dunkle Farbe des Systems.
+Ja: **Einstellungen → Darstellung**. Siebzehn Skins sind beim Programm dabei. **Nachtblau** (dunkel), **Papier** (hell) und **Hoher Kontrast** ändern die Farben, **Linien-Symbole** die Symbole, die übrigen elf (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) beides, mit Pastellfarben. **Salon** ist das Aussehen des Bildbrowsers (ExoImageBrowser). Ein Klick zeigt einen Skin sofort, er bleibt aber erst mit **OK**. Sie können auch eigene machen: Ein Skin ist ein Ordner oder eine Zip-Datei mit einer Textdatei für die Farben und auf Wunsch mit SVG-Symbolen, ein Programm ist nicht darin. Eine Zip-Datei muss nicht entpackt werden, sie kommt einfach in den Ordner, den **Ordner öffnen** zeigt. So entsteht einer: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md). Unter Windows und auf dem Mac behalten Schaltflächen und Eingabefelder die helle oder dunkle Farbe des Systems.
+
+**Jede Farbe eines Skins können Sie selbst ändern**, jederzeit: **Einstellungen → Darstellung → Farben dieses Skins**. Klicken Sie auf eine Farbe und wählen Sie eine andere, oder geben Sie sie ein: `#c58be6`. Alle Fenster zeigen sie sofort, behalten wird sie mit **OK**. Jeder Skin merkt sich seine eigenen Änderungen, getrennt für die helle und die dunkle Darstellung; eine Schaltfläche daneben nimmt sie wieder weg. Die Dateien des Skins bleiben unberührt.
+
+**Die Symbole** können auch von einem anderen Skin kommen: **Einstellungen → Darstellung → Symbole**. Die Farben bleiben die des gewählten Skins.
 
 ### Was steht wirklich in einer Datei?
 
@@ -497,7 +501,7 @@ Von selbst nicht. Drei Dinge nutzen das Netz, und nur, wenn Sie ihre Schaltfläc
 
 ### Unter Linux startet es nicht
 
-Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: `chmod +x DATEI` oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6 und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.
+Eine heruntergeladene Datei muss zuerst ausführbar gemacht werden: `chmod +x DATEI` oder in ihren Eigenschaften im Dateimanager. Das normale Programm braucht Qt 6.8 oder neuer und fontconfig aus dem System. Fehlt etwas, nennt ein Fenster es und zeigt den Befehl zum Installieren. Im AppImage sind diese Bibliotheken enthalten.
 
 ### Normales Programm oder AppImage?
 

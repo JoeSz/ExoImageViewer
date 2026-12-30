@@ -171,9 +171,6 @@ msgstr "Seitenverhältnis beibehalten"
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
 
-msgid "The image has unsaved changes. Discard them?"
-msgstr "Das Bild hat ungespeicherte Änderungen. Möchten Sie sie verwerfen?"
-
 # Saving (task 8)
 msgid "The image has unsaved changes."
 msgstr "Das Bild hat ungespeicherte Änderungen."
@@ -312,12 +309,6 @@ msgstr "Passt sich dem Bild an (höchstens bis zum freien Bildschirmbereich)"
 
 msgid "Stays as I set it"
 msgstr "Bleibt so, wie ich sie einstelle"
-
-msgid "JPEG quality when saving"
-msgstr "JPEG-Qualität beim Speichern"
-
-msgid "Memory for loading ahead (MB, from the next start)"
-msgstr "Speicher für das Vorladen (MB, ab dem nächsten Start)"
 
 msgid "After the last image, start again with the first"
 msgstr "Nach dem letzten Bild wieder mit dem ersten beginnen"
@@ -459,14 +450,8 @@ msgstr "Details"
 msgid "All properties copied as text"
 msgstr "Alle Eigenschaften als Text in die Zwischenablage kopiert"
 
-msgid "General"
-msgstr "Allgemein"
-
 msgid "Saving"
 msgstr "Speichern"
-
-msgid "Favourite folders"
-msgstr "Lieblingsordner"
 
 msgid "System"
 msgstr "System"
@@ -479,9 +464,6 @@ msgstr "Bei „Speichern unter“ nach diesen Optionen fragen"
 
 msgid "Ctrl+S saves over the original without asking for options. JPEG rotated, flipped or cropped only is saved without quality loss."
 msgstr "Strg+S überschreibt das Original, ohne nach Optionen zu fragen. Ein nur gedrehtes, gespiegeltes oder zugeschnittenes JPEG wird ohne Qualitätsverlust gespeichert."
-
-msgid "Only one running program: a second start opens its image here (from the next start)"
-msgstr "Nur eine laufende Instanz: Ein weiterer Programmstart öffnet sein Bild hier (ab dem nächsten Start)"
 
 msgid "The program is portable: it runs from any folder without installing. Integration only adds it to the start menu and to \"Open with\", and lets KDE allow the screenshot of all monitors. Removing it deletes these two files again."
 msgstr "Das Programm ist portabel: Es läuft ohne Installation aus jedem Ordner. Die Integration fügt es nur dem Startmenü und „Öffnen mit“ hinzu und sorgt dafür, dass KDE das Bildschirmfoto aller Monitore erlaubt. Beim Entfernen werden diese beiden Dateien wieder gelöscht."
@@ -537,9 +519,6 @@ msgstr "Aktives Fenster"
 msgid "Area…"
 msgstr "Bereich…"
 
-msgid "After a screenshot:"
-msgstr "Nach einem Bildschirmfoto:"
-
 msgid "Show it here"
 msgstr "Hier anzeigen"
 
@@ -548,9 +527,6 @@ msgstr "In die Zwischenablage kopieren"
 
 msgid "Save it to a file"
 msgstr "In eine Datei speichern"
-
-msgid "File name (date with %Y %m %d %H %M %S)"
-msgstr "Dateiname (Datum mit %Y %m %d %H %M %S)"
 
 msgid "Screenshot not possible: {}"
 msgstr "Bildschirmfoto nicht möglich: {}"
@@ -1080,15 +1056,8 @@ msgstr "die Metadaten sind beschädigt und können nicht geändert werden"
 msgid "the metadata does not fit into the file"
 msgstr "die Metadaten passen nicht in die Datei"
 
-# Series of screenshots (task 22)
-msgid "Series (--screenshot all --series, or timed from the menu):"
-msgstr "Serie (--screenshot all --series oder zeitgesteuert über das Menü):"
-
 msgid "Folder of the series"
 msgstr "Ordner der Serie"
-
-msgid "File name (### = number)"
-msgstr "Dateiname (### = Nummer)"
 
 msgid "Series: {} / {}"
 msgstr "Serie: {} / {}"
@@ -1199,13 +1168,6 @@ msgstr "Rad: nächstes Bild, Strg + Rad: Zoom"
 
 msgid "Wheel: zoom, Ctrl + wheel: next image"
 msgstr "Rad: Zoom, Strg + Rad: nächstes Bild"
-
-# Edit in other programs (task 26)
-msgid "Image browser (Ctrl+Shift+B)"
-msgstr "Bildbrowser (Strg+Umschalt+B)"
-
-msgid "Programs"
-msgstr "Programme"
 
 msgid "The Edit button (Ctrl+E) opens the file in the first program for its type; the arrow next to it shows all of them. Without types a program is for every file."
 msgstr "Die Schaltfläche „Bearbeiten“ (Strg+E) öffnet die Datei im ersten Programm für ihren Typ, der Pfeil daneben zeigt alle. Ohne Typen gilt ein Programm für jede Datei."
@@ -1991,13 +1953,6 @@ msgstr "„{}“ ist keine Tastenkombination: Die alte bleibt. Beispiele: Strg+D
 msgid "{} (as set for the printer)"
 msgstr "{} (Einstellung des Druckers)"
 
-# Task 39 extras: About, guide, file type of screenshots
-msgid "File type (quality: page \"Saving\")"
-msgstr "Dateityp (Qualität: Seite „Speichern“)"
-
-msgid "PNG (lossless)"
-msgstr "PNG (verlustfrei)"
-
 msgid "User guide"
 msgstr "Benutzerhandbuch"
 
@@ -2094,9 +2049,6 @@ msgstr "Durchsuchen"
 msgid "Open folder"
 msgstr "Ordner öffnen"
 
-msgid "These settings are kept in this file:"
-msgstr "Diese Einstellungen liegen in dieser Datei:"
-
 msgid "Differences (D)"
 msgstr "Unterschiede (D)"
 
@@ -2169,9 +2121,6 @@ msgstr "Auswahl: Breite"
 msgid "Selection: height"
 msgstr "Auswahl: Höhe"
 
-msgid "Then the area for the image is at least"
-msgstr "Dann ist der Platz für das Bild mindestens"
-
 msgid "Around the image"
 msgstr "Um das Bild herum"
 
@@ -2183,9 +2132,6 @@ msgstr "Grau"
 
 msgid "Own colour"
 msgstr "Eigene Farbe"
-
-msgid "Width of the magnifier (pixels)"
-msgstr "Breite der Lupe (Pixel)"
 
 msgid "Show the toolbar"
 msgstr "Werkzeugleiste anzeigen"
@@ -2270,15 +2216,6 @@ msgstr "Zeitgesteuerte Serie starten und anhalten"
 
 msgid "With the mouse pointer"
 msgstr "Mit dem Mauszeiger"
-
-msgid "Seconds to wait (when switched on in the menu)"
-msgstr "Wartezeit in Sekunden (wenn im Menü eingeschaltet)"
-
-msgid "W"
-msgstr "B"
-
-msgid "H"
-msgstr "H"
 
 msgid "There is no selection in the picture."
 msgstr "Im Bild ist nichts ausgewählt."
@@ -2577,9 +2514,6 @@ msgstr "Dieses Bild in einem neuen Fenster öffnen"
 msgid "Videos: when you stay on one, run through it quickly without sound"
 msgstr "Videos: beim Verweilen schnell und ohne Ton durchlaufen"
 
-msgid "Status"
-msgstr "Status"
-
 msgid "What the program uses from the system, and whether it is there:"
 msgstr "Was das Programm vom System benutzt, und ob es vorhanden ist:"
 
@@ -2709,23 +2643,11 @@ msgstr "{} ist ein Video. Die Erweiterung zum Abspielen ist ausgeschaltet oder f
 msgid "A program of its own"
 msgstr "Ein eigenes Programm"
 
-msgid "Files"
-msgstr "Dateien"
-
-msgid "More"
-msgstr "Weiteres"
-
 msgid "AI"
 msgstr "KI"
 
 msgid "Models…"
 msgstr "Modelle…"
-
-msgid "Comes with the program. Plays videos with the mpv of the system, see the page \"Status\"."
-msgstr "Kommt mit dem Programm. Spielt Videos mit dem mpv des Systems ab, siehe Seite „Status“."
-
-msgid "Comes with the program. Works on this computer only, with the models below: Image → AI."
-msgstr "Kommt mit dem Programm. Arbeitet nur auf diesem Computer, mit den Modellen unten: Bild → KI."
 
 msgid "Models, loaded from the internet only when you press the button:"
 msgstr "Modelle, werden nur auf Knopfdruck aus dem Internet geladen:"
@@ -2799,15 +2721,6 @@ msgstr "Neben das Programm"
 msgid "{}: no text was found."
 msgstr "{}: Es wurde kein Text gefunden."
 
-msgid "Further endings:"
-msgstr "Weitere Endungen:"
-
-msgid "Further endings for {}:"
-msgstr "Weitere Endungen für {}:"
-
-msgid "Click a type first"
-msgstr "Klicken Sie zuerst auf einen Typ"
-
 msgid "Already there: {}"
 msgstr "Schon vorhanden: {}"
 
@@ -2825,9 +2738,6 @@ msgstr "Videos"
 
 msgid "Images"
 msgstr "Bilder"
-
-msgid "Manage"
-msgstr "Verwalten"
 
 msgid "Switched on"
 msgstr "Eingeschaltet"
@@ -3261,29 +3171,8 @@ msgstr "In den Gesichtern wurde kein rotes Auge gefunden. Wenn doch eines da ist
 msgid "it was made for an older version of this program"
 msgstr "es wurde für eine ältere Version dieses Programms gemacht"
 
-msgid "Appearance"
-msgstr "Darstellung"
-
-msgid "Skin: other colours and icons"
-msgstr "Skin: andere Farben und Symbole"
-
-msgid "This skin is always light."
-msgstr "Dieser Skin ist immer hell."
-
-msgid "This skin is always dark."
-msgstr "Dieser Skin ist immer dunkel."
-
-msgid "A skin is a folder or a zip file with a skin.toml and, if it has any, icons. It belongs into this folder:"
-msgstr "Ein Skin ist ein Ordner oder eine Zip-Datei mit einer skin.toml und, falls vorhanden, mit Symbolen. Er gehört in diesen Ordner:"
-
 msgid "Without"
 msgstr "Ohne Skin"
-
-msgid "{} needs a newer version of the program."
-msgstr "{} braucht eine neuere Version des Programms."
-
-msgid "{} cannot be used: {}"
-msgstr "{} kann nicht verwendet werden: {}"
 
 msgid "Change bytes"
 msgstr "Bytes ändern"
@@ -3768,9 +3657,6 @@ msgstr "Für mich einrichten…"
 msgid "Download: about {0} GB. Room on the disk: about {1} GB, free are {2} GB."
 msgstr "Download: etwa {0} GB. Platz auf der Festplatte: etwa {1} GB, frei sind {2} GB."
 
-msgid "Into this folder: {}"
-msgstr "In diesen Ordner: {}"
-
 msgid "There is not enough room on the disk. Another folder for models can be chosen under Plugins → Manage."
 msgstr "Auf der Festplatte ist nicht genug Platz. Einen anderen Ordner für Modelle können Sie unter Erweiterungen → Verwalten wählen."
 
@@ -4005,9 +3891,6 @@ msgstr "Ein verschlüsseltes Bild wird nicht als Hintergrund gesetzt: Dafür mü
 msgid "Save as (the copy is NOT encrypted)"
 msgstr "Speichern unter (die Kopie ist NICHT verschlüsselt)"
 
-msgid "Exact colours (colour profiles of the picture and of the monitor)"
-msgstr "Exakte Farben (Farbprofile des Bildes und des Monitors)"
-
 msgid "Colour profile"
 msgstr "Farbprofil"
 
@@ -4016,3 +3899,106 @@ msgstr "die Erweiterung für diese Dateiart ist ausgeschaltet (Werkzeuge → Ein
 
 msgid "Comes with the program. Opens the pictures of Photoshop, Krita, GIMP and OpenRaster."
 msgstr "Gehört zum Programm. Öffnet Bilder von Photoshop, Krita, GIMP und OpenRaster."
+
+msgid "### = number"
+msgstr "### = Nummer"
+
+msgid "A second start opens its image in the window that is there. It counts from the next start."
+msgstr "Ein zweiter Start öffnet sein Bild im vorhandenen Fenster. Gilt ab dem nächsten Start."
+
+msgid "After a screenshot"
+msgstr "Nach einem Bildschirmfoto"
+
+msgid "As the colour profiles of the picture and of the monitor say. The picture itself does not change."
+msgstr "Nach den Farbprofilen des Bildes und des Monitors. Das Bild selbst ändert sich nicht."
+
+msgid "Buttons of the toolbar"
+msgstr "Schaltflächen der Symbolleiste"
+
+msgid "Click a type to give it further endings."
+msgstr "Klicken Sie einen Typ an, um ihm weitere Endungen zu geben."
+
+msgid "Ctrl+Shift+B opens the folder of the image in it."
+msgstr "Strg+Umschalt+B öffnet darin den Ordner des Bildes."
+
+msgid "Exact colours"
+msgstr "Exakte Farben"
+
+msgid "File of the settings"
+msgstr "Datei der Einstellungen"
+
+msgid "File type"
+msgstr "Dateityp"
+
+msgid "Folder of the plugins"
+msgstr "Ordner der Erweiterungen"
+
+msgid "From 1 to 100. Below 80 it can be seen."
+msgstr "Von 1 bis 100. Unter 80 sieht man es."
+
+msgid "Further endings"
+msgstr "Weitere Endungen"
+
+msgid "Image browser"
+msgstr "Bildbrowser"
+
+msgid "In MB. More images are ready when you page; it counts from the next start."
+msgstr "In MB. Beim Blättern sind mehr Bilder bereit; gilt ab dem nächsten Start."
+
+msgid "In pixels, when the window fits the image."
+msgstr "In Pixeln, wenn sich das Fenster dem Bild anpasst."
+
+msgid "In pixels. It is there while you hold Z."
+msgstr "In Pixeln. Sie ist da, solange Sie Z gedrückt halten."
+
+msgid "Load mpv"
+msgstr "mpv laden"
+
+msgid "Memory for loading ahead"
+msgstr "Speicher zum Vorausladen"
+
+msgid "Models"
+msgstr "Modelle"
+
+msgid "Only one running program"
+msgstr "Nur ein laufendes Programm"
+
+msgid "Programs for \"Edit\" (Ctrl+E)"
+msgstr "Programme für „Bearbeiten“ (Strg+E)"
+
+msgid "Seconds to wait"
+msgstr "Wartezeit in Sekunden"
+
+msgid "Series"
+msgstr "Serie"
+
+msgid "Smallest area for the image"
+msgstr "Kleinste Fläche für das Bild"
+
+msgid "The date: %Y %m %d %H %M %S"
+msgstr "Das Datum: %Y %m %d %H %M %S"
+
+msgid "The picture is always the same, only the size of the file differs."
+msgstr "Das Bild ist immer dasselbe, nur die Dateigröße ist verschieden."
+
+msgid "The quality is that of the page \"Saving\"."
+msgstr "Die Qualität steht auf der Seite „Speichern“."
+
+msgid "Timed from the menu, or with --screenshot all --series."
+msgstr "Zeitgesteuert über das Menü oder mit --screenshot all --series."
+
+msgid "When waiting is switched on in the menu."
+msgstr "Wenn das Warten im Menü eingeschaltet ist."
+
+msgid "Width of the magnifier"
+msgstr "Breite der Lupe"
+
+msgid "Window"
+msgstr "Fenster"
+
+# The common settings window
+msgid "Place (X × Y)"
+msgstr "Ort (X × Y)"
+
+msgid "Size (W × H)"
+msgstr "Größe (Breite × Höhe)"

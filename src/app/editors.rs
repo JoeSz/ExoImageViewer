@@ -59,8 +59,7 @@ fn edit_with(ui: &MainWindow, place: usize) {
         if with_state(|st| current_file(st)).is_some() {
             // None is set for this type: that is where to do it.
             ui.set_info_note(tr(ui).invoke_editor_not_set());
-            open_settings(ui);
-            SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_programs()));
+            options::open(ui, "programs");
         }
         return;
     };

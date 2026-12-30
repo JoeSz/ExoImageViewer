@@ -28,6 +28,7 @@ mod menu;
 mod models;
 mod notes;
 mod ollama;
+mod options;
 mod panels;
 mod pdf;
 mod place;
@@ -51,7 +52,6 @@ mod vector;
 mod video;
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
@@ -93,8 +93,8 @@ struct EditState {
     mips: MipChain,
 }
 use crate::{
-    ColorWindow, InfoRow, LoadRow, MainWindow, ModelRow, OverlayForm, PageEntry, PluginAction, PluginName,
-    PluginRow, SelNumbers, SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
+    ColorWindow, InfoRow, LoadRow, MainWindow, ModelRow, OverlayForm, PluginAction, PluginName, PluginRow,
+    SelNumbers, SettingsWindow, StatusPart, StatusRow, TextWindow, Theme, Tr, TypeRow, VideoTrack,
 };
 
 /// The free part of the screen (without the taskbar / panels) and the window frame, logical pixels (task 4b).
@@ -347,7 +347,6 @@ thread_local! {
     /// The colour window (created on first use, then hidden / shown).
     static COLOR_WINDOW: RefCell<Option<ColorWindow>> = const { RefCell::new(None) };
     static SETTINGS_WINDOW: RefCell<Option<SettingsWindow>> = const { RefCell::new(None) };
-    static FAVORITES_MODEL: RefCell<Option<std::rc::Rc<VecModel<SharedString>>>> = const { RefCell::new(None) };
     /// The wallpaper being set (waited for at the end of the program).
     static WALLPAPER_JOB: RefCell<Option<std::thread::JoinHandle<()>>> = const { RefCell::new(None) };
     /// The window, for prefetch events that arrive from a worker thread.
@@ -361,6 +360,13 @@ fn with_state<R>(f: impl FnOnce(&mut AppState) -> R) -> R {
 /// EXOIMAGEVIEWER_TIMING=1: print start-up and loading times (and wheel values) to the terminal.
 pub fn timing() -> bool {
     std::env::var_os("EXOIMAGEVIEWER_TIMING").is_some()
+}
+
+/// A step of the start, for the search for what takes long.
+fn step(started: Instant, name: &str) {
+    if timing() {
+        log_timing(&format!("step {name}: {} ms after main()", started.elapsed().as_millis()));
+    }
 }
 
 /// One timing line: to the terminal, and on Windows (no terminal for a GUI program) also appended to
@@ -397,7 +403,12 @@ pub fn run(
     task: StartTask,
     started: Instant,
 ) -> anyhow::Result<()> {
+    let fit_window_to_images = settings.window_mode == WindowMode::FitImage;
+    // KDE has to be asked for the free part of the screen, which takes a while: that goes on while the window is being made.
+    let asked =
+        (cfg!(target_os = "linux") && fit_window_to_images).then(|| std::thread::spawn(crate::screen::query));
     let ui = MainWindow::new()?;
+    step(started, "window made");
     crate::theme::name_window(ui.window(), "main");
     menu::connect(&ui);
 
@@ -425,7 +436,6 @@ pub fn run(
     ui.set_screenshot_area_enabled(crate::screenshot::area_available(
         crate::platform::detect().name() == "linux-kde",
     ));
-    let fit_window_to_images = settings.window_mode == WindowMode::FitImage;
     let window_cache = settings.window_cache;
 
     // Two loader threads: one decodes the image the user waits for, the other the neighbours.
@@ -496,7 +506,7 @@ pub fn run(
             keep_view: None,
             saving: None,
             platform: crate::platform::detect(),
-            clipboard: Clipboard::new(),
+            clipboard: Clipboard::default(),
         })
     });
 
@@ -517,7 +527,12 @@ pub fn run(
         }
     });
     if fit_window_to_images {
-        let (area, scale) = find_work_area(&ui, window_cache.as_ref());
+        step(started, "state made");
+        let screen = match asked {
+            Some(asked) => asked.join().ok().flatten().map(|screen| in_our_pixels(&ui, screen)),
+            None => screen_now(&ui),
+        };
+        let (area, scale) = work_area_of(screen, window_cache.as_ref());
         if timing() {
             log_timing(&format!(
                 "work area: {:?} scale {scale}",
@@ -534,16 +549,20 @@ pub fn run(
         with_state(|st| log_timing(&format!("platform: {}", st.platform.name())));
     }
 
+    step(started, "screen known");
     ui.set_start_page(true);
     set_status_message(&ui, tr(&ui).invoke_no_image());
     connect_callbacks(&ui);
+    step(started, "connected");
     bars::refresh(&ui);
     with_state(|st| {
         filetypes::choose(&st.settings.types_off, &st.settings.types_on, &st.settings.types_more);
         show_canvas_color(&ui, st.settings.canvas_color);
     });
-    let (transparency, theme, skinned) =
-        with_state(|st| (st.settings.transparency, st.settings.theme, !st.settings.skin.is_empty()));
+    let (transparency, theme, skinned) = with_state(|st| {
+        let s = &st.settings;
+        (s.transparency, s.theme, !(s.skin.is_empty() && s.icons.is_empty()))
+    });
     set_transparency(&ui, transparency);
     if theme != ThemeChoice::System || skinned {
         set_theme(&ui, theme);
@@ -567,6 +586,7 @@ pub fn run(
         }
     }
 
+    step(started, "dressed");
     if let Some(path) = initial {
         open_path(&ui, &path);
     }
@@ -602,7 +622,9 @@ pub fn run(
     }
 
     // The event loop ends with the main window (quit_event_loop), not with whichever window was hidden last.
+    step(started, "ready");
     ui.show()?;
+    step(started, "shown");
     if fit_window_to_images && !wayland_session() {
         // A position given before the window existed may be ignored (Windows): place it once more now.
         let weak = ui.as_weak();
@@ -1015,7 +1037,7 @@ fn connect_callbacks(ui: &MainWindow) {
         bars::refresh(ui);
     }));
     ui.on_open_browser(action(ui, open_browser));
-    ui.on_open_settings(when_free(ui, open_settings));
+    ui.on_open_settings(when_free(ui, |ui| options::open(ui, "")));
 
     // The keys 1 to 9: 100 % to 900 %; 0: the whole image.
     let weak = ui.as_weak();
@@ -2055,8 +2077,7 @@ fn rectangle_missing(ui: &MainWindow) -> bool {
     if w > 0 && h > 0 {
         return false;
     }
-    open_settings(ui);
-    SETTINGS_WINDOW.with(|w| w.borrow().iter().for_each(|w| w.invoke_show_screenshots()));
+    options::open(ui, "screenshot");
     ui.set_info_text(tr(ui).invoke_rectangle_missing());
     true
 }
@@ -2911,8 +2932,13 @@ impl WorkArea {
 
 /// The work area from the system (KWin, Windows), else the remembered one. Also the screen scale, if known.
 fn find_work_area(ui: &MainWindow, cache: Option<&WindowCache>) -> (Option<WorkArea>, f64) {
+    work_area_of(screen_now(ui), cache)
+}
+
+/// `screen`: what the system says, if it does.
+fn work_area_of(screen: Option<Screen>, cache: Option<&WindowCache>) -> (Option<WorkArea>, f64) {
     let cached_scale = cache.map(|c| f64::from(c.scale)).filter(|s| *s > 0.0);
-    match screen_now(ui) {
+    match screen {
         Some(screen) => {
             let scale = if screen.scale > 0.0 { Some(screen.scale) } else { cached_scale };
             (Some(WorkArea::from_screen(&screen)), scale.unwrap_or(1.0))
@@ -2923,11 +2949,14 @@ fn find_work_area(ui: &MainWindow, cache: Option<&WindowCache>) -> (Option<WorkA
 
 /// The screen the window is on, in the pixels the window counts in.
 fn screen_now(ui: &MainWindow) -> Option<Screen> {
-    let screen = crate::screen::query()?;
+    crate::screen::query().map(|screen| in_our_pixels(ui, screen))
+}
+
+fn in_our_pixels(ui: &MainWindow, screen: Screen) -> Screen {
     if cfg!(target_os = "linux") && !wayland_session() {
-        return Some(screen.in_logical(place::scale(ui.window()).max(0.1)));
+        return screen.in_logical(place::scale(ui.window()).max(0.1));
     }
-    Some(screen)
+    screen
 }
 
 /// The user maximised the window: where nothing exact is known, its size is the work area. Remembered.
@@ -3329,655 +3358,6 @@ fn open_map(ui: &MainWindow, service: &str) {
     });
     if let Some(Err(err)) = result {
         ui.set_info_text(tr(ui).invoke_file_op_failed(err.into()));
-    }
-}
-
-fn rect_field([x, y, w, h]: [u32; 4]) -> crate::RectField {
-    let number = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
-    crate::RectField { x: number(x), y: number(y), w: number(w), h: number(h) }
-}
-
-#[derive(Debug, PartialEq)]
-enum WrongKeys {
-    /// No key combination: the old one stays.
-    None(String),
-    /// Already used by one above it: the lower one gets none.
-    Twice(String),
-}
-
-type KeysOfKinds = std::collections::BTreeMap<String, String>;
-
-/// The keys of the stand-by as typed, one for each of `SHOT_KINDS` ("" = none), and what was wrong with them.
-fn typed_keys(typed: &[String], old: &KeysOfKinds) -> (KeysOfKinds, Option<WrongKeys>) {
-    let (mut keys, mut wrong) = (KeysOfKinds::new(), None);
-    for (kind, text) in crate::settings::SHOT_KINDS.iter().zip(typed) {
-        if text.trim().is_empty() {
-            continue;
-        }
-        let new = match crate::hotkey::Shortcut::parse(text) {
-            Some(shortcut) => shortcut.to_string(),
-            None => {
-                wrong = Some(WrongKeys::None(text.clone()));
-                let Some(old) = old.get(*kind) else { continue };
-                old.clone()
-            }
-        };
-        if keys.values().any(|used| *used == new) {
-            wrong = Some(WrongKeys::Twice(new));
-        } else {
-            keys.insert(kind.to_string(), new);
-        }
-    }
-    (keys, wrong)
-}
-
-fn browse(window: &SettingsWindow, field: i32) {
-    let folder_field = |old: SharedString| {
-        let old = crate::settings::expand_home(&old);
-        // (A folder that will be made later: the one above it.)
-        let start = old.ancestors().find(|dir| dir.is_dir()).map(Path::to_path_buf);
-        let dialog = dialogs::file_dialog();
-        let dialog = if let Some(start) = start { dialog.set_directory(start) } else { dialog };
-        dialog.pick_folder().map(|dir| dir.display().to_string())
-    };
-    let program = || dialogs::file_dialog().pick_file().map(|file| file.display().to_string());
-    match field {
-        0 => {
-            if let Some(program) = program() {
-                window.set_image_browser(program.into());
-            }
-        }
-        // (The common folder of the AI programs.)
-        5 => {
-            if let Some(folder) = folder_field(window.get_common_models()) {
-                window.set_common_models(folder.into());
-                window.invoke_models_folder_edited();
-            }
-        }
-        4 => {
-            if let Some(folder) = folder_field(window.get_models_folder()) {
-                window.set_models_folder(folder.into());
-                window.invoke_models_folder_edited();
-            }
-        }
-        1 => {
-            if let Some(program) = program() {
-                window.set_shot_command(format!("\"{program}\" {{file}}").into());
-            }
-        }
-        2 => {
-            if let Some(folder) = folder_field(window.get_shot_folder()) {
-                window.set_shot_folder(folder.into());
-            }
-        }
-        _ => {
-            if let Some(folder) = folder_field(window.get_series_folder()) {
-                window.set_series_folder(folder.into());
-            }
-        }
-    }
-}
-
-fn open_settings(ui: &MainWindow) {
-    let exists = SETTINGS_WINDOW.with(|cell| cell.borrow().is_some());
-    if !exists {
-        let window = match SettingsWindow::new() {
-            Ok(window) => window,
-            Err(err) => {
-                eprintln!("exoimageviewer: cannot open the settings window: {err}");
-                return;
-            }
-        };
-        let weak = ui.as_weak();
-        window.on_ok(move || {
-            if let Some(ui) = weak.upgrade() {
-                apply_settings_window(&ui);
-            }
-        });
-        window.window().on_close_requested(|| {
-            skins::leave_settings(false);
-            slint::CloseRequestResponse::HideWindow
-        });
-        window.on_cancel(|| {
-            skins::leave_settings(false);
-            SETTINGS_WINDOW.with(|cell| {
-                if let Some(window) = cell.borrow().as_ref() {
-                    let _ = window.hide();
-                }
-            })
-        });
-        let weak = window.as_weak();
-        window.on_types_all(move |tab, on| {
-            use slint::Model;
-            let Some(types) = weak.upgrade().map(|window| window.get_types()) else { return };
-            for place in 0..types.row_count() {
-                if let Some(mut row) = types.row_data(place).filter(|row| row.tab == tab) {
-                    row.on = on;
-                    types.set_row_data(place, row);
-                }
-            }
-        });
-        let weak = window.as_weak();
-        window.on_types_typed(move |text| {
-            if let Some(window) = weak.upgrade() {
-                window.set_types_known(filetypes::known_ones(&text).join(", ").into());
-            }
-        });
-        // The ten favourite folders: one model shared by the window and this code.
-        let model = std::rc::Rc::new(VecModel::from(vec![SharedString::new(); 10]));
-        window.set_favorites(ModelRc::from(model.clone()));
-        let edited = model.clone();
-        window.on_favorite_edited(move |index, text| {
-            use slint::Model;
-            if (0..10).contains(&index) {
-                edited.set_row_data(index as usize, text);
-            }
-        });
-        let browsed = model.clone();
-        window.on_browse_favorite(move |index| {
-            use slint::Model;
-            let current = browsed.row_data(index as usize).unwrap_or_default();
-            let mut dialog = dialogs::file_dialog();
-            if !current.is_empty() {
-                dialog = dialog.set_directory(current.as_str());
-            } else if let Some(folder) = with_state(|st| {
-                // An empty slot starts in the folder of the shown image.
-                current_file(st).and_then(|file| file.parent().map(Path::to_path_buf))
-            }) {
-                dialog = dialog.set_directory(folder);
-            }
-            if let Some(folder) = dialog.pick_folder() {
-                browsed.set_row_data(index as usize, folder.display().to_string().into());
-            }
-        });
-        FAVORITES_MODEL.with(|cell| *cell.borrow_mut() = Some(model));
-        let weak = ui.as_weak();
-        window.on_toggle_integration(move || {
-            if let Some(ui) = weak.upgrade() {
-                toggle_integration(&ui);
-            }
-        });
-        let weak = window.as_weak();
-        window.on_browse(move |field| {
-            if let Some(window) = weak.upgrade() {
-                browse(&window, field);
-            }
-        });
-        window.on_keys_caught(|text, ctrl, alt, shift, logo| {
-            let caught = crate::hotkey::Shortcut::pressed(&text, [ctrl, alt, shift, logo]);
-            caught.map(|keys| keys.to_string()).unwrap_or_default().into()
-        });
-        let weak = window.as_weak();
-        window.on_rect_from_selection(move || {
-            let Some(window) = weak.upgrade() else { return };
-            let selection = with_state(|st| st.selection);
-            window.set_no_selection(selection.is_none());
-            if let Some(s) = selection {
-                window.set_rect(rect_field([s.x, s.y, s.w, s.h]));
-            }
-        });
-        window.set_settings_file(Settings::path().display().to_string().into());
-        window.on_open_settings_folder(|| {
-            let path = Settings::path();
-            if let Some(folder) = path.parent() {
-                let _ = with_state(|st| st.platform.open_url(&folder.display().to_string()));
-            }
-        });
-        skins::dress(&window);
-        editors::connect_settings(&window);
-        status::connect_settings(&window);
-        plugins::connect_settings(&window);
-        models::connect_settings(&window);
-        assistant::connect_settings(&window);
-        image_editor::connect_settings(&window);
-        cloud::connect_settings(&window);
-        ollama::connect_settings(&window);
-        toolbar::connect_settings(&window);
-        skins::connect_settings(&window);
-        SETTINGS_WINDOW.with(|cell| *cell.borrow_mut() = Some(window));
-    }
-    // Favourites into the shared model.
-    let favorites = with_state(|st| st.settings.favorites.clone());
-    FAVORITES_MODEL.with(|cell| {
-        use slint::Model;
-        if let Some(model) = cell.borrow().as_ref() {
-            for (index, folder) in favorites.iter().enumerate() {
-                let text = folder.as_ref().map(|p| p.display().to_string()).unwrap_or_default();
-                model.set_row_data(index, text.into());
-            }
-        }
-    });
-    // Fill in the current values every time it opens (a cancelled edit is forgotten).
-    let settings = with_state(|st| st.settings.clone());
-    SETTINGS_WINDOW.with(|cell| {
-        let cell = cell.borrow();
-        let Some(window) = cell.as_ref() else { return };
-        editors::fill_settings(window);
-        toolbar::fill_settings(&settings.toolbar);
-        skins::fill_settings(window);
-        window.set_language_index(match settings.language.as_deref() {
-            Some("en") => 1,
-            Some("hu") => 2,
-            Some("de") => 3,
-            _ => 0,
-        });
-        window.set_sort_index(if settings.sort == SortOrder::Modified { 1 } else { 0 });
-        window.set_window_mode_index(if settings.window_mode == WindowMode::Fixed { 1 } else { 0 });
-        window.set_jpeg_quality(i32::from(settings.jpeg_quality));
-        window.set_png_index(match settings.png_compression {
-            PngLevel::Fast => 0,
-            PngLevel::Default => 1,
-            PngLevel::Best => 2,
-        });
-        window.set_webp_lossless(settings.webp_lossless);
-        window.set_webp_quality(settings.webp_quality.round() as i32);
-        window.set_ask_save_options(settings.ask_save_options);
-        window.set_single_instance(settings.single_instance);
-        window.set_hud_position(settings.hud_position);
-        window.set_shot_open(settings.screenshot.open_in_viewer);
-        window.set_shot_clipboard(settings.screenshot.to_clipboard);
-        window.set_shot_save(settings.screenshot.save_to_file);
-        let format = ShotFormat::ALL.iter().position(|f| *f == settings.screenshot.format).unwrap_or(0);
-        window.set_shot_format(format as i32);
-        window.set_shot_method_offered(cfg!(target_os = "linux"));
-        let method = ShotMethod::ALL.iter().position(|m| *m == settings.screenshot.method).unwrap_or(0);
-        window.set_shot_method(method as i32);
-        window.set_shot_command(settings.screenshot.command.clone().into());
-        let mut looks = crate::theme::looks();
-        // A chosen one that is not there now stays chosen.
-        if !settings.look.is_empty() && !looks.contains(&settings.look) {
-            looks.push(settings.look.clone());
-        }
-        let place = looks.iter().position(|look| *look == settings.look).map_or(0, |i| i + 1);
-        window.set_look_offered(!looks.is_empty());
-        let system = std::iter::once(window.invoke_as_the_system());
-        let looks: Vec<SharedString> = system.chain(looks.iter().map(SharedString::from)).collect();
-        window.set_looks(ModelRc::new(VecModel::from(looks)));
-        window.set_look_index(place as i32);
-        window.set_shot_folder(settings.screenshot.folder.display().to_string().into());
-        window.set_shot_pattern(settings.screenshot.name_pattern.clone().into());
-        window.set_series_folder(settings.series.folder.display().to_string().into());
-        window.set_series_name(settings.series.name_pattern.clone().into());
-        window.set_shot_pointer(settings.screenshot.pointer);
-        window.set_shot_delay(settings.screenshot.delay_s as i32);
-        window.set_rect(rect_field(settings.screenshot.rect));
-        window.set_no_selection(false);
-        let keys =
-            |kind: &&str| SharedString::from(settings.standby.keys.get(*kind).map_or("", String::as_str));
-        let keys: Vec<SharedString> = crate::settings::SHOT_KINDS.iter().map(keys).collect();
-        window.set_standby_keys(ModelRc::new(VecModel::from(keys)));
-        window.set_standby_into_series(settings.standby.into_series);
-        window.set_hud_date(settings.hud_date);
-        window.set_prefetch_mb(settings.prefetch_mb as i32);
-        window.set_wrap_around(settings.wrap_around);
-        window.set_wheel_index(i32::from(settings.wheel_zooms));
-        window.set_theme_index(THEMES.iter().position(|t| *t == settings.theme).unwrap_or(0) as i32);
-        window.set_transparency_index(
-            TRANSPARENCIES.iter().position(|t| *t == settings.transparency).unwrap_or(0) as i32,
-        );
-        window.set_escape_quits(settings.escape_quits);
-        window.set_show_menubar(ui.get_show_menubar());
-        window.set_show_toolbar(ui.get_show_toolbar());
-        window.set_show_statusbar(ui.get_show_statusbar());
-        window.set_show_strip(ui.get_show_strip());
-        window.set_see_through_menus(settings.see_through_menus);
-        window.set_magnifier_size(settings.magnifier.size as i32);
-        window.set_colour_profiles(settings.colour_profiles);
-        window.set_least_w(settings.least_canvas[0] as i32);
-        window.set_least_h(settings.least_canvas[1] as i32);
-        let own = settings.canvas_color.unwrap_or([64, 64, 64]);
-        window.set_canvas_index(match settings.canvas_color {
-            None => 0,
-            Some(color) => CANVAS_COLORS.iter().position(|c| *c == color).map_or(4, |i| i as i32 + 1),
-        });
-        window.set_canvas_text(color_hex(own).into());
-        let types: Vec<TypeRow> = filetypes::FILE_TYPES
-            .iter()
-            .map(|of| TypeRow {
-                tab: of.kind as i32,
-                name: of.name.into(),
-                types: of.endings.join(" ").into(),
-                more: settings.types_more.get(of.name).map(String::as_str).unwrap_or_default().into(),
-                on: of.is_on(&settings.types_off, &settings.types_on),
-            })
-            .collect();
-        window.set_types(ModelRc::new(VecModel::from(types)));
-        window.set_types_round(window.get_types_round().wrapping_add(1));
-        window.set_own_open(false);
-        window.set_video_tour(settings.video_tour);
-        assistant::fill(window);
-        image_editor::fill(window);
-        ollama::fill(window);
-        plugins::fill_settings(window, &plugins::switched(&settings));
-        window.set_image_browser(settings.image_browser.clone().unwrap_or_default().into());
-        dialogs::show_centred(ui, window, (680.0, 640.0));
-    });
-    show_integration_state(ui);
-    status::look(ui);
-}
-
-/// The status line and button of the "System" tab.
-fn show_integration_state(ui: &MainWindow) {
-    use crate::integrate::{self, IntegrationState};
-    let t = tr(ui);
-    let available = integrate::available();
-    let exe = crate::integrate::program_file();
-    let (installed, text) = match integrate::state(&exe) {
-        IntegrationState::Installed => (true, t.invoke_integration_installed()),
-        IntegrationState::OtherLocation(path) => {
-            (false, t.invoke_integration_elsewhere(path.display().to_string().into()))
-        }
-        IntegrationState::NotInstalled => (false, t.invoke_integration_missing()),
-    };
-    let info = if !available {
-        t.invoke_integration_info("none".into())
-    } else if cfg!(windows) {
-        t.invoke_integration_info("windows".into())
-    } else {
-        t.invoke_integration_info("linux".into())
-    };
-    SETTINGS_WINDOW.with(|cell| {
-        if let Some(window) = cell.borrow().as_ref() {
-            window.set_integration_available(available);
-            window.set_integration_info(info);
-            window.set_integration_installed(installed);
-            window.set_integration_status(text);
-        }
-    });
-}
-
-/// The button of the "System" tab: integrate, or remove the integration (acts at once).
-fn toggle_integration(ui: &MainWindow) {
-    use crate::integrate;
-    let exe = crate::integrate::program_file();
-    let result = if integrate::state(&exe) == integrate::IntegrationState::Installed {
-        integrate::remove()
-    } else {
-        integrate::install(&exe)
-    };
-    if let Err(err) = result {
-        ui.set_info_text(tr(ui).invoke_file_op_failed(err.to_string().into()));
-    }
-    show_integration_state(ui);
-}
-
-/// OK in the settings window: take over the values, apply what can be applied at once, save.
-/// The look chosen in the list: "" for the first line, "as the system".
-fn chosen_look(window: &SettingsWindow) -> String {
-    use slint::Model;
-    let index = window.get_look_index().max(0) as usize;
-    if index == 0 {
-        return String::new();
-    }
-    window.get_looks().row_data(index).unwrap_or_default().to_string()
-}
-
-/// White, black and grey of the list "Around the image" (between "as the program" and an own colour).
-const CANVAS_COLORS: [[u8; 3]; 3] = [[255, 255, 255], [0, 0, 0], [128, 128, 128]];
-
-/// The "View" and "File types" tabs. True: the images of a folder are others now.
-fn apply_view_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
-    use slint::Model;
-    // "OK" with the form of a button still open: it counts, too.
-    if window.get_own_open() {
-        window.invoke_own_done();
-    }
-    let color = match window.get_canvas_index() {
-        0 => None,
-        i @ 1..=3 => Some(CANVAS_COLORS[i as usize - 1]),
-        _ => parse_hex_color(&window.get_canvas_text())
-            .map(|[r, g, b, _]| [r, g, b])
-            .or(with_state(|st| st.settings.canvas_color)),
-    };
-    let (mut off, mut on) = (Vec::new(), Vec::new());
-    let mut more = BTreeMap::new();
-    for (row, of) in window.get_types().iter().zip(filetypes::FILE_TYPES) {
-        // (Only what is other than usual.)
-        if row.on == of.quiet {
-            let list = if row.on { &mut on } else { &mut off };
-            list.extend(of.endings.iter().map(|ending| ending.to_string()));
-        }
-        let added = filetypes::cleaned(&row.more);
-        if !added.is_empty() {
-            more.insert(of.name.to_string(), added);
-        }
-    }
-    ui.set_show_toolbar(window.get_show_toolbar());
-    ui.set_show_statusbar(window.get_show_statusbar());
-    ui.set_show_strip(window.get_show_strip());
-    crate::theme::see_through_menus(window.get_see_through_menus());
-    show_canvas_color(ui, color);
-    filetypes::choose(&off, &on, &more);
-    let videos_changed = plugins::take_settings(ui, window);
-    with_state(|st| {
-        let s = &mut st.settings;
-        s.show_strip = window.get_show_strip();
-        s.video_tour = window.get_video_tour();
-        s.see_through_menus = window.get_see_through_menus();
-        s.show_toolbar = window.get_show_toolbar();
-        (s.toolbar, s.own_buttons) = toolbar::from_settings_window(ui);
-        s.show_statusbar = window.get_show_statusbar();
-        s.magnifier.size = window.get_magnifier_size().max(0) as u32;
-        s.colour_profiles = window.get_colour_profiles();
-        s.least_canvas = [window.get_least_w().max(0) as u32, window.get_least_h().max(0) as u32];
-        s.canvas_color = color;
-        let types_changed = s.types_off != off || s.types_on != on || s.types_more != more;
-        (s.types_off, s.types_on, s.types_more) = (off, on, more);
-        strip::follow(ui, st);
-        types_changed || videos_changed
-    })
-}
-
-fn apply_settings_window(ui: &MainWindow) {
-    let values = SETTINGS_WINDOW.with(|cell| {
-        let cell = cell.borrow();
-        let window = cell.as_ref()?;
-        let _ = window.hide();
-        Some((
-            window.get_language_index(),
-            window.get_sort_index(),
-            window.get_window_mode_index(),
-            window.get_jpeg_quality(),
-            window.get_prefetch_mb(),
-            window.get_wrap_around(),
-            window.get_escape_quits(),
-            window.get_show_menubar(),
-        ))
-    });
-    let Some((language, sort, mode, quality, prefetch, wrap, escape, menubar)) = values else { return };
-    let browser = SETTINGS_WINDOW
-        .with(|cell| cell.borrow().as_ref().map(|w| w.get_image_browser().trim().to_string()))
-        .unwrap_or_default();
-    let saving = SETTINGS_WINDOW.with(|cell| {
-        cell.borrow().as_ref().map(|w| {
-            (
-                w.get_png_index(),
-                w.get_webp_lossless(),
-                w.get_webp_quality(),
-                w.get_ask_save_options(),
-                w.get_single_instance(),
-                w.get_hud_position(),
-                w.get_hud_date(),
-            )
-        })
-    });
-    let Some((png, webp_lossless, webp_quality, ask_options, single, hud_position, hud_date)) = saving else {
-        return;
-    };
-    let shot = SETTINGS_WINDOW.with(|cell| {
-        cell.borrow().as_ref().map(|w| crate::settings::ScreenshotSettings {
-            open_in_viewer: w.get_shot_open(),
-            to_clipboard: w.get_shot_clipboard(),
-            save_to_file: w.get_shot_save(),
-            format: ShotFormat::ALL.get(w.get_shot_format().max(0) as usize).copied().unwrap_or_default(),
-            folder: crate::settings::expand_home(&w.get_shot_folder()),
-            name_pattern: w.get_shot_pattern().trim().to_string(),
-            method: ShotMethod::ALL.get(w.get_shot_method().max(0) as usize).copied().unwrap_or_default(),
-            command: w.get_shot_command().trim().to_string(),
-            pointer: w.get_shot_pointer(),
-            delay_s: w.get_shot_delay().max(1) as u32,
-            rect: {
-                let r = w.get_rect();
-                [r.x, r.y, r.w, r.h].map(|n| n.max(0) as u32)
-            },
-        })
-    });
-    let standby = SETTINGS_WINDOW.with(|cell| {
-        use slint::Model;
-        let keys = |w: &SettingsWindow| w.get_standby_keys().iter().map(String::from).collect::<Vec<_>>();
-        cell.borrow().as_ref().map(|w| (keys(w), w.get_standby_into_series()))
-    });
-    if let Some((typed, into_series)) = standby {
-        let old = with_state(|st| st.settings.standby.keys.clone());
-        let (keys, wrong) = typed_keys(&typed, &old);
-        with_state(|st| {
-            st.settings.standby.keys = keys;
-            st.settings.standby.into_series = into_series;
-        });
-        match wrong {
-            Some(WrongKeys::None(keys)) => ui.set_info_text(tr(ui).invoke_no_shortcut(keys.into())),
-            Some(WrongKeys::Twice(keys)) => ui.set_info_text(tr(ui).invoke_shortcut_twice(keys.into())),
-            None => {}
-        }
-    }
-    with_state(|st| editors::offer(ui, st));
-    let view = SETTINGS_WINDOW.with(|cell| {
-        cell.borrow().as_ref().map(|w| (w.get_wheel_index(), w.get_theme_index(), w.get_transparency_index()))
-    });
-    if let Some((wheel, theme, transparency)) = view {
-        with_state(|st| st.settings.wheel_zooms = wheel == 1);
-        let theme = THEMES.get(theme.max(0) as usize).copied().unwrap_or_default();
-        let look = SETTINGS_WINDOW.with(|cell| cell.borrow().as_ref().map(chosen_look)).unwrap_or_default();
-        let skin_changed = skins::leave_settings(true);
-        let changed = with_state(|st| {
-            let changed = skin_changed || theme != st.settings.theme || look != st.settings.look;
-            st.settings.look = look;
-            changed
-        });
-        if changed {
-            set_theme(ui, theme);
-        }
-        set_transparency(ui, TRANSPARENCIES.get(transparency.max(0) as usize).copied().unwrap_or_default());
-    }
-    let series = SETTINGS_WINDOW.with(|cell| {
-        let folder_and_name = |w: &SettingsWindow| {
-            (crate::settings::expand_home(&w.get_series_folder()), w.get_series_name().trim().to_string())
-        };
-        cell.borrow().as_ref().map(folder_and_name)
-    });
-    let types_changed = SETTINGS_WINDOW
-        .with(|cell| cell.borrow().as_ref().map(|window| apply_view_settings(ui, window)))
-        .unwrap_or_default();
-    let favorites: Vec<Option<PathBuf>> = FAVORITES_MODEL.with(|cell| {
-        use slint::Model;
-        let cell = cell.borrow();
-        (0..10)
-            .map(|i| {
-                let text = cell.as_ref().and_then(|m| m.row_data(i)).unwrap_or_default();
-                (!text.trim().is_empty()).then(|| PathBuf::from(text.trim()))
-            })
-            .collect()
-    });
-
-    let mut other_favorites = false;
-    let (sort_changed, mode_now_fit, language) = with_state(|st| {
-        let s = &mut st.settings;
-        s.language = match language {
-            1 => Some("en".to_string()),
-            2 => Some("hu".to_string()),
-            3 => Some("de".to_string()),
-            _ => None,
-        };
-        let new_sort = if sort == 1 { SortOrder::Modified } else { SortOrder::Name };
-        let sort_changed = new_sort != s.sort;
-        s.sort = new_sort;
-        let new_mode = if mode == 1 { WindowMode::Fixed } else { WindowMode::FitImage };
-        let mode_now_fit = new_mode == WindowMode::FitImage && s.window_mode != WindowMode::FitImage;
-        s.window_mode = new_mode;
-        s.jpeg_quality = quality.clamp(1, 100) as u8;
-        s.png_compression = match png {
-            0 => PngLevel::Fast,
-            2 => PngLevel::Best,
-            _ => PngLevel::Default,
-        };
-        s.webp_lossless = webp_lossless;
-        s.webp_quality = webp_quality.clamp(0, 100) as f32;
-        s.ask_save_options = ask_options;
-        s.single_instance = single;
-        s.hud_position = hud_position;
-        s.hud_date = hud_date;
-        if let Some(shot) = shot {
-            let defaults = crate::settings::ScreenshotSettings::default();
-            s.screenshot = crate::settings::ScreenshotSettings {
-                folder: if shot.folder.as_os_str().is_empty() { defaults.folder } else { shot.folder },
-                name_pattern: if shot.name_pattern.is_empty() {
-                    defaults.name_pattern
-                } else {
-                    shot.name_pattern
-                },
-                ..shot
-            };
-        }
-        if let Some((folder, name)) = series {
-            let defaults = crate::settings::SeriesSettings::default();
-            s.series.folder = if folder.as_os_str().is_empty() { defaults.folder } else { folder };
-            s.series.name_pattern = if name.is_empty() { defaults.name_pattern } else { name };
-        }
-        s.prefetch_mb = prefetch.max(128) as u32; // used from the next start (the cache size is fixed)
-        s.wrap_around = wrap;
-        s.escape_quits = escape;
-        s.show_menubar = menubar;
-        if let Some(programs) = editors::from_settings_window() {
-            s.programs = programs;
-        }
-        s.image_browser = (!browser.is_empty()).then_some(browser);
-        other_favorites = s.favorites[..] != favorites[..];
-        for (slot, folder) in s.favorites.iter_mut().zip(favorites) {
-            *slot = folder;
-        }
-        if let Err(err) = s.save() {
-            eprintln!("exoimageviewer: could not save the settings: {err:#}");
-        }
-        (sort_changed, mode_now_fit, s.language.clone())
-    });
-    let kde = with_state(|st| {
-        crate::screenshot::use_settings(&st.settings.screenshot);
-        ui.set_screenshot_wait(st.settings.screenshot.delay_s as i32);
-        st.platform.name() == "linux-kde"
-    });
-    ui.set_screenshot_area_enabled(crate::screenshot::area_available(kde));
-
-    apply_language(language.as_deref());
-    plugins::offer(ui);
-    if other_favorites {
-        tree::refresh(ui, true);
-    }
-    ui.set_show_menubar(menubar);
-    bars::refresh(ui);
-    ui.set_show_hud_position(hud_position);
-    ui.set_show_hud_date(hud_date);
-    if mode_now_fit {
-        if with_state(|st| st.work_area.is_none()) {
-            let cache = with_state(|st| st.settings.window_cache);
-            let (area, _) = find_work_area(ui, cache.as_ref());
-            with_state(|st| st.work_area = area);
-        }
-        with_state(|st| place_window_for_image(ui, st, true));
-    }
-    if sort_changed || types_changed {
-        // Read the folder again in the new order; the current image stays (it comes from the cache). With unsaved
-        // changes the list is only sorted: no question for a setting, and nothing is lost.
-        if with_state(|st| st.is_dirty()) {
-            with_state(|st| {
-                let sort = st.settings.sort;
-                if let Some(folder) = st.folder.as_mut() {
-                    folder.set_sort(sort);
-                }
-                update_status(ui, st);
-            });
-        } else {
-            run_action(ui, AfterAsk::Reorder);
-        }
     }
 }
 
@@ -5244,21 +4624,6 @@ mod tests {
             steps += wheel_steps(&mut sum, &mut last, 3.0, now);
         }
         assert_eq!(steps, 1);
-    }
-
-    #[test]
-    fn keys_typed_in_the_settings() {
-        let typed = |texts: [&str; 7]| texts.map(String::from);
-        let map = |pairs: &[(&str, &str)]| -> KeysOfKinds {
-            pairs.iter().map(|(kind, keys)| (kind.to_string(), keys.to_string())).collect()
-        };
-        let old = map(&[("all", "Ctrl+Print"), ("window", "F9")]);
-        let (keys, wrong) = typed_keys(&typed(["ctrl+print", "", "f8", "", "", "", "F7"]), &old);
-        assert_eq!((keys, wrong), (map(&[("all", "Ctrl+Print"), ("window", "F8"), ("series", "F7")]), None));
-        let (keys, wrong) = typed_keys(&typed(["F6", "x", "y", "", "F6", "", ""]), &old);
-        assert_eq!(keys, map(&[("all", "F6"), ("window", "F9")]));
-        assert_eq!(wrong, Some(WrongKeys::Twice("F6".into())));
-        assert!(typed_keys(&typed([""; 7]), &old).0.is_empty());
     }
 
     #[test]

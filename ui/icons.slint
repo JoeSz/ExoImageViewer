@@ -3,18 +3,8 @@
 export global Icons {
     // Those of the skin; an empty one, or none: the built-in one.
     in property <[image]> skin;
-    public pure function or(other: image, built-in: image) -> image {
-        other.width > 0 ? other : built-in
-    }
-    // Four for the small pictures in the list of skins (SAMPLES in src/app/skins.rs), never those of a skin.
-    public pure function built-in-sample(place: int) -> image {
-        place == 0 ? @image-url("icons/color/document-open.svg")
-            : place == 1 ? @image-url("icons/color/zoom-in.svg")
-            : place == 2 ? @image-url("icons/color/object-rotate-right.svg")
-            : @image-url("icons/color/transform-crop.svg")
-    }
     pure function pick(place: int, built-in: image) -> image {
-        root.or(root.skin[place], built-in)
+        root.skin[place].width > 0 ? root.skin[place] : built-in
     }
     out property <image> batch: root.pick(0, @image-url("icons/color/batch.svg"));
     out property <image> color-picker: root.pick(1, @image-url("icons/color/color-picker.svg"));

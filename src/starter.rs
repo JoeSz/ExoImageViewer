@@ -244,9 +244,18 @@ impl Help {
                 text.push(
                     language
                         .pick(
-                            "A rendszer könyvtárai régebbiek, mint ami a programnak kell. Frissítsd a rendszert.",
-                            "Die Bibliotheken des Systems sind älter, als das Programm sie braucht. Bitte aktualisieren Sie das System.",
-                            "The libraries of the system are older than the program needs. Please update the system.",
+                            "Ez a fájl újabb könyvtárakkal készült (például újabb Qt-vel), mint amik ezen a rendszeren vannak. A letöltési oldal csomagjához Qt 6.8 vagy újabb kell, ez van például az Ubuntu 26.04, a Debian 13 és a Fedora 44 rendszeren. Ha a tiéd régebbi, frissítsd.",
+                            "Diese Datei wurde mit neueren Bibliotheken gebaut (zum Beispiel mit einem neueren Qt), als es auf diesem System gibt. Das Paket von der Seite zum Herunterladen braucht Qt 6.8 oder neuer; das haben zum Beispiel Ubuntu 26.04, Debian 13 und Fedora 44. Ist Ihr System älter, aktualisieren Sie es bitte.",
+                            "This file was built with newer libraries (a newer Qt, for example) than this system has. The package from the download page needs Qt 6.8 or newer, which Ubuntu 26.04, Debian 13 and Fedora 44 have, for example. If your system is older, please update it.",
+                        )
+                        .into(),
+                );
+                text.push(
+                    language
+                        .pick(
+                            "Ha a rendszered elég új, ez a fájl máshol készült: töltsd le a program csomagját a letöltési oldalról.",
+                            "Ist Ihr System neu genug, wurde diese Datei anderswo gebaut: Laden Sie das Paket des Programms von der Seite zum Herunterladen.",
+                            "If your system is new enough, this file was built elsewhere: load the package of the program from the download page.",
                         )
                         .into(),
                 );
@@ -316,6 +325,13 @@ fn install_command(
             [words(&["pacman", "-S", "--needed"]), words(&packages)].concat()
         };
     }
+    // Debian, Ubuntu, Mint. (Where a package got another name, as libqt6core6t64, apt still knows the old one.)
+    if has("apt") {
+        let mut packages: Vec<String> = names.iter().filter_map(|name| debian_package(name)).collect();
+        packages.sort_unstable();
+        packages.dedup();
+        return if packages.is_empty() { packages } else { [words(&["apt", "install"]), packages].concat() };
+    }
     // These two find a package by the library in it.
     for manager in ["dnf", "zypper"] {
         if has(manager) {
@@ -339,6 +355,17 @@ fn arch_package(library: &str) -> Option<&'static str> {
     .iter()
     .find(|(start, _)| library.starts_with(start))
     .map(|(_, package)| *package)
+}
+
+/// "libQt6Widgets.so.6" is in "libqt6widgets6".
+fn debian_package(library: &str) -> Option<String> {
+    if let Some(part) = library.strip_prefix("libQt6").and_then(|rest| rest.strip_suffix(".so.6")) {
+        return Some(format!("libqt6{}6", part.to_lowercase()));
+    }
+    [("libfontconfig", "libfontconfig1"), ("libstdc++", "libstdc++6"), ("libgcc_s", "libgcc-s1")]
+        .iter()
+        .find(|(start, _)| library.starts_with(start))
+        .map(|(_, package)| (*package).to_string())
 }
 
 /// Whether pacman still knows a package under this name.
@@ -438,8 +465,9 @@ mod tests {
             help("dnf", true).command_line(),
             "sudo dnf install 'libQt6Core.so.6()(64bit)' 'libQt6Widgets.so.6()(64bit)' 'libturbojpeg.so.0()(64bit)'"
         );
+        assert_eq!(help("apt", true).command_line(), "sudo apt install libqt6core6 libqt6widgets6");
         // Nothing to offer: an explanation instead.
-        for unknown in [help("pacman", false), help("apt", true)] {
+        for unknown in [help("pacman", false), help("emerge", true)] {
             assert_eq!(unknown.command_line(), "");
             assert!(unknown.text.iter().any(|line| line.contains("csomagkezelő")));
         }

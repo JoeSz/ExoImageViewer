@@ -5,7 +5,7 @@
 A skin a program színeit és ikonjait változtatja meg. Egy mappa, benne egy `skin.toml` fájllal és, ha akarod, egy `icons` mappával. Nincs benne
 program, csak színek és képek. Az ExoImageViewer, az ExoImageBrowser és az ExoMotion ugyanazt a formátumot olvassa, így egy skin mindháromban működik.
 
-![Négy a tizenhat skinből](guide/pictures/skins-hu.webp)
+![Négy a tizenhét skinből](guide/pictures/skins-hu.webp)
 
 A program ezeket a mappákat a beállításfájlja melletti `skins` mappában (**Beállítások → Megjelenés → Mappa megnyitása**) és a program melletti `skins` mappában keresi. Ha
 mindkettőben van ugyanolyan nevű mappa, a beállításfájl melletti számít. A skin a **Beállítások → Megjelenés** oldalon választható ki.
@@ -52,6 +52,8 @@ one-color = true          # a skin minden ikonja a szöveg színével rajzolódi
 - A halvány `accent` nem baj: ahol szöveg színe lenne, a program addig sötétíti (vagy világosítja), amíg olvasható.
 - A színek így írandók: `#rrggbb`. Az `accent` színen lévő szöveg fekete vagy fehér, amelyik jobban olvasható.
 - Ha a felhasználó saját színt választott a kép köré, az számít, nem a `canvas`.
+- A felhasználó a beállításokban minden színt átírhat, külön a világos és külön a sötét kinézethez. Ez a program beállításaiban marad,
+  `[own-colors."midnight".dark]` alatt, ugyanezekkel a nevekkel, és sosem íródik be a skinbe.
 - Az ismeretlen kulcsot a program figyelmen kívül hagyja. A túl új `api` számú skint nem használja, és ezt a beállításokban kiírja.
 
 Linuxon a gombok, a mezők és a menük is a skin színeit kapják. Windowson és macOS-en ezek a rendszer világos vagy sötét színeit tartják meg, minden más

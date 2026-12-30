@@ -23,6 +23,8 @@ fn main() {
         .with_style(style.into())
         // Linux: ui/linux-menu/menu.slint takes the place of Slint's menu.slint.
         .with_include_paths(menu_folder)
+        // "@exo/settings.slint": the settings window of all Exo programs.
+        .with_library_paths(exocommon_build::library())
         // lang/<language>/LC_MESSAGES/exoimageviewer.po are compiled in; no files needed at run time.
         .with_bundled_translations("lang")
         // The .po files have no msgctxt: one English text has one translation everywhere.

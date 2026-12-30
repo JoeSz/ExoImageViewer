@@ -34,7 +34,7 @@ flowchart LR
 | `crates/exoimage-core/` | shared with [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser): reading and writing picture files (`image_io/`), file types, small pictures, finding and running plugins (`plugins/`), setting up Ollama (`setup/`) |
 | `crates/layered/` | reads the files of Photoshop, Krita, OpenRaster and GIMP; for the last one it lays the layers over each other (`blend.rs`) |
 | `plugins/` | the plugins that come with the program, and two examples |
-| `skins/` | the skins that come with it |
+| `../exocommon/` | beside the project: the settings window and the skins of all Exo programs ([exocommon](https://github.com/JoeSz/exocommon)) |
 | `lang/` | the translations |
 | `docs/` | the user guide (it is built into the program), these pages, how to write plugins and skins |
 | `tools/` | the scripts that make the packages |
@@ -63,11 +63,14 @@ Arch Linux:
 ```bash
 sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
 rustup default stable
+git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
 target/debug/exoimageviewer picture.jpg
 ```
+
+`exocommon` is the settings window that all Exo programs share; it has to lie beside the folder of the project.
 
 (`cargo run` alone does not put the library of the program beside the starter on Linux.)
 
@@ -107,7 +110,7 @@ Useful while trying things out:
 
 A plugin can be written in any language. This one is in Python, for Linux and macOS, and shows the size of the picture as a text.
 
-1. **Settings → Plugins → Manage → Open folder.** Make a folder `picture-size` there.
+1. **Settings → Plugins → Open folder.** Make a folder `picture-size` there.
 2. Put a file `plugin.toml` into it:
 
    ```toml

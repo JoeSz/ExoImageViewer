@@ -147,7 +147,7 @@ PDF and DjVu files are shown page by page. Change the page at the bottom of the 
 
 **The text of a document:** **Edit → Text of the page…** and **Text of the whole document…** put the text into a window, where you can copy or save it. If a page has no text of its own (a scan), the **AI image tools** read it from the picture; they need the model "Read the text" for that.
 
-**Texts, office files, e-books:** the plugin **Text documents** is loaded with one button: **Settings → Plugins → Manage**. It shows:
+**Texts, office files, e-books:** the plugin **Text documents** is loaded with one button: **Settings → Plugins**. It shows:
 
 - Word, Excel, PowerPoint (also the old ones), OpenDocument (LibreOffice), RTF
 - EPUB, FB2, and MOBI without copy protection
@@ -236,7 +236,7 @@ If **Ollama**, **LM Studio** or **Lemonade** runs on your computer with a model 
 
 ### Models in the internet
 
-The viewer works with models on your own computer, and **no picture goes into the internet unless you allow it**: choose “Into the internet, too” at “The picture may go”, on the page of the AI assistant or of the AI image editor. Only one part of the program can go there, the plugin **Cloud services**. If you switch it off in **Settings → Plugins → Manage**, nothing can be sent at all.
+The viewer works with models on your own computer, and **no picture goes into the internet unless you allow it**: choose “Into the internet, too” at “The picture may go”, on the page of the AI assistant or of the AI image editor. Only one part of the program can go there, the plugin **Cloud services**. If you switch it off in **Settings → Plugins**, nothing can be sent at all.
 
 - **OpenAI with a key:** enter the API key that you got there. Each picture costs money. It describes, answers, reads documents and changes a part of a picture.
 - **Your ChatGPT plan** (Plus or Pro): choose **ChatGPT** in the list and press **Continue with ChatGPT**. The page of OpenAI opens in your browser, where you sign in and allow it; the program never sees your password. There are no further costs, what you ask counts for the limits of your plan. **Manage usage** shows how much is used, **Sign out** takes it back. The plan describes and answers, but it does not draw. OpenAI decides for which plans and countries it offers this.
@@ -372,7 +372,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 ![The settings](pictures/general-en.webp)
 
-**Ctrl+,** opens them. What you choose counts from **OK** on; only a skin is shown at once.
+**Ctrl+,** opens them. What you choose counts from **OK** on; only a skin and its colours are shown at once. The search field at the upper left finds a page or a single setting by its name.
 
 | Page | What you find there |
 |---|---|
@@ -387,7 +387,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 | **Stand-by** | the keys for each kind of screenshot |
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number |
 | **System** | start menu and “Open with”, and in which file the settings are |
-| **Plugins** | **Manage** switches them on and off; below it every plugin that has something to set has a page of its own |
+| **Plugins** | switches them on and off; below it every plugin that has something to set has a page of its own |
 | **Status** | what the program uses from the system, whether it is there, and how to get it |
 
 ![Choosing the buttons of the toolbar](pictures/toolbar-en.webp)
@@ -479,9 +479,13 @@ Additional functions, in **Tools → Plugins**, or further kinds of files. The v
 
 ### Can it have other colours and icons?
 
-![Four of the sixteen skins](pictures/skins-en.webp)
+![Four of the seventeen skins](pictures/skins-en.webp)
 
-Yes: **Settings → Appearance**. Sixteen skins come with the program. **Midnight** (dark), **Paper** (light) and **High contrast** change the colours, **Line icons** the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. **Szalon** is the look of the image browser (ExoImageBrowser). A click shows one at once, but it is only kept with **OK**. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that **Open folder** shows. How to make one: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.
+Yes: **Settings → Appearance**. Seventeen skins come with the program. **Midnight** (dark), **Paper** (light) and **High contrast** change the colours, **Line icons** the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. **Szalon** is the look of the image browser (ExoImageBrowser). A click shows one at once, but it is only kept with **OK**. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that **Open folder** shows. How to make one: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md). On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.
+
+**You can change every colour of a skin yourself**, at any time: **Settings → Appearance → Colours of this skin**. Click a colour and choose another one, or type it as `#c58be6`. All windows show it at once, and it is kept with **OK**. Every skin keeps its own changes, for the light and for the dark look, and a button beside it takes them away again. The files of the skin are not touched.
+
+**The icons** can be those of another skin: **Settings → Appearance → Icons**. The colours stay those of the chosen skin.
 
 ### What is really in a file?
 
@@ -497,7 +501,7 @@ No, not by itself. Three things use the network, and only when you press their b
 
 ### It does not start on Linux
 
-A downloaded file must first be allowed to run: `chmod +x FILE`, or in its properties in the file manager. The normal program needs Qt 6 and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.
+A downloaded file must first be allowed to run: `chmod +x FILE`, or in its properties in the file manager. The normal program needs Qt 6.8 or newer and fontconfig from the system. If something is missing, a window names it and shows the command that installs it. The AppImage has these libraries inside.
 
 ### Normal program or AppImage?
 

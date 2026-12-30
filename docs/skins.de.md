@@ -5,7 +5,7 @@
 Ein Skin ändert die Farben und die Symbole des Programms. Er ist ein Ordner mit einer Datei `skin.toml` und, wenn Sie möchten, einem Ordner `icons`. Es steckt kein
 Programm darin, nur Farben und Bilder. ExoImageViewer, ExoImageBrowser und ExoMotion lesen dasselbe Format, ein Skin funktioniert also in allen dreien.
 
-![Vier der sechzehn Skins](guide/pictures/skins-de.webp)
+![Vier der siebzehn Skins](guide/pictures/skins-de.webp)
 
 Das Programm sucht solche Ordner in `skins` neben seiner Einstellungsdatei (**Einstellungen → Darstellung → Ordner öffnen**) und in `skins` neben dem Programm. Gibt es
 in beiden einen Ordner mit demselben Namen, gilt der neben der Einstellungsdatei. Gewählt wird der Skin unter **Einstellungen → Darstellung**.
@@ -52,6 +52,8 @@ one-color = true          # alle Symbole des Skins werden in der Textfarbe gezei
 - Ein blasser `accent` ist kein Problem: Wo er die Farbe eines Textes ist, macht das Programm ihn dunkler (oder heller), bis er lesbar ist.
 - Farben schreibt man `#rrggbb`. Der Text auf `accent` ist schwarz oder weiß, je nachdem, was besser lesbar ist.
 - Hat der Benutzer eine eigene Farbe um das Bild herum gewählt, gilt diese und nicht `canvas`.
+- Der Benutzer kann in den Einstellungen jede Farbe ändern, getrennt für die helle und die dunkle Darstellung. Das steht in den Einstellungen des
+  Programms, `[own-colors."midnight".dark]` mit denselben Namen wie hier, und wird nie in den Skin geschrieben.
 - Einen unbekannten Schlüssel übergeht das Programm. Ein Skin mit zu neuer `api` wird nicht verwendet, und die Einstellungen sagen das.
 
 Unter Linux bekommen auch Schaltflächen, Felder und Menüs die Farben des Skins. Unter Windows und macOS behalten sie die hellen oder dunklen Farben des Systems,

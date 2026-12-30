@@ -1,13 +1,10 @@
 // The page of the AI image editor in the settings: which program with which model, and how far a picture may go
 // (src/app/image_editor.rs).
 
-import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit } from "std-widgets.slint";
 import { SetUpBox } from "set_up.slint";
-import { ChoiceBox } from "fields.slint";
 import { PlaceChip } from "assistant.slint";
 import { CloudAccount, CloudHint } from "cloud_account.slint";
-import { Hint, Row } from "rows.slint";
+import { Button, ChoiceBox, Hint, LineEdit, Setting, Switch } from "@exo/settings.slint";
 
 export component ImageEditorSettings inherits VerticalLayout {
     in property <bool> looking;
@@ -57,7 +54,6 @@ export component ImageEditorSettings inherits VerticalLayout {
     callback setup-refuse();
     callback setup-halt();
     callback setup-remove();
-    spacing: 8px;
 
     if root.looking: Hint {
         text: @tr("Looking for programs with models…");
@@ -106,8 +102,8 @@ export component ImageEditorSettings inherits VerticalLayout {
             root.setup-remove();
         }
     }
-    if root.found: Row {
-        label: @tr("Program with the models");
+    if root.found: Setting {
+        name: @tr("Program with the models");
         VerticalLayout {
             alignment: center;
             PlaceChip {
@@ -129,16 +125,16 @@ export component ImageEditorSettings inherits VerticalLayout {
             root.keep-key(key);
         }
     }
-    if root.found && (root.models.length > 0 || root.place != "internet"): Row {
-        label: @tr("Draws");
+    if root.found && (root.models.length > 0 || root.place != "internet"): Setting {
+        name: @tr("Draws");
         ChoiceBox {
             width: 340px;
             model: root.models;
             current-index <=> root.model;
         }
     }
-    Row {
-        label: @tr("The picture may go");
+    Setting {
+        name: @tr("The picture may go");
         ChoiceBox {
             width: 340px;
             // (Farther only with the plugin for it, or if it was chosen before.)
@@ -159,8 +155,8 @@ export component ImageEditorSettings inherits VerticalLayout {
             root.show-plugins();
         }
     }
-    Row {
-        label: @tr("Another address");
+    Setting {
+        name: @tr("Another address");
         LineEdit {
             width: 340px;
             placeholder-text: root.reach == 0 ? "127.0.0.1:8000" : root.reach == 1 ? "192.168.1.20:13305" : "https://example.com/v1";
@@ -170,8 +166,8 @@ export component ImageEditorSettings inherits VerticalLayout {
             }
         }
     }
-    Row {
-        label: @tr("Starts with");
+    Setting {
+        name: @tr("Starts with");
         LineEdit {
             width: 340px - 2 * 90px - 2 * 8px;
             placeholder-text: "ComfyUI/main.py";
@@ -193,19 +189,20 @@ export component ImageEditorSettings inherits VerticalLayout {
             }
         }
     }
-    if root.starter != "": CheckBox {
-        text: @tr("Start it without asking when I want to change a part of a picture");
+    if root.starter != "": Switch {
+        name: @tr("Start it without asking when I want to change a part of a picture");
         checked <=> root.starts-by-itself;
     }
     Hint {
         text: @tr("The file main.py of ComfyUI, or any program or script that starts the server. What was started here ends together with the viewer.");
     }
-    if root.problem != "": Text {
+    if root.problem != "": Hint {
         text: root.problem;
-        color: #d43c3c;
-        wrap: word-wrap;
+        bad: true;
     }
     HorizontalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
         alignment: start;
         spacing: 8px;
         Button {
