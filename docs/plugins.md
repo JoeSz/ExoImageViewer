@@ -1,5 +1,9 @@
 # Writing a plugin
 
+English · [Magyar](plugins.hu.md) · [Deutsch](plugins.de.md)
+
+A shorter beginning, with a small finished example: [A first plugin](developer/en.md#a-first-plugin).
+
 A plugin adds entries to **Tools → Plugins**. It is a folder with a file `plugin.toml` and a program or a library. The viewer looks for such
 folders in `plugins` beside its settings file (**Settings → Plugins → Open folder**) and in `plugins` beside the program. Every plugin is off until
 the user switches it on; only those of this project are on from the start: the video player, the AI image tools, the AI assistant, the AI image editor, the one that encrypts and hides files, PDF and DjVu, the services in the internet, and the text documents,
@@ -72,7 +76,7 @@ the field `type`:
 |---|---|
 | `run` | do this: `action` (its `id`), `path` (the file, empty for a picture that is not saved yet), `memory`, `width`, `height`, `channels` (the picture; not with `input = "path"`), `settings` (texts by name, only for a plugin with models) |
 | `memory` | the answer to `image`: write the result into the memory `name` |
-| `cancel` | the result is not wanted any more; after two seconds the program is ended |
+| `cancel` | the result is not wanted any more; after five seconds the program is ended |
 
 | From the program | |
 |---|---|
@@ -218,7 +222,7 @@ A program can show files page by page. It has a part `[document]`:
 
 ```toml
 [document]
-types = ["pdf", "djvu"]     # endings of file names; the viewer has to know the type (src/filetypes.rs)
+types = ["pdf", "djvu"]     # endings of file names; the viewer has to know the type (crates/exoimage-core/src/filetypes.rs)
 ```
 
 The library [plugins/document-host](../plugins/document-host) does the whole talk below: a plugin in Rust only gives it a function that opens a file and

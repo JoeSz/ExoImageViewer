@@ -14,7 +14,9 @@
 </p>
 <ul>
 <li><a href="#erste-schritte">Erste Schritte</a></li>
+<li><a href="#das-fenster">Das Fenster</a></li>
 <li><a href="#tasten-und-maus">Tasten und Maus</a></li>
+<li><a href="#zwei-bilder-vergleichen">Zwei Bilder vergleichen</a></li>
 <li><a href="#bearbeiten">Bearbeiten</a></li>
 <li><a href="#animationen-dokumente-und-raw">Animationen, Dokumente und RAW</a></li>
 <li><a href="#videos">Videos</a></li>
@@ -23,6 +25,8 @@
 <li><a href="#drucken">Drucken</a></li>
 <li><a href="#stapelverarbeitung">Stapelverarbeitung</a></li>
 <li><a href="#bildschirmfotos">Bildschirmfotos</a></li>
+<li><a href="#dateien-andere-programme-kleine-helfer">Dateien, andere Programme, kleine Helfer</a></li>
+<li><a href="#die-einstellungen-seite-für-seite">Die Einstellungen, Seite für Seite</a></li>
 <li><a href="#befehlszeile">Befehlszeile</a></li>
 <li><a href="#fragen-und-antworten">Fragen und Antworten</a></li>
 </ul>
@@ -30,11 +34,30 @@
 <main>
 <h1 id="exoimageviewer-benutzerhandbuch">ExoImageViewer: Benutzerhandbuch</h1>
 <p>Sprachen: <a href="en.html">English</a> · <a href="hu.html">Magyar</a> · Deutsch</p>
-<p>ExoImageViewer ist ein schneller Bildbetrachter für Linux und Windows. Er zeigt Bilder, Animationen und Dokumente, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.</p>
+<p>ExoImageViewer ist ein schneller Bildbetrachter für Linux, Windows und macOS. Er zeigt Bilder, Animationen und Dokumente, schneidet Bilder zu, verbessert sie und wandelt sie um. Außerdem können Sie auf Bildern zeichnen und Bildschirmfotos aller Monitore aufnehmen.</p>
 <p><img src="pictures/main-de.webp" alt="Das Hauptfenster mit der Seitenleiste"></p>
 <h2 id="erste-schritte">Erste Schritte</h2>
 <p>So öffnen Sie ein Bild: Doppelklick im Dateimanager, in das Fenster ziehen, im leeren Fenster auf das gestrichelte Feld klicken oder <strong>Strg+O</strong> drücken (dann wählen Sie eine Datei) oder <code>exoimageviewer bild.jpg</code> starten. Auch ein Ordner ist möglich: Dann erscheint sein erstes Bild. Zu den anderen Bildern des Ordners kommen Sie mit einem Tastendruck.</p>
 <p>Damit das Programm im Menü des Systems und unter „Öffnen mit“ erscheint: <strong>Werkzeuge → Einstellungen… → System → In das System integrieren</strong>. Unter KDE ist das auch für das Bildschirmfoto aller Monitore nötig. Es wird nichts installiert, und dieselbe Schaltfläche macht es wieder rückgängig.</p>
+<h2 id="das-fenster">Das Fenster</h2>
+<p><img src="pictures/window-de.webp" alt="Das Fenster, alles eingeschaltet: Ordnerbaum, Bilderleiste, Seitenleiste"></p>
+<p>Alles um das Bild herum lässt sich ein- und ausschalten, im Menü <strong>Ansicht</strong> oder mit einer Schaltfläche der Werkzeugleiste:</p>
+<div class="table"><table>
+<thead><tr><th>Teil</th><th>Wofür</th></tr></thead>
+<tbody>
+<tr><td><strong>Menüleiste</strong>, <strong>Werkzeugleiste</strong></td><td>alle Funktionen; die Schaltflächen wählen Sie selbst (<strong>Einstellungen → Werkzeugleiste</strong>)</td></tr>
+<tr><td><strong>Ordnerbaum</strong> (<strong>F9</strong>), links</td><td>führt in andere Ordner, Ihre Lieblingsordner stehen oben</td></tr>
+<tr><td><strong>Bilderleiste</strong> (<strong>G</strong>), unten</td><td>die Bilder des Ordners in einer Reihe</td></tr>
+<tr><td><strong>Seitenleiste</strong> (<strong>Alt+Eingabe</strong>), rechts</td><td>drei Register, siehe unten</td></tr>
+<tr><td><strong>Statusleiste</strong></td><td>Name, Nummer im Ordner, Dateigröße, Pixel, Seitenverhältnis, Datum; ganz rechts der Zoom</td></tr>
+</tbody></table></div>
+<p>Die drei Register der Seitenleiste:</p>
+<ul>
+<li><strong>Informationen:</strong> Histogramm, Beschreibung mit Schlagwörtern und Bewertung, alles über die Datei, die Kamera und die Belichtung, und der Ort der Aufnahme. <strong>Karte laden</strong> zeigt ihn auf einer kleinen Karte; erst dann wird ein Kartenserver gefragt. <strong>Alles kopieren</strong> legt die ganze Liste in die Zwischenablage.</li>
+<li><strong>Anpassen:</strong> Licht, Kontrast, Farben, Tonwerte und die Gradationskurve. Das Ergebnis ist sofort zu sehen und bleibt mit <strong>Anwenden</strong>.</li>
+<li><strong>Effekte:</strong> weichzeichnen, verpixeln, schärfen, selektiver Fokus.</li>
+</ul>
+<p>Im Menü <strong>Ansicht</strong> finden Sie außerdem: <strong>Immer im Vordergrund</strong>, <strong>Rahmen um das Bild</strong>, Typ, Position und Datum auf dem Bild, was hinter <strong>transparenten Bereichen</strong> zu sehen ist, und helle oder dunkle <strong>Farben des Programms</strong>.</p>
 <h2 id="tasten-und-maus">Tasten und Maus</h2>
 <div class="table"><table>
 <thead><tr><th>Taste</th><th>Wirkung</th></tr></thead>
@@ -83,14 +106,29 @@
 <p>Wenn Sie nur das Bild sehen möchten: Die Schaltfläche <strong>Nur das Bild</strong> (auch im Menü <strong>Ansicht</strong>) blendet Menüleiste, Werkzeugleiste, Statusleiste, Seitenleiste und Bilderleiste mit einem Klick aus. Zurück geht es mit einem Rechtsklick auf das Bild, ganz oben steht <strong>Leisten wieder einblenden</strong>. Es kommen genau die zurück, die vorher zu sehen waren, auch wenn Sie das Programm zwischendurch geschlossen haben.</p>
 <p><strong>Ordnerbaum:</strong> <strong>F9</strong>, <strong>Ansicht → Ordnerbaum</strong> oder die Schaltfläche in der Symbolleiste zeigt links die Ordner des Computers. Oben stehen Ihre bevorzugten Ordner (<strong>Einstellungen → Lieblingsordner</strong>), darunter Ihr eigener Ordner und die Laufwerke. Ein Klick auf einen Ordner zeigt seine Bilder; das Dreieck oder ein Doppelklick klappt ihn auf. Der Baum markiert immer den Ordner, dessen Bilder Sie sehen. Am Rand ziehen Sie ihn breiter. Neue Ordner erscheinen nach <strong>F5</strong>.</p>
 <p><strong>Bilderleiste (G):</strong> unten in einer Reihe die Bilder des Ordners, so breit wie das Fenster (Schaltfläche in der Werkzeugleiste oder <strong>Ansicht → Bilderleiste</strong>). Ein Klick auf ein Bild zeigt es an; das Mausrad oder der Balken unter den Bildern bewegt die Reihe. Ziehen Sie den oberen Rand der Leiste, um die Bilder größer oder kleiner zu machen; ein Doppelklick darauf stellt die übliche Größe wieder her.</p>
+<h2 id="zwei-bilder-vergleichen">Zwei Bilder vergleichen</h2>
+<p><img src="pictures/compare-de.webp" alt="Zwei Bilder nebeneinander, die Unterschiede sind rot"></p>
+<p><strong>C</strong> (oder <strong>Ansicht → Zwei Bilder vergleichen</strong>) zeigt dieses und das nächste Bild zusammen.</p>
+<ul>
+<li><strong>Nebeneinander</strong> oder <strong>Abwechselnd</strong> an derselben Stelle: Die <strong>Leertaste</strong> wechselt zwischen ihnen, so fallen auch kleine Unterschiede auf.</li>
+<li><strong>Gemeinsam bewegen:</strong> Zoom und Ausschnitt sind bei beiden gleich. <strong>Einpassen</strong> zeigt beide Bilder wieder ganz.</li>
+<li><strong>Unterschiede (D)</strong> färbt jedes abweichende Pixel rot und nennt den Anteil in Prozent. Die <strong>Toleranz</strong> übergeht das leichte Rauschen von JPEG-Dateien. Die Bilder selbst werden nicht geändert.</li>
+<li>Die Pfeile neben den Bildern holen ein anderes an ihre Stelle, und <strong>Dieses in den Papierkorb</strong> wirft das schlechtere weg.</li>
+</ul>
 <h2 id="bearbeiten">Bearbeiten</h2>
 <p><img src="pictures/draw-de.webp" alt="Auf dem Bild zeichnen"></p>
 <ul>
+<li><strong>Zuschneiden:</strong> Wählen Sie mit der rechten Maustaste einen Teil aus, dann <strong>Strg+Umschalt+X</strong>. Die Zahlen der Auswahl lassen sich in der Statusleiste auch eintippen.</li>
+<li><strong>Größe ändern… (Strg+Umschalt+R):</strong> Breite und Höhe in Pixeln; <strong>Seitenverhältnis beibehalten</strong> ändert die andere Seite mit.</li>
+<li><strong>Drehen und spiegeln:</strong> <strong>R</strong>, <strong>L</strong>, <strong>H</strong>, <strong>V</strong>. <strong>Feindrehung… (Strg+U)</strong> richtet einen schiefen Horizont gerade, in Schritten von einem Zehntelgrad; die Ecken werden abgeschnitten, transparent oder mit einer Farbe gefüllt.</li>
+<li><strong>Bild verbessern…</strong> sieht sich das Bild an und korrigiert Licht, Kontrast, Dunst und Farben von selbst: <strong>Natürlich</strong>, <strong>WOW</strong> (wie eine Postkarte) oder <strong>Dunkles Foto</strong> (glättet auf Wunsch auch das Rauschen). Die Stärke ist einstellbar.</li>
+<li><strong>Text…</strong> und <strong>Wasserzeichen…</strong> setzen einen Text oder ein Bild (zum Beispiel Ihr Logo als PNG) in eine Ecke, in die Mitte oder an eine beliebige Stelle: Schrift, Größe, Farbe, Deckkraft und Hintergrund. <strong>Als Standard speichern</strong> merkt sich alles für das nächste Mal und für die Stapelverarbeitung.</li>
+<li><strong>Filter:</strong> Graustufen, Sepia, Negativ, dunkler, heller.</li>
+<li><strong>Weichzeichnen, Verpixeln und Schärfen</strong> stehen im Register <strong>Effekte</strong> der Seitenleiste. Ist ein Teil ausgewählt, ändert sich nur dieser.</li>
 <li><strong>Zeichnen (D):</strong> Pfeile, Linien, Rahmen, Ellipsen, Marker, Stift, Text, Sprechblasen, Nummern, ein deckender Balken zum Schwärzen, Radierer, Füllung und andere Bilder. Jedes Element lässt sich ändern, bis Sie <strong>OK</strong> drücken, und alle außer der Füllung lassen sich auch verschieben. Mit dem <strong>runden Griff</strong> über dem ausgewählten Element drehen Sie es (<strong>Umschalt</strong>: in Schritten von 15 Grad), oder Sie geben den Winkel ein; das gilt auch für Pfeile, Bilder und Text. Ein Bild fügen Sie mit der Schaltfläche, mit <strong>Strg+V</strong> oder durch Hineinziehen einer Datei ein.</li>
 <li><strong>Sprechblase:</strong> Drücken Sie auf die Stelle, um die es geht, ziehen Sie die Blase von dort weg und tippen Sie den Text. Ein langer Text wird von selbst umbrochen. Verschieben Sie das Feld, bleibt die Spitze an ihrem Platz; sie hat einen eigenen Griff. Ohne <strong>Gefüllt</strong> ist die Blase weiß mit farbigem Rand.</li>
 <li><strong>Radierer:</strong> macht das Bild und das bisher Gezeichnete transparent. JPEG kennt keine Transparenz: Dort erscheint die Hintergrundfarbe, die für das Speichern eingestellt ist.</li>
 <li><strong>Füllen:</strong> Klicken Sie in eine Fläche, und der zusammenhängende Teil mit ähnlicher Farbe bekommt die gewählte Farbe. Wie ähnlich sie sein muss, stellen Sie mit <strong>Toleranz</strong> ein; eine schon gefüllte Fläche folgt dem Regler.</li>
-<li><strong>Vergleichen (C):</strong> zwei Bilder nebeneinander oder abwechselnd. Die Schaltfläche <strong>Unterschiede (D)</strong> färbt abweichende Pixel rot, ein zweiter Druck nimmt die Farbe wieder weg. Die Bilder selbst ändern sich nicht. Die <strong>Toleranz</strong> lässt das feine Rauschen von JPEG-Dateien weg.</li>
 <li><strong>Anpassen (T):</strong> Licht, Kontrast, Farben, Tonwerte und Kurven. <strong>Bild → Bild verbessern…</strong> macht es von selbst.</li>
 <li><strong>Dokument optimieren…</strong> macht aus einer fotografierten Seite ein gerades Rechteck und auf Wunsch weißes Papier ohne Schatten. <strong>Eine gewölbte oder zerknitterte Seite</strong> (ein offenes Buch, ein zerknitterter Beleg): Die Schaltfläche <strong>Gewölbte Seite glätten (KI)</strong> im selben Bereich macht die ganze Seite flach. Das Modell laden Sie einmal (32 MB, <strong>Bild → KI → Modelle…</strong>). Danach können Sie mit den Ecken den Rand abschneiden und weißes Papier wählen. <strong>Abbrechen</strong> nimmt auch das Glätten zurück. Am besten klappt es, wenn alle vier Ränder der Seite im Bild sind.</li>
 <li><strong>Beschreibung, Stichwörter, Bewertung:</strong> <strong>Bearbeiten</strong> auf der Karte „Beschreibung“ der Eigenschaften (<strong>Alt+Enter</strong>). Alles wird in die Datei selbst geschrieben (JPEG, PNG, WebP, TIFF), so sehen es auch andere Programme; das Bild ändert sich nicht. Unter Linux bekommt es auch Dolphin. Stichwörter, die ein KI-Programm gefunden hat, haben eine andere Farbe.</li>
@@ -100,12 +138,15 @@
 <li><strong>Selektiver Fokus…</strong> macht den Hintergrund unscharf und lässt einen Teil scharf, wie ein lichtstarkes Objektiv. Wählen Sie mit der rechten Maustaste aus, was scharf bleiben soll; mit einer Ellipse oder einer Freihandform sieht es am besten aus. Ohne Auswahl bleibt die Bildmitte scharf. <strong>Weicher Übergang</strong> legt fest, wie langsam das Scharfe ins Unscharfe übergeht. Die Schaltfläche <strong>Motiv auswählen (KI)</strong> zieht die Linie um das, worum es im Bild geht, von selbst.</li>
 <li><strong>Beim Zeichnen</strong> lassen sich auch Licht, Farben und Effekte der Seitenleiste benutzen. Um einen Teil für einen Effekt auszuwählen, ziehen Sie mit <strong>Umschalt</strong> und der rechten Maustaste oder drücken Sie im Zeichenfeld auf <strong>Bereich auswählen</strong>.</li>
 </ul>
+<p><img src="pictures/focus-de.webp" alt="Selektiver Fokus: Nur der ausgewählte Teil bleibt scharf"></p>
+<p><strong>Speichern:</strong> <strong>Strg+S</strong> überschreibt die Datei nach einer Rückfrage, <strong>Strg+Umschalt+S</strong> legt eine neue an, an einem anderen Ort oder in einem anderen Format. Bevor ungespeicherte Änderungen verloren gehen, fragt das Programm nach. Kameradaten, Beschreibung und Farbprofil bleiben erhalten. Bei <strong>Speichern unter</strong> kann es jedes Mal nach der Qualität fragen oder immer die Werte aus <strong>Einstellungen → Speichern</strong> nehmen.</p>
 <p>Der Menüpunkt, das Symbol oder die Taste, mit der Sie ein Bearbeitungsfeld geöffnet haben, schließt es auch wieder, solange Sie nichts geändert haben.</p>
 <p><img src="pictures/adjust-de.webp" alt="Licht und Farben in der Seitenleiste"></p>
 <p><img src="pictures/notes-de.webp" alt="Beschreibung, Stichwörter und Bewertung bearbeiten"></p>
 <p>JPEG-Dateien, die nur gedreht, gespiegelt oder zugeschnitten wurden, werden ohne Qualitätsverlust gespeichert. Um Passwörter oder Namen zu verbergen, nehmen Sie den deckenden Balken und nicht Weichzeichnen oder Verpixeln: Beides lässt sich manchmal zurückrechnen.</p>
 <h2 id="animationen-dokumente-und-raw">Animationen, Dokumente und RAW</h2>
 <p>Animationen (GIF, WebP, APNG) laufen von selbst. Die <strong>Leertaste</strong> hält sie an, <strong>,</strong> und <strong>.</strong> gehen Bild für Bild weiter. Bewegt sich die Maus über dem Bild, erscheint an dessen unterem Rand eine Linie: Mit dem runden Knopf kommen Sie zu jedem Einzelbild, vor und zurück. <strong>Werkzeuge → Animation erstellen…</strong> macht eine neue aus Bildern oder ändert eine vorhandene.</p>
+<p><img src="pictures/document-de.webp" alt="Eine PDF-Datei, Seite für Seite"></p>
 <p>PDF- und DjVu-Dateien werden Seite für Seite gezeigt. Blättern Sie unten im Fenster oder mit <strong>Umschalt + Mausrad</strong>; <strong>Strg+G</strong> springt zu einer Seite. Das Mausrad allein geht wie überall zur nächsten Datei. Eine Seite kann als Bild gespeichert oder gedruckt werden.</p>
 <p><strong>Der Text eines Dokuments:</strong> <strong>Bearbeiten → Text der Seite…</strong> und <strong>Text des ganzen Dokuments…</strong> zeigen den Text in einem Fenster, dort können Sie ihn kopieren oder speichern. Hat eine Seite keinen eigenen Text (ein Scan), lesen ihn die <strong>KI-Bildwerkzeuge</strong> aus dem Bild; dafür brauchen sie das Modell „Text auslesen“.</p>
 <p><strong>Texte, Office-Dateien, E-Books:</strong> Die Erweiterung <strong>Textdokumente</strong> laden Sie mit einer Schaltfläche: <strong>Einstellungen → Erweiterungen → Verwalten</strong>. Sie zeigt:</p>
@@ -117,6 +158,17 @@
 <p>Das ist für einen schnellen Blick gedacht: Text, Tabellen und Bilder sind zu sehen, die Aufteilung kann aber vom Original abweichen, auch die der PowerPoint-Folien. Von einer langen Tabelle sehen Sie die ersten 20.000 Zeilen. Nichts in den Dateien wird ausgeführt, und nichts wird aus dem Internet geladen.</p>
 <p>TXT, HTML, XML und die anderen einfachen Texte werden beim Blättern ausgelassen, damit sie nicht zwischen den Bildern stehen. Unter <strong>Einstellungen → Dateitypen → Dokumente</strong> schalten Sie sie einzeln ein. Eine Datei, die Sie direkt öffnen, wird immer gezeigt.</p>
 <p>RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen sich im Menü <strong>Bild</strong> entwickeln.</p>
+<h3 id="eine-animation-erstellen">Eine Animation erstellen</h3>
+<p><img src="pictures/animation-de.webp" alt="Das Fenster für Animationen"></p>
+<p><strong>Werkzeuge → Animation erstellen…</strong> macht eine aus einzelnen Bildern; <strong>Ansicht → Animation → Animation bearbeiten…</strong> öffnet die gerade gezeigte.</p>
+<ol>
+<li>Fügen Sie Bilder mit den Schaltflächen oben hinzu oder ziehen Sie sie in das Fenster. Eine fertige Animation wird in ihre Einzelbilder zerlegt.</li>
+<li>Bringen Sie sie in die richtige Reihenfolge. Ausgewählte Bilder lassen sich verdoppeln, entfernen, umkehren (<strong>Rückwärts</strong>) oder <strong>Hin und zurück</strong> abspielen.</li>
+<li>Legen Sie die <strong>Zeit pro Bild</strong> fest, für alle oder nur für die ausgewählten, und wie oft die Animation wiederholt wird.</li>
+<li>Wenn Sie möchten: drehen, spiegeln, eine größte Breite und Höhe, oder alle Bilder auf den Teil zuschneiden, den Sie mit der Maus aufziehen.</li>
+<li>Wählen Sie das Format: <strong>GIF</strong> lässt sich überall öffnen, hat aber nur 256 Farben pro Bild, <strong>APNG</strong> hat alle Farben und ist größer, <strong>WebP</strong> ergibt die kleinste Datei. Das Fenster zeigt, wie groß die Datei ungefähr wird.</li>
+</ol>
+<p><strong>Bilder einzeln speichern…</strong> geht den umgekehrten Weg: Jedes Einzelbild wird eine eigene Datei.</p>
 <h2 id="videos">Videos</h2>
 <p>Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung <strong>Videoplayer</strong> spielt sie ab. Sie gehört zum Programm und benutzt <strong>mpv</strong> aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter <strong>Einstellungen → Status</strong> sehen Sie, ob beides da ist und wie Sie mpv bekommen. Unter Windows lädt eine Schaltfläche es dort herunter (55 MB). Unter <strong>Einstellungen → Erweiterungen</strong> schalten Sie die Erweiterung aus.</p>
 <ul>
@@ -145,6 +197,7 @@
 <li>Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite <strong>Einstellungen → Erweiterungen → KI-Bildwerkzeuge</strong> können Sie den Prozessor wählen und den <strong>Ordner der Modelle</strong> ändern. Üblich ist <code>models</code> neben dem Programm: Nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.</li>
 </ul>
 <h3 id="einen-teil-ändern">Einen Teil ändern</h3>
+<p><img src="pictures/change-de.webp" alt="Vorher und nachher: ein Leuchtturm an der übermalten Stelle"></p>
 <p><strong>Bild → KI → Einen Teil ändern…</strong> zeichnet etwas anderes, wo Sie das Bild übermalen: eine Kirche statt der Hütte, eine Katze auf die leere Bank. Übermalen Sie den Teil mit der linken Maustaste oder ziehen Sie eine Linie darum, schreiben Sie, was dort sein soll, und drücken Sie <strong>Zeichnen</strong>. <strong>Nur was Sie übermalt haben, ändert sich</strong>, alle anderen Bildpunkte bleiben gleich. Gefällt es Ihnen nicht, drücken Sie <strong>Rückgängig</strong> und versuchen Sie es noch einmal: Es zeichnet jedes Mal etwas anders. Mit einem englischen Text arbeiten die meisten Modelle genauer.</p>
 <p>Dafür wird ein Programm gebraucht, in dem ein Zeichenmodell läuft: <a href="https://lemonade-server.ai">Lemonade</a>, der Server von <a href="https://github.com/leejet/stable-diffusion.cpp">stable-diffusion.cpp</a> oder <a href="https://github.com/Comfy-Org/ComfyUI">ComfyUI</a>, zum Beispiel mit dem Modell FLUX.2 klein 4B. <strong>Automatic1111</strong>, <strong>Forge</strong> und <strong>SD.Next</strong> gehen auch, wenn sie mit der Option <code>--api</code> gestartet werden.</p>
 <p><strong>Am einfachsten:</strong> der Knopf <strong>Für mich einrichten…</strong> unter <strong>Einstellungen → Erweiterungen → KI-Bildbearbeitung</strong>. Er zeigt, wie viel wohin geladen wird. Nach Ihrem Ja lädt er ComfyUI mit dem Modell, richtet es ein und startet es. Der Download lässt sich anhalten; der des Modells geht dort weiter, wo er war. Mit einem Knopf lässt es sich wieder entfernen.</p>
@@ -194,9 +247,12 @@
 <li><strong>Versteckte Dateien suchen…</strong> Geben Sie die Bilder oder den Ordner und das Passwort an, den Rest findet das Programm. Es findet auch, was mit dem Werkzeug <code>crypt-tool-stego</code> versteckt wurde.</li>
 <li><strong>Verborgene Daten aufspüren…</strong> Ohne Passwort wird nachgesehen, ob in einer Datei etwas ist, das kein Bild braucht: ein Archiv hinter dem Ende, ein unbekannter Teil oder die Spuren einfacher Versteckprogramme in den untersten Bits. Einzelne Bits der Bildpunkte werden auch als Bild gezeigt. Was dieses Programm in den Bildpunkten versteckt, lässt sich so nicht bemerken.</li>
 </ul>
+<p><img src="pictures/sealed-de.webp" alt="Verschlüsselte Bilder nach dem Passwort: Ein kleines grünes Schloss kennzeichnet sie"></p>
+<p><img src="pictures/hide-de.webp" alt="Eine Datei wird in zwei Bildern versteckt"></p>
 <p>Zusätzlich zum Passwort oder statt dessen können Sie eine <strong>Schlüsseldatei</strong> wählen: irgendeine Datei, von der sich kein einziges Byte ändern darf. <strong>Mit einem vergessenen Passwort oder einer verlorenen Schlüsseldatei kann niemand die Datei öffnen.</strong> Das Programm speichert das Passwort nicht.</p>
 <p>Kopieren Sie ein Bild mit verstecktem Inhalt nur als Datei. Speichert ein Messenger oder ein Bildprogramm es neu, ist die versteckte Datei verloren. „Hinter dem Bild“ ist mehr Platz, aber wer sich den Aufbau der Datei ansieht, bemerkt, dass dort etwas ist.</p>
 <h2 id="drucken">Drucken</h2>
+<p><img src="pictures/print-de.webp" alt="Das Druckfenster"></p>
 <p><strong>Strg+P</strong> öffnet ein Fenster mit einer Vorschau des Papiers. Dort wählen Sie:</p>
 <ul>
 <li><strong>Größe:</strong> Originalgröße, an das Papier angepasst, das ganze Blatt gefüllt oder eine eigene Größe in Zentimetern oder Zoll (Sie geben eine Seite ein, die andere folgt).</li>
@@ -207,15 +263,89 @@
 <p><strong>Drucken…</strong> öffnet den Druckdialog des Systems, in dem Sie den Drucker wählen. <strong>Schnelldruck</strong> druckt sofort auf dem Standarddrucker.</p>
 <h2 id="stapelverarbeitung">Stapelverarbeitung</h2>
 <p><img src="pictures/batch-de.webp" alt="Viele Bilder auf einmal"></p>
-<p><strong>B</strong> öffnet ein Fenster, das viele Bilder auf einmal ändert: drehen, verkleinern, zuschneiden, verbessern, Wasserzeichen, umwandeln, umbenennen, Position entfernen. Die neuen Dateien kommen in einen eigenen Ordner, wenn Sie nichts anderes wählen. Die Einstellungen lassen sich als Rezept speichern und wieder verwenden, auch in der Befehlszeile:</p>
+<p><strong>B</strong> (oder <strong>Datei → Stapelverarbeitung…</strong>) ändert viele Bilder auf einmal. Nehmen Sie Dateien oder Ordner in die Liste auf (auch durch Hineinziehen), wählen Sie in den Registern, was geschehen soll, und klicken Sie auf <strong>Starten…</strong>. Bevor etwas geschrieben wird, sagt das Programm, was es tun wird, und es lässt sich jederzeit anhalten. <strong>Die Originale bleiben, wie sie sind</strong>, wenn Sie nichts anderes wählen.</p>
+<h3 id="was-sie-kann">Was sie kann</h3>
+<p>Haken Sie die Schritte an, die Sie brauchen. Sie laufen von oben nach unten ab; durch Ziehen ändern Sie die Reihenfolge.</p>
+<div class="table"><table>
+<thead><tr><th>Schritt</th><th>Wirkung</th></tr></thead>
+<tbody>
+<tr><td><strong>Ausrichtung korrigieren</strong></td><td>dreht das Bild, wie es die Kamera vermerkt hat; JPEG verlustfrei</td></tr>
+<tr><td><strong>Drehen / spiegeln</strong></td><td>um 90, 180 oder 270 Grad, horizontal, vertikal; JPEG verlustfrei</td></tr>
+<tr><td><strong>Ränder abschneiden</strong></td><td>entfernt einfarbige Ränder, zum Beispiel von Scans, oder schwarze Balken</td></tr>
+<tr><td><strong>Auf ein Format zuschneiden</strong></td><td>auf ein Seitenverhältnis wie 3:2 oder 16:9 oder auf eine Größe in Pixeln; Sie wählen, welcher Teil bleibt</td></tr>
+<tr><td><strong>Größe ändern</strong></td><td>Breite, Höhe, ein Rahmen oder Prozent; <strong>Nur verkleinern</strong> lässt kleine Bilder in Ruhe</td></tr>
+<tr><td><strong>Rauschen verringern</strong></td><td>nur so viel, wie das Bild rauscht, Kanten bleiben</td></tr>
+<tr><td><strong>Bild verbessern</strong></td><td>Licht, Kontrast, Dunst und Farben: <strong>Natürlich</strong>, <strong>WOW</strong> oder <strong>Dunkles Foto</strong></td></tr>
+<tr><td><strong>Auto-Kontrast / -Tonwerte</strong></td><td>das Dunkelste wird schwarz, das Hellste weiß; „Tonwerte“ entfernt auch einen Farbstich</td></tr>
+<tr><td><strong>Licht und Farben</strong></td><td>Helligkeit, Kontrast, Gamma, Sättigung, Farbton, Rot, Grün, Blau</td></tr>
+<tr><td><strong>Grau, Sepia, Negativ</strong></td><td></td></tr>
+<tr><td><strong>Weichzeichnen</strong>, <strong>Schärfen</strong></td><td>Schärfen wirkt am besten nach dem Verkleinern</td></tr>
+<tr><td><strong>Transparente Stellen füllen</strong></td><td>mit einer Farbe</td></tr>
+<tr><td><strong>Leinwandgröße</strong></td><td>fügt Platz um das Bild hinzu, nichts wird abgeschnitten</td></tr>
+<tr><td><strong>Rahmen</strong></td><td>in wählbarer Farbe und Breite</td></tr>
+<tr><td><strong>Wasserzeichen</strong></td><td>das unter <strong>Bild → Wasserzeichen…</strong> gespeicherte</td></tr>
+</tbody></table></div>
+<p><strong>Metadaten:</strong> beibehalten, nur den Standort entfernen oder alles außer dem Farbprofil. Der Standort verschwindet auch aus den XMP-Daten und aus Videos und zweiten Bildern, die in der Datei stecken. Urheber und Copyright lassen sich in jede Datei schreiben, und das Dateidatum kann der Tag der Aufnahme werden.</p>
+<h3 id="neue-namen">Neue Namen</h3>
+<p><strong>Dateien umbenennen</strong> bildet den neuen Namen nach einem Muster. Die Liste zeigt jeden neuen Namen sofort und markiert rot, was nicht geht.</p>
+<div class="table"><table>
+<thead><tr><th>Im Muster</th><th>Wird zu</th></tr></thead>
+<tbody>
+<tr><td><code>$F</code>, <code>$E</code></td><td>der alte Name, die Endung</td></tr>
+<tr><td><code>$Y</code>, <code>$y</code>, <code>$M</code>, <code>$D</code></td><td>Jahr (2026, 26), Monat, Tag</td></tr>
+<tr><td><code>$H</code>, <code>$m</code>, <code>$S</code></td><td>Stunde, Minute, Sekunde</td></tr>
+<tr><td><code>$w</code>, <code>$h</code></td><td>Breite, Höhe</td></tr>
+<tr><td><code>###</code></td><td>ein Zähler, so viele Stellen wie Zeichen; Beginn und Schrittweite sind wählbar</td></tr>
+<tr><td><code>$$</code></td><td>das Zeichen $</td></tr>
+</tbody></table></div>
+<p>Aus <code>$Y-$M-$D_###</code> wird <code>2026-07-14_001.jpg</code>. Das Datum ist das der Aufnahme, sonst das der Datei. Auch ein Text in den alten Namen lässt sich ersetzen.</p>
+<h3 id="wohin-die-neuen-dateien-kommen">Wohin die neuen Dateien kommen</h3>
+<p>In einen Ordner <code>exo-batch</code> neben jedem Bild, in einen Ordner Ihrer Wahl oder an die Stelle der Originale. Dabei können Sie die Bilder auch umwandeln (in JPEG, PNG, WebP, BMP oder TIFF), die Qualität wählen und die Druckauflösung (DPI) eintragen. Ist ein Name belegt, fragt das Programm nach, hängt eine Nummer an, überspringt die Datei oder überschreibt sie. Ein Bild der Liste wird nie von einem anderen überschrieben.</p>
+<h3 id="rezepte">Rezepte</h3>
+<p><strong>Speichern unter…</strong> legt alle Einstellungen des Fensters unter einem Namen ab. Wählen Sie ihn beim nächsten Mal in der Liste oder verwenden Sie ihn in der Befehlszeile:</p>
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;Fürs Web 1920&quot; ~/Bilder/urlaub
 </code></pre>
 <h2 id="bildschirmfotos">Bildschirmfotos</h2>
+<p><img src="pictures/screenshot-de.webp" alt="Die Einstellungen der Bildschirmfotos"></p>
 <p><strong>Werkzeuge → Bildschirmfoto</strong> nimmt alle Monitore, einen Monitor, das aktive Fenster (mit oder ohne Rahmen), einen Bereich oder ein festes Rechteck auf. Unter <strong>Einstellungen → Bildschirmfoto</strong> legen Sie fest, was danach geschieht: hier zeigen, kopieren, speichern. Der Dateityp ist PNG, JPEG oder WebP. Der Mauszeiger kann mit auf das Bild, und das Programm kann vorher einige Sekunden warten (im Menü einschalten). Unter Linux legt „Aufgenommen von“ fest, wer das Bild macht: das Programm selbst über KWin (KDE), Spectacle, das Portal des Desktops oder ein Programm Ihrer Wahl.</p>
 <p><strong>Bereitschaft neben der Uhr:</strong> Das Fenster verschwindet, und neben der Uhr bleibt ein Symbol. Jeder Druck auf die Tasten (<strong>Strg+Druck</strong>, wenn nicht geändert) speichert ein Bild. Unter <strong>Einstellungen → Bereitschaft</strong> kann jede Art von Bildschirmfoto eigene Tasten bekommen. Dafür sind „In eine Datei speichern“, ein Ordner und ein Dateiname nötig. Ein Klick auf das Symbol holt das Fenster zurück und beendet die Bereitschaft.</p>
 <p><strong>Festes Rechteck:</strong> immer derselbe Teil des Bildschirms. Nehmen Sie alle Monitore auf, wählen Sie den Teil mit der rechten Maustaste aus, dann <strong>Einstellungen → Bildschirmfoto → Aus der Auswahl</strong>.</p>
 <p><strong>Zeitgesteuerte Serie…</strong> nimmt alle paar Sekunden ein Bild auf. Mit Tasten unter <strong>Einstellungen → Bereitschaft</strong> startet der erste Druck die Serie, der nächste hält sie an.</p>
+<h2 id="dateien-andere-programme-kleine-helfer">Dateien, andere Programme, kleine Helfer</h2>
+<ul>
+<li><strong>Lieblingsordner:</strong> zehn Ordner unter <strong>Einstellungen → Lieblingsordner</strong>. <strong>Strg+1 … Strg+0</strong> kopiert das Bild dorthin, <strong>Alt+1 … Alt+0</strong> verschiebt es. So lässt sich ein ganzer Ordner allein mit der Tastatur sortieren.</li>
+<li><strong>Umbenennen (F2)</strong>, <strong>In den Papierkorb verschieben (Entf)</strong>. Am Papierkorb vorbei wird nichts gelöscht.</li>
+<li><strong>Öffnen mit</strong> und <strong>In anderem Programm bearbeiten (Strg+E):</strong> Die Liste steht unter <strong>Einstellungen → Programme</strong>, zu jedem Programm die Dateitypen, für die es gedacht ist. Ändert das andere Programm das Bild, wird es von selbst neu gelesen.</li>
+<li><strong>Zwischenablage:</strong> <strong>Strg+C</strong> kopiert das Bild oder den ausgewählten Teil. <strong>Strg+V</strong> zeigt ein Bild aus der Zwischenablage; danach können Sie es ändern und speichern.</li>
+<li><strong>Farbpipette</strong> (Menü <strong>Werkzeuge</strong>): zeigt die Farbe unter der Maus; ein Klick hält sie fest, damit Sie sie kopieren können.</li>
+<li><strong>Als Hintergrundbild festlegen</strong> (Menü <strong>Bild</strong>): füllend, eingepasst, gestreckt, in der Mitte oder gekachelt.</li>
+<li><strong>Auf der Karte zeigen</strong>, <strong>GPS-Position kopieren</strong> (Menü <strong>Bild</strong>): für Fotos, die ihren Aufnahmeort kennen. Die Karte öffnet sich in Ihrem Browser.</li>
+<li><strong>Ordner im Bildbrowser öffnen (Strg+Umschalt+B):</strong> springt im <a href="https://github.com/JoeSz/ExoImageBrowser">ExoImageBrowser</a> zum selben Bild oder öffnet den Ordner in einem anderen Programm Ihrer Wahl.</li>
+</ul>
+<h2 id="die-einstellungen-seite-für-seite">Die Einstellungen, Seite für Seite</h2>
+<p><img src="pictures/general-de.webp" alt="Die Einstellungen"></p>
+<p><strong>Strg+,</strong> öffnet sie. Was Sie wählen, gilt ab <strong>OK</strong>; nur ein Skin ist sofort zu sehen.</p>
+<div class="table"><table>
+<thead><tr><th>Seite</th><th>Was Sie dort finden</th></tr></thead>
+<tbody>
+<tr><td><strong>Allgemein</strong></td><td>Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob <strong>Esc</strong> beendet, nur eine laufende Instanz</td></tr>
+<tr><td><strong>Ansicht</strong></td><td>ob sich das Fenster dem Bild anpasst, die Farbe um das Bild, transparente Bereiche, Breite der Lupe, welche Leisten zu sehen sind, was auf dem Bild steht</td></tr>
+<tr><td><strong>Darstellung</strong></td><td>hell, dunkel oder wie das System, das Aussehen von Schaltflächen und Listen, durchscheinende Menüs, der Skin</td></tr>
+<tr><td><strong>Werkzeugleiste</strong></td><td>welche Schaltflächen zu sehen sind und in welcher Reihenfolge, eigene Schaltflächen</td></tr>
+<tr><td><strong>Dateitypen</strong></td><td>welche Typen beim Blättern erscheinen, weitere Endungen, der schnelle Durchlauf bei Videos</td></tr>
+<tr><td><strong>Programme</strong></td><td>die Programme für <strong>Öffnen mit</strong> und <strong>Strg+E</strong>, jedes mit seinen Dateitypen</td></tr>
+<tr><td><strong>Speichern</strong></td><td>Qualität von JPEG und WebP, Komprimierung von PNG, ob <strong>Speichern unter</strong> danach fragt</td></tr>
+<tr><td><strong>Bildschirmfoto</strong></td><td>wer es aufnimmt, was danach geschieht, Mauszeiger, Wartezeit, Dateityp, Ordner und Name, das feste Rechteck, der Ordner der Serie</td></tr>
+<tr><td><strong>Bereitschaft</strong></td><td>die Tasten für jede Art von Bildschirmfoto</td></tr>
+<tr><td><strong>Lieblingsordner</strong></td><td>die zehn Ordner für <strong>Strg</strong> und <strong>Alt</strong> mit einer Zahl</td></tr>
+<tr><td><strong>System</strong></td><td>Startmenü und „Öffnen mit“, und in welcher Datei die Einstellungen stehen</td></tr>
+<tr><td><strong>Erweiterungen</strong></td><td><strong>Verwalten</strong> schaltet sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite</td></tr>
+<tr><td><strong>Status</strong></td><td>was das Programm vom System benutzt, ob es vorhanden ist und wie Sie es bekommen</td></tr>
+</tbody></table></div>
+<p><img src="pictures/toolbar-de.webp" alt="Die Schaltflächen der Werkzeugleiste auswählen"></p>
+<p><img src="pictures/plugins-de.webp" alt="Die Erweiterungen"></p>
 <h2 id="befehlszeile">Befehlszeile</h2>
+<p><code>exoimageviewer DATEI</code> öffnet ein Bild, <code>exoimageviewer ORDNER</code> das erste Bild eines Ordners.</p>
 <div class="table"><table>
 <thead><tr><th>Befehl</th><th>Wirkung</th></tr></thead>
 <tbody>
@@ -227,14 +357,60 @@
 <tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir klein</code></td><td>verkleinert Bilder</td></tr>
 <tr><td><code>exoimageviewer --help</code></td><td>alle Schalter</td></tr>
 </tbody></table></div>
+<h3 id="bildschirmfotos-in-der-befehlszeile">Bildschirmfotos in der Befehlszeile</h3>
+<div class="table"><table>
+<thead><tr><th>Schalter</th><th>Wirkung</th></tr></thead>
+<tbody>
+<tr><td><code>--screenshot ART</code></td><td><code>all</code> (alle Monitore), <code>monitor</code>, <code>window</code> (Fenster), <code>content</code> (das Fenster ohne Rahmen), <code>region</code> (Bereich) oder <code>rect</code> (Rechteck)</td></tr>
+<tr><td><code>--rect X,Y,BREITE,HÖHE</code></td><td>das Rechteck für <code>rect</code>; sonst das aus den Einstellungen</td></tr>
+<tr><td><code>--delay SEKUNDEN</code></td><td>wartet vorher</td></tr>
+<tr><td><code>--pointer</code></td><td>der Mauszeiger ist auf dem Bild</td></tr>
+<tr><td><code>--no-gui</code>, <code>-o DATEI</code></td><td>speichert ohne Fenster: <code>.png</code>, <code>.jpg</code> oder <code>.webp</code></td></tr>
+<tr><td><code>--series</code></td><td>die nächste Nummer im Ordner der Serie; gut für eine Tastenkombination des Desktops</td></tr>
+<tr><td><code>--interval SEKUNDEN</code>, <code>--count N</code></td><td>zu <code>--series</code>: alle so viele Sekunden ein Bild, so oft</td></tr>
+</tbody></table></div>
+<h3 id="stapelverarbeitung-in-der-befehlszeile">Stapelverarbeitung in der Befehlszeile</h3>
+<p>Immer mit <code>--no-gui</code>. <strong>Probieren Sie es zuerst mit <code>--dry-run</code>:</strong> Dann wird nur gezeigt, was geschrieben würde.</p>
+<div class="table"><table>
+<thead><tr><th>Schalter</th><th>Wirkung</th></tr></thead>
+<tbody>
+<tr><td><code>--batch DATEI ORDNER …</code></td><td>diese Bilder und alle in diesen Ordnern</td></tr>
+<tr><td><code>--batch-recipe NAME DATEI ORDNER …</code></td><td>mit einem gespeicherten Rezept; weitere Schalter stehen davor</td></tr>
+<tr><td><code>--batch-recursive</code></td><td>auch die Unterordner</td></tr>
+<tr><td><code>--batch-fix-orientation</code></td><td>dreht die Bilder, wie es die Kamera vermerkt hat</td></tr>
+<tr><td><code>--batch-rotate 90</code>, <code>180</code>, <code>270</code>, <code>flip-h</code>, <code>flip-v</code></td><td>dreht oder spiegelt</td></tr>
+<tr><td><code>--batch-resize GRÖSSE</code></td><td><code>1920</code> (Breite), <code>x1080</code> (Höhe), <code>1920x1080</code> (passt hinein), <code>50%</code></td></tr>
+<tr><td><code>--batch-only-shrink</code>, <code>--batch-stretch</code></td><td>nie größer; genau diese Größe, auch wenn es verzerrt</td></tr>
+<tr><td><code>--batch-enhance natural</code>, <code>wow</code>, <code>dark</code></td><td>verbessert das Bild; <code>--batch-enhance-strength 80</code> in Prozent</td></tr>
+<tr><td><code>--batch-watermark</code></td><td>das gespeicherte Wasserzeichen</td></tr>
+<tr><td><code>--batch-format FORMAT</code></td><td>wandelt um in <code>jpg</code>, <code>png</code>, <code>webp</code>, <code>bmp</code> oder <code>tiff</code></td></tr>
+<tr><td><code>--batch-quality 90</code>, <code>--batch-webp-lossless</code>, <code>--batch-png fast</code>, <code>default</code>, <code>best</code></td><td>wie gespeichert wird</td></tr>
+<tr><td><code>--batch-remove-gps</code>, <code>--batch-remove-metadata</code></td><td>entfernt den Standort oder alle Daten außer dem Farbprofil</td></tr>
+<tr><td><code>--batch-artist NAME</code>, <code>--batch-copyright TEXT</code></td><td>schreibt sie in die Dateien</td></tr>
+<tr><td><code>--batch-file-time</code></td><td>die Datei bekommt das Datum der Aufnahme</td></tr>
+<tr><td><code>--batch-name 'MUSTER'</code></td><td>neue Namen, siehe <a href="#neue-namen">Neue Namen</a>; wegen des <code>$</code> in einfachen Anführungszeichen</td></tr>
+<tr><td><code>--batch-counter-start N</code>, <code>--batch-counter-step N</code></td><td>für <code>###</code></td></tr>
+<tr><td><code>--batch-file-date</code></td><td>das Datum im Namen ist das der Datei</td></tr>
+<tr><td><code>--batch-replace VON NACH</code></td><td>ersetzt einen Text in den Namen</td></tr>
+<tr><td><code>--output-dir ORDNER</code></td><td>wohin die neuen Dateien kommen; sonst <code>exo-batch</code> neben jedem Bild</td></tr>
+<tr><td><code>--overwrite-originals</code>, <code>--trash-originals</code></td><td>ersetzt die Originale oder legt sie in den Papierkorb, sobald die neue Datei da ist</td></tr>
+<tr><td><code>--on-conflict stop</code>, <code>number</code>, <code>skip</code>, <code>overwrite</code></td><td>wenn ein Name belegt ist</td></tr>
+<tr><td><code>--dry-run</code></td><td>zeigt nur, was geschrieben würde</td></tr>
+</tbody></table></div>
+<pre><code>exoimageviewer --no-gui --batch ~/Bilder/urlaub --batch-recursive --batch-resize 1920x1080 --batch-only-shrink \
+  --batch-format webp --batch-remove-gps --batch-name '$Y-$M-$D_###' --output-dir ~/web --dry-run
+</code></pre>
+<p><code>--integrate</code> und <code>--remove-integration</code> (Linux) nehmen das Programm in das Startmenü auf und wieder heraus.</p>
 <h2 id="fragen-und-antworten">Fragen und Antworten</h2>
 <h3 id="welche-dateien-öffnet-das-programm">Welche Dateien öffnet das Programm?</h3>
 <p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop: das fertige Bild, nicht die Ebenen), PDF, DjVu und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> und <code>.jfif</code>, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die <strong>Stapelverarbeitung (B)</strong> macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).</p>
 <h3 id="was-sind-erweiterungen">Was sind Erweiterungen?</h3>
-<p>Zusätzliche Funktionen unter <strong>Werkzeuge → Erweiterungen</strong> oder weitere Dateiarten. Der Videoplayer, die KI-Bildwerkzeuge und die Erweiterung für PDF und DjVu gehören zum Programm und sind eingeschaltet. <strong>Textdokumente</strong> laden Sie auf der Seite „Verwalten“ mit einer Schaltfläche, und dort entfernen Sie sie auch wieder; die geladene Datei liegt im Ordner <code>plugins/text-documents/downloaded</code>. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter <strong>Einstellungen → Erweiterungen</strong> gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a> (Englisch).</p>
+<p>Zusätzliche Funktionen unter <strong>Werkzeuge → Erweiterungen</strong> oder weitere Dateiarten. Der Videoplayer, die KI-Bildwerkzeuge und die Erweiterung für PDF und DjVu gehören zum Programm und sind eingeschaltet. <strong>Textdokumente</strong> laden Sie auf der Seite „Verwalten“ mit einer Schaltfläche, und dort entfernen Sie sie auch wieder; die geladene Datei liegt im Ordner <code>plugins/text-documents/downloaded</code>. Andere Erweiterungen schreiben andere Leute: So eine ist ein Ordner, den Sie in den unter <strong>Einstellungen → Erweiterungen</strong> gezeigten Ordner legen; dort schalten Sie sie auch ein. Sie darf alles, was jedes andere Programm auch darf, schalten Sie also nur ein, wem Sie vertrauen. So schreibt man eine: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.de.md">plugins.md</a>.</p>
 <h3 id="gibt-es-andere-farben-und-symbole">Gibt es andere Farben und Symbole?</h3>
-<p>Ja: <strong>Einstellungen → Darstellung</strong>. Sechzehn Skins sind beim Programm dabei. <strong>Nachtblau</strong> (dunkel), <strong>Papier</strong> (hell) und <strong>Hoher Kontrast</strong> ändern die Farben, <strong>Linien-Symbole</strong> die Symbole, die übrigen elf (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) beides, mit Pastellfarben. <strong>Salon</strong> ist das Aussehen des Bildbrowsers (ExoImageBrowser). Ein Klick zeigt einen Skin sofort, er bleibt aber erst mit <strong>OK</strong>. Sie können auch eigene machen: Ein Skin ist ein Ordner oder eine Zip-Datei mit einer Textdatei für die Farben und auf Wunsch mit SVG-Symbolen, ein Programm ist nicht darin. Eine Zip-Datei muss nicht entpackt werden, sie kommt einfach in den Ordner, den <strong>Ordner öffnen</strong> zeigt. So entsteht einer: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md">skins.md</a> (auf Englisch). Unter Windows und auf dem Mac behalten Schaltflächen und Eingabefelder die helle oder dunkle Farbe des Systems.</p>
+<p><img src="pictures/skins-de.webp" alt="Vier der sechzehn Skins"></p>
+<p>Ja: <strong>Einstellungen → Darstellung</strong>. Sechzehn Skins sind beim Programm dabei. <strong>Nachtblau</strong> (dunkel), <strong>Papier</strong> (hell) und <strong>Hoher Kontrast</strong> ändern die Farben, <strong>Linien-Symbole</strong> die Symbole, die übrigen elf (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) beides, mit Pastellfarben. <strong>Salon</strong> ist das Aussehen des Bildbrowsers (ExoImageBrowser). Ein Klick zeigt einen Skin sofort, er bleibt aber erst mit <strong>OK</strong>. Sie können auch eigene machen: Ein Skin ist ein Ordner oder eine Zip-Datei mit einer Textdatei für die Farben und auf Wunsch mit SVG-Symbolen, ein Programm ist nicht darin. Eine Zip-Datei muss nicht entpackt werden, sie kommt einfach in den Ordner, den <strong>Ordner öffnen</strong> zeigt. So entsteht einer: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.de.md">skins.md</a>. Unter Windows und auf dem Mac behalten Schaltflächen und Eingabefelder die helle oder dunkle Farbe des Systems.</p>
 <h3 id="was-steht-wirklich-in-einer-datei">Was steht wirklich in einer Datei?</h3>
+<p><img src="pictures/hex-de.webp" alt="Die Bytes eines Fotos, seine Teile farbig"></p>
 <p><strong>Werkzeuge → Bytes der Datei (HEX)…</strong> (<strong>Strg+Umschalt+H</strong>) zeigt jedes Byte des geöffneten Bildes und folgt Ihnen beim Blättern zum nächsten. Die Teile sind farbig: EXIF, Titel und Stichwörter, Farbprofil, kleine Vorschau, Bilddaten und was hinter dem Ende des Bildes steht (zum Beispiel der Film eines bewegten Fotos). Ein Klick auf einen Teil in der Liste springt dorthin. Sie können nach Text oder nach Bytes (<code>FF D8</code>) suchen, zu einer Adresse gehen, mit der Maus auswählen und kopieren.</p>
 <p><strong>Bytes ändern:</strong> Ist das eingeschaltet, können Sie auch in die Datei schreiben, in die Spalte der Bytes oder in die des Textes (<strong>Tab</strong> wechselt). Beim <strong>Überschreiben</strong> bleibt die Datei gleich groß und <strong>Entf</strong> schreibt Nullen; beim <strong>Einfügen</strong> (Taste <strong>Einfg</strong>) kommen die Bytes dazwischen, und <strong>Entf</strong> nimmt das Markierte heraus. Geändertes ist rot unterstrichen. <strong>Strg+Z</strong> und <strong>Strg+Y</strong> machen rückgängig und wiederholen, <strong>Strg+V</strong> fügt ein. Ein Doppelklick auf einen Teil in der Liste markiert ihn ganz; so lässt sich zum Beispiel leicht herausnehmen, was hinter dem Ende des Bildes steht. Die Datei wird erst nach <strong>Speichern…</strong> angerührt, und das Programm fragt vorher, ob es sie überschreiben oder eine neue anlegen soll. Falsche Bytes können ein Bild zerstören, eine neue Datei ist deshalb der sichere Weg.</p>
 <h3 id="sendet-es-etwas-ins-internet">Sendet es etwas ins Internet?</h3>

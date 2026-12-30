@@ -1,7 +1,11 @@
 # Making a skin
 
+English · [Magyar](skins.hu.md) · [Deutsch](skins.de.md)
+
 A skin changes the colours and the icons of the program. It is a folder with a file `skin.toml` and, if you like, a folder `icons`. There is no
 program in it, only colours and pictures. ExoImageViewer, ExoImageBrowser and ExoMotion read the same format, so one skin works in all three.
+
+![Four of the sixteen skins](guide/pictures/skins-en.webp)
 
 The program looks for such folders in `skins` beside its settings file (**Settings → Appearance → Open folder**) and in `skins` beside the program. If both
 have a folder of the same name, the one beside the settings file is taken. The skin is chosen in **Settings → Appearance**.

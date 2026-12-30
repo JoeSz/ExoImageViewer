@@ -1,0 +1,72 @@
+# Changes
+
+The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
+
+## 0.46.0
+
+- Encrypted pictures can be changed: description, camera data and the picture itself. **Save** encrypts them again with the same password.
+- The thumbnail strip shows encrypted pictures with a small green padlock, once the password fits.
+- ExoImageBrowser hands over passwords that were entered there already.
+
+## 0.45.0
+
+- Pictures encrypted with a password (`photo.jpg.age`) are shown like all others, decrypted only in the memory.
+
+## 0.44.0
+
+- One button sets up Ollama with a model that understands pictures.
+- Repaired: setting up ComfyUI on Windows stopped at the first step.
+
+## 0.43.0
+
+- Models in the internet are a plugin of their own (**Cloud services**), which can be switched off. New: signing in with ChatGPT and using that plan.
+
+## 0.42.0
+
+- One common folder for the models of all AI programs. ComfyUI that already runs gets only the missing model.
+
+## 0.41.0
+
+- One button sets up ComfyUI with a model that draws. The program with the model can be started from the viewer. Automatic1111 and Forge.
+
+## 0.39.0, 0.40.0
+
+- **Change a part:** draws something else into a painted part of the picture, with Lemonade, stable-diffusion.cpp or ComfyUI.
+
+## 0.38.0
+
+- Summaries, questions and tables from documents; explained screenshots.
+
+## 0.35.0 to 0.37.0
+
+- Encrypting files and folders, hiding files in pictures, looking for hidden data.
+- **Select the subject** with AI; a selection can be corrected by hand.
+
+## 0.32.0 to 0.34.0
+
+- Skins: other colours and icons, sixteen of them come with the program.
+- The bytes of a file can be changed (HEX editor). Selective focus.
+
+## 0.29.0 to 0.31.0
+
+- Selecting with an ellipse or by freehand. Automatic red-eye removal. Plugins talk in JSON.
+
+## 0.26.0 to 0.28.1
+
+- AI assistant: title, description and tags from a language model on this computer, questions about a picture, translations, names for files.
+- Changing the camera data (EXIF).
+- **Ctrl+Shift+B** jumps to the same picture in ExoImageBrowser.
+
+## 0.22.0 to 0.25.0
+
+- Settings with a page for every subject and every plugin, buttons of your own on the toolbar.
+- Word, Excel, PowerPoint, e-books and texts. Folder tree. Bent pages are made flat.
+
+## 0.16.0 to 0.21.1
+
+- AI on this computer: enlarging, removing the background, objects and noise, reading text.
+- Speech bubbles, **Only the picture**, mpv for Windows with one button.
+
+## 0.15.0
+
+- The video player is a plugin.

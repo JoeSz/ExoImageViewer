@@ -2,7 +2,7 @@
 
 Nyelvek: [English](en.md) · Magyar · [Deutsch](de.md)
 
-Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animációkat és dokumentumokat mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
+Az ExoImageViewer gyors képnézegető Linuxra, Windowsra és macOS-re. Képeket, animációkat és dokumentumokat mutat, képeket vág, javít és alakít át, rajzolni lehet rájuk, és képernyőképet készít az összes monitorról.
 
 ![A főablak az oldalsávval](pictures/main-hu.webp)
 
@@ -11,6 +11,28 @@ Az ExoImageViewer gyors képnézegető Linuxra és Windowsra. Képeket, animáci
 Képet többféleképpen nyithatsz meg: dupla kattintással a fájlkezelőben, az ablakba húzva, az üres ablak szaggatott mezőjére kattintva vagy a **Ctrl+O** billentyűkkel (ekkor fájlt választasz), vagy így indítva: `exoimageviewer kep.jpg`. Mappát is megadhatsz: az első képe jelenik meg. A mappa többi képe ezután egy gombnyomásra van.
 
 Ha azt szeretnéd, hogy a program ott legyen a rendszer menüjében és a „Megnyitás ezzel” listában: **Eszközök → Beállítások… → Rendszer → Integrálás a rendszerbe**. KDE-n ez az összes monitor képernyőképéhez is kell. Semmit nem telepít, és ugyanez a gomb vissza is vonja.
+
+## Az ablak
+
+![Az ablak, minden bekapcsolva: mappafa, képsáv, oldalsáv](pictures/window-hu.webp)
+
+A kép körül minden ki- és bekapcsolható, a **Nézet** menüben vagy az eszköztár egy gombjával:
+
+| Rész | Mire való |
+|---|---|
+| **Menüsor**, **eszköztár** | minden funkció; a gombokat te választod ki (**Beállítások → Eszköztár**) |
+| **Mappafa** (**F9**), bal oldalt | más mappákba visz, felül a kedvenceiddel |
+| **Képsáv** (**G**), alul | a mappa képei egy sorban |
+| **Oldalsáv** (**Alt+Enter**), jobb oldalt | három fül, lásd lent |
+| **Állapotsor** | név, hányadik kép a mappában, fájlméret, képpontok, képarány, dátum; a jobb szélén a nagyítás |
+
+Az oldalsáv három füle:
+
+- **Adatok:** hisztogram, leírás címkékkel és értékeléssel, minden a fájlról, a fényképezőgépről és az expozícióról, és a hely, ahol a fotó készült. A **Térkép betöltése** kis térképen mutatja; a térképszervert csak ekkor kérdezi meg a program. Az **Összes másolása** az egész listát a vágólapra teszi.
+- **Javítás:** fény, kontraszt, színek, szintek és görbe. Az eredmény azonnal látszik, és az **Alkalmaz** gombbal marad meg.
+- **Effektusok:** elmosás, pixelezés, élesítés, szelektív fókusz.
+
+A **Nézet** menüben van még: **Mindig felül**, **Keret a kép körül**, a típus, a pozíció és a dátum a képre írva, az, hogy mi látszik az **átlátszó részek** mögött, és **a program színei** (világos vagy sötét).
 
 ## Billentyűk és egér
 
@@ -68,15 +90,32 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 
 **Képsáv (G):** alul egy sorban a mappa képei, az ablak teljes szélességében (gomb az eszköztáron, vagy **Nézet → Képsáv**). Kattints egy képre, és az jelenik meg; a görgő vagy a képek alatti csík mozgatja a sort. A sáv felső szélét húzva a képek nagyobbak vagy kisebbek lesznek; dupla kattintásra visszaáll a szokásos méret.
 
+## Két kép összehasonlítása
+
+![Két kép egymás mellett, a különbségek pirosak](pictures/compare-hu.webp)
+
+A **C** (vagy **Nézet → Két kép összehasonlítása**) ezt a képet és a következőt mutatja együtt.
+
+- **Egymás mellett**, vagy **Váltva** ugyanazon a helyen: a **szóköz** váltogatja őket, így a kis különbség is feltűnik.
+- **Együtt mozog:** a nagyítás és a hely mindkettőn ugyanaz. Az **Egész kép** újra teljes egészében mutatja mindkettőt.
+- A **Különbségek (D)** pirosra festi az eltérő képpontokat, és kiírja, hány százalék tér el. A **Tűrés** a JPEG halvány zaját hagyja figyelmen kívül. Maguk a képek nem változnak.
+- A képek melletti nyilakkal másik kép tehető a helyükre, az **Ezt a lomtárba** pedig kidobja a rosszabbikat.
+
 ## Szerkesztés
 
 ![Rajzolás a képre](pictures/draw-hu.webp)
 
+- **Vágás:** jelölj ki egy részt a jobb egérgombbal, majd **Ctrl+Shift+X**. A kijelölés számai az állapotsorban be is írhatók.
+- **Átméretezés… (Ctrl+Shift+R):** szélesség és magasság képpontban; a **Méretarány megtartása** a másik oldalt is vele változtatja.
+- **Forgatás és tükrözés:** **R**, **L**, **H**, **V**. A **Finom forgatás… (Ctrl+U)** a ferde horizontot teszi egyenessé, tizedfokos lépésekben; a sarkok levághatók, lehetnek átlátszók, vagy kaphatnak egy színt.
+- A **Kép javítása…** megnézi a képet, és magától javítja a fényt, a kontrasztot, a párásságot és a színeket: **Természetes**, **WOW** (mint egy képeslap) vagy **Sötét kép** (ez a zajt is elsimíthatja). Az erőssége állítható.
+- A **Szöveg…** és a **Vízjel…** szöveget vagy képet tesz (például a logódat PNG-ben) egy sarokba, középre vagy bárhová: betűtípus, méret, szín, fedés és háttér. A **Mentés alapértelmezettként** megjegyzi a következő alkalomra és a kötegelt feldolgozáshoz.
+- **Szűrők:** szürkeárnyalat, szépia, negatív, sötétebb, világosabb.
+- Az **elmosás, a pixelezés és az élesítés** az oldalsáv **Effektusok** fülén van. Ha van kijelölés, csak az a rész változik.
 - **Rajzolás (D):** nyíl, vonal, keret, ellipszis, kiemelő, toll, szöveg, szövegbuborék, sorszám, tömör takarócsík, radír, kitöltés és másik kép. Minden elem átállítható, amíg az **OK** gombot meg nem nyomod, és a kitöltésen kívül mindegyik mozgatható is. A kijelölt elemet a fölötte lévő **kerek fogóponttal** forgathatod (**Shift**: 15 fokonként), vagy beírhatod a szögét; ez a nyílra, a képre és a szövegre is igaz. Kép a gombbal, **Ctrl+V**-vel vagy egy fájl behúzásával kerül be.
 - **Szövegbuborék:** nyomd meg az egeret azon, amit magyarázol, húzd arrébb a buborékot, és írd be a szöveget. A hosszú szöveg magától több sorba törik. A dobozt húzva a buborék hegye a helyén marad; a hegyét a saját fogópontjával viheted máshová. A **Kitöltve** nélkül fehér lesz, színes kerettel.
 - **Radír:** átlátszóvá teszi a képet és az addigi rajzot. A JPEG nem tud átlátszóságot: ott a mentésnél beállított háttérszín kerül a helyére.
 - **Kitöltés:** kattints egy területre, és az összefüggő, hasonló színű rész megkapja a választott színt. A **Tűrés** csúszkával állítod, mennyire hasonlítson; a már kitöltött terület is követi.
-- **Összehasonlítás (C):** két kép egymás mellett vagy felváltva. A **Különbségek (D)** gomb pirosra festi az eltérő képpontokat, még egy nyomásra eltűnik. A képek közben nem változnak. A JPEG apró zaját a **Tűrés** szűri ki.
 - **Javítás (T):** fények, kontraszt, színek, színárnyalat, szintek és görbék. Minden csúszka mellett szám is van, amit átírhatsz. A **Kép → Kép javítása…** magától csinálja.
 - **Finom forgatás (Ctrl+U):** a **Szélek levágása** levágja a ferde széleket; a világos keret mutatja, mi marad.
 - **Dokumentum optimalizálása…:** a lefényképezett lapból szabályos téglalap lesz, és ha kéred, fehér papír, árnyékok nélkül. **Görbe vagy gyűrött lap** (nyitott könyv, gyűrt számla): ugyanott a **Görbe lap kisimítása (AI)** gomb az egész lapot kiegyenesíti. Ehhez egyszer le kell tölteni a modellt (32 MB, **Kép → AI → Modellek…**). Utána a sarkokkal a széle levágható, és választható a fehér papír. A **Mégse** a kisimítást is visszavonja. Akkor a legjobb, ha a képen a lap mind a négy széle látszik.
@@ -86,6 +125,10 @@ Ha csak a képet szeretnéd látni: a **Csak a kép** gomb (vagy ugyanez a **Né
 - **Vörösszem-javítás** (**Kép** menü): kattints a vörös pupillára, vagy nyomd meg az **Automatikus (AI)** gombot. Az megkeresi az arcokat, és csak a vörös szemeket javítja ki. Minden szem külön visszavonható. A gombhoz egy kis modell kell (0,2 MB), a program letölti, ha a **Beállítások → AI-képjavító** oldalon kéred. A kép nem hagyja el a gépedet.
 - **Szelektív fókusz…** elmossa a hátteret, és csak egy részt hagy élesen, mint egy nagy fényerejű objektív. Jelöld ki a jobb egérgombbal, aminek élesnek kell maradnia; ellipszissel vagy szabadkézi alakkal a legszebb. Kijelölés nélkül a kép közepe marad éles. Az **Átmenet** azt adja meg, milyen lassan megy át az éles rész az elmosottba. A **Tárgy kijelölése (AI)** gomb magától körberajzolja, amiről a kép szól.
 - **Rajzolás közben** az oldalsáv fényei, színei és effektjei is használhatók. Ha csak egy részre kell egy effekt, húzz a **Shift** és a jobb egérgomb nyomva tartásával, vagy nyomd meg a rajzpanel **Terület kijelölése** gombját.
+
+![Szelektív fókusz: csak a kiválasztott rész marad éles](pictures/focus-hu.webp)
+
+**Mentés:** a **Ctrl+S** rákérdez, majd felülírja a fájlt, a **Ctrl+Shift+S** újat készít más helyre vagy más formátumban. Mielőtt nem mentett módosítás veszne el, a program szól. A fényképezőgép adatai, a leírás és a színprofil megmaradnak. A **Mentés másként** minden alkalommal megkérdezheti a minőséget, vagy mindig a **Beállítások → Mentés** értékeit használja.
 
 A menüpont, az ikon vagy a billentyű, amivel egy szerkesztőpanelt megnyitottál, be is zárja, ha még nem változtattál semmit.
 
@@ -98,6 +141,8 @@ A csak elforgatott, tükrözött vagy vágott JPEG minőségromlás nélkül men
 ## Animáció, dokumentumok és RAW
 
 A GIF, WebP és APNG animációk maguktól elindulnak. A **szóköz** megállítja őket, a **,** és a **.** kockánként léptet. Ha az egér a kép fölött mozog, a kép alsó szélén megjelenik egy csík: a kerek gombot húzva bármelyik képkockához odamehetsz, előre és vissza. Az **Eszközök → Animáció készítése…** képekből készít újat, vagy meglévőt módosít.
+
+![Egy PDF-fájl, oldalanként](pictures/document-hu.webp)
 
 A PDF és a DjVu oldalanként látszik. Lapozni az ablak alján lehet, vagy **Shift + görgővel**; a **Ctrl+G** egy megadott oldalra ugrik. A görgő magában itt is a következő fájlra lép. Egy oldal képként is elmenthető, és nyomtatható.
 
@@ -114,6 +159,20 @@ Ez belepillantásra való: a szöveg, a táblázatok és a képek látszanak, de
 A TXT, HTML, XML és a többi egyszerű szöveg lapozáskor kimarad, hogy ne zavarjon a képek között. A **Beállítások → Fájltípusok → Dokumentumok** fülön egyenként bekapcsolhatók. Közvetlenül megnyitva mindig látszanak.
 
 A RAW fotók (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) azonnal megjelennek, előhívni a **Kép** menüből lehet őket.
+
+### Animáció készítése
+
+![Az animációk ablaka](pictures/animation-hu.webp)
+
+Az **Eszközök → Animáció készítése…** külön képekből készít animációt, a **Nézet → Animáció → Animáció szerkesztése…** pedig azt nyitja meg, amelyiket éppen látod.
+
+1. Tegyél bele képeket a felső gombokkal, vagy húzd őket az ablakba. A kész animációt kockákra bontja.
+2. Állítsd be a sorrendet. A kijelölt kockák kettőzhetők, eltávolíthatók, megfordíthatók (**Visszafelé**), vagy **Oda-vissza** is lejátszhatók.
+3. Add meg **egy kocka idejét**, mindre vagy csak a kijelöltekre, és azt, hányszor ismétlődjön.
+4. Ha kell: forgatás, tükrözés, legnagyobb szélesség és magasság, vagy minden kocka levágása arra a részre, amit az egérrel bekeretezel.
+5. Válassz formátumot: a **GIF** mindenhol megnyílik, de kockánként csak 256 színe van, az **APNG** minden színt tud, és nagyobb, a **WebP** adja a legkisebb fájlt. Az ablak kiírja, kb. mekkora lesz a fájl.
+
+A **Kockák mentése képként…** fordítva működik: minden kockából külön fájl lesz.
 
 ## Videók
 
@@ -144,6 +203,8 @@ A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben 
 - Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények → AI-képjavító** oldalon a processzor is kiválasztható, és ott állítható a **modellek mappája** is. Alapból a program melletti `models` mappa: ha az egész mappát átviszed másik gépre, a modellek is ott lesznek.
 
 ### Egy rész átrajzolása
+
+![Előtte és utána: világítótorony ott, ahol be volt festve](pictures/change-hu.webp)
 
 A **Kép → AI → Egy rész átrajzolása…** mást rajzol oda, ahol befested a képet: a faház helyére egy templomot, az üres padra egy macskát. Fesd át a részt a bal egérgombbal vagy rajzold körbe, írd be, mi legyen ott, és nyomd meg a **Rajzold meg** gombot. **Csak a befestett rész változik**, a kép többi pontja ugyanaz marad. Ha nem tetszik, **Visszavonás**, és kérd újra: minden alkalommal kicsit mást rajzol. Angolul írt kéréssel a legtöbb modell pontosabb.
 
@@ -207,11 +268,17 @@ Az **Eszközök → Titkosítás és rejtés** menüben öt dolog van. Mindegyik
 - **Rejtett fájlok keresése…** Add meg a képeket vagy a mappát és a jelszót, a többit megkeresi. A `crypt-tool-stego` eszközzel elrejtett fájlokat is megtalálja.
 - **Rejtett adat észlelése…** Jelszó nélkül nézi meg, van-e egy fájlban olyasmi, ami egy képhez nem kell: a vége után álló archívum, ismeretlen rész, vagy az egyszerűbb rejtőprogramok nyoma a legalsó bitekben. A képpontok egy-egy bitjét képként is megmutatja. Amit ez a program a képpontokba rejt, azt így nem lehet észrevenni.
 
+![Titkosított képek a jelszó megadása után: kis zöld lakat jelzi őket](pictures/sealed-hu.webp)
+
+![Egy fájl elrejtése két képben](pictures/hide-hu.webp)
+
 A jelszó mellé vagy helyett **kulcsfájl** is választható: bármilyen fájl, amelynek egyetlen bájtja sem változhat meg. **Elfelejtett jelszóval vagy elveszett kulcsfájllal senki sem tudja megnyitni a fájlt.** A jelszót a program nem menti el.
 
 A rejtett fájlt tartalmazó képet csak fájlként másold. Ha egy üzenetküldő vagy egy képszerkesztő újra elmenti, a rejtett fájl elveszik. A „kép mögé” rejtés több helyet ad, de aki megnézi a fájl felépítését, látja, hogy van ott valami.
 
 ## Nyomtatás
+
+![A nyomtatás ablaka](pictures/print-hu.webp)
 
 A **Ctrl+P** ablaka előnézetben mutatja a papírt. Itt állíthatod be:
 
@@ -226,13 +293,62 @@ A **Nyomtatás…** a rendszer nyomtatási ablakát nyitja meg, ott választod k
 
 ![Sok kép egyszerre](pictures/batch-hu.webp)
 
-A **B** ablaka sok képet alakít át egyszerre: forgatás, átméretezés, vágás, javítás, vízjel, átalakítás, átnevezés, a helyadatok törlése. Az új fájlok külön mappába kerülnek, hacsak mást nem kérsz. A beállítások receptként elmenthetők és újra használhatók, a parancssorból is:
+A **B** (vagy **Fájl → Kötegelt feldolgozás…**) sok képet alakít át egyszerre. Tegyél fájlokat vagy mappákat a listába (rá is húzhatod őket), a füleken válaszd ki, mi történjen, majd **Indítás…**. Mielőtt bármit kiírna, a program elmondja, mit fog tenni, és bármikor leállítható. **Az eredetik változatlanok maradnak**, hacsak mást nem kérsz.
+
+### Mit tud
+
+Pipáld ki a szükséges lépéseket. Fentről lefelé futnak; húzással átrendezhetők.
+
+| Lépés | Mit csinál |
+|---|---|
+| **Tájolás javítása** | úgy forgatja a képet, ahogy a fényképezőgép feljegyezte; JPEG-nél veszteség nélkül |
+| **Forgatás / tükrözés** | 90, 180 vagy 270 fokkal, vízszintesen, függőlegesen; JPEG-nél veszteség nélkül |
+| **Szélek levágása** | az egyszínű széleket vágja le, például a szkenneltekről, vagy a fekete sávokat |
+| **Kivágás adott alakra** | képarányra (például 3:2 vagy 16:9) vagy képpontban megadott méretre; te mondod meg, melyik rész maradjon |
+| **Átméretezés** | szélesség, magasság, keret vagy százalék; a **Csak kicsinyítés** a kis képeket békén hagyja |
+| **Zajszűrés** | csak annyira simít, amennyire zajos a kép, az élek maradnak |
+| **Kép javítása** | fény, kontraszt, párásság és színek: **Természetes**, **WOW** vagy **Sötét kép** |
+| **Auto kontraszt / szintek** | a legsötétebb pont fekete, a legvilágosabb fehér lesz; a „szintek” a színelcsúszást is eltünteti |
+| **Fények és színek** | fényesség, kontraszt, gamma, telítettség, színárnyalat, piros, zöld, kék |
+| **Szürke, szépia, negatív** | |
+| **Elmosás**, **Élesítés** | az élesítés átméretezés után a legjobb |
+| **Átlátszó részek kitöltése** | egy színnel |
+| **Vászonméret** | helyet ad a kép köré, semmit nem vág le |
+| **Keret** | választható színnel és szélességgel |
+| **Vízjel** | az, amit a **Kép → Vízjel…** ablakban elmentettél |
+
+**Metaadatok:** maradhatnak, törölhető csak a helyadat, vagy minden a színprofilon kívül. A helyadat az XMP-ből és a fájlba rejtett videókból, második képekből is törlődik. A készítő és a szerzői jog minden fájlba beírható, a fájl dátuma pedig lehet a felvétel napja.
+
+### Új nevek
+
+Az **A fájlok átnevezése** egy mintából készíti az új nevet. A lista azonnal mutat minden új nevet, és pirossal jelöli, ami nem jó.
+
+| A mintában | Ez lesz belőle |
+|---|---|
+| `$F`, `$E` | a régi név, a végződés |
+| `$Y`, `$y`, `$M`, `$D` | év (2026, 26), hónap, nap |
+| `$H`, `$m`, `$S` | óra, perc, másodperc |
+| `$w`, `$h` | szélesség, magasság |
+| `###` | számláló, annyi számjeggyel, ahány jel van; a kezdete és a lépésköze megadható |
+| `$$` | maga a $ jel |
+
+A `$Y-$M-$D_###` mintából `2026-07-14_001.jpg` lesz. A dátum a felvételé, ha nincs, a fájlé. A régi nevekben egy szöveg le is cserélhető.
+
+### Hová kerülnek az új fájlok
+
+A képek melletti `exo-batch` mappába, egy általad választott mappába, vagy az eredetik helyére. Közben át is alakíthatók (JPEG, PNG, WebP, BMP vagy TIFF formátumra), megadható a minőség, és beírható a nyomtatási felbontás (DPI). Ha egy név foglalt, a program kérdez, sorszámot ad, kihagyja a fájlt, vagy felülírja. A lista képeit egy másik kép soha nem írja felül.
+
+### Receptek
+
+A **Mentés másként…** az ablak összes beállítását egy néven menti el. Legközelebb válaszd ki a listából, vagy használd a parancssorból:
 
 ```
 exoimageviewer --no-gui --batch-recipe "Webre 1920" ~/Képek/nyaralas
 ```
 
 ## Képernyőkép
+
+![A képernyőképek beállításai](pictures/screenshot-hu.webp)
 
 Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktív ablakot (kerettel vagy keret nélkül), egy területet vagy egy rögzített téglalapot fényképez le. A **Beállítások → Képernyőkép** oldalon döntöd el, mi legyen utána: megjelenítés itt, másolás, mentés. A fájltípus PNG, JPEG vagy WebP. Az egérmutató is rákerülhet a képre, és a program előtte várhat néhány másodpercet (a menüben kapcsolható be). Linuxon a „Ki készítse” sorban választod ki, ki fényképezzen: maga a program a KWinen át (KDE), a Spectacle, az asztal portálja vagy egy tetszőleges program.
 
@@ -242,7 +358,46 @@ Az **Eszközök → Képernyőkép** az összes monitort, egy monitort, az aktí
 
 Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha a **Beállítások → Készenlét** oldalon kap billentyűt, az első lenyomás elindítja, a következő leállítja.
 
+## Fájlok, más programok, apró segítségek
+
+- **Kedvenc mappák:** tíz mappa a **Beállítások → Kedvenc mappák** oldalon. A **Ctrl+1 … Ctrl+0** odamásolja a képet, az **Alt+1 … Alt+0** áthelyezi oda. Így egy egész mappa csak a billentyűzettel szétválogatható.
+- **Átnevezés (F2)**, **Áthelyezés a Kukába (Delete)**. A Kuka megkerülésével semmit nem töröl.
+- **Megnyitás ezzel** és **Szerkesztés másik programban (Ctrl+E):** a lista a **Beállítások → Programok** oldalon van, mindegyik programhoz megadható, melyik fájltípusokhoz való. Ha a másik program módosítja a képet, a néző magától újra beolvassa.
+- **Vágólap:** a **Ctrl+C** a képet vagy a kijelölt részt másolja. A **Ctrl+V** megmutatja a vágólapon lévő képet; ezután módosítható és menthető.
+- **Színválasztó** (**Eszközök** menü): az egér alatti színt mutatja; kattintásra rögzíti, így kimásolhatod.
+- **Beállítás háttérképként** (**Kép** menü): kitöltve, igazítva, nyújtva, középen vagy mozaikként.
+- **Megjelenítés térképen**, **GPS-pozíció másolása** (**Kép** menü): olyan fotóknál, amelyek tudják, hol készültek. A térkép a böngésződben nyílik meg.
+- **Mappa megnyitása a képböngészőben (Ctrl+Shift+B):** az [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser) programban ugyanarra a képre ugrik, vagy egy általad választott programban nyitja meg a mappát.
+
+## A beállítások oldalanként
+
+![A beállítások](pictures/general-hu.webp)
+
+A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a skin látszik azonnal.
+
+| Oldal | Mit találsz ott |
+|---|---|
+| **Általános** | nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az **Esc**, csak egy futó példány |
+| **Nézet** | az ablak igazodjon-e a képhez, a kép körüli szín, az átlátszó részek, a nagyító szélessége, melyik sávok látszanak, mi legyen a képre írva |
+| **Megjelenés** | világos, sötét vagy a rendszeré, a gombok és listák kinézete, áttetsző menük, a skin |
+| **Eszköztár** | melyik gombok látszanak és milyen sorrendben, saját gombok |
+| **Fájltípusok** | melyik típusok jelennek meg lapozáskor, további végződések, a videók gyors végigpörgetése |
+| **Programok** | a **Megnyitás ezzel** és a **Ctrl+E** programjai, mindegyikhez a fájltípusai |
+| **Mentés** | a JPEG és a WebP minősége, a PNG tömörítése, rákérdezzen-e ezekre a **Mentés másként** |
+| **Képernyőkép** | ki készítse, mi legyen utána, egérmutató, várakozás, fájltípus, mappa és név, a rögzített téglalap, a sorozat mappája |
+| **Készenlét** | billentyűk mindegyik fajta képernyőképhez |
+| **Kedvenc mappák** | a tíz mappa a **Ctrl** és az **Alt** + szám billentyűkhöz |
+| **Rendszer** | Start menü és „Megnyitás ezzel”, és hogy melyik fájlban vannak a beállítások |
+| **Bővítmények** | a **Kezelés** kapcsolja ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van |
+| **Állapot** | mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be |
+
+![Az eszköztár gombjainak kiválasztása](pictures/toolbar-hu.webp)
+
+![A bővítmények](pictures/plugins-hu.webp)
+
 ## Parancssor
+
+Az `exoimageviewer FÁJL` egy képet nyit meg, az `exoimageviewer MAPPA` a mappa első képét.
 
 | Parancs | Mit csinál |
 |---|---|
@@ -254,6 +409,54 @@ Az **Időzített sorozat…** néhány másodpercenként készít egy képet. Ha
 | `exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir kicsi` | kisebb képeket készít |
 | `exoimageviewer --help` | az összes kapcsoló |
 
+### Képernyőkép parancssorból
+
+| Kapcsoló | Mit csinál |
+|---|---|
+| `--screenshot MÓD` | `all` (összes monitor), `monitor`, `window` (ablak), `content` (az ablak keret nélkül), `region` (terület) vagy `rect` (téglalap) |
+| `--rect X,Y,SZÉLESSÉG,MAGASSÁG` | a `rect` téglalapja; nélküle a beállításokban lévő |
+| `--delay MÁSODPERC` | előtte vár |
+| `--pointer` | az egérmutató is a képen van |
+| `--no-gui`, `-o FÁJL` | ablak nélkül ment: `.png`, `.jpg` vagy `.webp` |
+| `--series` | a következő sorszám a sorozat mappájában; jó az asztal billentyűparancsához |
+| `--interval MÁSODPERC`, `--count N` | a `--series` mellé: ennyi másodpercenként egy kép, ennyiszer |
+
+### Kötegelt feldolgozás parancssorból
+
+Mindig a `--no-gui` kapcsolóval. **Először a `--dry-run` kapcsolóval próbáld ki:** ez csak kiírja, mi készülne el.
+
+| Kapcsoló | Mit csinál |
+|---|---|
+| `--batch FÁJL MAPPA …` | ezek a képek, és minden kép ezekben a mappákban |
+| `--batch-recipe NÉV FÁJL MAPPA …` | egy elmentett recepttel; a további kapcsolók elé kerülnek |
+| `--batch-recursive` | az almappák is |
+| `--batch-fix-orientation` | úgy forgatja a képeket, ahogy a fényképezőgép feljegyezte |
+| `--batch-rotate 90`, `180`, `270`, `flip-h`, `flip-v` | forgat vagy tükröz |
+| `--batch-resize MÉRET` | `1920` (szélesség), `x1080` (magasság), `1920x1080` (ebbe fér bele), `50%` |
+| `--batch-only-shrink`, `--batch-stretch` | soha nem nagyít; pontosan ez a méret, akkor is, ha torzít |
+| `--batch-enhance natural`, `wow`, `dark` | javítja a képet; `--batch-enhance-strength 80` százalékban |
+| `--batch-watermark` | az elmentett vízjel |
+| `--batch-format FORMÁTUM` | átalakítja erre: `jpg`, `png`, `webp`, `bmp` vagy `tiff` |
+| `--batch-quality 90`, `--batch-webp-lossless`, `--batch-png fast`, `default`, `best` | hogyan mentse |
+| `--batch-remove-gps`, `--batch-remove-metadata` | törli a helyadatot, vagy minden adatot a színprofilon kívül |
+| `--batch-artist NÉV`, `--batch-copyright SZÖVEG` | beírja a fájlokba |
+| `--batch-file-time` | a fájl megkapja a felvétel dátumát |
+| `--batch-name 'MINTA'` | új nevek, lásd: [Új nevek](#új-nevek); a `$` miatt egyszeres idézőjelben |
+| `--batch-counter-start N`, `--batch-counter-step N` | a `###` számlálóhoz |
+| `--batch-file-date` | a név dátuma a fájlé legyen |
+| `--batch-replace MIT MIRE` | szöveget cserél a nevekben |
+| `--output-dir MAPPA` | ide kerülnek az új fájlok; nélküle a képek melletti `exo-batch` mappába |
+| `--overwrite-originals`, `--trash-originals` | lecseréli az eredetiket, vagy a Kukába teszi őket, miután az új fájl elkészült |
+| `--on-conflict stop`, `number`, `skip`, `overwrite` | mi legyen, ha egy név foglalt |
+| `--dry-run` | csak kiírja, mi készülne el |
+
+```
+exoimageviewer --no-gui --batch ~/Képek/nyaralas --batch-recursive --batch-resize 1920x1080 --batch-only-shrink \
+  --batch-format webp --batch-remove-gps --batch-name '$Y-$M-$D_###' --output-dir ~/web --dry-run
+```
+
+Az `--integrate` és a `--remove-integration` (Linux) felveszi a programot a Start menübe, illetve kiveszi onnan.
+
 ## Kérdések és válaszok
 
 ### Milyen fájlokat nyit meg?
@@ -262,13 +465,17 @@ JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL,
 
 ### Mik azok a bővítmények?
 
-További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a letöltött fájlja a `plugins/text-documents/downloaded` mappába kerül. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md) (angolul).
+További funkciók az **Eszközök → Bővítmények** menüben, vagy további fájlfajták. A videólejátszó, az AI-képjavító, valamint a PDF és DjVu bővítmény a programmal együtt jön, és be van kapcsolva. A **Szöveges dokumentumok** a Kezelés oldalon egy gombbal tölthető le, és ott távolítható el; a letöltött fájlja a `plugins/text-documents/downloaded` mappába kerül. A többit mások készítik, egy ilyen bővítmény egy mappa: a **Beállítások → Bővítmények** oldalon látható mappába kell tenni, és ugyanott lehet bekapcsolni. Mindent megtehet, amit bármely más program, ezért csak olyat kapcsolj be, amiben megbízol. Így készül egy ilyen: [plugins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.hu.md).
 
 ### Lehet más színeket és ikonokat?
 
-Igen: **Beállítások → Megjelenés**. A programmal tizenhat skin jön. Az **Éjkék** (sötét), a **Papír** (világos) és a **Nagy kontraszt** a színeket cseréli, a **Vonalas ikonok** az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A **Szalon** a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md) (angolul). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
+![Négy a tizenhat skinből](pictures/skins-hu.webp)
+
+Igen: **Beállítások → Megjelenés**. A programmal tizenhat skin jön. Az **Éjkék** (sötét), a **Papír** (világos) és a **Nagy kontraszt** a színeket cseréli, a **Vonalas ikonok** az ikonokat, a többi tizenegy (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) mindkettőt, pasztell színekkel. A **Szalon** a képböngésző (ExoImageBrowser) kinézete. Kattintásra azonnal látszik, de csak az **OK** után marad meg. Sajátot is készíthetsz: a skin egy mappa vagy egy zip fájl, benne egy szövegfájl a színekkel és ha akarod, SVG ikonok, program nincs benne. A letöltött zipet nem kell kicsomagolni, csak a **Mappa megnyitása** gombbal megnyíló mappába kell tenni. Így készül: [skins.md](https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.hu.md). Windowson és Macen a gombok és a beviteli mezők megtartják a rendszer világos vagy sötét színét.
 
 ### Mi van valójában egy fájlban?
+
+![Egy fotó bájtjai, a részei színezve](pictures/hex-hu.webp)
 
 Az **Eszközök → A fájl bájtjai (HEX)…** (**Ctrl+Shift+H**) a megnyitott kép minden bájtját megmutatja, és lapozáskor követi a képet. A részek színesek: EXIF, cím és címkék, színprofil, kis előnézet, képadatok, és ami a kép vége után áll (például a mozgó fotó videója). A listában egy részre kattintva odaugrik. Kereshetsz szöveget vagy bájtokat (`FF D8`), ugorhatsz egy címre, egérrel kijelölhetsz és másolhatsz.
 

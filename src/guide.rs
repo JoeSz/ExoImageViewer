@@ -31,18 +31,63 @@ const PICTURES: &[(&str, &[u8])] = &pictures![
     "main-en.webp",
     "main-hu.webp",
     "main-de.webp",
+    "window-en.webp",
+    "window-hu.webp",
+    "window-de.webp",
+    "compare-en.webp",
+    "compare-hu.webp",
+    "compare-de.webp",
     "draw-en.webp",
     "draw-hu.webp",
     "draw-de.webp",
+    "focus-en.webp",
+    "focus-hu.webp",
+    "focus-de.webp",
     "adjust-en.webp",
     "adjust-hu.webp",
     "adjust-de.webp",
     "notes-en.webp",
     "notes-hu.webp",
     "notes-de.webp",
+    "document-en.webp",
+    "document-hu.webp",
+    "document-de.webp",
+    "animation-en.webp",
+    "animation-hu.webp",
+    "animation-de.webp",
+    "change-en.webp",
+    "change-hu.webp",
+    "change-de.webp",
+    "sealed-en.webp",
+    "sealed-hu.webp",
+    "sealed-de.webp",
+    "hide-en.webp",
+    "hide-hu.webp",
+    "hide-de.webp",
+    "print-en.webp",
+    "print-hu.webp",
+    "print-de.webp",
     "batch-en.webp",
     "batch-hu.webp",
     "batch-de.webp",
+    "screenshot-en.webp",
+    "screenshot-hu.webp",
+    "screenshot-de.webp",
+    "general-en.webp",
+    "general-hu.webp",
+    "general-de.webp",
+    "toolbar-en.webp",
+    "toolbar-hu.webp",
+    "toolbar-de.webp",
+    "plugins-en.webp",
+    "plugins-hu.webp",
+    "plugins-de.webp",
+    "skins-en.webp",
+    "skins-hu.webp",
+    "skins-de.webp",
+    "hex-en.webp",
+    "hex-hu.webp",
+    "hex-de.webp",
 ];
 
 /// Writes all languages into `folder`.
@@ -266,5 +311,48 @@ mod tests {
             assert!(written.unwrap_or_default() == page(language), "{}.html is old", language.code);
         }
         assert!(sections.windows(2).all(|pair| pair[0] == pair[1]), "{sections:?}");
+    }
+
+    /// The pages that are only on GitHub: every file and every heading that they point to is there, and there are three languages.
+    #[test]
+    fn the_other_pages_lead_somewhere() {
+        let project = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |file: &Path| {
+            std::fs::read_to_string(file).unwrap_or_else(|err| panic!("{}: {err}", file.display()))
+        };
+        let pages = ["README{}.md", "docs/plugins{}.md", "docs/skins{}.md", "docs/developer/{}.md"];
+        for page in pages {
+            let names = match page.contains("/{}") {
+                true => ["en", "hu", "de"],
+                false => ["", ".hu", ".de"],
+            };
+            let sections = names.map(|name| {
+                let file = project.join(page.replace("{}", name));
+                let text = read(&file);
+                for event in Parser::new_ext(&text, Options::ENABLE_TABLES) {
+                    let (Event::Start(Tag::Link { dest_url, .. })
+                    | Event::Start(Tag::Image { dest_url, .. })) = event
+                    else {
+                        continue;
+                    };
+                    if dest_url.contains("://") {
+                        continue;
+                    }
+                    let (place, heading) = dest_url.split_once('#').unwrap_or((&dest_url, ""));
+                    let there =
+                        if place.is_empty() { file.clone() } else { file.parent().unwrap().join(place) };
+                    assert!(there.exists(), "{}: {dest_url}", file.display());
+                    if !heading.is_empty() {
+                        let text = read(&there);
+                        let events: Vec<Event> = Parser::new_ext(&text, Options::ENABLE_TABLES).collect();
+                        let found = render(&events).1.iter().any(|h| h.id == heading);
+                        assert!(found, "{}: {dest_url}", file.display());
+                    }
+                }
+                let events: Vec<Event> = Parser::new_ext(&text, Options::ENABLE_TABLES).collect();
+                render(&events).1.iter().map(|h| h.level).collect::<Vec<_>>()
+            });
+            assert!(sections.windows(2).all(|pair| pair[0] == pair[1]), "{page}: {sections:?}");
+        }
     }
 }

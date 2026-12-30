@@ -14,7 +14,9 @@
 </p>
 <ul>
 <li><a href="#first-steps">First steps</a></li>
+<li><a href="#the-window">The window</a></li>
 <li><a href="#keys-and-mouse">Keys and mouse</a></li>
+<li><a href="#comparing-two-pictures">Comparing two pictures</a></li>
 <li><a href="#editing">Editing</a></li>
 <li><a href="#animations-documents-and-raw">Animations, documents and RAW</a></li>
 <li><a href="#videos">Videos</a></li>
@@ -23,6 +25,8 @@
 <li><a href="#printing">Printing</a></li>
 <li><a href="#batch-processing">Batch processing</a></li>
 <li><a href="#screenshots">Screenshots</a></li>
+<li><a href="#files-other-programs-small-helpers">Files, other programs, small helpers</a></li>
+<li><a href="#the-settings-page-by-page">The settings, page by page</a></li>
 <li><a href="#command-line">Command line</a></li>
 <li><a href="#questions-and-answers">Questions and answers</a></li>
 </ul>
@@ -30,11 +34,30 @@
 <main>
 <h1 id="exoimageviewer-user-guide">ExoImageViewer: user guide</h1>
 <p>Languages: English · <a href="hu.html">Magyar</a> · <a href="de.html">Deutsch</a></p>
-<p>ExoImageViewer is a fast image viewer for Linux and Windows. It shows pictures, animations and documents, crops, improves and converts them, draws on them, and takes screenshots of all monitors.</p>
+<p>ExoImageViewer is a fast image viewer for Linux, Windows and macOS. It shows pictures, animations and documents, crops, improves and converts them, draws on them, and takes screenshots of all monitors.</p>
 <p><img src="pictures/main-en.webp" alt="The main window with the sidebar"></p>
 <h2 id="first-steps">First steps</h2>
 <p>Open a picture in one of these ways: double click it in the file manager, drag it into the window, click the dashed field of the empty window or press <strong>Ctrl+O</strong> to choose a file, or start <code>exoimageviewer picture.jpg</code>. A folder works too: its first picture is shown. The other pictures of the folder are then one key press away.</p>
 <p>To see the program in the menu of the system and in &quot;Open with&quot;, go to <strong>Tools → Settings… → System → Integrate into the system</strong>. On KDE this is also needed for the screenshot of all monitors. Nothing is installed; the same button removes it again.</p>
+<h2 id="the-window">The window</h2>
+<p><img src="pictures/window-en.webp" alt="The window with everything switched on: folder tree, thumbnail strip, sidebar"></p>
+<p>Everything around the picture can be switched on and off, in the menu <strong>View</strong> or with a button of the toolbar:</p>
+<div class="table"><table>
+<thead><tr><th>Part</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td><strong>Menu bar</strong>, <strong>toolbar</strong></td><td>all functions; you choose the buttons yourself (<strong>Settings → Toolbar</strong>)</td></tr>
+<tr><td><strong>Folder tree</strong> (<strong>F9</strong>), left</td><td>goes to other folders, your favourites on top</td></tr>
+<tr><td><strong>Thumbnail strip</strong> (<strong>G</strong>), below</td><td>the pictures of the folder in one row</td></tr>
+<tr><td><strong>Sidebar</strong> (<strong>Alt+Enter</strong>), right</td><td>three tabs, see below</td></tr>
+<tr><td><strong>Status bar</strong></td><td>name, number in the folder, size of the file, pixels, aspect ratio, date; at its right end the zoom</td></tr>
+</tbody></table></div>
+<p>The three tabs of the sidebar:</p>
+<ul>
+<li><strong>Information:</strong> histogram, description with tags and rating, everything about the file, the camera and the exposure, and the place where a photo was taken. <strong>Load map</strong> shows it on a small map; only then a map server is asked. <strong>Copy all</strong> puts the whole list on the clipboard.</li>
+<li><strong>Adjust:</strong> light, contrast, colours, levels and the curve. You see the result at once, it stays with <strong>Apply</strong>.</li>
+<li><strong>Effects:</strong> blur, pixelate, sharpen, selective focus.</li>
+</ul>
+<p>In the menu <strong>View</strong> you also find: <strong>Always on top</strong>, <strong>Frame around the image</strong>, the type, position and date written on the picture, what is seen behind <strong>transparent areas</strong>, and light or dark <strong>colours of the program</strong>.</p>
 <h2 id="keys-and-mouse">Keys and mouse</h2>
 <div class="table"><table>
 <thead><tr><th>Key</th><th>What it does</th></tr></thead>
@@ -83,14 +106,29 @@
 <p>To see nothing but the picture: the button <strong>Only the picture</strong> (also in the <strong>View</strong> menu) hides the menu bar, the toolbar, the status bar, the sidebar and the thumbnail strip with one click. To get them back, right-click on the picture; <strong>Show the bars again</strong> is at the top. Exactly those come back that were there before, even if you closed the program in between.</p>
 <p><strong>Folder tree:</strong> <strong>F9</strong>, <strong>View → Folder tree</strong> or the button in the toolbar shows the folders of the computer on the left. Your favourite folders come first (<strong>Settings → Favourite folders</strong>), then your own folder and the drives. Click a folder to see its pictures; the triangle or a double click opens it. The tree always marks the folder whose pictures you see. Drag its edge to make it wider. New folders appear after <strong>F5</strong>.</p>
 <p><strong>Thumbnail strip (G):</strong> one row with the pictures of the folder at the bottom, as wide as the window (button in the toolbar, or <strong>View → Thumbnail strip</strong>). Click a picture to see it; the wheel or the bar below the pictures moves the row. Drag the upper edge of the strip to make the pictures larger or smaller; a double click on it brings back the usual size.</p>
+<h2 id="comparing-two-pictures">Comparing two pictures</h2>
+<p><img src="pictures/compare-en.webp" alt="Two pictures side by side, the differences are red"></p>
+<p><strong>C</strong> (or <strong>View → Compare two images</strong>) shows this picture and the next one together.</p>
+<ul>
+<li><strong>Side by side</strong>, or <strong>In turn</strong> at the same place: <strong>Space</strong> changes between them, so you see even small differences.</li>
+<li><strong>Move together:</strong> zoom and position are the same in both. <strong>Fit</strong> shows both pictures as a whole again.</li>
+<li><strong>Differences (D)</strong> paints every pixel that differs red and says how many percent that are. The <strong>Tolerance</strong> leaves out the faint noise of JPEG files. The pictures themselves are not changed.</li>
+<li>The arrows beside each picture put another one in its place, and <strong>Move this to trash</strong> throws away the worse one.</li>
+</ul>
 <h2 id="editing">Editing</h2>
 <p><img src="pictures/draw-en.webp" alt="Drawing on a picture"></p>
 <ul>
+<li><strong>Crop:</strong> select a part with the right mouse button, then <strong>Ctrl+Shift+X</strong>. The numbers of the selection in the status bar can be typed, too.</li>
+<li><strong>Resize… (Ctrl+Shift+R):</strong> width and height in pixels; <strong>Keep proportions</strong> changes the other side with it.</li>
+<li><strong>Rotate and flip:</strong> <strong>R</strong>, <strong>L</strong>, <strong>H</strong>, <strong>V</strong>. <strong>Fine rotation… (Ctrl+U)</strong> makes a crooked horizon straight, in steps of a tenth of a degree; the corners are cut off, transparent, or filled with a colour.</li>
+<li><strong>Improve image…</strong> looks at the picture and corrects light, contrast, haze and colours by itself: <strong>Natural</strong>, <strong>Wow</strong> (like a postcard) or <strong>Dark photo</strong> (this one can smooth the noise, too). The strength can be set.</li>
+<li><strong>Text…</strong> and <strong>Watermark…</strong> put a text or a picture (for example a PNG with your logo) into a corner, the middle or any place: font, size, colour, opacity and background. <strong>Save as default</strong> keeps it for the next time, and for batch processing.</li>
+<li><strong>Filters:</strong> grayscale, sepia, negative, darker, lighter.</li>
+<li><strong>Blur, pixelate, sharpen</strong> are in the tab <strong>Effects</strong> of the sidebar. With a selection only that part changes.</li>
 <li><strong>Draw (D):</strong> arrows, lines, frames, ellipses, marker, pen, text, speech bubbles, numbers, a solid bar to hide something, an eraser, a fill, and other pictures. Every element can be changed until you press <strong>OK</strong>, and all but a fill can be moved too. The <strong>round handle</strong> above the selected element turns it (<strong>Shift</strong>: in steps of 15 degrees), or type its angle; this works for arrows, pictures and text as well. A picture comes in with the button, with <strong>Ctrl+V</strong> or by dropping a file.</li>
 <li><strong>Speech bubble:</strong> press on what you explain, pull the bubble away from there, and type the text. A long text gets several lines by itself. When you drag the box, the tip stays where it is; the tip has its own handle. Without <strong>Filled</strong> the bubble is white with a coloured edge.</li>
 <li><strong>Eraser:</strong> makes the picture, and what was drawn so far, transparent. JPEG has no transparency: there the background colour chosen for saving takes its place.</li>
 <li><strong>Fill:</strong> click an area, and the connected part of a similar colour gets the chosen colour. The <strong>Tolerance</strong> slider sets how similar it has to be; an area that is already filled follows it.</li>
-<li><strong>Compare (C):</strong> two pictures side by side or in turn. The button <strong>Differences (D)</strong> paints the pixels that differ red; press it again and they are gone. The pictures themselves are not changed. The <strong>Tolerance</strong> leaves out the faint noise of JPEG files.</li>
 <li><strong>Adjust (T):</strong> light, contrast, colours, levels and curves. <strong>Image → Improve image…</strong> does it by itself.</li>
 <li><strong>Optimize document…</strong> makes a photographed page rectangular, and white if you like: the shadows go. <strong>A bent or crumpled page</strong> (an open book, a crumpled bill): the button <strong>Flatten a bent page (AI)</strong> in the same panel makes the whole page flat. Its model has to be loaded once (32 MB, <strong>Image → AI → Models…</strong>). After that you can cut the edge off with the corners and choose white paper. <strong>Cancel</strong> takes the flattening back, too. It works best when all four edges of the page are in the picture.</li>
 <li><strong>Description, tags, rating:</strong> <strong>Edit</strong> on the description card of the sidebar (<strong>Alt+Enter</strong>). They are written into the file itself (JPEG, PNG, WebP, TIFF), so other programs see them, too; the picture is not changed. On Linux, Dolphin gets them as well. Tags found by an AI program have another colour.</li>
@@ -100,12 +138,15 @@
 <li><strong>Selective focus…</strong> blurs the background and leaves one part sharp, like a lens with a large aperture. Select with the right mouse button what shall stay sharp; an ellipse or a freehand form looks best. Without a selection the middle of the picture stays sharp. <strong>Soft edge</strong> says how slowly the sharp part turns into the blurred one. The button <strong>Select the subject (AI)</strong> draws the line around what the picture is about by itself.</li>
 <li><strong>While you draw</strong>, light, colours and effects of the side panel can be used, too. To select a part for an effect, drag with <strong>Shift</strong> and the right button, or press the button <strong>Select an area</strong> of the drawing panel.</li>
 </ul>
+<p><img src="pictures/focus-en.webp" alt="Selective focus: only the chosen part stays sharp"></p>
+<p><strong>Saving:</strong> <strong>Ctrl+S</strong> writes over the file after asking, <strong>Ctrl+Shift+S</strong> makes a new one in another place or format. The program asks before unsaved changes would be lost. Camera data, description and colour profile are kept. For <strong>Save as</strong> it can ask for the quality each time, or always use the values from <strong>Settings → Saving</strong>.</p>
 <p>The menu entry, icon or key that opened an editing panel closes it again as long as you have not changed anything.</p>
 <p><img src="pictures/adjust-en.webp" alt="Light and colours in the side panel"></p>
 <p><img src="pictures/notes-en.webp" alt="Editing the description, tags and rating"></p>
 <p>JPEG files that are only rotated, flipped or cropped are saved without loss of quality. To hide passwords or names use the solid bar, not blur or pixels: those can sometimes be undone.</p>
 <h2 id="animations-documents-and-raw">Animations, documents and RAW</h2>
 <p>GIF, WebP and APNG animations play by themselves. <strong>Space</strong> stops them, <strong>,</strong> and <strong>.</strong> go frame by frame. When the mouse moves over the picture, a line appears at its lower edge: drag the round knob to go to any frame, back and forth. <strong>Tools → Make an animation…</strong> builds one from pictures or changes an existing one.</p>
+<p><img src="pictures/document-en.webp" alt="A PDF file, page by page"></p>
 <p>PDF and DjVu files are shown page by page. Change the page at the bottom of the window or with <strong>Shift + wheel</strong>; <strong>Ctrl+G</strong> goes to a page. The wheel alone goes to the next file, as everywhere. A page can be saved as a picture or printed.</p>
 <p><strong>The text of a document:</strong> <strong>Edit → Text of the page…</strong> and <strong>Text of the whole document…</strong> put the text into a window, where you can copy or save it. If a page has no text of its own (a scan), the <strong>AI image tools</strong> read it from the picture; they need the model &quot;Read the text&quot; for that.</p>
 <p><strong>Texts, office files, e-books:</strong> the plugin <strong>Text documents</strong> is loaded with one button: <strong>Settings → Plugins → Manage</strong>. It shows:</p>
@@ -117,6 +158,17 @@
 <p>This is for a quick look: you see the text, the tables and the pictures, but the layout may differ from the original, also that of PowerPoint slides. Of a long table the first 20,000 rows are shown. Nothing in the files is run, and nothing is loaded from the internet.</p>
 <p>TXT, HTML, XML and the other plain texts are left out when paging, so that they do not come between the pictures. Switch them on one by one in <strong>Settings → File types → Documents</strong>. A file that you open directly is always shown.</p>
 <p>RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be developed in the menu <strong>Image</strong>.</p>
+<h3 id="making-an-animation">Making an animation</h3>
+<p><img src="pictures/animation-en.webp" alt="The window for animations"></p>
+<p><strong>Tools → Make an animation…</strong> makes one from single pictures; <strong>View → Animation → Edit this animation…</strong> opens the one you see.</p>
+<ol>
+<li>Put pictures in with the buttons at the top, or drop them into the window. An animation is taken apart into its frames.</li>
+<li>Bring them into the right order. Selected frames can be duplicated, removed, turned round (<strong>Backwards</strong>) or played <strong>There and back</strong>.</li>
+<li>Choose the <strong>time of a frame</strong>, for all or only for the selected ones, and how often it repeats.</li>
+<li>If you like: rotate, flip, a largest width and height, or cut all frames to the part that you draw with the mouse.</li>
+<li>Choose the format: <strong>GIF</strong> opens everywhere but has only 256 colours in a frame, <strong>APNG</strong> has all colours and is larger, <strong>WebP</strong> gives the smallest file. The window says about how large the file will be.</li>
+</ol>
+<p><strong>Save the frames as pictures…</strong> goes the other way: every frame becomes a file of its own.</p>
 <h2 id="videos">Videos</h2>
 <p>Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin <strong>Video player</strong> plays them; it comes with the program and uses <strong>mpv</strong> of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. <strong>Settings → Status</strong> shows whether both were found and how to get mpv (on Windows a button there loads it, 55 MB), <strong>Settings → Plugins</strong> switches the plugin off.</p>
 <ul>
@@ -145,6 +197,7 @@
 <li>With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page <strong>Settings → Plugins → AI image tools</strong> you can choose the processor, and the <strong>folder of the models</strong>. Normally it is <code>models</code> beside the program: carry the whole folder to another computer, and the models are there, too.</li>
 </ul>
 <h3 id="change-a-part">Change a part</h3>
+<p><img src="pictures/change-en.webp" alt="Before and after: a lighthouse where it was painted over"></p>
 <p><strong>Image → AI → Change a part…</strong> draws something else where you paint over the picture: a church in place of the hut, a cat on the empty bench. Paint over the part with the left mouse button or draw a line around it, write what shall be there, and press <strong>Draw it</strong>. <strong>Only what you have painted over changes</strong>, every other pixel of the picture stays the same. If you do not like it, press <strong>Undo</strong> and ask again: it draws something a little different every time.</p>
 <p>This needs a program that runs a model for drawing: <a href="https://lemonade-server.ai">Lemonade</a>, the server of <a href="https://github.com/leejet/stable-diffusion.cpp">stable-diffusion.cpp</a> or <a href="https://github.com/Comfy-Org/ComfyUI">ComfyUI</a>, for example with the model FLUX.2 klein 4B. <strong>Automatic1111</strong>, <strong>Forge</strong> and <strong>SD.Next</strong> work, too, if they are started with the option <code>--api</code>.</p>
 <p><strong>The easiest way:</strong> the button <strong>Set it up for me…</strong> in <strong>Settings → Plugins → AI image editor</strong>. It shows how much is loaded and where to, and after your yes it loads ComfyUI with the model, sets it up and starts it. The download can be stopped; that of the model goes on where it was. One button removes it again.</p>
@@ -194,9 +247,12 @@
 <li><strong>Find hidden files…</strong> Give the pictures or the folder and the password, and it finds the rest. It also finds what the tool <code>crypt-tool-stego</code> has hidden.</li>
 <li><strong>Look for hidden data…</strong> Without a password it looks whether there is something in a file that no picture needs: an archive behind its end, an unknown part, or the traces of simple hiding programs in the lowest bits. It also shows single bits of the pixels as a picture. What this program hides in the pixels cannot be noticed this way.</li>
 </ul>
+<p><img src="pictures/sealed-en.webp" alt="Encrypted pictures after the password: a small green padlock marks them"></p>
+<p><img src="pictures/hide-en.webp" alt="Hiding a file in two pictures"></p>
 <p>Beside or instead of the password you can choose a <strong>key file</strong>: any file, of which not a single byte may change. <strong>With a forgotten password or a lost key file nobody can open the file.</strong> The program does not save the password.</p>
 <p>Copy a picture with something hidden only as a file. If a messenger or a picture editor saves it again, the hidden file is lost. Hiding it “behind the picture” gives more room, but whoever looks at how the file is built sees that there is something.</p>
 <h2 id="printing">Printing</h2>
+<p><img src="pictures/print-en.webp" alt="The print window"></p>
 <p><strong>Ctrl+P</strong> opens a window with a preview of the paper. Choose there:</p>
 <ul>
 <li><strong>Size:</strong> original size, as large as the paper, the whole paper filled, or your own size in centimetres or inches (type one side, the other one follows).</li>
@@ -207,15 +263,89 @@
 <p><strong>Print…</strong> opens the print dialog of the system, where you choose the printer. <strong>Quick print</strong> uses the default printer at once.</p>
 <h2 id="batch-processing">Batch processing</h2>
 <p><img src="pictures/batch-en.webp" alt="Many pictures in one go"></p>
-<p><strong>B</strong> opens a window that changes many pictures in one go: rotate, resize, crop, improve, watermark, convert, rename, remove the position. The new files go into a folder of their own unless you choose otherwise. The settings can be saved as a recipe and used again, also from the command line:</p>
+<p><strong>B</strong> (or <strong>File → Batch processing…</strong>) changes many pictures in one go. Put files or folders into the list (or drop them there), choose what is to happen on the tabs, and press <strong>Start…</strong>. Before anything is written, the program says what it will do, and it can be stopped at any time. <strong>The originals stay as they are</strong>, unless you choose otherwise.</p>
+<h3 id="what-it-can-do">What it can do</h3>
+<p>Tick the steps you need. They run from top to bottom; drag them to change the order.</p>
+<div class="table"><table>
+<thead><tr><th>Step</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>Fix the orientation</strong></td><td>turns the picture as the camera noted it; JPEG without loss</td></tr>
+<tr><td><strong>Rotate / flip</strong></td><td>by 90, 180 or 270 degrees, horizontally, vertically; JPEG without loss</td></tr>
+<tr><td><strong>Trim the edges</strong></td><td>cuts off edges of one colour, for example of scans, or black bars</td></tr>
+<tr><td><strong>Crop to a shape</strong></td><td>to proportions such as 3:2 or 16:9, or to a size in pixels; you choose which part stays</td></tr>
+<tr><td><strong>Resize</strong></td><td>width, height, a box or percent; <strong>Only make smaller</strong> leaves small pictures alone</td></tr>
+<tr><td><strong>Reduce noise</strong></td><td>only as much as the picture has noise, edges stay</td></tr>
+<tr><td><strong>Improve image</strong></td><td>light, contrast, haze and colours: <strong>Natural</strong>, <strong>Wow</strong> or <strong>Dark photo</strong></td></tr>
+<tr><td><strong>Automatic contrast / levels</strong></td><td>the darkest becomes black, the lightest white; “levels” also takes a colour cast away</td></tr>
+<tr><td><strong>Light and colours</strong></td><td>brightness, contrast, gamma, saturation, hue, red, green, blue</td></tr>
+<tr><td><strong>Grey, sepia, negative</strong></td><td></td></tr>
+<tr><td><strong>Blur</strong>, <strong>Sharpen</strong></td><td>sharpening is best after resizing</td></tr>
+<tr><td><strong>Fill transparent areas</strong></td><td>with a colour</td></tr>
+<tr><td><strong>Canvas size</strong></td><td>adds room around the picture, nothing is cut off</td></tr>
+<tr><td><strong>Frame</strong></td><td>in a colour and a width</td></tr>
+<tr><td><strong>Watermark</strong></td><td>the one you have saved in <strong>Image → Watermark…</strong></td></tr>
+</tbody></table></div>
+<p><strong>Metadata:</strong> keep it, remove only the position, or remove everything but the colour profile. The position also goes from XMP data and from videos and second pictures that are hidden in the file. Artist and copyright can be written into every file, and the date of the file can be set to the day the photo was taken.</p>
+<h3 id="new-names">New names</h3>
+<p><strong>Rename the files</strong> makes the new name from a pattern. The list shows every new name at once, and marks in red what does not work.</p>
+<div class="table"><table>
+<thead><tr><th>In the pattern</th><th>Becomes</th></tr></thead>
+<tbody>
+<tr><td><code>$F</code>, <code>$E</code></td><td>the old name, the ending</td></tr>
+<tr><td><code>$Y</code>, <code>$y</code>, <code>$M</code>, <code>$D</code></td><td>year (2026, 26), month, day</td></tr>
+<tr><td><code>$H</code>, <code>$m</code>, <code>$S</code></td><td>hour, minute, second</td></tr>
+<tr><td><code>$w</code>, <code>$h</code></td><td>width, height</td></tr>
+<tr><td><code>###</code></td><td>a counter, as many digits as there are signs; its start and its step can be chosen</td></tr>
+<tr><td><code>$$</code></td><td>the sign $</td></tr>
+</tbody></table></div>
+<p><code>$Y-$M-$D_###</code> makes <code>2026-07-14_001.jpg</code>. The date is that of the photo, otherwise that of the file. A text in the old names can be replaced, too.</p>
+<h3 id="where-the-new-files-go">Where the new files go</h3>
+<p>Into a folder <code>exo-batch</code> beside each picture, into a folder of your choice, or in place of the originals. You can also convert them (into JPEG, PNG, WebP, BMP or TIFF), set the quality and note the resolution for printing (DPI). If a name is taken, the program asks, adds a number, skips the file or overwrites it. A picture of the list is never overwritten by another one.</p>
+<h3 id="recipes">Recipes</h3>
+<p><strong>Save as…</strong> keeps all settings of the window under a name. Choose it from the list the next time, or use it from the command line:</p>
 <pre><code>exoimageviewer --no-gui --batch-recipe &quot;For the web 1920&quot; ~/Pictures/holiday
 </code></pre>
 <h2 id="screenshots">Screenshots</h2>
+<p><img src="pictures/screenshot-en.webp" alt="The settings of the screenshots"></p>
 <p><strong>Tools → Screenshot</strong> takes all monitors, one monitor, the active window (with or without its frame), an area or a fixed rectangle. In <strong>Settings → Screenshot</strong> you choose what happens then: show it here, copy it, save it. The file type is PNG, JPEG or WebP. The mouse pointer can be on the picture, and the program can wait some seconds first (switch it on in the menu). On Linux &quot;Taken by&quot; sets who takes the picture: the program itself through KWin (KDE), Spectacle, the portal of the desktop, or a program of your choice.</p>
 <p><strong>Standing by next to the clock:</strong> the window goes away and an icon stays next to the clock. Every press of the keys (<strong>Ctrl+Print</strong> unless changed) saves a picture. In <strong>Settings → Stand-by</strong> every kind of screenshot can have its own keys. This needs &quot;Save it to a file&quot;, a folder and a file name. A click on the icon brings the window back and ends the stand-by.</p>
 <p><strong>Fixed rectangle:</strong> always the same part of the screen. Take all monitors, select the part with the right mouse button, then press <strong>Settings → Screenshot → From the selection</strong>.</p>
 <p><strong>Timed series…</strong> takes a picture every few seconds. With keys in <strong>Settings → Stand-by</strong>, one press starts the series and the next one stops it.</p>
+<h2 id="files-other-programs-small-helpers">Files, other programs, small helpers</h2>
+<ul>
+<li><strong>Favourite folders:</strong> ten folders in <strong>Settings → Favourite folders</strong>. <strong>Ctrl+1 … Ctrl+0</strong> copies the picture there, <strong>Alt+1 … Alt+0</strong> moves it. So a whole folder is sorted with the keyboard alone.</li>
+<li><strong>Rename (F2)</strong>, <strong>Move to trash (Delete)</strong>. Nothing is deleted without the trash.</li>
+<li><strong>Open with</strong> and <strong>Edit in another program (Ctrl+E):</strong> the list is in <strong>Settings → Programs</strong>, for each program the file types it is for. If the other program changes the picture, it is read again by itself.</li>
+<li><strong>Clipboard:</strong> <strong>Ctrl+C</strong> copies the picture or the selected part. <strong>Ctrl+V</strong> shows a picture from the clipboard; then it can be changed and saved.</li>
+<li><strong>Color picker</strong> (menu <strong>Tools</strong>): shows the colour below the mouse; a click holds it, so that you can copy it.</li>
+<li><strong>Set as wallpaper</strong> (menu <strong>Image</strong>): filled, fitted, stretched, centred or tiled.</li>
+<li><strong>Show on map</strong>, <strong>Copy GPS position</strong> (menu <strong>Image</strong>): for photos that know where they were taken. The map opens in your browser.</li>
+<li><strong>Open folder in image browser (Ctrl+Shift+B):</strong> jumps to the same picture in <a href="https://github.com/JoeSz/ExoImageBrowser">ExoImageBrowser</a>, or opens the folder in another program of your choice.</li>
+</ul>
+<h2 id="the-settings-page-by-page">The settings, page by page</h2>
+<p><img src="pictures/general-en.webp" alt="The settings"></p>
+<p><strong>Ctrl+,</strong> opens them. What you choose counts from <strong>OK</strong> on; only a skin is shown at once.</p>
+<div class="table"><table>
+<thead><tr><th>Page</th><th>What you find there</th></tr></thead>
+<tbody>
+<tr><td><strong>General</strong></td><td>language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, <strong>Esc</strong> quits, only one running program</td></tr>
+<tr><td><strong>View</strong></td><td>whether the window follows the picture, the colour around it, transparent areas, width of the magnifier, which bars are seen, what is written on the picture</td></tr>
+<tr><td><strong>Appearance</strong></td><td>light, dark or as the system, the look of buttons and lists, see-through menus, the skin</td></tr>
+<tr><td><strong>Toolbar</strong></td><td>which buttons are seen and in what order, buttons of your own</td></tr>
+<tr><td><strong>File types</strong></td><td>which types are shown when paging, further endings, the quick run through videos</td></tr>
+<tr><td><strong>Programs</strong></td><td>the programs for <strong>Open with</strong> and <strong>Ctrl+E</strong>, each with its file types</td></tr>
+<tr><td><strong>Saving</strong></td><td>quality of JPEG and WebP, compression of PNG, whether <strong>Save as</strong> asks for them</td></tr>
+<tr><td><strong>Screenshot</strong></td><td>who takes it, what happens then, mouse pointer, waiting time, file type, folder and name, the fixed rectangle, the folder of the series</td></tr>
+<tr><td><strong>Stand-by</strong></td><td>the keys for each kind of screenshot</td></tr>
+<tr><td><strong>Favourite folders</strong></td><td>the ten folders for <strong>Ctrl</strong> and <strong>Alt</strong> with a number</td></tr>
+<tr><td><strong>System</strong></td><td>start menu and “Open with”, and in which file the settings are</td></tr>
+<tr><td><strong>Plugins</strong></td><td><strong>Manage</strong> switches them on and off; below it every plugin that has something to set has a page of its own</td></tr>
+<tr><td><strong>Status</strong></td><td>what the program uses from the system, whether it is there, and how to get it</td></tr>
+</tbody></table></div>
+<p><img src="pictures/toolbar-en.webp" alt="Choosing the buttons of the toolbar"></p>
+<p><img src="pictures/plugins-en.webp" alt="The plugins"></p>
 <h2 id="command-line">Command line</h2>
+<p><code>exoimageviewer FILE</code> opens a picture, <code>exoimageviewer FOLDER</code> the first picture of a folder.</p>
 <div class="table"><table>
 <thead><tr><th>Command</th><th>What it does</th></tr></thead>
 <tbody>
@@ -227,14 +357,60 @@
 <tr><td><code>exoimageviewer --no-gui --batch *.jpg --batch-resize 1920 --output-dir small</code></td><td>makes pictures smaller</td></tr>
 <tr><td><code>exoimageviewer --help</code></td><td>all switches</td></tr>
 </tbody></table></div>
+<h3 id="screenshots-from-the-command-line">Screenshots from the command line</h3>
+<div class="table"><table>
+<thead><tr><th>Switch</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--screenshot MODE</code></td><td><code>all</code> monitors, <code>monitor</code>, <code>window</code>, <code>content</code> (the window without its frame), <code>region</code> or <code>rect</code></td></tr>
+<tr><td><code>--rect X,Y,WIDTH,HEIGHT</code></td><td>the rectangle for <code>rect</code>; otherwise the one from the settings</td></tr>
+<tr><td><code>--delay SECONDS</code></td><td>waits first</td></tr>
+<tr><td><code>--pointer</code></td><td>the mouse pointer is on the picture</td></tr>
+<tr><td><code>--no-gui</code>, <code>-o FILE</code></td><td>saves without a window: <code>.png</code>, <code>.jpg</code> or <code>.webp</code></td></tr>
+<tr><td><code>--series</code></td><td>the next number in the folder of the series; good for a shortcut of the desktop</td></tr>
+<tr><td><code>--interval SECONDS</code>, <code>--count N</code></td><td>with <code>--series</code>: a picture every so many seconds, so many times</td></tr>
+</tbody></table></div>
+<h3 id="batch-processing-from-the-command-line">Batch processing from the command line</h3>
+<p>Always with <code>--no-gui</code>. <strong>Try it with <code>--dry-run</code> first:</strong> it only shows what would be written.</p>
+<div class="table"><table>
+<thead><tr><th>Switch</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--batch FILE FOLDER …</code></td><td>these pictures, and all in these folders</td></tr>
+<tr><td><code>--batch-recipe NAME FILE FOLDER …</code></td><td>with a recipe that you have saved; further switches go before it</td></tr>
+<tr><td><code>--batch-recursive</code></td><td>the folders inside, too</td></tr>
+<tr><td><code>--batch-fix-orientation</code></td><td>turns the pictures as the camera noted it</td></tr>
+<tr><td><code>--batch-rotate 90</code>, <code>180</code>, <code>270</code>, <code>flip-h</code>, <code>flip-v</code></td><td>rotates or flips</td></tr>
+<tr><td><code>--batch-resize SIZE</code></td><td><code>1920</code> (width), <code>x1080</code> (height), <code>1920x1080</code> (fits into it), <code>50%</code></td></tr>
+<tr><td><code>--batch-only-shrink</code>, <code>--batch-stretch</code></td><td>never larger; exactly this size, even if it distorts</td></tr>
+<tr><td><code>--batch-enhance natural</code>, <code>wow</code>, <code>dark</code></td><td>improves the picture; <code>--batch-enhance-strength 80</code> in percent</td></tr>
+<tr><td><code>--batch-watermark</code></td><td>the saved watermark</td></tr>
+<tr><td><code>--batch-format FORMAT</code></td><td>converts into <code>jpg</code>, <code>png</code>, <code>webp</code>, <code>bmp</code> or <code>tiff</code></td></tr>
+<tr><td><code>--batch-quality 90</code>, <code>--batch-webp-lossless</code>, <code>--batch-png fast</code>, <code>default</code>, <code>best</code></td><td>how it is saved</td></tr>
+<tr><td><code>--batch-remove-gps</code>, <code>--batch-remove-metadata</code></td><td>removes the position, or all data but the colour profile</td></tr>
+<tr><td><code>--batch-artist NAME</code>, <code>--batch-copyright TEXT</code></td><td>writes them into the files</td></tr>
+<tr><td><code>--batch-file-time</code></td><td>the file gets the date of the photo</td></tr>
+<tr><td><code>--batch-name 'PATTERN'</code></td><td>new names, see <a href="#new-names">New names</a>; in single quotes because of the <code>$</code></td></tr>
+<tr><td><code>--batch-counter-start N</code>, <code>--batch-counter-step N</code></td><td>for <code>###</code></td></tr>
+<tr><td><code>--batch-file-date</code></td><td>the dates in the name are those of the file</td></tr>
+<tr><td><code>--batch-replace FROM TO</code></td><td>replaces a text in the names</td></tr>
+<tr><td><code>--output-dir FOLDER</code></td><td>where the new files go; otherwise <code>exo-batch</code> beside each picture</td></tr>
+<tr><td><code>--overwrite-originals</code>, <code>--trash-originals</code></td><td>replaces the originals, or puts them into the trash after the new file is there</td></tr>
+<tr><td><code>--on-conflict stop</code>, <code>number</code>, <code>skip</code>, <code>overwrite</code></td><td>when a name is taken</td></tr>
+<tr><td><code>--dry-run</code></td><td>only shows what would be written</td></tr>
+</tbody></table></div>
+<pre><code>exoimageviewer --no-gui --batch ~/Pictures/holiday --batch-recursive --batch-resize 1920x1080 --batch-only-shrink \
+  --batch-format webp --batch-remove-gps --batch-name '$Y-$M-$D_###' --output-dir ~/web --dry-run
+</code></pre>
+<p><code>--integrate</code> and <code>--remove-integration</code> (Linux) put the program into the start menu and take it out again.</p>
 <h2 id="questions-and-answers">Questions and answers</h2>
 <h3 id="which-files-can-it-open">Which files can it open?</h3>
 <p>JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop: the finished picture, not the layers), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called <code>.jpg</code>, <code>.jpeg</code>, <code>.jpe</code> or <code>.jfif</code>, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and <strong>Batch processing (B)</strong> turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).</p>
 <h3 id="what-are-plugins">What are plugins?</h3>
 <p>Additional functions, in <strong>Tools → Plugins</strong>, or further kinds of files. The video player, the AI image tools and the plugin for PDF and DjVu come with the program and are switched on. <strong>Text documents</strong> can be loaded with a button on the page &quot;Manage&quot;, and removed there; the loaded file goes into the folder <code>plugins/text-documents/downloaded</code>. Others are made by other people: such a plugin is a folder that you put into the folder shown in <strong>Settings → Plugins</strong>; there you also switch it on. It can do everything that any other program can, so switch on only what you trust. How to write one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/plugins.md">plugins.md</a>.</p>
 <h3 id="can-it-have-other-colours-and-icons">Can it have other colours and icons?</h3>
+<p><img src="pictures/skins-en.webp" alt="Four of the sixteen skins"></p>
 <p>Yes: <strong>Settings → Appearance</strong>. Sixteen skins come with the program. <strong>Midnight</strong> (dark), <strong>Paper</strong> (light) and <strong>High contrast</strong> change the colours, <strong>Line icons</strong> the icons, and the other eleven (Breeze, Fluent, Garuda, Solar, Suite, Pastel, FM Color, Plump, Flat Color, Poly, Ultimate) both, with pastel colours. <strong>Szalon</strong> is the look of the image browser (ExoImageBrowser). A click shows one at once, but it is only kept with <strong>OK</strong>. You can also make your own: a skin is a folder or a zip file with a text file for the colours and, if you like, SVG icons; there is no program in it. A zip file need not be unpacked, just put it into the folder that <strong>Open folder</strong> shows. How to make one: <a href="https://github.com/JoeSz/ExoImageViewer/blob/main/docs/skins.md">skins.md</a>. On Windows and on a Mac the buttons and text fields keep the light or dark colours of the system.</p>
 <h3 id="what-is-really-in-a-file">What is really in a file?</h3>
+<p><img src="pictures/hex-en.webp" alt="The bytes of a photo, its parts in colour"></p>
 <p><strong>Tools → Bytes of the file (HEX)…</strong> (<strong>Ctrl+Shift+H</strong>) shows every byte of the picture that is open, and follows you to the next one. The parts have colours: EXIF, title and tags, colour profile, small preview, picture data, and what stands behind the end of the picture (for example the film of a motion photo). Click a part in the list to go there. You can search for text or for bytes (<code>FF D8</code>), go to an address, and select with the mouse and copy.</p>
 <p><strong>Change bytes:</strong> with this on you can also type into the file, in the column of the bytes or in that of the text (<strong>Tab</strong> goes from one to the other). With <strong>Type over</strong> the size of the file stays the same and <strong>Delete</strong> writes zeros; with <strong>Put in between</strong> (the <strong>Insert</strong> key) typed bytes go between the others and <strong>Delete</strong> takes out what is chosen. What was changed has a red line below it. <strong>Ctrl+Z</strong> and <strong>Ctrl+Y</strong> undo and redo, <strong>Ctrl+V</strong> pastes. A double click on a part in the list chooses all of it, so what stands behind the end of a picture is easily taken out. The file is only touched after <strong>Save…</strong>, and the program asks first whether to overwrite it or to make a new one. Wrong bytes can ruin a picture, so a new file is the safer way.</p>
 <h3 id="does-it-send-anything-to-the-internet">Does it send anything to the internet?</h3>

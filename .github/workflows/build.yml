@@ -184,6 +184,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      # (For CHANGELOG.md. First, because it empties the folder.)
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -201,6 +204,11 @@ jobs:
           else
             VERSION="${GITHUB_REF_NAME#v}"
             {
+              # What is new: the part of this version in CHANGELOG.md.
+              awk -v version="$VERSION" '/^## /{on = ($2 == version); next} on' ../CHANGELOG.md
+              echo
+              echo "[User guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/guide/en.md) · [All changes](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)"
+              echo
               echo "| System | File |"
               echo "|---|---|"
               echo "| Windows 10 / 11 | \`exoimageviewer-$VERSION-windows-x86_64.zip\` |"
