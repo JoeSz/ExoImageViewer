@@ -48,6 +48,7 @@ mod strip;
 mod subject;
 mod tone;
 mod toolbar;
+mod tray;
 mod tree;
 mod vector;
 mod video;
@@ -529,7 +530,9 @@ pub fn run(
             guarded(&ui, AfterAsk::Close);
             slint::CloseRequestResponse::KeepWindowShown
         } else {
-            let _ = slint::quit_event_loop();
+            if !tray::stays(&ui) {
+                let _ = slint::quit_event_loop();
+            }
             slint::CloseRequestResponse::HideWindow
         }
     });
@@ -573,6 +576,8 @@ pub fn run(
     set_transparency(&ui, transparency);
     if theme != ThemeChoice::System || skinned {
         set_theme(&ui, theme);
+    } else {
+        skins::plain(&ui);
     }
     // Also with the theme of the system, where nothing has to be set.
     crate::theme::see_through_menus(with_state(|st| st.settings.see_through_menus));
@@ -609,28 +614,13 @@ pub fn run(
     }
     // Single instance: later starts hand their file over (after asking about unsaved changes).
     if let Some(listener) = listener {
-        listener.serve(|start| {
-            let _ = slint::invoke_from_event_loop(move || {
-                let Some(ui) = WINDOW.with(|cell| cell.borrow().as_ref().and_then(slint::Weak::upgrade))
-                else {
-                    return;
-                };
-                standby::end(&ui);
-                if let Some(passwords) = start.passwords {
-                    sealed::handed(&ui, &passwords);
-                }
-                if let Some(path) = start.file {
-                    if !is_saving() {
-                        guarded(&ui, AfterAsk::Open(path));
-                    }
-                }
-            });
-        });
+        serve(listener);
     }
 
     // The event loop ends with the main window (quit_event_loop), not with whichever window was hidden last.
     step(started, "ready");
     ui.show()?;
+    tray::show(&ui);
     step(started, "shown");
     if fit_window_to_images && !wayland_session() {
         // A position given before the window existed may be ignored (Windows): place it once more now.
@@ -669,6 +659,38 @@ pub fn run(
     Ok(())
 }
 
+thread_local! {
+    /// Later starts come to this program.
+    static SERVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Later starts hand over what they were to open, and end.
+fn serve(listener: crate::single_instance::Listener) {
+    SERVES.set(true);
+    listener.serve(|start| {
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = editors::window() else { return };
+            if let Some(passwords) = start.passwords {
+                sealed::handed(&ui, &passwords);
+            }
+            if let Some(path) = start.file.filter(|_| !is_saving()) {
+                guarded(&ui, AfterAsk::Open(path));
+            }
+            // (After it was opened: the window comes with the new picture, not with the old one.)
+            tray::come(&ui, start.token.as_deref());
+        });
+    });
+}
+
+/// The settings want one window now: from here on, not from the next start.
+fn listen_for_starts() {
+    if !SERVES.get() {
+        if let Some(listener) = crate::single_instance::listen() {
+            serve(listener);
+        }
+    }
+}
+
 fn tr(ui: &MainWindow) -> Tr<'_> {
     ui.global::<Tr>()
 }
@@ -697,7 +719,7 @@ fn when_free(ui: &MainWindow, f: impl Fn(&MainWindow) + 'static) -> impl Fn() + 
 }
 
 fn connect_callbacks(ui: &MainWindow) {
-    ui.on_quit(action(ui, |ui| guarded(ui, AfterAsk::Close)));
+    ui.on_quit(action(ui, |ui| guarded(ui, AfterAsk::Quit)));
     ui.on_open_file(when_free(ui, open_dialog));
     ui.on_go_first(when_free(ui, |ui| guarded(ui, AfterAsk::First)));
     ui.on_go_last(when_free(ui, |ui| guarded(ui, AfterAsk::Last)));
@@ -1272,7 +1294,7 @@ fn guarded(ui: &MainWindow, action: AfterAsk) {
     if notes::keep_open(ui) || details::keep_open(ui) {
         return;
     }
-    if action == AfterAsk::Close {
+    if matches!(action, AfterAsk::Close | AfterAsk::Quit) {
         if !hex_window::may_quit(ui) {
             return;
         }
@@ -1812,14 +1834,24 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
             with_state(|st| st.folder.as_mut().is_some_and(|folder| folder.select(&path)));
             show_path(ui, path);
         }
-        AfterAsk::Close => {
+        AfterAsk::Close | AfterAsk::Quit => {
             if batch_blocks_closing(ui) {
                 return;
             }
-            with_state(|st| {
+            let changed = with_state(|st| {
+                let changed = st.is_dirty();
                 st.edit = None;
                 tone::reset(ui, st);
+                changed
             });
+            if action == AfterAsk::Close && tray::stays(ui) {
+                let _ = ui.hide();
+                if changed {
+                    // The changes were given up: when the window comes back it shows the file as it is.
+                    refresh(ui);
+                }
+                return;
+            }
             let _ = ui.hide();
             let _ = slint::quit_event_loop();
         }

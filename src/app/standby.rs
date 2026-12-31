@@ -236,7 +236,7 @@ fn tray(ui: &MainWindow) -> Result<ScreenshotTray, String> {
     }));
     tray.on_leave(action(ui, |ui| {
         end(ui);
-        guarded(ui, AfterAsk::Close);
+        guarded(ui, AfterAsk::Quit);
     }));
     tray.show().map_err(|err| err.to_string())?;
     Ok(tray)

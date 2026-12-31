@@ -1,0 +1,9 @@
+// How large things have to be for the letters that the user has chosen (settings, General): widths and heights that hold a text are
+// written for the usual size and multiplied with `part`.
+
+import { ExoLook } from "@exo/settings.slint";
+
+export global Letters {
+    // (Smaller letters do not make the fields smaller: the mouse has to hit them.)
+    out property <float> part: max(1, ExoLook.size / 14px);
+}

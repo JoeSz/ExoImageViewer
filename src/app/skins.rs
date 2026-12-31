@@ -136,6 +136,9 @@ struct Dress {
     /// Which colours of the skin are shown.
     dark: bool,
     colors: SkinColors,
+    /// The same for the parts that all Exo programs have, and the size of the letters.
+    common: Colors,
+    letters: i32,
     icons: ModelRc<Image>,
 }
 
@@ -179,6 +182,14 @@ fn chosen_icons() -> String {
         .unwrap_or_else(|| with_state(|st| st.settings.icons.clone()))
 }
 
+/// Without a skin and with the colours of the system: only the letters have to be told.
+pub fn plain(ui: &MainWindow) {
+    let letters = with_state(|st| st.settings.letters);
+    crate::theme::set_letters(letters);
+    DRESS.with_borrow_mut(|dress| dress.letters = letters);
+    dress(ui);
+}
+
 /// The skin and light / dark on all windows.
 pub fn show(ui: &MainWindow) {
     static LISTENING: std::sync::Once = std::sync::Once::new();
@@ -217,7 +228,9 @@ pub fn show(ui: &MainWindow) {
         id => crate::skin::open(&crate::plugins::folders("skins"), id).or(skin),
     };
     let icons = from.map(|skin| icons_of(&skin, &ICONS, ink(&colors, dark))).unwrap_or_default();
-    DRESS.set(Dress { scheme, dark, colors: for_slint(&colors), icons });
+    let letters = with_state(|st| st.settings.letters);
+    crate::theme::set_letters(letters);
+    DRESS.set(Dress { scheme, dark, colors: for_slint(&colors), common: colors.clone(), letters, icons });
     if let Some(options) = options::shown() {
         options.dress(&colors);
     }
@@ -226,6 +239,7 @@ pub fn show(ui: &MainWindow) {
         crate::theme::see_through_menus(with_state(|st| st.settings.see_through_menus));
     }
     BUSY.set(false);
+    tray::show(ui);
 }
 
 extern "C" fn system_changed() {
@@ -233,6 +247,10 @@ extern "C" fn system_changed() {
         return;
     }
     let _ = slint::invoke_from_event_loop(|| {
+        // (The icon beside the clock follows the panel.)
+        if let Some(ui) = editors::window() {
+            tray::show(&ui);
+        }
         // (Without a skin the system's colours come by themselves.)
         if let Some(ui) = editors::window().filter(|_| !(chosen().is_empty() && chosen_icons().is_empty())) {
             show(&ui);
@@ -259,8 +277,10 @@ where
     W: ComponentHandle,
     for<'a> Theme<'a>: Global<'a, W>,
     for<'a> Icons<'a>: Global<'a, W>,
+    W: crate::ExoDress,
 {
     let dress = DRESS.with_borrow(Clone::clone);
+    window.exo_dress(&dress.common, dress.letters);
     let theme = window.global::<Theme>();
     // (On Linux Qt has light and dark for all windows.)
     if !cfg!(target_os = "linux") {

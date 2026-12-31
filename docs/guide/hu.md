@@ -72,7 +72,7 @@ A **Nézet** menüben van még: **Mindig felül**, **Keret a kép körül**, a t
 | **Alt** + aláhúzott betű | egy menü megnyitása, például **Alt+F** a Fájl menüé |
 | **Ctrl+,** | beállítások |
 | **F1** | ez az útmutató |
-| **Esc** | bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható) |
+| **Esc** | bezárja, ami nyitva van; ha semmi, kilép, vagy visszamegy az óra melletti ikonba (a beállításokban kikapcsolható) |
 
 Az egér: a görgő a következő képre lép, **Ctrl** + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Ugyanott, jobbra lent a csúszkával is nagyíthatsz: a közepe a 100%. Ha nem egyértelmű, mit mutat az állapotsor egyik része, állj rá az egérrel, és kiírja. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a **Megnyitás ezzel** listával.
 
@@ -380,7 +380,7 @@ A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a sk
 
 | Oldal | Mit találsz ott |
 |---|---|
-| **Általános** | nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az **Esc**, csak egy futó példány |
+| **Általános** | nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az **Esc**, a betűk mérete, az óra melletti ikon, több ablak egyszerre |
 | **Nézet** | az ablak igazodjon-e a képhez, a kép körüli szín, az átlátszó részek, a pontos színek, a nagyító szélessége, melyik sávok látszanak, mi legyen a képre írva, a photo-describe adatbázisa |
 | **Megjelenés** | világos, sötét vagy a rendszeré, a gombok és listák kinézete, áttetsző menük, a skin |
 | **Eszköztár** | melyik gombok látszanak és milyen sorrendben, saját gombok |
@@ -393,6 +393,12 @@ A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a sk
 | **Rendszer** | Start menü és „Megnyitás ezzel”, és hogy melyik fájlban vannak a beállítások |
 | **Bővítmények** | itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van |
 | **Állapot** | mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be |
+
+**Az óra melletti ikon** alapból ki van kapcsolva. Kapcsold be a **Beállítások → Általános** oldalon, és a program ott marad, amikor bezárod az ablakát: a következő kép gyorsabban nyílik meg. Ilyenkor mindig egy ablak van, az új kép is abban nyílik meg. Az ikonra kattintva visszajön az ablak, a menüjében a **Kilépés** vagy a **Ctrl+Q** fejezi be a programot. Az ablak bezárásakor a titkosított képek jelszavait elfelejti. Az ikon lehet egyszínű és a tálcához igazodó, mindig világos, mindig sötét vagy színes. Egyes asztali környezetekhez (GNOME) bővítmény kell az ilyen ikonokhoz; anélkül a program az ablakával együtt kilép.
+
+Ikon nélkül a **Több ablak egyszerre** dönt: bekapcsolva minden indítás új ablakot nyit, kikapcsolva az új kép a meglévő ablakban nyílik meg.
+
+**Hol vannak a beállítások:** egy fájlban a program mellett. Ha ott nincs, de a saját mappádban van (`~/.config/exoimageviewer`, Windowson `%APPDATA%\exoimageviewer`), akkor azt használja.
 
 ![Az eszköztár gombjainak kiválasztása](pictures/toolbar-hu.webp)
 

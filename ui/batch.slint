@@ -3,9 +3,12 @@
 // the report as panels over the window. Filled and read by Rust (src/app/batch_window.rs).
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit, ListView, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { CheckBox, LineEdit, ListView, ProgressIndicator, SpinBox, TabWidget } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { BatchForm, StepText, StepsTab } from "batch_steps.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 export struct BatchRow {
     old-name: string,
@@ -27,7 +30,7 @@ export struct BatchReportRow {
 component FieldLabel inherits Text {
     color: Theme.foreground;
     vertical-alignment: center;
-    min-width: 150px;
+    min-width: 150px * Letters.part;
 }
 
 component PlainText inherits Text {
@@ -68,11 +71,13 @@ component Overlay inherits Rectangle {
 }
 
 export component BatchWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     background: Theme.background;
     title: @tr("Batch processing");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 940px;
-    preferred-height: 740px;
+    preferred-width: 940px * Letters.part;
+    preferred-height: 740px * Letters.part;
 
     in property <[BatchRow]> rows;
     in-out property <int> selected: -1;
@@ -204,7 +209,7 @@ export component BatchWindow inherits Window {
                 text: @tr("Recipe:");
             }
             ChoiceBox {
-                min-width: 220px;
+                min-width: 220px * Letters.part;
                 enabled: root.recipes.length > 1;
                 model: root.recipes;
                 current-index <=> root.recipe-index;
@@ -238,7 +243,7 @@ export component BatchWindow inherits Window {
             Text {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                font-size: 12px;
+                font-size: ExoLook.small;
                 wrap: word-wrap;
                 overflow: elide;
                 vertical-alignment: center;
@@ -260,7 +265,7 @@ export component BatchWindow inherits Window {
                 HorizontalLayout {
                     padding-left: 6px;
                     padding-right: 6px;
-                    height: 24px;
+                    height: 24px * Letters.part;
                     spacing: 8px;
                     Text {
                         text: @tr("File");
@@ -292,7 +297,7 @@ export component BatchWindow inherits Window {
                 if root.rows.length > 0: ListView {
                     vertical-stretch: 1;
                     for row[index] in root.rows: Rectangle {
-                        height: 24px;
+                        height: 24px * Letters.part;
                         background: index == root.selected ? Theme.selection-background : transparent;
                         TouchArea {
                             clicked => {
@@ -560,7 +565,7 @@ export component BatchWindow inherits Window {
                         spacing: 8px;
                         CheckBox {
                             text: @tr("Note the resolution:");
-                            min-width: 150px;
+                            min-width: 150px * Letters.part;
                             checked <=> root.form.dpi-on;
                             toggled => {
                                 root.changed();
@@ -684,7 +689,7 @@ export component BatchWindow inherits Window {
             for kind in root.order: VerticalLayout {
                 if StepText.is-on(kind, root.form): Text {
                     property <string> detail: StepText.detail(kind, root.form);
-                    height: 22px;
+                    height: 22px * Letters.part;
                     text: "• " + StepText.name(kind) + (self.detail != "" ? ": " + self.detail : "");
                     color: Theme.foreground;
                     overflow: elide;
@@ -805,9 +810,9 @@ export component BatchWindow inherits Window {
             font-weight: 700;
         }
         if root.report.length > 0: ListView {
-            height: min(320px, root.report.length * 24px + 4px);
+            height: min(320px, root.report.length * 24px * Letters.part + 4px);
             for row in root.report: Rectangle {
-                height: 24px;
+                height: 24px * Letters.part;
                 Text {
                     x: 0;
                     width: 100%;

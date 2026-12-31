@@ -23,13 +23,19 @@ pub struct Start {
     pub file: Option<PathBuf>,
     /// For encrypted pictures, as `sealed::hand_over` takes them. (No `Debug`: they must never be printed.)
     pub passwords: Option<String>,
+    /// Wayland: the right to bring a window to the front, which the desktop gives to what the user has started.
+    pub token: Option<String>,
 }
 
-/// One line per start: "open\t<absolute path>" or "show"; perhaps a second one: "passwords\t<JSON>" (an older program does not read it).
+/// One line per start: "open\t<absolute path>" or "show"; perhaps "passwords\t<JSON>" and "token\t<word>" after it (an older program
+/// does not read them).
 fn message(start: &Start) -> String {
     let mut text = file_line(start.file.as_deref());
     if let Some(passwords) = &start.passwords {
         text += &format!("passwords\t{}\n", passwords.replace(['\r', '\n'], " "));
+    }
+    if let Some(token) = start.token.as_ref().filter(|token| !token.contains(['\r', '\n'])) {
+        text += &format!("token\t{token}\n");
     }
     text
 }
@@ -49,8 +55,9 @@ fn parse(text: &str) -> Option<Start> {
         _ if first == "show" => None,
         _ => return None,
     };
-    let passwords = lines.next().and_then(|line| line.strip_prefix("passwords\t")).map(str::to_string);
-    Some(Start { file, passwords })
+    let rest: Vec<&str> = lines.take(2).collect();
+    let told = |what: &str| rest.iter().find_map(|line| line.strip_prefix(what)).map(str::to_string);
+    Some(Start { file, passwords: told("passwords\t"), token: told("token\t") })
 }
 
 /// Reads one message from a connection: a line, and what follows it until the other side closes. A question (`prove`) is only a line.
@@ -93,21 +100,30 @@ mod imp {
     }
 
     pub fn claim_in(dir: &Path, start: &Start) -> Claim {
-        let user = std::env::var("USER").unwrap_or_default();
-        let path = dir.join(format!("exoimageviewer-{user}.sock"));
-        if let Ok(mut stream) = UnixStream::connect(&path) {
+        if let Ok(mut stream) = UnixStream::connect(path_in(dir)) {
             let passwords = start.passwords.clone().filter(|_| is_private(dir));
-            let start = Start { file: start.file.clone(), passwords };
+            let start = Start { passwords, ..start.clone() };
             if stream.write_all(message(&start).as_bytes()).is_ok() {
                 return Claim::Handed;
             }
         }
+        listen_in(dir).map_or(Claim::Alone, Claim::Primary)
+    }
+
+    /// None: another program listens there already, or it is not possible.
+    pub fn listen_in(dir: &Path) -> Option<Listener> {
+        let path = path_in(dir);
+        if UnixStream::connect(&path).is_ok() {
+            return None;
+        }
         // Nobody answers: a socket file left by a crashed program.
         let _ = std::fs::remove_file(&path);
-        match UnixListener::bind(&path) {
-            Ok(listener) => Claim::Primary(Listener { listener }),
-            Err(_) => Claim::Alone,
-        }
+        UnixListener::bind(&path).ok().map(|listener| Listener { listener })
+    }
+
+    fn path_in(dir: &Path) -> PathBuf {
+        let user = std::env::var("USER").unwrap_or_default();
+        dir.join(format!("exoimageviewer-{user}.sock"))
     }
 
     impl Listener {
@@ -127,6 +143,7 @@ mod imp {
     use std::hash::{BuildHasher, Hasher};
     use std::net::{SocketAddr, TcpListener, TcpStream};
     use std::time::Duration;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
 
     pub struct Listener {
         listener: TcpListener,
@@ -164,29 +181,42 @@ mod imp {
     }
 
     pub fn claim_in(dir: &Path, start: &Start) -> Claim {
-        let info = dir.join("instance.txt");
-        if let Some((port, token)) = std::fs::read_to_string(&info).ok().and_then(|text| {
-            let (port, token) = text.trim().split_once(' ')?;
-            Some((port.parse::<u16>().ok()?, token.to_string()))
-        }) {
-            let addr = SocketAddr::from(([127, 0, 0, 1], port));
+        if let Some((addr, token)) = told_in(dir) {
             let passwords = start.passwords.clone().filter(|_| knows(&addr, &token));
-            let start = Start { file: start.file.clone(), passwords };
+            let start = Start { passwords, ..start.clone() };
             if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) {
+                // The user has just started this program, so it may come to the front; it passes that on.
+                // SAFETY: a plain call without pointers.
+                unsafe { AllowSetForegroundWindow(ASFW_ANY) };
                 if stream.write_all(format!("{token}\t{}", message(&start)).as_bytes()).is_ok() {
                     return Claim::Handed;
                 }
             }
         }
-        let Ok(listener) = TcpListener::bind(("127.0.0.1", 0)) else { return Claim::Alone };
-        let Ok(addr) = listener.local_addr() else { return Claim::Alone };
-        let token = random_token();
-        if std::fs::create_dir_all(dir).is_err()
-            || std::fs::write(&info, format!("{} {token}", addr.port())).is_err()
-        {
-            return Claim::Alone;
+        open_in(dir).map_or(Claim::Alone, Claim::Primary)
+    }
+
+    /// Where a program listens, and its token.
+    fn told_in(dir: &Path) -> Option<(SocketAddr, String)> {
+        let text = std::fs::read_to_string(dir.join("instance.txt")).ok()?;
+        let (port, token) = text.trim().split_once(' ')?;
+        Some((SocketAddr::from(([127, 0, 0, 1], port.parse::<u16>().ok()?)), token.to_string()))
+    }
+
+    /// None: another program listens there already, or it is not possible.
+    pub fn listen_in(dir: &Path) -> Option<Listener> {
+        if told_in(dir).is_some_and(|(addr, token)| knows(&addr, &token)) {
+            return None;
         }
-        Claim::Primary(Listener { listener, token })
+        open_in(dir)
+    }
+
+    fn open_in(dir: &Path) -> Option<Listener> {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).ok()?;
+        let (port, token) = (listener.local_addr().ok()?.port(), random_token());
+        std::fs::create_dir_all(dir).ok()?;
+        std::fs::write(dir.join("instance.txt"), format!("{port} {token}")).ok()?;
+        Some(Listener { listener, token })
     }
 
     impl Listener {
@@ -211,6 +241,11 @@ pub use imp::Listener;
 /// Tries to hand `start` to a running program; otherwise this program becomes the one that listens.
 pub fn claim(start: &Start) -> Claim {
     imp::claim_in(&imp::default_dir(), start)
+}
+
+/// For a program that runs already and is to be the one from now on.
+pub fn listen() -> Option<Listener> {
+    imp::listen_in(&imp::default_dir())
 }
 
 impl Listener {
@@ -239,9 +274,9 @@ mod tests {
         let passwords = Some(r#"[{"password":"a\\tb"}]"#.to_string());
         for start in [
             Start::default(),
-            Start { file: file.clone(), passwords: None },
-            Start { file: None, passwords: passwords.clone() },
-            Start { file, passwords },
+            Start { file: file.clone(), passwords: None, token: Some("word".into()) },
+            Start { file: None, passwords: passwords.clone(), token: None },
+            Start { file, passwords, token: Some("word".into()) },
         ] {
             assert!(parse(&message(&start)) == Some(start));
         }
@@ -265,13 +300,13 @@ mod tests {
         listener.serve(move |start| {
             let _ = tx.send(start);
         });
-        let start = Start { file: Some(dir.join("x.jpg")), passwords: Some("[]".into()) };
+        let start = Start { file: Some(dir.join("x.jpg")), passwords: Some("[]".into()), token: None };
         // Passwords only where nobody else can listen.
         for (mode, passwords) in [(0o755, None), (0o700, start.passwords.clone())] {
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
             assert!(matches!(imp::claim_in(&dir, &start), Claim::Handed));
             let got = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
-            assert!(got == Start { file: start.file.clone(), passwords });
+            assert!(got == Start { passwords, ..start.clone() });
         }
         std::fs::remove_dir_all(dir).unwrap();
     }

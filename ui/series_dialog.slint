@@ -1,7 +1,9 @@
 // Timed series of screenshots (round 2, task 22): what, how often, how many.
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, SpinBox } from "std-widgets.slint";
+import { Letters } from "letters.slint";
+import { Button } from "button.slint";
+import { CheckBox, SpinBox } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 
 component Label inherits Text {
@@ -25,7 +27,7 @@ export component SeriesDialog inherits Rectangle {
     TouchArea { }
 
     Rectangle {
-        width: min(parent.width - 40px, 460px);
+        width: min(parent.width - 40px, 460px * Letters.part);
         height: series-box.preferred-height;
         background: Theme.background;
         border-color: Theme.border;

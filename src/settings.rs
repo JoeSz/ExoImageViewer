@@ -435,8 +435,17 @@ pub struct Settings {
     pub see_through_menus: bool,
     /// The wheel alone zooms and Ctrl + wheel pages (normally the other way round).
     pub wheel_zooms: bool,
-    /// A second start opens its image in the window that is already running.
+    /// A second start opens its image in the window that is already running. (On the page it is the other way round: "Several
+    /// windows at once".) With `tray` it is always so.
     pub single_instance: bool,
+    /// The icon beside the clock.
+    pub tray: bool,
+    /// The program stays there when its window is closed.
+    pub tray_stays: bool,
+    /// How it looks: one of `exocommon::tray::LOOKS`.
+    pub tray_look: String,
+    /// The size of the letters, in pixels.
+    pub letters: i32,
     /// "Save as" shows the format options (quality, compression); off = the values above are used as they are.
     pub ask_save_options: bool,
     /// Colour of the corners after a fine rotation, and of transparent areas saved as JPEG.
@@ -563,6 +572,10 @@ impl Default for Settings {
             see_through_menus: true,
             wheel_zooms: false,
             single_instance: false,
+            tray: false,
+            tray_stays: true,
+            tray_look: "auto".to_string(),
+            letters: exocommon::USUAL_LETTERS,
             ask_save_options: true,
             favorites: Default::default(),
             print: PrintSettings::default(),
@@ -593,7 +606,8 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Where the settings file lives.
+    /// Where the settings file lives: beside the program, unless there are only some in the folder of the user (the rule of all Exo
+    /// programs: exocommon, place.rs).
     pub fn path() -> PathBuf {
         static PLACE: OnceLock<PathBuf> = OnceLock::new();
         let find = || {
@@ -601,16 +615,13 @@ impl Settings {
             if let Some(path) = std::env::var_os("EXOIMAGEVIEWER_SETTINGS").filter(|path| !path.is_empty()) {
                 return path.into();
             }
-            let home = match directories::BaseDirs::new() {
-                Some(dirs) => dirs.config_dir().join("exoimageviewer").join("settings.toml"),
-                // No home directory (very unusual): fall back to the current directory.
-                None => PathBuf::from("exoimageviewer-settings.toml"),
-            };
-            // macOS: the program lies inside its bundle, which stays as it was signed.
-            if cfg!(any(test, target_os = "macos")) {
+            let home = exocommon::place::user_folder("exoimageviewer").join("settings.toml");
+            if cfg!(test) {
                 return home;
             }
-            crate::integrate::program_file().parent().and_then(|dir| beside(dir, &home)).unwrap_or(home)
+            // (The name has the system in it: one folder may be used by two of them.)
+            let name = format!("exoimageviewer-settings-{}.toml", std::env::consts::OS);
+            exocommon::place::choose(&name, &home, "")
         };
         PLACE.get_or_init(find).clone()
     }
@@ -663,24 +674,6 @@ impl Settings {
         }
         self
     }
-}
-
-/// The settings file in the folder of the program; the first time it starts with the settings that were in `home`.
-/// None: nothing can be written there. (Its name has the system in it: one folder may be used by two of them.)
-fn beside(folder: &Path, home: &Path) -> Option<PathBuf> {
-    let path = folder.join(format!("exoimageviewer-settings-{}.toml", std::env::consts::OS));
-    if path.is_file() {
-        return Some(path);
-    }
-    let part = folder.join(format!(".exoimageviewer-settings-{}", std::process::id()));
-    let old = fs::read(home).ok();
-    let made = fs::write(&part, old.as_deref().unwrap_or_default());
-    let done = match (&made, old) {
-        (Ok(()), Some(_)) => fs::rename(&part, &path),
-        _ => made,
-    };
-    let _ = fs::remove_file(&part);
-    done.ok().map(|()| path)
 }
 
 fn load_from(path: &Path) -> Settings {
@@ -937,6 +930,10 @@ mod tests {
             see_through_menus: false,
             wheel_zooms: true,
             single_instance: true,
+            tray: true,
+            tray_stays: false,
+            tray_look: "light".to_string(),
+            letters: 18,
             ask_save_options: false,
             fill_color: [10, 20, 30],
             rotate_transparent: true,
@@ -1119,27 +1116,5 @@ mod tests {
         // And only once.
         save_to(&settings, &path).unwrap();
         assert_eq!(load_from(&path), settings);
-    }
-
-    #[test]
-    fn beside_the_program_if_possible() {
-        let dir = temp_dir("beside");
-        let (program, home) = (dir.join("program"), dir.join("home.toml"));
-        fs::create_dir_all(&program).unwrap();
-        // Nothing there yet: only the place.
-        let path = beside(&program, &home).unwrap();
-        assert_eq!(path.parent(), Some(program.as_path()));
-        assert_eq!(fs::read_dir(&program).unwrap().count(), 0);
-        // The old settings are taken over once and stay where they were.
-        fs::write(&home, "wrap_around = false\n").unwrap();
-        assert_eq!(beside(&program, &home).as_ref(), Some(&path));
-        assert_eq!(fs::read_to_string(&path).unwrap(), "wrap_around = false\n");
-        fs::write(&home, "other").unwrap();
-        beside(&program, &home).unwrap();
-        assert_eq!(fs::read_to_string(&path).unwrap(), "wrap_around = false\n");
-        assert!(home.is_file());
-        assert_eq!(fs::read_dir(&program).unwrap().count(), 1);
-        assert_eq!(beside(&dir.join("missing"), &home), None);
-        fs::remove_dir_all(dir).unwrap();
     }
 }

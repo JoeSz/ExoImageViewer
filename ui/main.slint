@@ -2,14 +2,19 @@
 // The canvas only shows a finished pixel buffer from Rust; Rust also decides what every key and mouse action does.
 
 import { Icons } from "icons.slint";
-import { Button, CheckBox, LineEdit, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { Button as IconButton, CheckBox, LineEdit, ScrollView, Slider, SpinBox, Spinner } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { SlidePanel } from "slide.slint";
 import { Pixels, SkinColors, Theme, Tr } from "tr.slint";
 import { ColorWindow } from "color_window.slint";
 import { LoadRow, ModelRow, PluginRow, ProgramRow, SettingsWindow, StatusRow, TypeRow } from "settings_window.slint";
 import { SettingsText } from "settings_text.slint";
-import { Exo } from "@exo/settings.slint";
+import { ExoMenu } from "@exo/menu_colors.slint";
+import { ExoMenuIcons } from "@exo/menu_icons.slint";
+import { ExoTray, ExoTrayEntry, ExoTrayMenu } from "@exo/tray.slint";
+import { Exo, ExoLook, MenuDress, Toast } from "@exo/settings.slint";
 import { EnhanceDialog, OverlayForm, OverlayPanel, OverlayPreview, RotatePanel, RotatePreview, StraightenPanel } from "edit_dialogs.slint";
 import { AdjustTab } from "adjust_tab.slint";
 import { CompareSide, CompareView } from "compare.slint";
@@ -43,7 +48,7 @@ import { DocumentWindow, FactRow } from "document_window.slint";
 import { SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow } from "secret_window.slint";
 
 // Re-exported so the Rust side can reach them.
-export { Icons, SkinColors, ModelRow, PluginAction, PluginName, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, DocumentWindow, FactRow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, SettingsText, Exo, LoadRow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
+export { Icons, SkinColors, ModelRow, PluginAction, PluginName, PluginRow, TextWindow, StatusRow, StatusPart, HexPart, HexRow, HexSpan, HexWindow, SecretFile, SecretFinding, SecretResult, SecretShare, SecretWindow, DocumentWindow, FactRow, NotesForm, TagChip, DetailRow, InfoRow, AssistantStep, AssistantView, NumberEditing, ScreenshotTray, CompareSide, Tr, Theme, Pixels, ColorWindow, SettingsWindow, SettingsText, Exo, ExoMenu, ExoTray, ExoTrayEntry, ExoTrayMenu, LoadRow, BatchForm, BatchReportRow, BatchRow, BatchWindow, PaperRect, PrintPreview, PrintWindow, ProgramRow, TypeRow, AnimationForm, AnimationRow, AnimationWindow, ToolEntry, ToolRow }
 
 export struct SelNumbers {
     x: float,
@@ -204,6 +209,8 @@ component MenuWidth inherits Text {
 }
 
 export component MainWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     background: Theme.background;
     title: root.window-title;
     icon: @image-url("icons/own/exoimageviewer.svg");
@@ -249,7 +256,7 @@ export component MainWindow inherits Window {
     // Nothing is open and nothing is being opened: the canvas shows the start page.
     in property <bool> start-page;
     property <bool> start-shown: root.start-page && !root.has-image && !root.loading;
-    property <length> start-width: min(canvas.width - 24px, 520px);
+    property <length> start-width: min(canvas.width - 24px, 520px * Letters.part);
     property <length> start-height: min(canvas.height - 24px, 290px);
     property <bool> over-start: root.start-shown && canvas-touch.has-hover
         && abs((canvas-touch.mouse-x - canvas.width / 2) / 1px) < root.start-width / 2px
@@ -264,7 +271,7 @@ export component MainWindow inherits Window {
     in property <string> status-left;
     // The parts of `status-left` (empty: it is a message).
     in property <[StatusPart]> status-parts;
-    property <bool> status-is-other: ToolbarHint.text != "" || root.info-note != "";
+    property <bool> status-is-other: ToolbarHint.text != "";
     property <[StatusPart]> no-parts: [];
     in property <string> status-right;
     // An animation: how many frames it has (0: none), the one on the screen (from 1).
@@ -643,7 +650,7 @@ export component MainWindow inherits Window {
     in-out property <bool> keep-aspect: true;
     // A message box over the window (for hints); empty = hidden. The OK button empties it.
     in-out property <string> info-text;
-    // A short note in the status bar (e.g. "colour copied"); disappears after a few seconds.
+    // A short message at the lower edge (e.g. "colour copied"); disappears after a few seconds.
     in-out property <string> info-note;
     // Mouse cursor over the canvas: 0 normal, 2 dragging, 3 crosshair, 4 move, 5 n/s, 6 e/w, 7 nw/se, 8 ne/sw.
     in property <int> canvas-cursor;
@@ -729,7 +736,7 @@ export component MainWindow inherits Window {
     property <length> tree-most: 600px;
     property <length> window-width: root.width;
     function fit-tree() {
-        root.tree-most = max(140px, min(600px, root.window-width - (root.show-sidebar ? 300px : 0px) - 240px));
+        root.tree-most = max(140px, min(600px, root.window-width - (root.show-sidebar ? 300px * Letters.part : 0px) - 240px));
     }
     changed window-width => {
         root.fit-tree();
@@ -1268,6 +1275,7 @@ export component MainWindow inherits Window {
             title: root.menu-name(0);
             MenuItem {
                 title: @tr("Open…");
+                icon: ExoMenuIcons.open;
                 shortcut: root.menu-keys ? @keys(Control + O) : @keys();
                 activated => {
                     root.open-file();
@@ -1275,6 +1283,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Save");
+                icon: ExoMenuIcons.save;
                 shortcut: root.menu-keys ? @keys(Control + S) : @keys();
                 enabled: root.is-dirty;
                 activated => {
@@ -1283,6 +1292,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Save as…");
+                icon: ExoMenuIcons.save;
                 shortcut: root.menu-keys ? @keys(Control + Shift + S) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1291,6 +1301,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Print…");
+                icon: ExoMenuIcons.print;
                 shortcut: root.menu-keys ? @keys(Control + P) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1318,6 +1329,7 @@ export component MainWindow inherits Window {
             title: root.menu-name(1);
             MenuItem {
                 title: @tr("Undo");
+                icon: ExoMenuIcons.undo;
                 shortcut: root.text-keys ? @keys(Control + Z) : @keys();
                 enabled: root.can-undo;
                 activated => {
@@ -1326,6 +1338,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Redo");
+                icon: ExoMenuIcons.redo;
                 shortcut: root.text-keys ? @keys(Control + Y) : @keys();
                 enabled: root.can-redo;
                 activated => {
@@ -1335,6 +1348,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Copy");
+                icon: ExoMenuIcons.copy;
                 shortcut: root.text-keys ? @keys(Control + C) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1357,22 +1371,16 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Paste");
+                icon: ExoMenuIcons.paste;
                 shortcut: root.text-keys ? @keys(Control + V) : @keys();
                 activated => {
                     root.paste-image();
                 }
             }
-            MenuItem {
-                title: @tr("Move to trash");
-                shortcut: root.text-keys ? @keys(Delete) : @keys();
-                enabled: root.has-image;
-                activated => {
-                    root.trash-current();
-                }
-            }
             MenuSeparator { }
             MenuItem {
                 title: @tr("Rename…");
+                icon: ExoMenuIcons.rename;
                 shortcut: root.menu-keys ? @keys(F2) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1399,6 +1407,7 @@ export component MainWindow inherits Window {
                 if root.editors.length > 0: MenuSeparator { }
                 MenuItem {
                     title: @tr("Another program…");
+                    icon: ExoMenuIcons.open;
                     activated => {
                         root.open-with(-1);
                     }
@@ -1406,9 +1415,20 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Open folder in image browser");
+                icon: ExoMenuIcons.folder;
                 shortcut: root.menu-keys ? @keys(Control + Shift + B) : @keys();
                 activated => {
                     root.open-browser();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Move to trash");
+                icon: ExoMenuIcons.delete;
+                shortcut: root.text-keys ? @keys(Delete) : @keys();
+                enabled: root.has-image;
+                activated => {
+                    root.trash-current();
                 }
             }
         }
@@ -1446,6 +1466,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Fit to window");
+                icon: ExoMenuIcons.view;
                 shortcut: root.menu-keys ? @keys(Control + F) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1488,6 +1509,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Compare two images");
+                icon: ExoMenuIcons.window;
                 shortcut: root.text-keys ? @keys(C) : @keys();
                 enabled: root.is-picture;
                 activated => {
@@ -1499,6 +1521,7 @@ export component MainWindow inherits Window {
                 enabled: root.animation-frames > 1;
                 MenuItem {
                     title: @tr("Play or stop (Space)");
+                    icon: ExoMenuIcons.play;
                     activated => {
                         root.animation-toggle();
                     }
@@ -1518,6 +1541,7 @@ export component MainWindow inherits Window {
                 MenuSeparator { }
                 MenuItem {
                     title: @tr("Save this frame as…");
+                    icon: ExoMenuIcons.save;
                     activated => {
                         root.animation-save-frame();
                     }
@@ -1540,6 +1564,7 @@ export component MainWindow inherits Window {
                 }
                 MenuItem {
                     title: @tr("Stop: back to the start");
+                    icon: ExoMenuIcons.stop;
                     activated => {
                         root.video-stop();
                     }
@@ -1633,18 +1658,21 @@ export component MainWindow inherits Window {
                 MenuSeparator { }
                 MenuItem {
                     title: @tr("Open this frame as a picture");
+                    icon: ExoMenuIcons.picture;
                     activated => {
                         root.video-frame(false);
                     }
                 }
                 MenuItem {
                     title: @tr("Open this frame in a new window");
+                    icon: ExoMenuIcons.window;
                     activated => {
                         root.video-frame(true);
                     }
                 }
                 MenuItem {
                     title: @tr("Save this frame as…");
+                    icon: ExoMenuIcons.save;
                     activated => {
                         root.save-as();
                     }
@@ -1697,6 +1725,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Full screen");
+                icon: ExoMenuIcons.whole;
                 shortcut: root.menu-keys ? @keys(F11) : @keys();
                 activated => {
                     root.toggle-fullscreen();
@@ -1799,6 +1828,7 @@ export component MainWindow inherits Window {
             title: root.menu-name(3);
             MenuItem {
                 title: @tr("Refresh (read again from the disk)");
+                icon: ExoMenuIcons.again;
                 shortcut: root.menu-keys ? @keys(F5) : @keys();
                 enabled: root.has-image;
                 activated => {
@@ -1895,6 +1925,7 @@ export component MainWindow inherits Window {
                 if root.ai-actions.length > 0 || root.subject-offered: MenuSeparator { }
                 if root.plugin-note != "": MenuItem {
                     title: @tr("Stop the running one (Esc)");
+                    icon: ExoMenuIcons.stop;
                     activated => {
                         root.cancel-plugin();
                     }
@@ -2042,6 +2073,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Crop to selection");
+                icon: ExoMenuIcons.cut;
                 shortcut: root.menu-keys ? @keys(Control + Shift + X) : @keys();
                 enabled: root.has-selection;
                 activated => {
@@ -2058,6 +2090,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Properties…");
+                icon: ExoMenuIcons.info;
                 activated => {
                     root.show-sidebar = !root.show-sidebar;
                     root.sidebar-toggled();
@@ -2080,6 +2113,7 @@ export component MainWindow inherits Window {
             }
             MenuItem {
                 title: @tr("Copy GPS position");
+                icon: ExoMenuIcons.copy;
                 enabled: root.has-gps;
                 activated => {
                     root.copy-gps();
@@ -2171,12 +2205,14 @@ export component MainWindow inherits Window {
                 if root.plugin-actions.length > 0: MenuSeparator { }
                 if root.plugin-note != "": MenuItem {
                     title: @tr("Stop the running one (Esc)");
+                    icon: ExoMenuIcons.stop;
                     activated => {
                         root.cancel-plugin();
                     }
                 }
                 MenuItem {
                     title: @tr("Manage plugins…");
+                    icon: ExoMenuIcons.settings;
                     activated => {
                         root.manage-plugins();
                     }
@@ -2264,6 +2300,7 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Settings…");
+                icon: ExoMenuIcons.settings;
                 shortcut: root.menu-keys ? @keys(Control + Comma) : @keys();
                 activated => {
                     root.open-settings();
@@ -3022,6 +3059,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Stop: back to the start");
+                                icon: ExoMenuIcons.stop;
                                 enabled: root.video-state > 0;
                                 activated => {
                                     root.video-stop();
@@ -3070,6 +3108,7 @@ export component MainWindow inherits Window {
                             MenuSeparator { }
                             MenuItem {
                                 title: @tr("Open this frame in a new window");
+                                icon: ExoMenuIcons.window;
                                 enabled: root.video-state > 0;
                                 activated => {
                                     root.video-frame(true);
@@ -3077,6 +3116,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Open this frame as a picture");
+                                icon: ExoMenuIcons.picture;
                                 enabled: root.video-state > 0;
                                 activated => {
                                     root.video-frame(false);
@@ -3084,6 +3124,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Copy this frame");
+                                icon: ExoMenuIcons.copy;
                                 enabled: root.video-state > 0;
                                 activated => {
                                     root.copy-image();
@@ -3091,6 +3132,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Save this frame as…");
+                                icon: ExoMenuIcons.save;
                                 enabled: root.video-state > 0;
                                 activated => {
                                     root.save-as();
@@ -3108,6 +3150,7 @@ export component MainWindow inherits Window {
                                 if root.editors.length > 0: MenuSeparator { }
                                 MenuItem {
                                     title: @tr("Another program…");
+                                    icon: ExoMenuIcons.open;
                                     activated => {
                                         root.open-with(-1);
                                     }
@@ -3117,12 +3160,14 @@ export component MainWindow inherits Window {
                                 title: @tr("File");
                                 MenuItem {
                                     title: @tr("Open…");
+                                    icon: ExoMenuIcons.open;
                                     activated => {
                                         root.open-file();
                                     }
                                 }
                                 MenuItem {
                                     title: @tr("Rename…");
+                                    icon: ExoMenuIcons.rename;
                                     activated => {
                                         root.open-rename();
                                     }
@@ -3130,6 +3175,7 @@ export component MainWindow inherits Window {
                                 MenuSeparator { }
                                 MenuItem {
                                     title: @tr("Move to trash");
+                                    icon: ExoMenuIcons.delete;
                                     activated => {
                                         root.trash-current();
                                     }
@@ -3139,6 +3185,7 @@ export component MainWindow inherits Window {
                                 title: @tr("View");
                                 MenuItem {
                                     title: @tr("Full screen");
+                                    icon: ExoMenuIcons.whole;
                                     activated => {
                                         root.toggle-fullscreen();
                                     }
@@ -3194,6 +3241,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Properties…");
+                                icon: ExoMenuIcons.info;
                                 activated => {
                                     root.show-sidebar = !root.show-sidebar;
                                     root.sidebar-toggled();
@@ -3218,12 +3266,14 @@ export component MainWindow inherits Window {
                             MenuSeparator { }
                             MenuItem {
                                 title: @tr("Open…");
+                                icon: ExoMenuIcons.open;
                                 activated => {
                                     root.open-file();
                                 }
                             }
                             MenuItem {
                                 title: @tr("Save");
+                                icon: ExoMenuIcons.save;
                                 enabled: root.is-dirty;
                                 activated => {
                                     root.save();
@@ -3233,6 +3283,7 @@ export component MainWindow inherits Window {
                                 title: @tr("File");
                                 MenuItem {
                                     title: @tr("Save as…");
+                                    icon: ExoMenuIcons.save;
                                     enabled: root.has-image;
                                     activated => {
                                         root.save-as();
@@ -3240,6 +3291,7 @@ export component MainWindow inherits Window {
                                 }
                                 MenuItem {
                                     title: @tr("Rename…");
+                                    icon: ExoMenuIcons.rename;
                                     enabled: root.has-image;
                                     activated => {
                                         root.open-rename();
@@ -3247,6 +3299,7 @@ export component MainWindow inherits Window {
                                 }
                                 MenuItem {
                                     title: @tr("Refresh (read again from the disk)");
+                                    icon: ExoMenuIcons.again;
                                     enabled: root.has-image;
                                     activated => {
                                         root.refresh();
@@ -3255,6 +3308,7 @@ export component MainWindow inherits Window {
                                 MenuSeparator { }
                                 MenuItem {
                                     title: @tr("Move to trash");
+                                    icon: ExoMenuIcons.delete;
                                     enabled: root.has-image;
                                     activated => {
                                         root.trash-current();
@@ -3273,6 +3327,7 @@ export component MainWindow inherits Window {
                                 if root.editors.length > 0: MenuSeparator { }
                                 MenuItem {
                                     title: @tr("Another program…");
+                                    icon: ExoMenuIcons.open;
                                     activated => {
                                         root.open-with(-1);
                                     }
@@ -3281,6 +3336,7 @@ export component MainWindow inherits Window {
                             MenuSeparator { }
                             MenuItem {
                                 title: @tr("Copy");
+                                icon: ExoMenuIcons.copy;
                                 enabled: root.has-image;
                                 activated => {
                                     root.copy-image();
@@ -3288,6 +3344,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Paste");
+                                icon: ExoMenuIcons.paste;
                                 activated => {
                                     root.paste-image();
                                 }
@@ -3322,6 +3379,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Crop to selection");
+                                icon: ExoMenuIcons.cut;
                                 enabled: root.has-selection;
                                 activated => {
                                     root.edit-op("crop");
@@ -3332,6 +3390,7 @@ export component MainWindow inherits Window {
                                 enabled: root.has-image;
                                 MenuItem {
                                     title: @tr("Undo");
+                                    icon: ExoMenuIcons.undo;
                                     enabled: root.can-undo;
                                     activated => {
                                         root.undo();
@@ -3339,6 +3398,7 @@ export component MainWindow inherits Window {
                                 }
                                 MenuItem {
                                     title: @tr("Redo");
+                                    icon: ExoMenuIcons.redo;
                                     enabled: root.can-redo;
                                     activated => {
                                         root.redo();
@@ -3503,6 +3563,7 @@ export component MainWindow inherits Window {
                                 title: @tr("View");
                                 MenuItem {
                                     title: @tr("Fit to window");
+                                    icon: ExoMenuIcons.view;
                                     enabled: root.has-image;
                                     activated => {
                                         root.fit-window();
@@ -3517,6 +3578,7 @@ export component MainWindow inherits Window {
                                 }
                                 MenuItem {
                                     title: @tr("Full screen");
+                                    icon: ExoMenuIcons.whole;
                                     activated => {
                                         root.toggle-fullscreen();
                                     }
@@ -3573,6 +3635,7 @@ export component MainWindow inherits Window {
                             }
                             MenuItem {
                                 title: @tr("Properties…");
+                                icon: ExoMenuIcons.info;
                                 activated => {
                                     root.show-sidebar = !root.show-sidebar;
                                     root.sidebar-toggled();
@@ -4058,7 +4121,7 @@ export component MainWindow inherits Window {
             // Properties panel: histogram, cards for camera,
             // file, description and place, all lines in "Details". Slides in and out in 200 ms.
             Rectangle {
-                width: root.sidebar-slides-in ? 300px : 0px;
+                width: root.sidebar-slides-in ? 300px * Letters.part : 0px;
                 animate width {
                     duration: root.started ? 200ms : 0ms;
                     easing: ease-in-out;
@@ -4076,7 +4139,7 @@ export component MainWindow inherits Window {
                     x: 1px + index * self.width;
                     y: 0;
                     width: 299px / 3;
-                    height: 30px;
+                    height: 30px * Letters.part;
                     background: tab-touch.has-hover && root.sidebar-tab != index ? Theme.alternate-background : transparent;
                     accessible-role: tab;
                     accessible-label: name;
@@ -4108,8 +4171,8 @@ export component MainWindow inherits Window {
                     property <length> room: self.visible ? self.height : 0px;
                     visible: root.other-open && (root.sidebar-tab == 1 ? root.has-image : root.sidebar-tab == 2 && root.is-picture);
                     x: 1px;
-                    y: 30px;
-                    width: 299px;
+                    y: 30px * Letters.part;
+                    width: 299px * Letters.part;
                     height: locked-text.preferred-height + 16px;
                     background: Theme.accent-background.transparentize(0.75);
                     locked-text := Text {
@@ -4122,8 +4185,8 @@ export component MainWindow inherits Window {
                 }
                 if root.sidebar-tab == 1: AdjustTab {
                     x: 1px;
-                    y: 30px + locked-note.room;
-                    width: 299px;
+                    y: 30px * Letters.part + locked-note.room;
+                    width: 299px * Letters.part;
                     height: parent.height - self.y;
                     enabled: root.has-image && !root.other-open && !root.effect-open;
                     can-enhance: !root.modal;
@@ -4206,8 +4269,8 @@ export component MainWindow inherits Window {
 
                 if root.sidebar-tab == 2: EffectTab {
                     x: 1px;
-                    y: 30px + locked-note.room;
-                    width: 299px;
+                    y: 30px * Letters.part + locked-note.room;
+                    width: 299px * Letters.part;
                     height: parent.height - self.y;
                     enabled: root.is-picture && !root.other-open;
                     drawing: root.draw-open;
@@ -4240,9 +4303,9 @@ export component MainWindow inherits Window {
                 sidebar-scroll := ScrollView {
                     visible: root.sidebar-tab == 0;
                     x: 1px;
-                    y: 30px;
-                    width: 299px;
-                    height: parent.height - 30px;
+                    y: 30px * Letters.part;
+                    width: 299px * Letters.part;
+                    height: parent.height - 30px * Letters.part;
                     // The content's own height (a TouchArea does not pass its child's height on by itself).
                     content-height: sidebar-content.preferred-height;
                     // The wheel moves the panel by a web page's step (the toolkit's own step is small on Linux).
@@ -4286,7 +4349,7 @@ export component MainWindow inherits Window {
                                     text: root.info-camera-sub;
                                     color: Theme.foreground;
                                     opacity: 0.65;
-                                    font-size: 11px;
+                                    font-size: ExoLook.small;
                                     wrap: word-wrap;
                                 }
                                 if root.info-chips.length > 0: HorizontalLayout {
@@ -4303,7 +4366,7 @@ export component MainWindow inherits Window {
                                             Text {
                                                 text: chip;
                                                 color: Theme.foreground;
-                                                font-size: 11px;
+                                                font-size: ExoLook.small;
                                             }
                                         }
                                     }
@@ -4315,7 +4378,7 @@ export component MainWindow inherits Window {
                                     text: text;
                                     color: Theme.foreground;
                                     opacity: 0.65;
-                                    font-size: 11px;
+                                    font-size: ExoLook.small;
                                     wrap: word-wrap;
                                 }
                             }
@@ -4406,12 +4469,12 @@ export component MainWindow inherits Window {
                                 Text {
                                     text: root.info-gps;
                                     color: Theme.foreground;
-                                    font-size: 11px;
+                                    font-size: ExoLook.small;
                                     wrap: word-wrap;
                                 }
                                 if root.map-image.width > 0: Image {
                                     source: root.map-image;
-                                    width: 262px;
+                                    width: 262px * Letters.part;
                                     height: 150px;
                                     image-fit: fill;
                                 }
@@ -4419,7 +4482,7 @@ export component MainWindow inherits Window {
                                     text: "© OpenStreetMap contributors";
                                     color: Theme.foreground;
                                     opacity: 0.6;
-                                    font-size: 9px;
+                                    font-size: ExoLook.small;
                                 }
                                 if root.map-image.width == 0: HorizontalLayout {
                                     spacing: 6px;
@@ -4435,7 +4498,7 @@ export component MainWindow inherits Window {
                                     if root.map-failed: Text {
                                         text: @tr("No connection to the map server");
                                         color: Theme.foreground;
-                                        font-size: 11px;
+                                        font-size: ExoLook.small;
                                         vertical-alignment: center;
                                     }
                                 }
@@ -4553,7 +4616,6 @@ export component MainWindow inherits Window {
 
                 StatusParts {
                     text: ToolbarHint.text != "" ? ToolbarHint.text
-                        : root.info-note != "" ? root.info-note
                         : root.status-left;
                     parts: root.status-is-other ? root.no-parts : root.status-parts;
                     horizontal-stretch: 1;
@@ -4572,7 +4634,7 @@ export component MainWindow inherits Window {
                 }
                 if root.series-running: Rectangle {
                     width: stop-label.preferred-width + 16px;
-                    height: 22px;
+                    height: 22px * Letters.part;
                     border-width: 1px;
                     border-radius: 3px;
                     border-color: Theme.border;
@@ -4689,11 +4751,11 @@ export component MainWindow inherits Window {
                 if root.seen-width >= 560px + (root.has-selection && root.is-picture ? 320px : 0px)
                     + (root.pdf-pages > 0 || root.animation-frames > 1 ? 220px : 0px): Rectangle {
                     min-width: 0px;
-                    preferred-width: 120px;
-                    max-width: 120px;
+                    preferred-width: 120px * Letters.part;
+                    max-width: 120px * Letters.part;
                     Slider {
                         width: 100%;
-                        height: 22px;
+                        height: 22px * Letters.part;
                         minimum: -1;
                         maximum: 1;
                         step: 0.05;
@@ -4714,8 +4776,8 @@ export component MainWindow inherits Window {
                 // Zoom field: shows the current zoom, accepts a typed value (128 or 128% + Enter), and offers a
                 // list of usual values under the small arrow.
                 zoom-area := Rectangle {
-                    width: 78px;
-                    height: 22px;
+                    width: 78px * Letters.part;
+                    height: 22px * Letters.part;
                     border-width: 1px;
                     border-radius: 3px;
                     border-color: zoom-input.has-focus ? Theme.accent-background : Theme.border;
@@ -4768,7 +4830,7 @@ export component MainWindow inherits Window {
                         x: 0;
                         y: -self.height - 2px;
                         width: parent.width;
-                        height: root.zoom-choices.length * 22px + 4px;
+                        height: root.zoom-choices.length * 22px * Letters.part + 4px;
 
                         Rectangle {
                             background: Theme.background;
@@ -4779,7 +4841,7 @@ export component MainWindow inherits Window {
                             VerticalLayout {
                                 padding: 2px;
                                 for choice in root.zoom-choices: Rectangle {
-                                    height: 22px;
+                                    height: 22px * Letters.part;
                                     background: item-touch.has-hover ? Theme.accent-background.transparentize(0.7)
                                         : transparent;
                                     Text {
@@ -4869,7 +4931,7 @@ export component MainWindow inherits Window {
             TouchArea { }  // blocks clicks to the window below
 
             Rectangle {
-                width: min(parent.width - 40px, 520px);
+                width: min(parent.width - 40px, 520px * Letters.part);
                 height: ask-box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;
@@ -4916,7 +4978,7 @@ export component MainWindow inherits Window {
             }
 
             Rectangle {
-                width: min(parent.width - 40px, 360px);
+                width: min(parent.width - 40px, 360px * Letters.part);
                 height: saving-box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;
@@ -4928,7 +4990,7 @@ export component MainWindow inherits Window {
                     spacing: 12px;
                     Spinner {
                         width: 32px;
-                        height: 32px;
+                        height: 32px * Letters.part;
                         indeterminate: root.saving-percent < 0;
                         progress: max(root.saving-percent, 0) / 100;
                     }
@@ -4947,7 +5009,7 @@ export component MainWindow inherits Window {
             TouchArea { }
 
             Rectangle {
-                width: min(parent.width - 40px, 440px);
+                width: min(parent.width - 40px, 440px * Letters.part);
                 height: save-box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;
@@ -5043,7 +5105,7 @@ export component MainWindow inherits Window {
             TouchArea { }
 
             Rectangle {
-                width: min(parent.width - 40px, 460px);
+                width: min(parent.width - 40px, 460px * Letters.part);
                 height: rename-box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;
@@ -5078,7 +5140,7 @@ export component MainWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        if root.assistant.offered && root.is-picture: Button {
+                        if root.assistant.offered && root.is-picture: IconButton {
                             icon: root.assistant.place == "internet" ? Icons.place-internet
                                 : root.assistant.place == "network" ? Icons.place-network
                                 : root.assistant.place == "here" ? Icons.place-here : @image-url("");
@@ -5119,7 +5181,7 @@ export component MainWindow inherits Window {
             TouchArea { }
 
             Rectangle {
-                width: min(parent.width - 40px, 420px);
+                width: min(parent.width - 40px, 420px * Letters.part);
                 height: resize-box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;
@@ -5322,12 +5384,23 @@ export component MainWindow inherits Window {
         }
 
         // Message box for hints (e.g. "always on top" on Wayland).
+        // A short message ("colour copied"); it goes by itself.
+        if root.info-note != "": Toast {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - ExoLook.high - 26px;
+            room: parent.width - 40px;
+            text: root.info-note;
+            gone => {
+                root.info-note = "";
+            }
+        }
+
         if root.info-text != "": Rectangle {
             background: #00000060;
             TouchArea { }  // blocks clicks to the window below
 
             Rectangle {
-                width: min(parent.width - 40px, 520px);
+                width: min(parent.width - 40px, 520px * Letters.part);
                 height: box.preferred-height;
                 background: Theme.background;
                 border-color: Theme.border;

@@ -2,8 +2,10 @@
 // mouse and the keys do; the keys are handled in main.slint.
 
 import { Slider } from "std-widgets.slint";
+import { Letters } from "letters.slint";
 import { Chip } from "fields.slint";
 import { Pixels, Theme } from "tr.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 export struct CompareSide {
     picture: image,
@@ -111,7 +113,7 @@ export component CompareView inherits Rectangle {
                 text: root.zoom;
                 color: Theme.foreground;
                 vertical-alignment: center;
-                font-size: 12px;
+                font-size: ExoLook.small;
                 horizontal-stretch: 1;
                 min-width: 0px;
                 overflow: elide;
@@ -131,11 +133,11 @@ export component CompareView inherits Rectangle {
                 text: @tr("Tolerance:");
                 color: Theme.foreground;
                 vertical-alignment: center;
-                font-size: 12px;
+                font-size: ExoLook.small;
             }
             Slider {
-                width: 160px;
-                height: 24px;
+                width: 160px * Letters.part;
+                height: 24px * Letters.part;
                 minimum: 0;
                 maximum: 50;
                 value <=> root.tolerance;
@@ -147,7 +149,7 @@ export component CompareView inherits Rectangle {
                 text: round(root.tolerance) + "%" + (root.share != "" ? "   " + @tr("{} % differ", root.share) : "");
                 color: Theme.foreground;
                 vertical-alignment: center;
-                font-size: 12px;
+                font-size: ExoLook.small;
             }
             Rectangle {
                 horizontal-stretch: 1;
@@ -223,8 +225,8 @@ export component CompareView inherits Rectangle {
             if root.sides.length == 0: Rectangle { }
             for side[index] in root.sides: Rectangle {
                 horizontal-stretch: 1;
-                preferred-width: 100px;
-                min-width: 100px;
+                preferred-width: 100px * Letters.part;
+                min-width: 100px * Letters.part;
                 border-radius: 4px;
                 border-width: 1px;
                 border-color: index == root.active ? Theme.accent-background : Theme.border;
@@ -245,13 +247,13 @@ export component CompareView inherits Rectangle {
                     Text {
                         text: side.details;
                         color: Theme.foreground;
-                        font-size: 12px;
+                        font-size: ExoLook.small;
                         overflow: elide;
                     }
                     Text {
                         text: side.different;
                         color: Theme.accent-ink;
-                        font-size: 12px;
+                        font-size: ExoLook.small;
                         overflow: elide;
                     }
                     HorizontalLayout {

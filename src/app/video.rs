@@ -632,6 +632,16 @@ pub fn toggle(ui: &MainWindow) {
     });
 }
 
+/// The window goes: nothing plays without it.
+pub fn pause(ui: &MainWindow) {
+    if with_state(|st| st.video.as_ref().is_some_and(|view| view.opened)) {
+        in_hand(ui, |view, player| {
+            (view.paused, view.plays) = (true, false);
+            player.set("pause", "yes");
+        });
+    }
+}
+
 fn stop(ui: &MainWindow) {
     in_hand(ui, |view, player| {
         (view.paused, view.ended, view.plays) = (true, false, false);

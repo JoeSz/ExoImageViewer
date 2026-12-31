@@ -96,7 +96,7 @@
 <tr><td><strong>Alt</strong> + aláhúzott betű</td><td>egy menü megnyitása, például <strong>Alt+F</strong> a Fájl menüé</td></tr>
 <tr><td><strong>Ctrl+,</strong></td><td>beállítások</td></tr>
 <tr><td><strong>F1</strong></td><td>ez az útmutató</td></tr>
-<tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép (a beállításokban kikapcsolható)</td></tr>
+<tr><td><strong>Esc</strong></td><td>bezárja, ami nyitva van; ha semmi, kilép, vagy visszamegy az óra melletti ikonba (a beállításokban kikapcsolható)</td></tr>
 </tbody></table></div>
 <p>Az egér: a görgő a következő képre lép, <strong>Ctrl</strong> + görgő nagyít (a beállításokban felcserélhető). A bal gombbal húzva a képet mozgatod, a jobb gombbal húzva kijelölsz belőle egy részt. A kijelölés helye és mérete alul, az állapotsorban számmal is beírható. Ugyanott, jobbra lent a csúszkával is nagyíthatsz: a közepe a 100%. Ha nem egyértelmű, mit mutat az állapotsor egyik része, állj rá az egérrel, és kiírja. Egy sima jobb kattintás menüt nyit a leggyakoribb műveletekkel és a <strong>Megnyitás ezzel</strong> listával.</p>
 <p><strong>A kijelölés alakja</strong> a jobb kattintás menüjében és a <strong>Kép</strong> menüben választható: téglalap, <strong>ellipszis</strong> vagy <strong>szabadkézi</strong> (rajzold körbe a jobb egérgombbal). Húzás közben a <strong>Shift</strong> négyzetet és kört ad. <strong>Kijelölés javítása:</strong> a <strong>Ctrl</strong> és a jobb egérgomb nyomva tartásával rajzold körbe a hibás részt. Ha a kijelölésen kívül kezded, hozzáadja, ha belül, kiveszi. Vágáskor és másoláskor az alakon kívüli rész átlátszó lesz, ezért PNG vagy WebP formátumba mentsd. Az elmosás, a pixelezés, az élesítés és a zajszűrés csak az alakon belül hat. Gombja is van: <strong>Beállítások → Eszköztár</strong>.</p>
@@ -331,7 +331,7 @@
 <div class="table"><table>
 <thead><tr><th>Oldal</th><th>Mit találsz ott</th></tr></thead>
 <tbody>
-<tr><td><strong>Általános</strong></td><td>nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az <strong>Esc</strong>, csak egy futó példány</td></tr>
+<tr><td><strong>Általános</strong></td><td>nyelv, a képek sorrendje, mit csinál az egérgörgő, memória az előtöltéshez, a képböngésző, újrakezdés az utolsó kép után, kilép-e az <strong>Esc</strong>, a betűk mérete, az óra melletti ikon, több ablak egyszerre</td></tr>
 <tr><td><strong>Nézet</strong></td><td>az ablak igazodjon-e a képhez, a kép körüli szín, az átlátszó részek, a pontos színek, a nagyító szélessége, melyik sávok látszanak, mi legyen a képre írva, a photo-describe adatbázisa</td></tr>
 <tr><td><strong>Megjelenés</strong></td><td>világos, sötét vagy a rendszeré, a gombok és listák kinézete, áttetsző menük, a skin</td></tr>
 <tr><td><strong>Eszköztár</strong></td><td>melyik gombok látszanak és milyen sorrendben, saját gombok</td></tr>
@@ -345,6 +345,9 @@
 <tr><td><strong>Bővítmények</strong></td><td>itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van</td></tr>
 <tr><td><strong>Állapot</strong></td><td>mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be</td></tr>
 </tbody></table></div>
+<p><strong>Az óra melletti ikon</strong> alapból ki van kapcsolva. Kapcsold be a <strong>Beállítások → Általános</strong> oldalon, és a program ott marad, amikor bezárod az ablakát: a következő kép gyorsabban nyílik meg. Ilyenkor mindig egy ablak van, az új kép is abban nyílik meg. Az ikonra kattintva visszajön az ablak, a menüjében a <strong>Kilépés</strong> vagy a <strong>Ctrl+Q</strong> fejezi be a programot. Az ablak bezárásakor a titkosított képek jelszavait elfelejti. Az ikon lehet egyszínű és a tálcához igazodó, mindig világos, mindig sötét vagy színes. Egyes asztali környezetekhez (GNOME) bővítmény kell az ilyen ikonokhoz; anélkül a program az ablakával együtt kilép.</p>
+<p>Ikon nélkül a <strong>Több ablak egyszerre</strong> dönt: bekapcsolva minden indítás új ablakot nyit, kikapcsolva az új kép a meglévő ablakban nyílik meg.</p>
+<p><strong>Hol vannak a beállítások:</strong> egy fájlban a program mellett. Ha ott nincs, de a saját mappádban van (<code>~/.config/exoimageviewer</code>, Windowson <code>%APPDATA%\exoimageviewer</code>), akkor azt használja.</p>
 <p><img src="pictures/toolbar-hu.webp" alt="Az eszköztár gombjainak kiválasztása"></p>
 <p><img src="pictures/plugins-hu.webp" alt="A bővítmények"></p>
 <h2 id="parancssor">Parancssor</h2>

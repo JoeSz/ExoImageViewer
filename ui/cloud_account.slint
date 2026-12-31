@@ -2,6 +2,7 @@
 // AI assistant and of the AI image editor.
 
 import { Theme } from "tr.slint";
+import { Letters } from "letters.slint";
 import { Button, Hint, LineEdit, Setting } from "@exo/settings.slint";
 
 export component CloudAccount inherits VerticalLayout {
@@ -26,7 +27,7 @@ export component CloudAccount inherits VerticalLayout {
     if !root.plan: Setting {
         name: root.has-key ? @tr("The key is in the store of the system") : @tr("Key (it goes into the store of the system)");
         if !root.has-key: LineEdit {
-            width: 230px;
+            width: 230px * Letters.part;
             input-type: password;
             placeholder-text: "sk-…";
             edited(text) => {
@@ -38,7 +39,7 @@ export component CloudAccount inherits VerticalLayout {
             }
         }
         Button {
-            width: 102px;
+            width: 102px * Letters.part;
             text: root.has-key ? @tr("Remove") : @tr("Store it");
             enabled: root.has-key || root.typed-key != "";
             clicked => {
@@ -50,21 +51,21 @@ export component CloudAccount inherits VerticalLayout {
     if root.plan: Setting {
         name: root.has-key ? @tr("You are signed in with ChatGPT") : @tr("Use your ChatGPT plan");
         if root.has-key: Button {
-            width: 166px;
+            width: 166px * Letters.part;
             text: @tr("Manage usage");
             clicked => {
                 root.show-use();
             }
         }
         if root.has-key: Button {
-            width: 166px;
+            width: 166px * Letters.part;
             text: @tr("Sign out");
             clicked => {
                 root.sign-out();
             }
         }
         if !root.has-key: Button {
-            width: 340px;
+            width: 340px * Letters.part;
             primary: !root.signs-in;
             text: root.signs-in ? @tr("Stop") : @tr("Continue with ChatGPT");
             clicked => {

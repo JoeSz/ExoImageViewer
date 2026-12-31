@@ -50,7 +50,10 @@ pub enum AfterAsk {
     Pick(PathBuf),
     /// A folder of the tree, and the beginning of the tree that it was reached through.
     Folder(usize, PathBuf),
+    /// The window goes; with the icon beside the clock the program may stay.
     Close,
+    /// The program ends, whatever the settings say.
+    Quit,
     /// Show the clipboard image (Ctrl+V).
     Paste,
     /// Show the screenshot just taken.

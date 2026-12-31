@@ -2,8 +2,11 @@
 // print dialog (or quick print on the default printer). The printer is chosen in the system's dialog.
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit, SpinBox } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { CheckBox, LineEdit, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, Chip } from "fields.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 // A place on the paper, as parts of the paper (0..1).
 export struct PaperRect {
@@ -33,7 +36,7 @@ component Line inherits HorizontalLayout {
         text: root.label;
         color: Theme.foreground;
         vertical-alignment: center;
-        width: 120px;
+        width: 120px * Letters.part;
         wrap: word-wrap;
     }
     @children
@@ -57,7 +60,7 @@ component NumberField inherits HorizontalLayout {
         vertical-alignment: center;
     }
     LineEdit {
-        width: 74px;
+        width: 74px * Letters.part;
         text <=> root.text;
         accessible-label: root.label;
         edited => {
@@ -67,15 +70,16 @@ component NumberField inherits HorizontalLayout {
 }
 
 export component PrintWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     background: Theme.background;
     title: @tr("Print");
     icon: @image-url("icons/own/exoimageviewer.svg");
     always-on-top: true;
-    preferred-width: 860px;
-    preferred-height: 600px;
-    min-width: 640px;
-    min-height: 560px;
-    default-font-size: 13px;
+    preferred-width: 860px * Letters.part;
+    preferred-height: 600px * Letters.part;
+    min-width: 640px * Letters.part;
+    min-height: 560px * Letters.part;
     forward-focus: keys;
 
     // Order of crate::print::ALL_FITS: original size, fit to page, fill the page, own size.
@@ -170,7 +174,7 @@ export component PrintWindow inherits Window {
             }
 
             VerticalLayout {
-                width: 400px;
+                width: 400px * Letters.part;
                 spacing: 9px;
                 Line {
                     label: @tr("Paper:");
@@ -186,7 +190,7 @@ export component PrintWindow inherits Window {
                 Line {
                     label: @tr("Orientation:");
                     for text[index] in [@tr("Automatic"), @tr("Portrait"), @tr("Landscape")]: Chip {
-                        height: 28px;
+                        height: 28px * Letters.part;
                         text: text;
                         checked: root.orientation == index;
                         clicked => {
@@ -298,7 +302,7 @@ export component PrintWindow inherits Window {
                             spacing: 10px;
                             NumberField {
                                 label: @tr("Left");
-                                label-width: 44px;
+                                label-width: 44px * Letters.part;
                                 text <=> root.margin-left;
                                 edited => {
                                     root.changed();
@@ -306,7 +310,7 @@ export component PrintWindow inherits Window {
                             }
                             NumberField {
                                 label: @tr("Right");
-                                label-width: 44px;
+                                label-width: 44px * Letters.part;
                                 text <=> root.margin-right;
                                 edited => {
                                     root.changed();
@@ -317,7 +321,7 @@ export component PrintWindow inherits Window {
                             spacing: 10px;
                             NumberField {
                                 label: @tr("Top");
-                                label-width: 44px;
+                                label-width: 44px * Letters.part;
                                 text <=> root.margin-top;
                                 edited => {
                                     root.changed();
@@ -325,7 +329,7 @@ export component PrintWindow inherits Window {
                             }
                             NumberField {
                                 label: @tr("Bottom");
-                                label-width: 44px;
+                                label-width: 44px * Letters.part;
                                 text <=> root.margin-bottom;
                                 edited => {
                                     root.changed();
@@ -338,7 +342,7 @@ export component PrintWindow inherits Window {
                 Line {
                     label: @tr("Unit:");
                     for text[index] in ["cm", @tr("inches")]: Chip {
-                        height: 28px;
+                        height: 28px * Letters.part;
                         text: text;
                         checked: root.inches == (index == 1);
                         clicked => {
@@ -368,7 +372,7 @@ export component PrintWindow inherits Window {
                 if root.copies-available: Line {
                     label: @tr("Copies:");
                     SpinBox {
-                        width: 110px;
+                        width: 110px * Letters.part;
                         minimum: 1;
                         maximum: 999;
                         value <=> root.copies;

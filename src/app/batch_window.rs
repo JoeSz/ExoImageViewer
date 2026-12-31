@@ -79,6 +79,11 @@ fn main_window() -> Option<MainWindow> {
     WINDOW.with(|cell| cell.borrow().as_ref().and_then(slint::Weak::upgrade))
 }
 
+/// As if its close button had been pressed.
+pub fn close_window() {
+    tray::press_close(with_window(ComponentHandle::as_weak));
+}
+
 pub fn dress() {
     with_window(skins::dress);
 }

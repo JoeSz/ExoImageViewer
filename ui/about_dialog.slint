@@ -2,7 +2,8 @@
 // the logo is written into the sky (by src/app/about.rs), and a penguin on the ice looks at the mouse. A click takes a photo.
 
 import { Theme } from "tr.slint";
-import { Button } from "std-widgets.slint";
+import { Letters } from "letters.slint";
+import { Button, ExoLook } from "@exo/settings.slint";
 
 // One corner of the viewfinder.
 component Corner inherits Path {
@@ -461,7 +462,7 @@ export component AboutDialog inherits Rectangle {
     behind := TouchArea { }
 
     box := Rectangle {
-        width: min(parent.width - 40px, 460px);
+        width: min(parent.width - 40px, 460px * Letters.part);
         height: content.preferred-height;
         background: Theme.background;
         border-color: Theme.border;
@@ -486,7 +487,7 @@ export component AboutDialog inherits Rectangle {
                 Text {
                     text: "ExoImageViewer";
                     color: Theme.foreground;
-                    font-size: 20px;
+                    font-size: ExoLook.size * 1.4;
                     font-weight: 700;
                 }
                 Text {

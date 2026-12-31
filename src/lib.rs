@@ -15,6 +15,20 @@ use clap::{Parser, ValueEnum};
 slint::include_modules!();
 // The settings window that all Exo programs have (../exocommon): ties its lines to `SettingsWindow`.
 exocommon::settings_window!(SettingsWindow);
+// Its letters, menus and colours for the other windows, too, and the icon beside the clock.
+exocommon::common_look!(
+    MainWindow,
+    AnimationWindow,
+    BatchWindow,
+    ColorWindow,
+    DocumentWindow,
+    HexWindow,
+    PrintWindow,
+    SecretWindow,
+    SettingsWindow,
+    TextWindow,
+);
+exocommon::tray_icon!();
 
 // Shared with ExoImageBrowser (crates/exoimage-core); known here under their old names.
 use exocommon::skin;
@@ -172,6 +186,7 @@ pub extern "C" fn exoimageviewer_main() -> i32 {
 }
 
 pub fn main() -> anyhow::Result<()> {
+    exocommon::own_menus();
     memory::give_back_large_blocks();
     let passwords = sealed::from_input();
     let started = std::time::Instant::now();
@@ -215,8 +230,13 @@ pub fn main() -> anyhow::Result<()> {
     let settings = settings::Settings::load();
     // A screenshot is taken by this start itself: the running program would only get a file name.
     let picture = cli.picture_from_stdin.as_deref().map(picture_from_stdin).transpose()?;
-    let listener = if settings.single_instance && cli.screenshot.is_none() && picture.is_none() {
-        let start = single_instance::Start { file: cli.file.clone(), passwords: passwords.clone() };
+    let one_window = settings.single_instance || settings.tray;
+    let listener = if one_window && cli.screenshot.is_none() && picture.is_none() {
+        let start = single_instance::Start {
+            file: cli.file.clone(),
+            passwords: passwords.clone(),
+            token: std::env::var("XDG_ACTIVATION_TOKEN").ok(),
+        };
         match single_instance::claim(&start) {
             single_instance::Claim::Handed => return Ok(()),
             single_instance::Claim::Primary(listener) => Some(listener),

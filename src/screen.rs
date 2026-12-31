@@ -117,6 +117,11 @@ fn parse_report(text: &str) -> Option<Screen> {
     (screen.w > 0.0 && screen.h > 0.0).then_some(screen)
 }
 
+/// The main window in front of all others, where the system has to be asked for it (KDE, Windows).
+pub fn to_the_front() {
+    imp::to_the_front();
+}
+
 #[cfg(target_os = "linux")]
 mod imp {
     use super::{parse_report, Screen};
@@ -262,6 +267,22 @@ mod imp {
 
     /// The window list in Plasma 6 (windowList) and Plasma 5 (clientList).
     const WINDOWS: &str = "(workspace.windowList ? workspace.windowList() : workspace.clientList())";
+
+    /// Under Wayland a program cannot put itself in front; KWin does it.
+    pub fn to_the_front() {
+        let script = format!(
+            r#"for (const w of {WINDOWS}) {{
+    if (w.pid === {} && w.normalWindow && w.caption.indexOf("ExoImageViewer") >= 0) {{
+        w.minimized = false;
+        if (workspace.windowList) workspace.activeWindow = w; else workspace.activeClient = w;
+        break;
+    }}
+}}
+"#,
+            std::process::id()
+        );
+        std::thread::spawn(move || link().and_then(|link| run_script(link, &script)));
+    }
 
     pub fn query() -> Option<Screen> {
         let link = link()?;
@@ -561,6 +582,13 @@ mod imp {
         1
     }
 
+    pub fn to_the_front() {
+        if let Some(window) = main_window() {
+            // SAFETY: a plain call with a window of this program.
+            unsafe { windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow(window) };
+        }
+    }
+
     pub fn main_window() -> Option<HWND> {
         let mut window: HWND = std::ptr::null_mut();
         // SAFETY: `window` lives until the call has come back.
@@ -603,6 +631,8 @@ mod imp {
 #[cfg(not(any(target_os = "linux", windows)))]
 mod imp {
     use super::Screen;
+    pub fn to_the_front() {}
+
     pub fn profile() -> Option<Vec<u8>> {
         None
     }

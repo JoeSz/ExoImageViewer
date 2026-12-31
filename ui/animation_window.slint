@@ -3,8 +3,11 @@
 // (src/app/animation_window.rs).
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, ListView, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { CheckBox, ListView, ProgressIndicator, ScrollView, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 export struct AnimationRow {
     picture: image,
@@ -46,7 +49,7 @@ component Panel inherits Rectangle {
     TouchArea { }
 
     Rectangle {
-        width: min(parent.width - 40px, 460px);
+        width: min(parent.width - 40px, 460px * Letters.part);
         height: min(parent.height - 40px, box.preferred-height);
         background: Theme.background;
         border-color: Theme.border;
@@ -62,14 +65,15 @@ component Panel inherits Rectangle {
 }
 
 export component AnimationWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     background: Theme.background;
     title: @tr("Make an animation");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 1040px;
-    preferred-height: 720px;
-    min-width: 920px;
+    preferred-width: 1040px * Letters.part;
+    preferred-height: 720px * Letters.part;
+    min-width: 920px * Letters.part;
     min-height: 440px;
-    default-font-size: 13px;
 
     in property <[AnimationRow]> rows;
     in property <int> selected-count;
@@ -200,7 +204,7 @@ export component AnimationWindow inherits Window {
 
                 // The frames
                 VerticalLayout {
-                    width: 270px;
+                    width: 270px * Letters.part;
                     spacing: 6px;
                     Rectangle {
                         vertical-stretch: 1;
@@ -228,7 +232,7 @@ export component AnimationWindow inherits Window {
                             width: parent.width - 2px;
                             height: parent.height - 2px;
                             for row[index] in root.rows: Rectangle {
-                                height: 58px;
+                                height: 58px * Letters.part;
                                 background: row.selected ? Theme.selection-background : transparent;
                                 property <brush> ink: row.selected ? Theme.selection-foreground : Theme.foreground;
                                 Rectangle {
@@ -239,8 +243,8 @@ export component AnimationWindow inherits Window {
                                 Image {
                                     x: 8px;
                                     y: 4px;
-                                    width: 66px;
-                                    height: 50px;
+                                    width: 66px * Letters.part;
+                                    height: 50px * Letters.part;
                                     source: row.picture;
                                     image-fit: contain;
                                 }
@@ -333,7 +337,7 @@ export component AnimationWindow inherits Window {
                     area := Rectangle {
                         vertical-stretch: 1;
                         horizontal-stretch: 1;
-                        min-width: 160px;
+                        min-width: 160px * Letters.part;
                         background: Theme.alternate-background;
                         clip: true;
                         property <float> zoom: min((self.width - 16px) / 1px / max(1, root.canvas-width), (self.height - 16px) / 1px / max(1, root.canvas-height), 3);
@@ -435,7 +439,7 @@ export component AnimationWindow inherits Window {
 
                 // Settings
                 ScrollView {
-                    width: 308px;
+                    width: 308px * Letters.part;
                     VerticalLayout {
                         padding-right: 14px;
                         spacing: 7px;
@@ -453,7 +457,7 @@ export component AnimationWindow inherits Window {
                             }
                             ChoiceBox {
                                 horizontal-stretch: 1;
-                                min-width: 120px;
+                                min-width: 120px * Letters.part;
                                 model: [@tr("ms"), @tr("frames / s")];
                                 current-index <=> root.time-unit;
                                 selected => {
@@ -545,7 +549,7 @@ export component AnimationWindow inherits Window {
                                 text: @tr("Largest width (0: any):");
                             }
                             SpinBox {
-                                width: 110px;
+                                width: 110px * Letters.part;
                                 minimum: 0;
                                 maximum: 16383;
                                 value <=> root.form.max-width;
@@ -561,7 +565,7 @@ export component AnimationWindow inherits Window {
                                 text: @tr("Largest height (0: any):");
                             }
                             SpinBox {
-                                width: 110px;
+                                width: 110px * Letters.part;
                                 minimum: 0;
                                 maximum: 16383;
                                 value <=> root.form.max-height;
@@ -616,7 +620,7 @@ export component AnimationWindow inherits Window {
                                 text: @tr("Quality:");
                             }
                             SpinBox {
-                                width: 110px;
+                                width: 110px * Letters.part;
                                 minimum: 1;
                                 maximum: 100;
                                 value <=> root.form.quality;

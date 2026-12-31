@@ -2,6 +2,7 @@
 // (src/app/assistant.rs).
 
 import { TextEdit } from "std-widgets.slint";
+import { Letters } from "letters.slint";
 import { PlaceChip } from "assistant.slint";
 import { CloudAccount, CloudHint } from "cloud_account.slint";
 import { Button, ChoiceBox, Hint, LineEdit, Setting } from "@exo/settings.slint";
@@ -58,7 +59,7 @@ export component AssistantSettings inherits VerticalLayout {
             }
         }
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             model: root.servers;
             current-index <=> root.server;
             selected => {
@@ -94,7 +95,7 @@ export component AssistantSettings inherits VerticalLayout {
     if root.found && root.has-models: Setting {
         name: @tr("Looks at the picture");
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             model: root.models;
             current-index <=> root.model;
         }
@@ -106,7 +107,7 @@ export component AssistantSettings inherits VerticalLayout {
     if root.found && root.has-models: Setting {
         name: @tr("Translates from English");
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             model: root.translators;
             current-index <=> root.translator;
         }
@@ -117,7 +118,7 @@ export component AssistantSettings inherits VerticalLayout {
     Setting {
         name: @tr("Language of the description");
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             model: [@tr("As the program"), "Magyar", "Deutsch", "English"];
             current-index <=> root.language;
         }
@@ -125,7 +126,7 @@ export component AssistantSettings inherits VerticalLayout {
     Setting {
         name: @tr("Size of the picture for the model (longer side)");
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             model: [@tr("1024 pixels: fast"), @tr("2048 pixels"), @tr("4096 pixels"), @tr("As it is: slow, needs much memory")];
             current-index <=> root.side;
         }
@@ -133,7 +134,7 @@ export component AssistantSettings inherits VerticalLayout {
     Setting {
         name: @tr("The picture may go");
         ChoiceBox {
-            width: 340px;
+            width: 340px * Letters.part;
             // (Farther only with the plugin for it, or if it was chosen before.)
             model: root.cloud-there || root.reach == 2
                 ? [@tr("Nowhere: only models on this computer"), @tr("Into the own network, too"), @tr("Into the internet, too")]
@@ -155,7 +156,7 @@ export component AssistantSettings inherits VerticalLayout {
     if root.reach > 0: Setting {
         name: @tr("Another address");
         LineEdit {
-            width: 340px;
+            width: 340px * Letters.part;
             placeholder-text: root.reach == 1 ? "192.168.1.20:11434" : "https://example.com/v1";
             text <=> root.address;
             accepted => {

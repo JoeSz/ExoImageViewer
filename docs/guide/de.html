@@ -96,7 +96,7 @@
 <tr><td><strong>Alt</strong> + unterstrichener Buchstabe</td><td>ein Menü öffnen, zum Beispiel <strong>Alt+D</strong> für Datei</td></tr>
 <tr><td><strong>Strg+,</strong></td><td>Einstellungen</td></tr>
 <tr><td><strong>F1</strong></td><td>dieses Handbuch</td></tr>
-<tr><td><strong>Esc</strong></td><td>schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar)</td></tr>
+<tr><td><strong>Esc</strong></td><td>schließt, was offen ist; ist nichts offen, endet das Programm oder geht zurück ins Symbol neben der Uhr (in den Einstellungen abschaltbar)</td></tr>
 </tbody></table></div>
 <p>Die Maus: Das Mausrad geht zum nächsten Bild, <strong>Strg</strong> + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus. Lage und Größe der Auswahl lassen sich in der Statusleiste auch als Zahlen eingeben. Mit dem Schieberegler rechts daneben vergrößern Sie ebenfalls: In der Mitte sind es 100 %. Was ein Teil der Statusleiste bedeutet, erfahren Sie, wenn Sie den Mauszeiger darauf ruhen lassen. Ein einfacher Rechtsklick öffnet ein Menü mit den häufigsten Aktionen und der Liste <strong>Öffnen mit</strong>.</p>
 <p><strong>Die Form der Auswahl</strong> wählen Sie im Menü der rechten Maustaste und im Menü <strong>Bild</strong>: Rechteck, <strong>Ellipse</strong> oder <strong>Freihand</strong> (umfahren Sie den Teil mit der rechten Taste). <strong>Umschalt</strong> beim Ziehen ergibt ein Quadrat oder einen Kreis. <strong>Auswahl korrigieren:</strong> Halten Sie <strong>Strg</strong> und die rechte Maustaste gedrückt und umfahren Sie den falschen Teil. Beginnen Sie außerhalb der Auswahl, kommt er hinzu, beginnen Sie innerhalb, wird er entfernt. Beim Zuschneiden und Kopieren wird alles außerhalb der Form durchsichtig, speichern Sie daher als PNG oder WebP. Weichzeichnen, Verpixeln, Schärfen und das Entfernen von Rauschen wirken nur innerhalb der Form. Es gibt auch eine Schaltfläche dafür: <strong>Einstellungen → Werkzeugleiste</strong>.</p>
@@ -330,7 +330,7 @@
 <div class="table"><table>
 <thead><tr><th>Seite</th><th>Was Sie dort finden</th></tr></thead>
 <tbody>
-<tr><td><strong>Allgemein</strong></td><td>Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob <strong>Esc</strong> beendet, nur eine laufende Instanz</td></tr>
+<tr><td><strong>Allgemein</strong></td><td>Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob <strong>Esc</strong> beendet, Größe der Schrift, das Symbol neben der Uhr, mehrere Fenster gleichzeitig</td></tr>
 <tr><td><strong>Ansicht</strong></td><td>ob sich das Fenster dem Bild anpasst, die Farbe um das Bild, transparente Bereiche, exakte Farben, Breite der Lupe, welche Leisten zu sehen sind, was auf dem Bild steht, die Datenbank von photo-describe</td></tr>
 <tr><td><strong>Darstellung</strong></td><td>hell, dunkel oder wie das System, das Aussehen von Schaltflächen und Listen, durchscheinende Menüs, der Skin</td></tr>
 <tr><td><strong>Werkzeugleiste</strong></td><td>welche Schaltflächen zu sehen sind und in welcher Reihenfolge, eigene Schaltflächen</td></tr>
@@ -344,6 +344,9 @@
 <tr><td><strong>Erweiterungen</strong></td><td>hier schalten Sie sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite</td></tr>
 <tr><td><strong>Status</strong></td><td>was das Programm vom System benutzt, ob es vorhanden ist und wie Sie es bekommen</td></tr>
 </tbody></table></div>
+<p><strong>Das Symbol neben der Uhr</strong> ist zuerst ausgeschaltet. Schalten Sie es unter <strong>Einstellungen → Allgemein</strong> ein, und das Programm bleibt dort, wenn Sie sein Fenster schließen: Das nächste Bild öffnet sich schneller. Dann gibt es immer ein Fenster, auch ein neues Bild öffnet sich darin. Ein Klick auf das Symbol holt das Fenster zurück, <strong>Beenden</strong> in seinem Menü oder <strong>Strg+Q</strong> beendet das Programm. Beim Schließen des Fensters werden die Passwörter verschlüsselter Bilder vergessen. Das Symbol kann einfarbig sein und zur Taskleiste passen, immer hell, immer dunkel oder farbig. Manche Desktops (GNOME) brauchen für solche Symbole eine Erweiterung; ohne sie endet das Programm mit seinem Fenster.</p>
+<p>Ohne das Symbol entscheidet <strong>Mehrere Fenster gleichzeitig</strong>: Eingeschaltet öffnet jeder Start ein eigenes Fenster, ausgeschaltet öffnet sich ein neues Bild im vorhandenen Fenster.</p>
+<p><strong>Wo die Einstellungen sind:</strong> in einer Datei neben dem Programm. Gibt es dort keine, aber eine in Ihrem eigenen Ordner (<code>~/.config/exoimageviewer</code>, unter Windows <code>%APPDATA%\exoimageviewer</code>), wird diese benutzt.</p>
 <p><img src="pictures/toolbar-de.webp" alt="Die Schaltflächen der Werkzeugleiste auswählen"></p>
 <p><img src="pictures/plugins-de.webp" alt="Die Erweiterungen"></p>
 <h2 id="befehlszeile">Befehlszeile</h2>

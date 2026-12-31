@@ -49,6 +49,12 @@ export global Pixels {
 }
 
 export global Tr {
+    public pure function tray-open() -> string {
+        @tr("Open…")
+    }
+    public pure function tray-settings() -> string {
+        @tr("Settings…")
+    }
     public pure function no-image() -> string {
         @tr("No image loaded")
     }

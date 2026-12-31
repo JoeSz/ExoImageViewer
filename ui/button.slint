@@ -1,0 +1,27 @@
+// The button of all Exo programs, in the middle of its row: beside fields of the desktop, which are higher, it would hang at the top.
+
+import { Button as ExoButton } from "@exo/settings.slint";
+
+export component Button inherits VerticalLayout {
+    in property <string> text;
+    in property <string> tip;
+    // The one that matters here; one that takes something away.
+    in property <bool> primary;
+    in property <bool> bad;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback clicked();
+    alignment: center;
+    horizontal-stretch: 0;
+    ExoButton {
+        text: root.text;
+        tip: root.tip;
+        primary: root.primary;
+        bad: root.bad;
+        enabled: root.enabled;
+        accessible-label: root.label != "" ? root.label : root.text;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

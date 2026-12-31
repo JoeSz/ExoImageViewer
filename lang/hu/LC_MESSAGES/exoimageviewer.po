@@ -3903,9 +3903,6 @@ msgstr "A programmal jön. Megnyitja a Photoshop, a Krita, a GIMP és az OpenRas
 msgid "### = number"
 msgstr "### = sorszám"
 
-msgid "A second start opens its image in the window that is there. It counts from the next start."
-msgstr "Egy újabb indítás a már nyitott ablakban nyitja meg a képét. A következő indítástól érvényes."
-
 msgid "After a screenshot"
 msgstr "Képernyőkép után"
 
@@ -3959,9 +3956,6 @@ msgstr "Memória az előtöltéshez"
 
 msgid "Models"
 msgstr "Modellek"
-
-msgid "Only one running program"
-msgstr "Csak egy futó példány"
 
 msgid "Programs for \"Edit\" (Ctrl+E)"
 msgstr "Programok a szerkesztéshez (Ctrl+E)"

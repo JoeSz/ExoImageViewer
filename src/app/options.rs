@@ -195,6 +195,7 @@ fn list(all: &mut Lines, ui: &MainWindow, window: &SettingsWindow, now: &Setting
     let t = window.global::<SettingsText>();
     let on_linux = cfg!(target_os = "linux");
     let language = now.language.as_deref().unwrap_or_default();
+    let spoken = words::language(&shown_language());
     all.common("general")
         .list(
             "language",
@@ -229,7 +230,17 @@ fn list(all: &mut Lines, ui: &MainWindow, window: &SettingsWindow, now: &Setting
         )
         .switch("wrap_around", t.get_again(), "", now.wrap_around)
         .switch("escape_quits", t.get_esc(), "", now.escape_quits)
-        .switch("single_instance", t.get_single(), t.get_single_what(), now.single_instance);
+        .letters(spoken, now.letters)
+        .tray_usually(spoken, now.tray, Some(now.tray_stays), false)
+        .tray_look(spoken, &now.tray_look, now.tray)
+        .windows(spoken, !now.single_instance, now.tray);
+    SEVERAL.set(!now.single_instance);
+    // (Told at once: other lines depend on them, see `follow_tray`.)
+    for key in ["tray", "windows"] {
+        if let Some(line) = all.line_mut(key) {
+            line.checked = true;
+        }
+    }
 
     let looks = looks(now);
     let place = looks.iter().position(|look| *look == now.look).map_or(0, |place| place + 1);
@@ -451,6 +462,31 @@ fn follow(all: &mut Lines) {
     all.show("command", program);
     let lossless = all.get("webp_lossless").is_some_and(Value::is_on);
     all.enable("webp_quality", !lossless);
+    follow_tray(all);
+}
+
+thread_local! {
+    /// "Several windows at once" as it was chosen: with the icon beside the clock there is only one, and the line says so.
+    static SEVERAL: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+fn follow_tray(all: &mut Lines) {
+    let is_on = |all: &Lines, key: &str| all.get(key).is_some_and(Value::is_on);
+    let tray = is_on(all, "tray");
+    if all.line_mut("windows").is_some_and(|line| line.enabled) {
+        SEVERAL.set(is_on(all, "windows"));
+    }
+    all.enable("tray-stays", tray);
+    all.enable("tray-look", tray);
+    all.enable("windows", !tray);
+    all.set("windows", !tray && SEVERAL.get());
+    // Its explanation is another one then.
+    let mut fresh = Lines::new("en");
+    fresh.common("general").windows(words::language(&shown_language()), SEVERAL.get(), tray);
+    let what = fresh.line_mut("windows").map(|line| line.what.clone());
+    if let (Some(line), Some(what)) = (all.line_mut("windows"), what) {
+        line.what = what;
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -602,7 +638,17 @@ fn take_over(changed: &[(String, Value)], s: &mut Settings) {
             "image_browser" => s.image_browser = (!text.is_empty()).then(|| text.to_string()),
             "wrap_around" => s.wrap_around = value.is_on(),
             "escape_quits" => s.escape_quits = value.is_on(),
-            "single_instance" => s.single_instance = value.is_on(),
+            // (With the icon there is nothing to choose, and what was chosen stays.)
+            "windows" => s.single_instance = !SEVERAL.get(),
+            "tray" => s.tray = value.is_on(),
+            "tray-stays" => s.tray_stays = value.is_on(),
+            "tray-look" => {
+                s.tray_look = exocommon::tray::LOOKS.get(value.at()).copied().unwrap_or("auto").to_string();
+            }
+            "letters" => {
+                let (least, most) = (*exocommon::LETTERS.start(), *exocommon::LETTERS.end());
+                s.letters = value.number().clamp(least, most);
+            }
             "see_through_menus" => s.see_through_menus = value.is_on(),
             "window_mode" => {
                 s.window_mode = if value.at() == 1 { WindowMode::Fixed } else { WindowMode::FitImage }
@@ -730,7 +776,7 @@ fn apply(ui: &MainWindow, old: &Settings, new: &Settings, videos_changed: bool) 
     with_state(|st| editors::offer(ui, st));
     let looks =
         |s: &Settings| (s.theme, s.look.clone(), s.skin.clone(), s.icons.clone(), s.own_colors.clone());
-    if looks(new) != looks(old) {
+    if looks(new) != looks(old) || new.letters != old.letters {
         set_theme(ui, new.theme);
     }
     set_transparency(ui, new.transparency);
@@ -748,6 +794,10 @@ fn apply(ui: &MainWindow, old: &Settings, new: &Settings, videos_changed: bool) 
     ui.set_screenshot_wait(new.screenshot.delay_s as i32);
     ui.set_screenshot_area_enabled(crate::screenshot::area_available(kde));
     apply_language(new.language.as_deref());
+    tray::show(ui);
+    if new.tray || new.single_instance {
+        listen_for_starts();
+    }
     plugins::offer(ui);
     if new.favorites != old.favorites {
         tree::refresh(ui, true);

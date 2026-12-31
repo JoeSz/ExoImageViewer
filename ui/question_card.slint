@@ -5,6 +5,7 @@ import { Theme } from "tr.slint";
 import { LineEdit } from "std-widgets.slint";
 import { AssistantPart, AssistantStep, AssistantView } from "assistant.slint";
 import { InfoCard, LinkChip } from "info_card.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 export component QuestionCard inherits InfoCard {
     in property <AssistantView> assistant;
@@ -39,7 +40,7 @@ export component QuestionCard inherits InfoCard {
     if root.part: Text {
         text: @tr("Only the selected part is looked at.");
         color: Theme.foreground;
-        font-size: 11px;
+        font-size: ExoLook.small;
         opacity: 0.75;
         wrap: word-wrap;
     }
@@ -81,14 +82,14 @@ export component QuestionCard inherits InfoCard {
         Text {
             text: root.asked;
             color: Theme.foreground;
-            font-size: 11px;
+            font-size: ExoLook.small;
             font-weight: 700;
             wrap: word-wrap;
         }
         Text {
             text: root.answer;
             color: Theme.foreground;
-            font-size: 11px;
+            font-size: ExoLook.small;
             wrap: word-wrap;
         }
         FlexboxLayout {

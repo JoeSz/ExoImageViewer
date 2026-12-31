@@ -72,7 +72,7 @@ In the menu **View** you also find: **Always on top**, **Frame around the image*
 | **Alt** + underlined letter | open a menu, for example **Alt+F** for File |
 | **Ctrl+,** | settings |
 | **F1** | this guide |
-| **Esc** | close what is open; with nothing open: quit (can be switched off in the settings) |
+| **Esc** | close what is open; with nothing open: quit, or back to the icon beside the clock (can be switched off in the settings) |
 
 The mouse: the wheel goes to the next picture, **Ctrl** + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. The slider at its right end zooms, too: its middle is 100%. If it is not clear what a part of the status bar shows, rest the mouse on it. A plain right click opens a menu with the most used actions and the **Open with** list.
 
@@ -379,7 +379,7 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 
 | Page | What you find there |
 |---|---|
-| **General** | language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, **Esc** quits, only one running program |
+| **General** | language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, **Esc** quits, size of the letters, the icon beside the clock, several windows at once |
 | **View** | whether the window follows the picture, the colour around it, transparent areas, exact colours, width of the magnifier, which bars are seen, what is written on the picture, the database of photo-describe |
 | **Appearance** | light, dark or as the system, the look of buttons and lists, see-through menus, the skin |
 | **Toolbar** | which buttons are seen and in what order, buttons of your own |
@@ -392,6 +392,12 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 | **System** | start menu and “Open with”, and in which file the settings are |
 | **Plugins** | switches them on and off; below it every plugin that has something to set has a page of its own |
 | **Status** | what the program uses from the system, whether it is there, and how to get it |
+
+**The icon beside the clock** is off at first. Switch it on in **Settings → General**, and the program stays there when you close its window: the next picture opens faster. There is always one window then, and a new picture opens in it. A click on the icon brings the window back, **Quit** in its menu or **Ctrl+Q** ends the program. When the window is closed, the passwords of encrypted pictures are forgotten. The icon can be drawn in one colour that fits to the taskbar, always light, always dark, or coloured. Some desktops (GNOME) need an extension for such icons; without it the program ends with its window.
+
+Without the icon, **Several windows at once** decides: on, every start opens a window of its own; off, a new picture opens in the window that is there.
+
+**Where the settings are:** in a file beside the program. If there is none, but one in your own folder (`~/.config/exoimageviewer`, on Windows `%APPDATA%\exoimageviewer`), that one is used.
 
 ![Choosing the buttons of the toolbar](pictures/toolbar-en.webp)
 

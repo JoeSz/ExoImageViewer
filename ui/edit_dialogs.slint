@@ -1,9 +1,12 @@
 // Image editing dialogs of round 2: fine rotation (task 14) and colour correction (task 15).
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit, Slider, SpinBox, TextEdit } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { CheckBox, LineEdit, Slider, SpinBox, TextEdit } from "std-widgets.slint";
 import { ChoiceBox, Chip } from "fields.slint";
 import { NumberBox } from "number_box.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 // The turned picture over the canvas while the fine rotation panel is open. Slint turns a small copy of the
 // image, so the preview follows the slider at once; the grid helps to straighten a horizon.
@@ -147,7 +150,7 @@ export component RotatePanel inherits Rectangle {
                 }
             }
             angle-edit := LineEdit {
-                width: 76px;
+                width: 76px * Letters.part;
                 horizontal-alignment: right;
                 edited => {
                     root.angle-waits = true;
@@ -194,7 +197,7 @@ export component RotatePanel inherits Rectangle {
             }
             Rectangle {
                 width: 22px;
-                height: 22px;
+                height: 22px * Letters.part;
                 y: (parent.height - self.height) / 2;
                 background: root.fill;
                 border-width: 1px;
@@ -202,7 +205,7 @@ export component RotatePanel inherits Rectangle {
                 opacity: root.transparent ? 0.4 : 1;
             }
             LineEdit {
-                width: 90px;
+                width: 90px * Letters.part;
                 text <=> root.fill-text;
                 enabled: !root.transparent && !root.crop;
                 accepted(text) => {
@@ -428,7 +431,7 @@ export component OverlayPanel inherits Rectangle {
                 }
             }
             SpinBox {
-                width: 90px;
+                width: 90px * Letters.part;
                 minimum: 4;
                 maximum: 2000;
                 value <=> root.form.size;
@@ -461,7 +464,7 @@ export component OverlayPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             LineEdit {
-                width: 90px;
+                width: 90px * Letters.part;
                 text <=> root.form.color;
                 edited => {
                     root.changed();
@@ -496,7 +499,7 @@ export component OverlayPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             SpinBox {
-                width: 90px;
+                width: 90px * Letters.part;
                 minimum: 0;
                 maximum: 2000;
                 value <=> root.form.margin;
@@ -510,7 +513,7 @@ export component OverlayPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             if root.form.mode == 1: SpinBox {
-                width: 80px;
+                width: 80px * Letters.part;
                 minimum: 1;
                 maximum: 100;
                 value <=> root.form.width-percent;
@@ -524,7 +527,7 @@ export component OverlayPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             if root.form.mode == 1: SpinBox {
-                width: 80px;
+                width: 80px * Letters.part;
                 minimum: 0;
                 maximum: 100;
                 value <=> root.form.opacity;
@@ -552,7 +555,7 @@ export component OverlayPanel inherits Rectangle {
                 }
             }
             if root.is-text: LineEdit {
-                width: 90px;
+                width: 90px * Letters.part;
                 enabled: root.form.background != 0;
                 text <=> root.form.background-color;
                 edited => {
@@ -606,7 +609,7 @@ export component EnhanceDialog inherits Rectangle {
     TouchArea { }
 
     Rectangle {
-        width: min(parent.width - 40px, 960px);
+        width: min(parent.width - 40px, 960px * Letters.part);
         height: enhance-box.preferred-height;
         background: Theme.background;
         border-color: Theme.border;
@@ -641,7 +644,7 @@ export component EnhanceDialog inherits Rectangle {
             HorizontalLayout {
                 spacing: 8px;
                 for name[index] in [@tr("Natural"), @tr("Wow"), @tr("Dark photo")]: Chip {
-                    height: 28px;
+                    height: 28px * Letters.part;
                     text: name;
                     checked: index == root.look;
                     clicked => {
@@ -736,12 +739,12 @@ export component StraightenPanel inherits Rectangle {
                 spacing: 6px;
                 Text {
                     text: @tr("Shape:");
-                    width: 60px;
+                    width: 60px * Letters.part;
                     color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 for name[index] in [@tr("Automatic"), @tr("A4 portrait"), @tr("A4 landscape"), @tr("Free")]: Chip {
-                    height: 28px;
+                    height: 28px * Letters.part;
                     text: name;
                     checked: index == root.ratio;
                     clicked => {
@@ -762,7 +765,7 @@ export component StraightenPanel inherits Rectangle {
                     vertical-alignment: center;
                 }
                 LineEdit {
-                    width: 70px;
+                    width: 70px * Letters.part;
                     text <=> root.free-w;
                     edited => {
                         root.changed();
@@ -774,7 +777,7 @@ export component StraightenPanel inherits Rectangle {
                     vertical-alignment: center;
                 }
                 LineEdit {
-                    width: 70px;
+                    width: 70px * Letters.part;
                     text <=> root.free-h;
                     edited => {
                         root.changed();
@@ -788,12 +791,12 @@ export component StraightenPanel inherits Rectangle {
                 spacing: 6px;
                 Text {
                     text: @tr("Look:");
-                    width: 60px;
+                    width: 60px * Letters.part;
                     color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 for name[index] in [@tr("Photo"), @tr("Document"), @tr("Black and white")]: Chip {
-                    height: 28px;
+                    height: 28px * Letters.part;
                     text: name;
                     checked: index == root.look;
                     clicked => {
@@ -841,7 +844,7 @@ export component StraightenPanel inherits Rectangle {
             }
         }
         VerticalLayout {
-            width: 150px;
+            width: 150px * Letters.part;
             spacing: 2px;
             Image {
                 source: root.preview;
@@ -853,7 +856,7 @@ export component StraightenPanel inherits Rectangle {
                 text: root.size;
                 color: Theme.foreground;
                 horizontal-alignment: center;
-                font-size: 11px;
+                font-size: ExoLook.small;
             }
         }
     }

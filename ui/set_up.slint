@@ -2,6 +2,7 @@
 // (src/app/image_editor.rs) and for Ollama (src/app/ollama.rs).
 
 import { ProgressIndicator } from "std-widgets.slint";
+import { Letters } from "letters.slint";
 import { Button, ChoiceBox, ExoLook, Hint, LineEdit, Setting } from "@exo/settings.slint";
 
 export component SetUpBox inherits Rectangle {
@@ -80,7 +81,7 @@ export component SetUpBox inherits Rectangle {
             if !root.only-models: Setting {
                 name: @tr("Folder of the program");
                 LineEdit {
-                    width: 340px;
+                    width: 340px * Letters.part;
                     text <=> root.folder;
                     edited => {
                         root.folders-edited();
@@ -97,7 +98,7 @@ export component SetUpBox inherits Rectangle {
             if root.only-models || root.with-models: Setting {
                 name: @tr("Folder of the models");
                 LineEdit {
-                    width: 340px;
+                    width: 340px * Letters.part;
                     text <=> root.models;
                     edited => {
                         root.folders-edited();

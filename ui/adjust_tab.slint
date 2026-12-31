@@ -2,9 +2,12 @@
 // the canvas; "Apply" makes one step of it.
 
 import { Theme } from "tr.slint";
-import { Button, ScrollView } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { ScrollView } from "std-widgets.slint";
 import { AdjustRow } from "edit_dialogs.slint";
 import { Chip } from "fields.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 component Chart inherits Rectangle {
     in property <[float]> values;
@@ -190,7 +193,7 @@ export component AdjustTab inherits Rectangle {
                         }
                     }
                     HorizontalLayout {
-                        height: 24px;
+                        height: 24px * Letters.part;
                         Heading {
                             text: @tr("Curve");
                             horizontal-stretch: 1;
@@ -238,7 +241,7 @@ export component AdjustTab inherits Rectangle {
                         text: @tr("Click: new point. Double click on a point: delete.");
                         color: Theme.foreground;
                         opacity: 0.65;
-                        font-size: 11px;
+                        font-size: ExoLook.small;
                         wrap: word-wrap;
                     }
                     Heading {
@@ -367,7 +370,7 @@ export component AdjustTab inherits Rectangle {
             padding-bottom: 0px;
             spacing: 6px;
             compare := Chip {
-                height: 32px;
+                height: 32px * Letters.part;
                 text: @tr("Original");
                 changed pressed => {
                     root.original(self.pressed);

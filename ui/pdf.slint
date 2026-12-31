@@ -2,7 +2,9 @@
 // for the password, and the choice before saving a page as a picture. The pages themselves are drawn by Rust.
 
 import { Theme } from "tr.slint";
-import { Button, LineEdit, SpinBox } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { LineEdit, SpinBox } from "std-widgets.slint";
 import { ChoiceBox } from "fields.slint";
 import { SmallButton } from "animation_bar.slint";
 
@@ -35,8 +37,8 @@ export component PdfBar inherits HorizontalLayout {
         }
     }
     Rectangle {
-        width: 40px;
-        height: 22px;
+        width: 40px * Letters.part;
+        height: 22px * Letters.part;
         border-width: 1px;
         border-radius: 3px;
         border-color: input.has-focus ? Theme.accent-background : Theme.border;

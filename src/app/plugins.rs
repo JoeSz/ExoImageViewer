@@ -451,6 +451,11 @@ pub fn tell(ui: &MainWindow, title: &str, problem: Problem) {
     }
 }
 
+/// As if its close button had been pressed.
+pub fn close_window() {
+    tray::press_close(TEXT_WINDOW.with_borrow(|window| window.as_ref().map(ComponentHandle::as_weak)));
+}
+
 pub fn dress() {
     TEXT_WINDOW.with_borrow(|window| window.iter().for_each(skins::dress));
 }

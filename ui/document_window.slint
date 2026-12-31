@@ -1,24 +1,28 @@
 // A document and a language model: a summary, the answer to a question, facts as a table. Filled and read by
 // src/app/document_ai.rs; the work is done by the plugin "ai-assistant".
 
-import { Button, LineEdit, ListView, TextEdit } from "std-widgets.slint";
+import { Button as IconButton, LineEdit, ListView, TextEdit } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
 import { ChoiceBox, Chip } from "fields.slint";
 import { Icons } from "icons.slint";
 import { Theme } from "tr.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 export struct FactRow {
     cells: [string],
 }
 
 export component DocumentWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     title: root.file == "" ? @tr("Document (AI)") : root.file + " · " + @tr("Document (AI)");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 700px;
-    preferred-height: 560px;
-    min-width: 560px;
+    preferred-width: 700px * Letters.part;
+    preferred-height: 560px * Letters.part;
+    min-width: 560px * Letters.part;
     min-height: 360px;
     background: Theme.background;
-    default-font-size: 13px;
     forward-focus: keys;
 
     in property <string> file;
@@ -92,7 +96,7 @@ export component DocumentWindow inherits Window {
             HorizontalLayout {
                 spacing: 6px;
                 for name[index] in [@tr("Summary"), @tr("Question"), @tr("Facts as a table")]: Chip {
-                    height: 28px;
+                    height: 28px * Letters.part;
                     text: name;
                     checked: root.task == index;
                     clicked => {
@@ -136,7 +140,7 @@ export component DocumentWindow inherits Window {
 
             HorizontalLayout {
                 spacing: 8px;
-                Button {
+                IconButton {
                     icon: root.place == "internet" ? Icons.place-internet
                         : root.place == "network" ? Icons.place-network
                         : root.place == "here" ? Icons.place-here : @image-url("");

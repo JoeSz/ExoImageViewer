@@ -29,6 +29,11 @@ fn with_window<R>(f: impl FnOnce(&DocumentWindow) -> R) -> Option<R> {
     window.as_ref().map(f)
 }
 
+/// As if its close button had been pressed.
+pub fn close_window() {
+    tray::press_close(with_window(ComponentHandle::as_weak));
+}
+
 pub fn dress() {
     with_window(skins::dress);
 }

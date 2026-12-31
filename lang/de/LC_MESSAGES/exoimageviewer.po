@@ -3903,9 +3903,6 @@ msgstr "Gehört zum Programm. Öffnet Bilder von Photoshop, Krita, GIMP und Open
 msgid "### = number"
 msgstr "### = Nummer"
 
-msgid "A second start opens its image in the window that is there. It counts from the next start."
-msgstr "Ein zweiter Start öffnet sein Bild im vorhandenen Fenster. Gilt ab dem nächsten Start."
-
 msgid "After a screenshot"
 msgstr "Nach einem Bildschirmfoto"
 
@@ -3959,9 +3956,6 @@ msgstr "Speicher zum Vorausladen"
 
 msgid "Models"
 msgstr "Modelle"
-
-msgid "Only one running program"
-msgstr "Nur ein laufendes Programm"
 
 msgid "Programs for \"Edit\" (Ctrl+E)"
 msgstr "Programme für „Bearbeiten“ (Strg+E)"

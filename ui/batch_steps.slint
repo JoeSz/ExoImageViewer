@@ -2,9 +2,12 @@
 // next to it the values of the chosen one. The numbers of the steps are the order of crate::batch::StepKind::ALL.
 
 import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit, ScrollView, SpinBox } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { CheckBox, LineEdit, ScrollView, SpinBox } from "std-widgets.slint";
 import { ChoiceBox, SignButton } from "fields.slint";
 import { AdjustRow } from "edit_dialogs.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 // crate::batch::Shape
 export struct BatchShape {
@@ -166,7 +169,7 @@ component PlainText inherits Text {
 }
 
 component Label inherits PlainText {
-    min-width: 110px;
+    min-width: 110px * Letters.part;
 }
 
 component Hint inherits Text {
@@ -190,7 +193,7 @@ component ColorLine inherits HorizontalLayout {
         text: @tr("Colour:");
     }
     LineEdit {
-        width: 100px;
+        width: 100px * Letters.part;
         text <=> root.value;
         edited => {
             root.edited();
@@ -206,7 +209,7 @@ component ColorLine inherits HorizontalLayout {
         alignment: center;
         Rectangle {
             width: 20px;
-            height: 20px;
+            height: 20px * Letters.part;
             border-radius: 3px;
             background: swatch.color;
             border-width: swatch.name == root.value ? 3px : 1px;
@@ -226,7 +229,7 @@ component ColorLine inherits HorizontalLayout {
 component AnchorPicker inherits Rectangle {
     in-out property <int> value;
     callback edited();
-    width: 66px;
+    width: 66px * Letters.part;
     height: 66px;
     border-width: 1px;
     border-color: Theme.border;
@@ -234,7 +237,7 @@ component AnchorPicker inherits Rectangle {
         x: 2px + mod(i, 3) * 21px;
         y: 2px + floor(i / 3) * 21px;
         width: 20px;
-        height: 20px;
+        height: 20px * Letters.part;
         background: i == root.value ? Theme.accent-background : touch.has-hover ? Theme.border : Theme.alternate-background;
         touch := TouchArea {
             mouse-cursor: pointer;
@@ -368,7 +371,7 @@ export component StepsTab inherits VerticalLayout {
     callback shift-step(int, int);
     callback reset-order();
 
-    property <length> row-height: 24px;
+    property <length> row-height: 24px * Letters.part;
     // The place of the row in the hand; -1: none.
     property <int> dragged: -1;
 
@@ -424,7 +427,7 @@ export component StepsTab inherits VerticalLayout {
     HorizontalLayout {
         spacing: 12px;
         VerticalLayout {
-            width: 400px;
+            width: 460px * Letters.part;
             spacing: 4px;
             Rectangle {
                 min-height: 196px;
@@ -532,7 +535,7 @@ export component StepsTab inherits VerticalLayout {
                 }
             }
             HorizontalLayout {
-                height: 32px;
+                height: 32px * Letters.part;
                 spacing: 4px;
                 SignButton {
                     text: "▲";
@@ -560,7 +563,7 @@ export component StepsTab inherits VerticalLayout {
                     vertical-alignment: center;
                     horizontal-stretch: 1;
                     min-width: 0px;
-                    font-size: 11px;
+                    font-size: ExoLook.small;
                 }
             }
         }

@@ -1,9 +1,12 @@
 // The bytes of the file on the screen (round 4, task 48), for looking, searching, copying and changing. Rust sends just the
 // lines that are to be seen; the scroll bar is made here because a big file has more lines than a list can hold.
 
-import { Button, CheckBox, LineEdit, ListView } from "std-widgets.slint";
+import { CheckBox, LineEdit, ListView } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
 import { ChoiceBox } from "fields.slint";
 import { Theme } from "tr.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 // A coloured piece of a line, in letters: in the column of the bytes and in the column of the text.
 export struct HexSpan {
@@ -40,11 +43,13 @@ global HexColours {
 }
 
 export component HexWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     title: root.file == "" ? @tr("Bytes of the file") : root.file + " · " + @tr("Bytes of the file");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 960px;
-    preferred-height: 620px;
-    min-width: 700px;
+    preferred-width: 960px * Letters.part;
+    preferred-height: 620px * Letters.part;
+    min-width: 700px * Letters.part;
     min-height: 300px;
     background: Theme.background;
     forward-focus: keys;
@@ -146,7 +151,7 @@ export component HexWindow inherits Window {
     }
 
     property <length> letter: measure.preferred-width / 20;
-    property <length> line-height: 20px;
+    property <length> line-height: 20px * Letters.part;
     property <length> bytes-x: (root.address-width + 2) * root.letter;
     property <length> text-x: root.bytes-x + 50 * root.letter;
     property <length> table-width: root.text-x + 17 * root.letter + 26px;
@@ -165,7 +170,7 @@ export component HexWindow inherits Window {
         visible: false;
         text: "00000000000000000000";
         font-family: root.letters;
-        font-size: 14px;
+        font-size: ExoLook.size;
     }
 
     keys := FocusScope {
@@ -271,7 +276,7 @@ export component HexWindow inherits Window {
                 }
                 wanted := LineEdit {
                     horizontal-stretch: 2;
-                    min-width: 90px;
+                    min-width: 90px * Letters.part;
                     placeholder-text: kind.current-index == 1 ? "FF D8 FF" : @tr("Search…");
                     accepted(text) => {
                         root.search(text, kind.current-index == 1, true);
@@ -297,7 +302,7 @@ export component HexWindow inherits Window {
                 }
                 address := LineEdit {
                     horizontal-stretch: 1;
-                    min-width: 80px;
+                    min-width: 80px * Letters.part;
                     placeholder-text: @tr("Address (hex)");
                     accepted(text) => {
                         root.go-to(text);
@@ -446,7 +451,7 @@ export component HexWindow inherits Window {
                                 vertical-alignment: center;
                                 text: column.text;
                                 font-family: root.letters;
-                                font-size: 14px;
+                                font-size: ExoLook.size;
                                 color: Theme.alternate-foreground;
                                 opacity: column.faint ? 0.6 : 1;
                             }
@@ -540,7 +545,7 @@ export component HexWindow inherits Window {
                         width: parent.width - 2px;
                         height: parent.height - 2px;
                         for part[index] in root.parts: Rectangle {
-                            height: 42px;
+                            height: 42px * Letters.part;
                             background: index == root.current-part ? Theme.accent-background.with-alpha(0.25)
                                 : part-touch.has-hover ? Theme.foreground.with-alpha(0.08) : transparent;
                             Rectangle {
@@ -564,7 +569,7 @@ export component HexWindow inherits Window {
                                 width: parent.width - 30px;
                                 text: part.place;
                                 color: Theme.alternate-foreground;
-                                font-size: 12px;
+                                font-size: ExoLook.small;
                                 opacity: 0.7;
                                 overflow: elide;
                             }

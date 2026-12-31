@@ -2,6 +2,15 @@
 
 The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
 
+## 0.49.0
+
+- **An icon beside the clock**, off at first (**Settings → General**). With it the program stays there when its window is closed, and the next picture opens faster, always in the same window. The icon is drawn in one colour that fits to the taskbar, or light, dark or coloured.
+- Without the icon "Several windows at once" decides whether a new start opens a window of its own. It counts at once now, not from the next start.
+- **The size of the letters** can be chosen (10 to 24), for the texts, buttons, fields and menus of all windows.
+- The menus have icons, a soft shadow and the keys in a column of their own, the same as in the other Exo programs. "Move to trash" is the last entry of its menu, in red.
+- Short messages ("Colour copied") stand at the lower edge of the window for some seconds, also without the status bar.
+- The settings lie beside the program. Only if there are none, but some in the folder of the user, those are used; they are no longer copied.
+
 ## 0.48.1
 
 - Linux: a button installs mpv when it is missing for videos. The system asks for the password; the command can also be copied.

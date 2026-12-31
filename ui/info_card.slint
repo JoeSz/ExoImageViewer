@@ -1,6 +1,7 @@
 // The building blocks of the properties panel.
 
 import { Tr, Theme } from "tr.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 
 // A rounded box of the properties panel with a title line.
@@ -15,7 +16,7 @@ export component InfoCard inherits Rectangle {
             text: root.title;
             color: Theme.foreground;
             font-weight: 700;
-            font-size: 12px;
+            font-size: ExoLook.small;
             overflow: elide;
         }
 
@@ -37,7 +38,7 @@ export component InfoText inherits Text {
     text: root.entry.key == "translation" ? root.entry.value
         : root.entry.value == "" ? Tr.info-label(root.entry.key) : Tr.info-label(root.entry.key) + ": " + root.entry.value;
     color: Theme.foreground;
-    font-size: 11px;
+    font-size: ExoLook.small;
     wrap: word-wrap;
 }
 
@@ -62,7 +63,7 @@ export component LinkChip inherits Rectangle {
         Text {
             text: root.text;
             color: touch.has-hover ? Theme.accent-foreground : Theme.foreground;
-            font-size: 11px;
+            font-size: ExoLook.small;
         }
     }
 

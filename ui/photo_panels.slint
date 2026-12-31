@@ -1,7 +1,9 @@
 // Panels under the canvas for photos: developing a RAW file (task 36), removing red eyes (task 37) and objects (task 50).
 
 import { Theme } from "tr.slint";
-import { Button, Slider, TextEdit } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { Button as IconButton, Slider, TextEdit } from "std-widgets.slint";
 import { Icons } from "icons.slint";
 
 component Value inherits HorizontalLayout {
@@ -15,13 +17,13 @@ component Value inherits HorizontalLayout {
     spacing: 6px;
     Text {
         text: root.name;
-        width: 96px;
+        width: 96px * Letters.part;
         color: Theme.foreground;
         vertical-alignment: center;
         overflow: elide;
     }
     Slider {
-        min-width: 110px;
+        min-width: 110px * Letters.part;
         horizontal-stretch: 1;
         minimum: root.least;
         maximum: root.most;
@@ -33,7 +35,7 @@ component Value inherits HorizontalLayout {
     }
     Text {
         text: root.shown;
-        width: 40px;
+        width: 40px * Letters.part;
         color: Theme.foreground;
         horizontal-alignment: right;
         vertical-alignment: center;
@@ -260,14 +262,14 @@ export component ClearPanel inherits Rectangle {
                 : root.waits ? @tr("The program with the model does not run.")
                 : root.count > 0 && !root.marked ? @tr("Paint over the next one, or close the panel.")
                 : @tr("Paint over it with the left mouse button, or draw a line around it.");
-            min-width: 96px;
+            min-width: 96px * Letters.part;
             horizontal-stretch: root.changes ? 1 : 2;
             color: Theme.foreground;
             wrap: word-wrap;
             vertical-alignment: center;
         }
         if root.changes: Rectangle {
-            min-width: 200px;
+            min-width: 200px * Letters.part;
             horizontal-stretch: 4;
             height: root.wish-height;
             TextEdit {
@@ -303,7 +305,7 @@ export component ClearPanel inherits Rectangle {
                 }
                 Rectangle {
                     y: 3px;
-                    width: 36px;
+                    width: 36px * Letters.part;
                     height: 3px;
                     border-radius: 1.5px;
                     background: Theme.foreground;
@@ -319,7 +321,7 @@ export component ClearPanel inherits Rectangle {
         Middle {
             horizontal-stretch: 1;
             Slider {
-                min-width: 110px;
+                min-width: 110px * Letters.part;
                 horizontal-stretch: 1;
                 minimum: 6;
                 maximum: 160;
@@ -337,7 +339,7 @@ export component ClearPanel inherits Rectangle {
             }
         }
         Middle {
-            Button {
+            IconButton {
                 icon: !root.changes || root.waits ? @image-url("") : root.place == "internet" ? Icons.place-internet
                     : root.place == "network" ? Icons.place-network : Icons.place-here;
                 text: !root.changes ? @tr("Remove it") : root.waits && root.server == 4 ? @tr("Starting…")

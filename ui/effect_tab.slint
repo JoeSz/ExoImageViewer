@@ -1,7 +1,9 @@
 // The "Effects" tab of the sidebar: blur, pixelate, sharpen and the selective focus. The result is on the canvas at once; it stays with
 // "Apply" only.
 import { Theme } from "tr.slint";
-import { Button, Slider } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { Slider } from "std-widgets.slint";
 import { Chip } from "fields.slint";
 
 export component EffectTab inherits Rectangle {
@@ -36,7 +38,7 @@ export component EffectTab inherits Rectangle {
                 spacing: 4px;
                 for column in 2: Chip {
                     property <int> index: line * 2 + column;
-                    height: 28px;
+                    height: 28px * Letters.part;
                     preferred-width: 0px;
                     horizontal-stretch: 1;
                     opacity: root.enabled ? 1 : 0.5;

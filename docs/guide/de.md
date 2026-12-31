@@ -72,7 +72,7 @@ Im Menü **Ansicht** finden Sie außerdem: **Immer im Vordergrund**, **Rahmen um
 | **Alt** + unterstrichener Buchstabe | ein Menü öffnen, zum Beispiel **Alt+D** für Datei |
 | **Strg+,** | Einstellungen |
 | **F1** | dieses Handbuch |
-| **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm (in den Einstellungen abschaltbar) |
+| **Esc** | schließt, was offen ist; ist nichts offen, endet das Programm oder geht zurück ins Symbol neben der Uhr (in den Einstellungen abschaltbar) |
 
 Die Maus: Das Mausrad geht zum nächsten Bild, **Strg** + Mausrad vergrößert (in den Einstellungen vertauschbar). Mit der linken Taste ziehen Sie das Bild, mit der rechten wählen Sie einen Teil davon aus. Lage und Größe der Auswahl lassen sich in der Statusleiste auch als Zahlen eingeben. Mit dem Schieberegler rechts daneben vergrößern Sie ebenfalls: In der Mitte sind es 100 %. Was ein Teil der Statusleiste bedeutet, erfahren Sie, wenn Sie den Mauszeiger darauf ruhen lassen. Ein einfacher Rechtsklick öffnet ein Menü mit den häufigsten Aktionen und der Liste **Öffnen mit**.
 
@@ -379,7 +379,7 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 
 | Seite | Was Sie dort finden |
 |---|---|
-| **Allgemein** | Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob **Esc** beendet, nur eine laufende Instanz |
+| **Allgemein** | Sprache, Reihenfolge der Bilder, was das Mausrad tut, Speicher für das Vorladen, der Bildbrowser, nach dem letzten Bild von vorn, ob **Esc** beendet, Größe der Schrift, das Symbol neben der Uhr, mehrere Fenster gleichzeitig |
 | **Ansicht** | ob sich das Fenster dem Bild anpasst, die Farbe um das Bild, transparente Bereiche, exakte Farben, Breite der Lupe, welche Leisten zu sehen sind, was auf dem Bild steht, die Datenbank von photo-describe |
 | **Darstellung** | hell, dunkel oder wie das System, das Aussehen von Schaltflächen und Listen, durchscheinende Menüs, der Skin |
 | **Werkzeugleiste** | welche Schaltflächen zu sehen sind und in welcher Reihenfolge, eigene Schaltflächen |
@@ -392,6 +392,12 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 | **System** | Startmenü und „Öffnen mit“, und in welcher Datei die Einstellungen stehen |
 | **Erweiterungen** | hier schalten Sie sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite |
 | **Status** | was das Programm vom System benutzt, ob es vorhanden ist und wie Sie es bekommen |
+
+**Das Symbol neben der Uhr** ist zuerst ausgeschaltet. Schalten Sie es unter **Einstellungen → Allgemein** ein, und das Programm bleibt dort, wenn Sie sein Fenster schließen: Das nächste Bild öffnet sich schneller. Dann gibt es immer ein Fenster, auch ein neues Bild öffnet sich darin. Ein Klick auf das Symbol holt das Fenster zurück, **Beenden** in seinem Menü oder **Strg+Q** beendet das Programm. Beim Schließen des Fensters werden die Passwörter verschlüsselter Bilder vergessen. Das Symbol kann einfarbig sein und zur Taskleiste passen, immer hell, immer dunkel oder farbig. Manche Desktops (GNOME) brauchen für solche Symbole eine Erweiterung; ohne sie endet das Programm mit seinem Fenster.
+
+Ohne das Symbol entscheidet **Mehrere Fenster gleichzeitig**: Eingeschaltet öffnet jeder Start ein eigenes Fenster, ausgeschaltet öffnet sich ein neues Bild im vorhandenen Fenster.
+
+**Wo die Einstellungen sind:** in einer Datei neben dem Programm. Gibt es dort keine, aber eine in Ihrem eigenen Ordner (`~/.config/exoimageviewer`, unter Windows `%APPDATA%\exoimageviewer`), wird diese benutzt.
 
 ![Die Schaltflächen der Werkzeugleiste auswählen](pictures/toolbar-de.webp)
 

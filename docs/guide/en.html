@@ -96,7 +96,7 @@
 <tr><td><strong>Alt</strong> + underlined letter</td><td>open a menu, for example <strong>Alt+F</strong> for File</td></tr>
 <tr><td><strong>Ctrl+,</strong></td><td>settings</td></tr>
 <tr><td><strong>F1</strong></td><td>this guide</td></tr>
-<tr><td><strong>Esc</strong></td><td>close what is open; with nothing open: quit (can be switched off in the settings)</td></tr>
+<tr><td><strong>Esc</strong></td><td>close what is open; with nothing open: quit, or back to the icon beside the clock (can be switched off in the settings)</td></tr>
 </tbody></table></div>
 <p>The mouse: the wheel goes to the next picture, <strong>Ctrl</strong> + wheel zooms (the settings can swap the two). Drag with the left button to move the picture, with the right button to select a part of it. The place and size of the selection can also be typed as numbers in the status bar. The slider at its right end zooms, too: its middle is 100%. If it is not clear what a part of the status bar shows, rest the mouse on it. A plain right click opens a menu with the most used actions and the <strong>Open with</strong> list.</p>
 <p><strong>The form of the selection</strong> is chosen in the menu of the right mouse button and in the menu <strong>Image</strong>: rectangle, <strong>ellipse</strong> or <strong>freehand</strong> (draw around the part with the right button). <strong>Shift</strong> while dragging makes a square or a circle. <strong>Correcting a selection:</strong> hold <strong>Ctrl</strong> and the right button and draw around the part that is wrong. Begun outside of the selection it is added, begun inside it is taken away. When you crop or copy, what is outside of the form becomes transparent, so save as PNG or WebP. Blur, pixelate, sharpen and removing noise only work inside of the form. There is also a button for it: <strong>Settings → Toolbar</strong>.</p>
@@ -330,7 +330,7 @@
 <div class="table"><table>
 <thead><tr><th>Page</th><th>What you find there</th></tr></thead>
 <tbody>
-<tr><td><strong>General</strong></td><td>language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, <strong>Esc</strong> quits, only one running program</td></tr>
+<tr><td><strong>General</strong></td><td>language, order of the pictures, what the mouse wheel does, memory for loading ahead, the image browser, start again after the last picture, <strong>Esc</strong> quits, size of the letters, the icon beside the clock, several windows at once</td></tr>
 <tr><td><strong>View</strong></td><td>whether the window follows the picture, the colour around it, transparent areas, exact colours, width of the magnifier, which bars are seen, what is written on the picture, the database of photo-describe</td></tr>
 <tr><td><strong>Appearance</strong></td><td>light, dark or as the system, the look of buttons and lists, see-through menus, the skin</td></tr>
 <tr><td><strong>Toolbar</strong></td><td>which buttons are seen and in what order, buttons of your own</td></tr>
@@ -344,6 +344,9 @@
 <tr><td><strong>Plugins</strong></td><td>switches them on and off; below it every plugin that has something to set has a page of its own</td></tr>
 <tr><td><strong>Status</strong></td><td>what the program uses from the system, whether it is there, and how to get it</td></tr>
 </tbody></table></div>
+<p><strong>The icon beside the clock</strong> is off at first. Switch it on in <strong>Settings → General</strong>, and the program stays there when you close its window: the next picture opens faster. There is always one window then, and a new picture opens in it. A click on the icon brings the window back, <strong>Quit</strong> in its menu or <strong>Ctrl+Q</strong> ends the program. When the window is closed, the passwords of encrypted pictures are forgotten. The icon can be drawn in one colour that fits to the taskbar, always light, always dark, or coloured. Some desktops (GNOME) need an extension for such icons; without it the program ends with its window.</p>
+<p>Without the icon, <strong>Several windows at once</strong> decides: on, every start opens a window of its own; off, a new picture opens in the window that is there.</p>
+<p><strong>Where the settings are:</strong> in a file beside the program. If there is none, but one in your own folder (<code>~/.config/exoimageviewer</code>, on Windows <code>%APPDATA%\exoimageviewer</code>), that one is used.</p>
 <p><img src="pictures/toolbar-en.webp" alt="Choosing the buttons of the toolbar"></p>
 <p><img src="pictures/plugins-en.webp" alt="The plugins"></p>
 <h2 id="command-line">Command line</h2>

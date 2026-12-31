@@ -10,19 +10,10 @@ fn main() {
         Ok("macos") => "cupertino",
         _ => "fluent",
     };
-    let folder = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
-    let menu_folder = if style == "qt" {
-        // For NativePalette in there: the usual Palette cannot be used by a part of the widgets themselves.
-        // SAFETY: nothing else runs in this build script.
-        unsafe { std::env::set_var("SLINT_ENABLE_EXPERIMENTAL_FEATURES", "internal-types") };
-        vec![folder.join("ui/linux-menu")]
-    } else {
-        Vec::new()
-    };
     let config = slint_build::CompilerConfiguration::new()
         .with_style(style.into())
-        // Linux: ui/linux-menu/menu.slint takes the place of Slint's menu.slint.
-        .with_include_paths(menu_folder)
+        // The menus of all Exo programs take the place of Slint's.
+        .with_include_paths(exocommon_build::menus())
         // "@exo/settings.slint": the settings window of all Exo programs.
         .with_library_paths(exocommon_build::library())
         // lang/<language>/LC_MESSAGES/exoimageviewer.po are compiled in; no files needed at run time.

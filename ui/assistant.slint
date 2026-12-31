@@ -2,7 +2,9 @@
 // (src/app/assistant.rs).
 
 import { LinkChip } from "info_card.slint";
+import { Letters } from "letters.slint";
 import { Tr, Theme } from "tr.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 export struct AssistantStep {
     // "search", "picture", "load", "describe", "answer", "name", "translate"
@@ -72,8 +74,8 @@ export component PlaceChip inherits Rectangle {
             text: root.place == "here" ? @tr("This computer") : root.place == "network" ? (root.server == "" ? @tr("Own network") : @tr("Own network: {}", root.server))
                 : root.server == "" ? "Internet" : @tr("Internet: {}", root.server);
             color: Theme.foreground;
-            font-size: 11px;
-            max-width: 210px;
+            font-size: ExoLook.small;
+            max-width: 210px * Letters.part;
             overflow: elide;
         }
     }
@@ -81,7 +83,7 @@ export component PlaceChip inherits Rectangle {
 
 component Line inherits Text {
     color: Theme.foreground;
-    font-size: 11px;
+    font-size: ExoLook.small;
     wrap: word-wrap;
 }
 
@@ -111,7 +113,7 @@ component StepLine inherits HorizontalLayout {
         }
         if root.step.model != "": Line {
             text: root.step.model;
-            font-size: 10px;
+            font-size: ExoLook.small;
             opacity: 0.65;
             wrap: no-wrap;
             overflow: elide;

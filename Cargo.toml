@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.48.1"
+version = "0.49.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -159,3 +159,7 @@ lto = "thin"
 [profile.release.package.exoimage-core]
 # In one piece, for the same reason.
 codegen-units = 1
+
+# A menu inside a menu lies a little over the one it belongs to: Slint's compiler with that one change (../exocommon/slint-compiler).
+[patch.crates-io]
+i-slint-compiler = { path = "../exocommon/slint-compiler" }

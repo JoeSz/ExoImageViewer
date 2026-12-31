@@ -2,9 +2,12 @@
 // nothing is written before "Save" (src/app/details.rs).
 
 import { Icons } from "icons.slint";
-import { Button, LineEdit } from "std-widgets.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
+import { LineEdit } from "std-widgets.slint";
 import { InfoCard, InfoRow, LinkChip } from "info_card.slint";
 import { Tr, Theme } from "tr.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 export struct DetailRow {
     key: string,
@@ -20,7 +23,7 @@ export struct DetailRow {
 
 component Small inherits Text {
     color: Theme.foreground;
-    font-size: 11px;
+    font-size: ExoLook.small;
     wrap: word-wrap;
 }
 
@@ -47,7 +50,7 @@ component Field inherits GridLayout {
         col: root.long ? 0 : 1;
         colspan: root.long ? 2 : 1;
         // (Narrow enough for the panel.)
-        min-width: 80px;
+        min-width: 80px * Letters.part;
         text: root.entry.text;
         accessible-label: root.label;
         placeholder-text: root.entry.key == "taken" ? "2026-12-31 18:30:00" : root.entry.key == "position" ? "46.8467, 17.7234" : "";
@@ -113,7 +116,7 @@ export component DetailsCard inherits InfoCard {
             color: row.heading ? Theme.accent-ink : Theme.foreground;
             opacity: row.heading ? 1 : 0.65;
             font-weight: row.heading ? 700 : 400;
-            font-size: row.heading ? 12px : 11px;
+            font-size: ExoLook.small;
         }
         if !row.heading: Text {
             text: row.value;
@@ -147,7 +150,7 @@ export component DetailsCard inherits InfoCard {
                     text: Tr.info-label(row.key);
                     color: Theme.accent-ink;
                     font-weight: 700;
-                    font-size: 12px;
+                    font-size: ExoLook.small;
                 }
                 if !row.heading && (!row.other || root.all): Field {
                     entry: row;

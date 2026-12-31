@@ -2,6 +2,7 @@
 // (src/app/ollama.rs).
 
 import { Button, Hint, LineEdit, Setting, Switch } from "@exo/settings.slint";
+import { Letters } from "letters.slint";
 import { SetUpBox } from "set_up.slint";
 
 export component OllamaSetup inherits VerticalLayout {
@@ -79,7 +80,7 @@ export component OllamaSetup inherits VerticalLayout {
     if root.runs && root.state != 2 && root.state != 3: Setting {
         name: @tr("Load another model (its name on ollama.com)");
         LineEdit {
-            width: 230px;
+            width: 230px * Letters.part;
             placeholder-text: "qwen3.5:9b";
             edited(text) => {
                 root.typed = text;
@@ -89,7 +90,7 @@ export component OllamaSetup inherits VerticalLayout {
             }
         }
         Button {
-            width: 102px;
+            width: 102px * Letters.part;
             text: @tr("Load down");
             enabled: root.typed != "";
             clicked => {

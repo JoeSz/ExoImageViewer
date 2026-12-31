@@ -1,6 +1,7 @@
 // The left sidebar: the folders of the computer as a tree. Rust gives the rows that are open (src/app/tree.rs).
 
 import { Icons } from "icons.slint";
+import { Letters } from "letters.slint";
 import { Theme } from "tr.slint";
 import { ListView } from "std-widgets.slint";
 
@@ -31,7 +32,7 @@ export component FolderTree inherits Rectangle {
     callback chosen(int);
     callback hovered(string);
 
-    property <length> row-height: 26px;
+    property <length> row-height: 26px * Letters.part;
 
     // Brings a row into view, only as far as needed. The list knows its new height only after it was drawn: so it is tried
     // again until the row is there.

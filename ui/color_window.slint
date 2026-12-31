@@ -5,15 +5,20 @@
 // next click follows again. Esc closes it. Everything is handled in Rust (src/app.rs).
 
 import { Icons } from "icons.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
 import { Theme } from "tr.slint";
-import { Button, LineEdit } from "std-widgets.slint";
+import { LineEdit } from "std-widgets.slint";
+import { ExoLook, MenuDress } from "@exo/settings.slint";
 
 export component ColorWindow inherits Window {
+    default-font-size: ExoLook.size;
+    MenuDress { }
     background: Theme.background;
     title: @tr("Color");
     icon: Icons.color-picker;
     always-on-top: true;
-    preferred-width: 320px;
+    preferred-width: 320px * Letters.part;
     forward-focus: keys;
 
     // --- set by Rust ---
@@ -48,7 +53,7 @@ export component ColorWindow inherits Window {
                 Text {
                     text: root.hex-text;
                     color: root.text-color;
-                    font-size: 22px;
+                    font-size: ExoLook.size * 1.6;
                     font-weight: 600;
                 }
             }

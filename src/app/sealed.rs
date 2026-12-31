@@ -120,7 +120,7 @@ pub fn on_file<E: Send + 'static>(
 }
 
 /// The passwords, and every picture that was opened with them.
-fn forget(ui: &MainWindow) {
+pub fn forget(ui: &MainWindow) {
     crate::sealed::forget();
     DECLINED.set(true);
     ui.set_password_known(false);

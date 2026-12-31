@@ -3,6 +3,7 @@
 
 import { Icons } from "icons.slint";
 import { Theme } from "tr.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 
 export component StartPage inherits Rectangle {
@@ -65,7 +66,7 @@ export component StartPage inherits Rectangle {
         Text {
             text: root.title;
             color: root.ink;
-            font-size: 17px;
+            font-size: ExoLook.large;
             font-weight: 600;
             horizontal-alignment: center;
             wrap: word-wrap;

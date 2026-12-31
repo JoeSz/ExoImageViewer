@@ -3,8 +3,9 @@
 // the plugins and their pages, and the status.
 
 import { Icons } from "icons.slint";
+import { Letters } from "letters.slint";
 import { Theme } from "tr.slint";
-import { BrowseField, Button, ChoiceBox, Exo, ExoLook, Head, Hint, Line, LineEdit, Note, Pills, PlaceLine, Say, Setting, SettingsFrame, Switch, Toggle } from "@exo/settings.slint";
+import { BrowseField, Button, ChoiceBox, Exo, ExoLook, Head, Hint, Line, LineEdit, MenuDress, Note, Pills, PlaceLine, Say, Setting, SettingsFrame, Switch, Toggle } from "@exo/settings.slint";
 import { ToolInfo, ToolList, ToolRow } from "toolbar.slint";
 import { AssistantSettings } from "assistant_settings.slint";
 import { ImageEditorSettings } from "image_editor_settings.slint";
@@ -18,7 +19,7 @@ component KeysRow inherits Setting {
     callback caught(string, bool, bool, bool, bool) -> string;
     property <string> pressed;
     field := LineEdit {
-        width: 170px;
+        width: 170px * Letters.part;
         accessible-label: root.name;
         edited(text) => {
             root.typed(text);
@@ -149,7 +150,7 @@ component StatusLine inherits VerticalLayout {
         VerticalLayout {
             alignment: start;
             Say {
-                width: 180px;
+                width: 180px * Letters.part;
                 text: root.entry.name;
                 wrap: word-wrap;
             }
@@ -244,13 +245,14 @@ component MpvLoad inherits VerticalLayout {
 }
 
 export component SettingsWindow inherits Window {
+    MenuDress { }
     background: ExoLook.window;
     default-font-size: ExoLook.size;
     title: @tr("Settings");
     icon: @image-url("icons/own/exoimageviewer.svg");
-    preferred-width: 980px;
+    preferred-width: 980px * Letters.part;
     preferred-height: 720px;
-    min-width: 900px;
+    min-width: 900px * Letters.part;
     min-height: 460px;
     forward-focus: frame;
 
@@ -531,7 +533,7 @@ export component SettingsWindow inherits Window {
                     Setting {
                         name: @tr("Name");
                         LineEdit {
-                            width: 370px;
+                            width: 370px * Letters.part;
                             text <=> root.own-name;
                         }
                     }
@@ -539,7 +541,7 @@ export component SettingsWindow inherits Window {
                         name: @tr("Arguments");
                         what: @tr("{} = the shown file, {} = its folder. Without them the program starts without a file.", "{file}", "{folder}");
                         LineEdit {
-                            width: 370px;
+                            width: 370px * Letters.part;
                             text <=> root.own-arguments;
                         }
                     }
@@ -673,7 +675,7 @@ export component SettingsWindow inherits Window {
                 padding-top: 12px;
                 spacing: 6px;
                 Note {
-                    width: 130px;
+                    width: 130px * Letters.part;
                     text: @tr("Name");
                 }
                 Note {
@@ -681,14 +683,14 @@ export component SettingsWindow inherits Window {
                     text: @tr("Command");
                 }
                 Note {
-                    width: 235px;
+                    width: 235px * Letters.part;
                     text: @tr("File types (jpg png)");
                 }
             }
             for program[index] in root.programs: HorizontalLayout {
                 spacing: 6px;
                 LineEdit {
-                    width: 130px;
+                    width: 130px * Letters.part;
                     placeholder-text: "GIMP";
                     text: program.name;
                     edited(text) => {
@@ -704,7 +706,7 @@ export component SettingsWindow inherits Window {
                     }
                 }
                 LineEdit {
-                    width: 110px;
+                    width: 110px * Letters.part;
                     placeholder-text: @tr("all");
                     text: program.types;
                     edited(text) => {
@@ -1080,13 +1082,13 @@ export component SettingsWindow inherits Window {
                             overflow: elide;
                         }
                         Note {
-                            width: 66px;
+                            width: 66px * Letters.part;
                             text: model.size;
                             horizontal-alignment: right;
                             wrap: no-wrap;
                         }
                         TouchArea {
-                            width: 104px;
+                            width: 104px * Letters.part;
                             enabled: model.has-page;
                             mouse-cursor: model.has-page ? pointer : default;
                             clicked => {
@@ -1102,13 +1104,13 @@ export component SettingsWindow inherits Window {
                             }
                         }
                         Note {
-                            width: 64px;
+                            width: 64px * Letters.part;
                             text: model.state == 1 ? @tr("here") : model.state == 2 ? model.percent + " %" : model.state == 3 ? @tr("waiting") : "";
                             color: model.state == 1 ? ExoLook.good : ExoLook.quiet;
                             wrap: no-wrap;
                         }
                         Button {
-                            width: 112px;
+                            width: 112px * Letters.part;
                             enabled: model.offered;
                             text: model.state == 0 ? @tr("Load down") : model.state == 1 ? @tr("Remove") : @tr("Stop");
                             clicked => {

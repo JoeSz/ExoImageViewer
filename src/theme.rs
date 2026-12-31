@@ -10,6 +10,7 @@ mod qt {
         #include <QtGui/QPalette>
         #include <QtGui/QStyleHints>
         #include <QtGui/QWindow>
+        #include <QtGui/QFont>
         #include <QtGui/QScreen>
         #include <QtGui/QCursor>
         #include <QtWidgets/QWidget>
@@ -232,6 +233,35 @@ mod qt {
         })
     }
 
+    /// The main window in front of all others. `token`: the right to do so under Wayland, from the start that was made for it ("" =
+    /// none). X11 needs nothing.
+    pub fn to_the_front(token: &str) {
+        let (text, length) = (token.as_ptr(), token.len());
+        // SAFETY: called on the UI thread; the text is only read here.
+        cpp!(unsafe [text as "const char *", length as "size_t"] {
+            if (!qApp) return;
+            // (Qt takes it from there, uses it once and forgets it.)
+            if (length) qputenv("XDG_ACTIVATION_TOKEN", QByteArray(text, int(length)));
+            for (QWidget *widget : QApplication::topLevelWidgets()) {
+                if (widget->objectName() != QLatin1String("main") || !widget->isVisible()) continue;
+                widget->raise();
+                widget->activateWindow();
+            }
+        })
+    }
+
+    /// The fields, lists and ticks of the desktop's style get letters of this size, too.
+    pub fn set_letters(size: i32) {
+        // SAFETY: called on the UI thread.
+        cpp!(unsafe [size as "int"] {
+            if (!qApp) return;
+            QFont font = QApplication::font();
+            if (font.pixelSize() == size) return;
+            font.setPixelSize(size);
+            QApplication::setFont(font);
+        })
+    }
+
     /// Menus that let a little of what is behind them through.
     pub fn see_through_menus(on: bool) {
         // SAFETY: called on the UI thread; the filter lives as long as the program.
@@ -285,8 +315,12 @@ mod qt {
 #[cfg(target_os = "linux")]
 pub use qt::{
     add_colors, apply as apply_qt, keep_above, looks, name_window, on_system_change, pixel_ratio,
-    see_through_menus, set_look,
+    see_through_menus, set_letters, set_look, to_the_front,
 };
+
+/// (There src/screen.rs does it.)
+#[cfg(not(target_os = "linux"))]
+pub fn to_the_front(_token: &str) {}
 
 #[cfg(not(target_os = "linux"))]
 pub fn looks() -> Vec<String> {
@@ -295,6 +329,10 @@ pub fn looks() -> Vec<String> {
 
 #[cfg(not(target_os = "linux"))]
 pub fn set_look(_name: &str) {}
+
+/// (There they follow the window.)
+#[cfg(not(target_os = "linux"))]
+pub fn set_letters(_size: i32) {}
 
 #[cfg(not(target_os = "linux"))]
 pub fn see_through_menus(_on: bool) {}

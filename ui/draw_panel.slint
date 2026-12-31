@@ -2,8 +2,10 @@
 // are drawn by Rust into the picture of the canvas.
 
 import { Icons } from "icons.slint";
+import { Button } from "button.slint";
+import { Letters } from "letters.slint";
 import { Theme } from "tr.slint";
-import { Button, CheckBox, LineEdit, Slider, SpinBox } from "std-widgets.slint";
+import { CheckBox, LineEdit, Slider, SpinBox } from "std-widgets.slint";
 
 component PanelButton inherits Rectangle {
     in property <image> icon;
@@ -64,8 +66,8 @@ component PercentSlider inherits HorizontalLayout {
         vertical-alignment: center;
     }
     Slider {
-        min-width: 80px;
-        max-width: 160px;
+        min-width: 80px * Letters.part;
+        max-width: 160px * Letters.part;
         minimum: root.minimum;
         maximum: root.maximum;
         value <=> root.value;
@@ -75,7 +77,7 @@ component PercentSlider inherits HorizontalLayout {
     }
     Text {
         text: round(root.value) + "%";
-        width: 40px;
+        width: 40px * Letters.part;
         color: Theme.foreground;
         vertical-alignment: center;
     }
@@ -275,7 +277,7 @@ export component DrawPanel inherits Rectangle {
                 }
             }
             if root.look > 0 && root.look != 10 && root.look != 13: LineEdit {
-                width: 86px;
+                width: 86px * Letters.part;
                 text <=> root.color-text;
                 edited => {
                     root.color-typed(self.text);
@@ -287,8 +289,8 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             if root.look > 0 && root.look != 9 && root.look != 13: Slider {
-                min-width: 90px;
-                max-width: 220px;
+                min-width: 90px * Letters.part;
+                max-width: 220px * Letters.part;
                 minimum: root.size-min;
                 maximum: root.size-max;
                 value <=> root.size;
@@ -316,7 +318,7 @@ export component DrawPanel inherits Rectangle {
             }
             if root.writes && root.has-selected: LineEdit {
                 property <int> wish: root.text-focus;
-                min-width: 120px;
+                min-width: 120px * Letters.part;
                 horizontal-stretch: 1;
                 placeholder-text: @tr("Type the text here");
                 text <=> root.text;
@@ -391,7 +393,7 @@ export component DrawPanel inherits Rectangle {
                 vertical-alignment: center;
             }
             if root.can-turn: SpinBox {
-                width: 96px;
+                width: 96px * Letters.part;
                 minimum: -180;
                 maximum: 180;
                 value <=> root.angle;
