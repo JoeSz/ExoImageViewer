@@ -7,6 +7,8 @@ type Id = (u8, u8);
 pub const TITLE: Id = (2, 5);
 pub const KEYWORDS: Id = (2, 25);
 pub const AUTHOR: Id = (2, 80);
+/// Town, region and country.
+pub const PLACE: [Id; 3] = [(2, 90), (2, 95), (2, 101)];
 pub const COPYRIGHT: Id = (2, 116);
 /// Day and time of the photo.
 pub const DATES: [Id; 2] = [(2, 55), (2, 60)];

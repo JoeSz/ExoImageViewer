@@ -7,7 +7,9 @@ use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::{read_details, read_exif, read_metadata, read_notes, Metadata, Notes, Place, Shown};
+use super::{
+    read_details, read_exif, read_metadata, read_notes, read_seen, Metadata, Notes, Place, Seen, Shown,
+};
 
 thread_local! {
     /// The one that this thread reads from the memory just now.
@@ -109,6 +111,7 @@ pub struct About {
     /// For a copy of the picture.
     pub metadata: Metadata,
     pub notes: Notes,
+    pub seen: Seen,
     /// For changing them; None: not in this kind of file.
     pub details: Option<Vec<Shown>>,
     /// Where notes can be written; `Beside` is not possible for a file that is on no disk.
@@ -121,6 +124,7 @@ pub fn read_about(place: &Path) -> About {
         exif: read_exif(place).map(|exif| exif.buf().to_vec()),
         metadata: read_metadata(place),
         notes: read_notes(place),
+        seen: read_seen(place),
         details: read_details(place),
         place: super::place(place),
     }

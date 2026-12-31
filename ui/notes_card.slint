@@ -4,7 +4,7 @@
 import { Icons } from "icons.slint";
 import { Button, LineEdit, TextEdit } from "std-widgets.slint";
 import { AssistantPart, AssistantStep, AssistantView } from "assistant.slint";
-import { InfoCard, LinkChip } from "info_card.slint";
+import { InfoCard, InfoRow, InfoText, LinkChip } from "info_card.slint";
 import { Tr, Theme } from "tr.slint";
 
 export struct NotesForm {
@@ -151,6 +151,8 @@ component Stars inherits HorizontalLayout {
 export component NotesCard inherits InfoCard {
     in property <NotesForm> notes;
     in property <[TagChip]> tags;
+    // What other programs have found in the picture and written into it.
+    in property <[InfoRow]> seen;
     in property <bool> editable;
     in property <bool> beside;
     in property <bool> editing;
@@ -171,7 +173,7 @@ export component NotesCard inherits InfoCard {
     callback assistant-use();
 
     property <bool> empty: root.notes.description == "" && root.notes.comment == "" && root.notes.rating == 0
-        && root.notes.artist == "" && root.notes.copyright == "" && root.tags.length == 0;
+        && root.notes.artist == "" && root.notes.copyright == "" && root.tags.length == 0 && root.seen.length == 0;
 
     title: !root.editing && root.notes.title != "" ? root.notes.title : Tr.info-label("description");
 
@@ -182,6 +184,10 @@ export component NotesCard inherits InfoCard {
         }
         if root.notes.description != "": Small {
             text: root.notes.description;
+        }
+        for row in root.seen: InfoText {
+            entry: row;
+            opacity: 0.8;
         }
         if root.notes.comment != "": Small {
             text: root.notes.comment;

@@ -42,6 +42,7 @@ mod edit;
 // Some functions are only used by later tasks (prefetch, file operations); until then they count as unused.
 #[allow(unused)]
 mod comfy_setup;
+mod described;
 mod documents;
 mod downloads;
 mod folder;

@@ -2,6 +2,12 @@
 
 The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
 
+## 0.48.0
+
+- The description card also shows what other programs have written into the picture: title and description in a second language, the names of the place, and whether the picture is one of a series.
+- Switched on in the settings (**View → Sidebar**), the sidebar adds what only the database of the script photo-describe knows, for example the text in the picture. What stands in the picture itself always comes first.
+- Repaired: on Windows the settings window did not have the colours of the skin.
+
 ## 0.47.0
 
 - Colours are right for pictures in Adobe RGB, Display P3 and other colour profiles, and on a monitor with a profile of its own. Edited and saved, such pictures keep all their colours.

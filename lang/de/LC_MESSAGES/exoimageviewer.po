@@ -4002,3 +4002,58 @@ msgstr "Ort (X × Y)"
 
 msgid "Size (W × H)"
 msgstr "Größe (Breite × Höhe)"
+
+# What photo-describe has found
+msgid "From the database of photo-describe"
+msgstr "Aus der Datenbank von photo-describe"
+
+msgid "Also use the database of photo-describe"
+msgstr "Auch die Datenbank von photo-describe nutzen"
+
+msgid "What stands in the picture itself always comes first. The database adds what is missing there and is only read."
+msgstr "Was im Bild selbst steht, zählt immer zuerst. Die Datenbank ergänzt nur, was dort fehlt, und wird nur gelesen."
+
+msgid "Database"
+msgstr "Datenbank"
+
+msgid "Empty: where the script keeps it. A folder with a database of its own uses that one."
+msgstr "Leer: wo das Skript sie ablegt. Hat ein Ordner eine eigene Datenbank, gilt dort diese."
+
+msgid "Place"
+msgstr "Ort"
+
+msgid "Place (estimated)"
+msgstr "Ort (geschätzt)"
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Categories"
+msgstr "Kategorien"
+
+msgid "Kind of picture"
+msgstr "Art des Bildes"
+
+msgid "People"
+msgstr "Personen"
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "Personal data in the picture"
+msgstr "Persönliche Daten im Bild"
+
+msgid "Text in the picture"
+msgstr "Text im Bild"
+
+msgid "One picture of a series"
+msgstr "Ein Bild einer Serie"
+
+msgid "The best picture of a series"
+msgstr "Das beste Bild einer Serie"
+
+msgid "There are similar pictures"
+msgstr "Es gibt ähnliche Bilder"
+
+msgid "The best of several similar pictures"
+msgstr "Das beste von mehreren ähnlichen Bildern"

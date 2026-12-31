@@ -421,6 +421,66 @@ pub fn read_notes(path: &Path) -> Notes {
     }
 }
 
+/// Title and description in a second language.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Translation {
+    /// "en"
+    pub language: String,
+    pub title: String,
+    pub description: String,
+}
+
+/// What programs that look at pictures (photo-describe, phones) write into them besides `Notes`; only shown.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Seen {
+    pub translations: Vec<Translation>,
+    /// "Siófok, Somogy, Magyarország"
+    pub place: String,
+    pub screenshot: bool,
+    /// One picture of a series; true: the best of them.
+    pub series: Option<bool>,
+}
+
+pub fn read_seen(path: &Path) -> Seen {
+    let blocks = blocks(path).unwrap_or_default();
+    let xmp = blocks.xmp.as_deref().and_then(xmp::text).and_then(|t| roxmltree::Document::parse(t).ok());
+    let iptc = blocks.iptc.as_deref().and_then(Iptc::parse).unwrap_or_default();
+    let value = |property| xmp.as_ref().and_then(|doc| xmp::values(doc, property).into_iter().next());
+    let other = |property| xmp.as_ref().map(|doc| xmp::translations(doc, property)).unwrap_or_default();
+
+    let mut translations: Vec<Translation> = Vec::new();
+    let mut add = |language: String, set: &dyn Fn(&mut Translation)| {
+        match translations.iter_mut().find(|known| known.language == language) {
+            Some(known) => set(known),
+            None => {
+                let mut new = Translation { language, ..Translation::default() };
+                set(&mut new);
+                translations.push(new);
+            }
+        };
+    };
+    for (language, text) in other(&xmp::TITLE) {
+        add(language, &|one| one.title.clone_from(&text));
+    }
+    for (language, text) in other(&xmp::DESCRIPTION) {
+        add(language, &|one| one.description.clone_from(&text));
+    }
+
+    let mut place: Vec<String> = xmp::PLACE.iter().filter_map(value).collect();
+    if place.is_empty() {
+        place = iptc::PLACE.iter().filter_map(|id| iptc.texts(*id).into_iter().next()).collect();
+    }
+    // ("Berlin, Berlin, Germany")
+    place.dedup();
+    let best = value(&xmp::SERIES_BEST).is_some_and(|best| best == "1" || best.eq_ignore_ascii_case("true"));
+    Seen {
+        translations,
+        place: place.join(", "),
+        screenshot: value(&xmp::SOURCE).is_some_and(|source| source.ends_with("/screenCapture")),
+        series: value(&xmp::SERIES).map(|_| best),
+    }
+}
+
 /// Every tag once. A plain "dog" from a field without levels is the same as "AI/dog" or "Animals/dog"; one from a
 /// field that knows levels was given by the user.
 fn merged(leveled: Vec<String>, flat: Vec<String>) -> Vec<String> {
@@ -1008,6 +1068,59 @@ mod tests {
     fn change(path: &Path, new: &Notes) {
         write_notes(path, &NotesEdit::between(&read_notes(path), new)).unwrap();
         assert_eq!(&read_notes(path), new, "{path:?}");
+    }
+
+    #[test]
+    fn what_photo_describe_writes_is_read() {
+        let dir = temp_dir("seen");
+        let path = dir.join("a.jpg");
+        std::fs::write(&path, camera_file(ImageFormat::Jpeg, 1)).unwrap();
+        assert_eq!(read_seen(&path), Seen::default());
+        let space = |name: &str, space: &str| format!(" xmlns:{name}=\"{space}\"");
+        let spaces = [
+            space("dc", "http://purl.org/dc/elements/1.1/"),
+            space("photoshop", "http://ns.adobe.com/photoshop/1.0/"),
+            space("Iptc4xmpExt", "http://iptc.org/std/Iptc4xmpExt/2008-02-29/"),
+            space("GCamera", "http://ns.google.com/photos/1.0/camera/"),
+        ];
+        let texts = |name: &str, [main, other]: [&str; 2]| {
+            format!(
+                "<dc:{name}><rdf:Alt><rdf:li xml:lang=\"x-default\">{main}</rdf:li><rdf:li xml:lang=\"hu\">{main}</rdf:li>\
+                 <rdf:li xml:lang=\"en\">{other}</rdf:li></rdf:Alt></dc:{name}>"
+            )
+        };
+        let fields = format!(
+            "{}{}<photoshop:City>Siófok</photoshop:City><photoshop:State>Somogy</photoshop:State>\
+             <photoshop:Country>Magyarország</photoshop:Country><GCamera:BurstID>000012</GCamera:BurstID>\
+             <GCamera:BurstPrimary>1</GCamera:BurstPrimary><Iptc4xmpExt:DigitalSourceType>\
+             http://cv.iptc.org/newscodes/digitalsourcetype/screenCapture</Iptc4xmpExt:DigitalSourceType>",
+            texts("title", ["Kutya", "Dog"]),
+            texts("description", ["Egy kutya fut.", "A dog runs."]),
+        );
+        let new = xmp::empty().replace(
+            "<rdf:Description rdf:about=\"\">",
+            &format!("<rdf:Description rdf:about=\"\"{}>{fields}", spaces.concat()),
+        );
+        let mut jpeg = Jpeg::from_bytes(std::fs::read(&path).unwrap().into()).unwrap();
+        let block = [XMP_HEAD, new.as_bytes()].concat();
+        jpeg.segments_mut().insert(0, JpegSegment::new_with_contents(markers::APP1, block.into()));
+        std::fs::write(&path, jpeg.encoder().bytes()).unwrap();
+        let seen = Seen {
+            translations: vec![Translation {
+                language: "en".into(),
+                title: "Dog".into(),
+                description: "A dog runs.".into(),
+            }],
+            place: "Siófok, Somogy, Magyarország".into(),
+            screenshot: true,
+            series: Some(true),
+        };
+        assert_eq!(read_seen(&path), seen);
+        assert_eq!(read_notes(&path).description, "Egy kutya fut.");
+        // The other language stays when the description is changed.
+        let edit = NotesEdit { description: Some("Más".into()), ..NotesEdit::default() };
+        write_notes(&path, &edit).unwrap();
+        assert_eq!(read_seen(&path), seen);
     }
 
     #[test]

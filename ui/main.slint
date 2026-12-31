@@ -31,9 +31,9 @@ import { BatchReportRow, BatchRow, BatchWindow } from "batch.slint";
 import { BatchForm, BatchShape } from "batch_steps.slint";
 import { NumberBox, NumberEditing } from "number_box.slint";
 import { StatusPart, StatusParts } from "status_parts.slint";
-import { InfoCard, LinkChip } from "info_card.slint";
+import { InfoCard, InfoRow, InfoText, LinkChip } from "info_card.slint";
 import { NotesCard, NotesForm, TagChip } from "notes_card.slint";
-import { DetailRow, DetailsCard, InfoRow } from "details_card.slint";
+import { DetailRow, DetailsCard } from "details_card.slint";
 import { AssistantStep, AssistantView } from "assistant.slint";
 import { QuestionCard } from "question_card.slint";
 import { ToolEntry, ToolInfo, ToolRow } from "toolbar.slint";
@@ -539,6 +539,9 @@ export component MainWindow inherits Window {
     in property <bool> notes-shown;
     in property <NotesForm> notes;
     in property <[TagChip]> notes-tags;
+    in property <[InfoRow]> notes-seen;
+    // What only the database of photo-describe knows (src/app/described.rs).
+    in property <[InfoRow]> described;
     in property <bool> notes-editable;
     // Only beside the file (KDE): this format does not hold a title, an author and a copyright.
     in property <bool> notes-beside;
@@ -4303,6 +4306,7 @@ export component MainWindow inherits Window {
                             if root.notes-shown: NotesCard {
                                 notes: root.notes;
                                 tags: root.notes-tags;
+                                seen: root.notes-seen;
                                 editable: root.notes-editable;
                                 beside: root.notes-beside;
                                 editing: root.notes-editing;
@@ -4373,6 +4377,12 @@ export component MainWindow inherits Window {
                                 close => {
                                     root.assistant-asking = false;
                                     keys.focus();
+                                }
+                            }
+                            if root.described.length > 0: InfoCard {
+                                title: @tr("From the database of photo-describe");
+                                for row in root.described: InfoText {
+                                    entry: row;
                                 }
                             }
                             if root.info-gps != "": InfoCard {

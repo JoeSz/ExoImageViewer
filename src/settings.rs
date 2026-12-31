@@ -403,6 +403,10 @@ pub struct Settings {
     pub hud_position: bool,
     /// On-image text: the file's date and time.
     pub hud_date: bool,
+    /// The properties panel also shows what only the database of photo-describe knows; and where that lies (None: where the
+    /// script keeps it).
+    pub described: bool,
+    pub describe_file: Option<String>,
     pub window_mode: WindowMode,
     /// In the mode "fits the image" the area for the image is at least this big (logical pixels).
     pub least_canvas: [u32; 2],
@@ -541,6 +545,8 @@ impl Default for Settings {
             hidden_bars: Vec::new(),
             hud_position: true,
             hud_date: true,
+            described: false,
+            describe_file: None,
             window_mode: WindowMode::FitImage,
             least_canvas: [480, 320],
             canvas_color: None,

@@ -249,6 +249,7 @@ fn list(all: &mut Lines, ui: &MainWindow, window: &SettingsWindow, now: &Setting
         None => 0,
         Some(color) => CANVAS_COLORS.iter().position(|c| *c == color).map_or(OWN_CANVAS, |place| place + 1),
     };
+    let usual = crate::described::usual().map(|file| file.display().to_string()).unwrap_or_default();
     all.common("view")
         .head(t.get_window())
         .list(
@@ -289,7 +290,17 @@ fn list(all: &mut Lines, ui: &MainWindow, window: &SettingsWindow, now: &Setting
         .step(20)
         .unit("px")
         .switch("hud_position", t.get_hud_position(), "", now.hud_position)
-        .switch("hud_date", t.get_hud_date(), "", now.hud_date);
+        .switch("hud_date", t.get_hud_date(), "", now.hud_date)
+        .head(t.get_sidebar())
+        .switch("described", t.get_described(), t.get_described_what(), now.described)
+        .checked()
+        .folder(
+            "describe_file",
+            t.get_describe_file(),
+            t.get_describe_file_what(),
+            &usual,
+            now.describe_file.as_deref().unwrap_or_default(),
+        );
 
     let mut page = all.common("favourites").note(t.get_favourites_what());
     for number in 1..=10 {
@@ -431,6 +442,8 @@ fn follow(all: &mut Lines) {
     let at = |all: &Lines, key: &str| all.get(key).map_or(0, Value::at);
     let fits = at(all, "window_mode") == 0;
     all.enable("least_canvas", fits);
+    let described = all.get("described").is_some_and(Value::is_on);
+    all.enable("describe_file", described);
     let own = at(all, "canvas") == OWN_CANVAS;
     all.show("canvas_color", own);
     let program =
@@ -490,7 +503,7 @@ fn choose_folder(old: &str, other: Option<PathBuf>) -> Option<String> {
 fn browse(options: &ExoSettings, key: &str) {
     let program = || dialogs::file_dialog().pick_file().map(|file| file.display().to_string());
     let chosen = match key {
-        "image_browser" => program(),
+        "image_browser" | "describe_file" => program(),
         "command" => program().map(|program| format!("\"{program}\" {{file}}")),
         _ => {
             let old =
@@ -604,6 +617,8 @@ fn take_over(changed: &[(String, Value)], s: &mut Settings) {
             "magnifier" => s.magnifier.size = number,
             "hud_position" => s.hud_position = value.is_on(),
             "hud_date" => s.hud_date = value.is_on(),
+            "described" => s.described = value.is_on(),
+            "describe_file" => s.describe_file = (!text.is_empty()).then(|| text.to_string()),
             "ask_save_options" => s.ask_save_options = value.is_on(),
             "jpeg_quality" => s.jpeg_quality = number.clamp(1, 100) as u8,
             "png_compression" => s.png_compression = PNG_LEVELS.get(value.at()).copied().unwrap_or_default(),
@@ -740,6 +755,12 @@ fn apply(ui: &MainWindow, old: &Settings, new: &Settings, videos_changed: bool) 
     bars::refresh(ui);
     ui.set_show_hud_position(new.hud_position);
     ui.set_show_hud_date(new.hud_date);
+    if (new.described, &new.describe_file) != (old.described, &old.describe_file) {
+        with_state(|st| {
+            st.info_path = None; // fill the panel again
+            update_info_panel(ui, st);
+        });
+    }
     if new.window_mode == WindowMode::FitImage && old.window_mode != WindowMode::FitImage {
         if with_state(|st| st.work_area.is_none()) {
             let (area, _) = find_work_area(ui, new.window_cache.as_ref());

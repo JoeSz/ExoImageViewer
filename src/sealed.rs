@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::image_io::{
     self, format_for_path, load_data, load_image, more_pictures, read_head, special_format, with_content,
-    write_atomic, About, LoadError, LoadedImage, Metadata, Notes, Origin, Place, SaveError, Shown,
+    write_atomic, About, LoadError, LoadedImage, Metadata, Notes, Origin, Place, SaveError, Seen, Shown,
 };
 use crate::messages::FileName;
 use crate::plugins::{Answer, Job, Plugin, Problem, Progress};
@@ -187,6 +187,11 @@ pub fn read_exif(path: &Path) -> Option<exif::Exif> {
 /// The same for title, description and tags.
 pub fn read_notes(path: &Path) -> Notes {
     opened(path).map_or_else(|| image_io::read_notes(path), |opened| opened.about.notes.clone())
+}
+
+/// The same for what other programs have found in the picture.
+pub fn read_seen(path: &Path) -> Seen {
+    opened(path).map_or_else(|| image_io::read_seen(path), |opened| opened.about.seen.clone())
 }
 
 /// The same for what a copy of the picture takes along.

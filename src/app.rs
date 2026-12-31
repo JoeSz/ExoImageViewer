@@ -14,6 +14,7 @@ mod clear;
 mod cloud;
 mod colours;
 mod compare;
+mod described;
 mod details;
 mod develop;
 mod dialogs;
@@ -3167,9 +3168,11 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
         _ => match &st.shown {
             Some(shown) => {
                 let notes = crate::sealed::read_notes(&shown.loaded.path);
-                notes::show(ui, Some((&shown.loaded.path, &notes)));
+                let seen = crate::sealed::read_seen(&shown.loaded.path);
+                notes::show(ui, Some((&shown.loaded.path, &notes, &seen)));
+                described::show(ui, st, &shown.loaded.path, &notes, &seen);
                 details::show(ui, Some(&shown.loaded.path));
-                image_info(&shown.loaded, &notes)
+                image_info(&shown.loaded, &notes, &seen)
             }
             None => Vec::new(),
         },
@@ -3177,16 +3180,10 @@ fn update_info_panel(ui: &MainWindow, st: &mut AppState) {
     if st.pdf.is_some() || st.shown.is_none() {
         notes::show(ui, None);
         details::show(ui, None);
+        described::hide(ui);
     }
-    let rows: Vec<InfoRow> = if lines.is_empty() {
-        vec![InfoRow { key: "no-image".into(), value: SharedString::new(), heading: false }]
-    } else {
-        lines
-            .iter()
-            .map(|l| InfoRow { key: l.key.into(), value: l.value.clone().into(), heading: l.heading })
-            .collect()
-    };
-    ui.set_info_rows(ModelRc::new(VecModel::from(rows)));
+    let none = InfoLine { key: "no-image", value: String::new(), heading: false };
+    ui.set_info_rows(described::rows(if lines.is_empty() { std::slice::from_ref(&none) } else { &lines }));
     fill_info_cards(ui, &lines);
     let histogram = st.current_image().map(|img| histogram(img, 64)).unwrap_or_default();
     ui.set_histogram(ModelRc::new(VecModel::from(histogram)));

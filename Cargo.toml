@@ -1,6 +1,6 @@
 [package]
 name = "exoimageviewer"
-version = "0.47.0"
+version = "0.48.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 # The page of the project. The "About" window links to it and asks there for a newer version (src/update.rs).
@@ -70,6 +70,8 @@ fontdb = "0.24"
 ab_glyph = "0.2"
 # Drawing on the image: lines, arrows, circles with smooth edges (task 28; pure Rust, already used by Slint).
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+# The database of the script photo-describe, only read (src/described.rs; the same as in ExoImageBrowser).
+rusqlite = { version = "0.44", features = ["bundled"] }
 # The user guide: Markdown to a web page (already used by Slint).
 pulldown-cmark = { version = "0.13", default-features = false }
 # Natural sort order: img2 before img10.
@@ -143,6 +145,10 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.sha2]
 opt-level = 3
+
+# The compiler needs up to 14 GB of memory for the tests of the program with the data for a debugger, much less without them.
+[profile.dev.package.exoimageviewer]
+debug = false
 
 [profile.release]
 # No debug symbols in the shipped program: much smaller file.

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use exif::{Exif, In, Tag, Value};
 
-use crate::image_io::{moved, shown_tag, LoadedImage, Notes};
+use crate::image_io::{moved, shown_tag, LoadedImage, Notes, Seen};
 use crate::sealed::read_exif;
 
 /// One line of the panel.
@@ -25,7 +25,7 @@ fn line(key: &'static str, value: String) -> InfoLine {
 }
 
 /// All lines for one image. Groups without any value are left out.
-pub fn image_info(loaded: &LoadedImage, notes: &Notes) -> Vec<InfoLine> {
+pub fn image_info(loaded: &LoadedImage, notes: &Notes, seen: &Seen) -> Vec<InfoLine> {
     let path = &loaded.path;
     let (w, h) = (loaded.image.width(), loaded.image.height());
     // (A new description has changed it since the picture was read.)
@@ -45,6 +45,7 @@ pub fn image_info(loaded: &LoadedImage, notes: &Notes) -> Vec<InfoLine> {
     }
 
     let mut texts = descriptions(notes);
+    texts.extend(seen_lines(seen));
     let Some(exif) = read_exif(path) else {
         if !texts.is_empty() {
             lines.push(heading("description"));
@@ -131,6 +132,26 @@ fn descriptions(notes: &Notes) -> Vec<InfoLine> {
         ("copyright", notes.copyright.clone()),
     ];
     texts.into_iter().filter(|(_, text)| !text.is_empty()).map(|(key, text)| line(key, text)).collect()
+}
+
+/// What other programs have found in the picture and written into it.
+pub fn seen_lines(seen: &Seen) -> Vec<InfoLine> {
+    let mut lines = Vec::new();
+    for one in &seen.translations {
+        let texts = [&one.title, &one.description].into_iter().filter(|text| !text.is_empty());
+        let texts: Vec<&str> = texts.map(String::as_str).collect();
+        lines.push(line("translation", format!("({}) {}", one.language, texts.join("\n"))));
+    }
+    if !seen.place.is_empty() {
+        lines.push(line("place", seen.place.clone()));
+    }
+    let marks = [
+        ("screenshot", seen.screenshot),
+        ("series", seen.series == Some(false)),
+        ("series-best", seen.series == Some(true)),
+    ];
+    lines.extend(marks.into_iter().filter(|(_, is)| *is).map(|(key, _)| line(key, String::new())));
+    lines
 }
 
 /// Latitude / longitude as decimal degrees with N/S/E/W, altitude in metres.
@@ -245,7 +266,7 @@ mod tests {
         let dir = temp_dir("info");
         let jpeg = dir.join("o6.jpg");
         write_jpeg_with_orientation(&jpeg, 64, 48, 6);
-        let lines = image_info(&load_image(&jpeg).unwrap(), &Notes::default());
+        let lines = image_info(&load_image(&jpeg).unwrap(), &Notes::default(), &Seen::default());
         let value = |key: &str| lines.iter().find(|l| l.key == key && !l.heading).map(|l| l.value.clone());
         assert_eq!(value("name").as_deref(), Some("o6.jpg"));
         assert_eq!(value("format").as_deref(), Some("JPEG"));
@@ -255,7 +276,11 @@ mod tests {
         // A PNG without EXIF: the file group and a "no EXIF" line.
         let png = dir.join("a.png");
         write_image(&png, 10, 10);
-        let lines = image_info(&load_image(&png).unwrap(), &Notes { rating: 3, ..Notes::default() });
+        let seen = Seen { place: "Tihany".into(), series: Some(true), ..Seen::default() };
+        let notes = Notes { rating: 3, ..Notes::default() };
+        let lines = image_info(&load_image(&png).unwrap(), &notes, &seen);
+        assert!(lines.contains(&line("place", "Tihany".into())));
+        assert!(lines.contains(&line("series-best", String::new())));
         assert!(lines.iter().any(|l| l.key == "no-exif"));
         assert!(lines.contains(&line("rating", "3 / 5".into())));
         std::fs::remove_dir_all(dir).unwrap();

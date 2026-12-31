@@ -32,7 +32,10 @@ pub use meta_edit::{edit_metadata, jpeg_extras, Clean, JpegExtras, MetaEdit, Met
 pub use metadata::{
     embed_metadata, exif_orientation, exif_with_orientation_1, read_exif, read_metadata, Metadata,
 };
-pub use notes::{clean_tag, is_ai_tag, place, read_notes, shown_tag, write_notes, Notes, NotesEdit, Place};
+pub use notes::{
+    clean_tag, is_ai_tag, place, read_notes, read_seen, shown_tag, write_notes, Notes, NotesEdit, Place,
+    Seen, Translation,
+};
 pub(crate) use opened::in_memory;
 pub use opened::{read_about, with_content, About};
 pub use resolution::set_dpi;

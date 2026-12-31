@@ -365,6 +365,10 @@ pub fn fill(options: &ExoSettings) {
     if let Some(looks) = looks {
         options.edit(|all| looks.fill(all, &shown_language(), shown_dark()));
     }
+    // (`show` was there before the window. On Linux Qt has the colours for it, too, elsewhere nobody has.)
+    let id = chosen();
+    let skin = crate::skin::open(&crate::plugins::folders("skins"), &id);
+    options.dress(&colors_of(&id, skin.as_ref(), shown_dark()));
 }
 
 /// What the user does in the settings: another look is shown at once.

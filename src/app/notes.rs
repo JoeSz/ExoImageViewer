@@ -1,7 +1,9 @@
 // Title, description, tags and rating of a photo: the card in the properties panel, and editing them there.
 
 use super::*;
-use crate::image_io::{clean_tag, is_ai_tag, shown_tag, write_notes, Notes, NotesEdit, Place, SaveError};
+use crate::image_io::{
+    clean_tag, is_ai_tag, shown_tag, write_notes, Notes, NotesEdit, Place, SaveError, Seen,
+};
 use crate::{NotesForm, TagChip};
 
 struct Editing {
@@ -41,22 +43,24 @@ pub fn connect(ui: &MainWindow) {
 }
 
 /// The card shows the notes of this file; None: there is no picture file.
-pub fn show(ui: &MainWindow, file: Option<(&Path, &Notes)>) {
+pub fn show(ui: &MainWindow, file: Option<(&Path, &Notes, &Seen)>) {
     let edited = EDITING.with(|editing| editing.borrow().as_ref().map(|editing| editing.path.clone()));
-    if edited.is_some() && edited.as_deref() != file.map(|(path, _)| path) {
+    if edited.is_some() && edited.as_deref() != file.map(|(path, ..)| path) {
         // Another picture without asking (the file is gone, another program sent one).
         end(ui);
     }
-    let Some((path, notes)) = file else {
+    let Some((path, notes, seen)) = file else {
         ui.set_notes_shown(false);
         return;
     };
     let place = crate::sealed::place(path);
     ui.set_notes(form(notes));
     ui.set_notes_tags(chips(&notes.tags));
+    ui.set_notes_seen(described::rows(&crate::info::seen_lines(seen)));
     ui.set_notes_editable(place != Place::Nowhere);
     ui.set_notes_beside(place == Place::Beside);
-    ui.set_notes_shown(place != Place::Nowhere || *notes != Notes::default());
+    let empty = *notes == Notes::default() && *seen == Seen::default();
+    ui.set_notes_shown(place != Place::Nowhere || !empty);
     // (The place of the shown picture is told after this.)
     let _ = slint::invoke_from_event_loop(|| editors::window().iter().for_each(assistant::show));
 }

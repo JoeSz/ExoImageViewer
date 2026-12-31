@@ -4002,3 +4002,58 @@ msgstr "Hely (X × Y)"
 
 msgid "Size (W × H)"
 msgstr "Méret (szélesség × magasság)"
+
+# What photo-describe has found
+msgid "From the database of photo-describe"
+msgstr "A photo-describe adatbázisából"
+
+msgid "Also use the database of photo-describe"
+msgstr "A photo-describe adatbázisa is kell"
+
+msgid "What stands in the picture itself always comes first. The database adds what is missing there and is only read."
+msgstr "Mindig az számít, ami magában a képben van. Az adatbázis csak a hiányzót teszi hozzá, és a program nem ír bele."
+
+msgid "Database"
+msgstr "Adatbázis"
+
+msgid "Empty: where the script keeps it. A folder with a database of its own uses that one."
+msgstr "Üresen: ahol a szkript tartja. Ha egy mappának saját adatbázisa van, ott az számít."
+
+msgid "Place"
+msgstr "Hely"
+
+msgid "Place (estimated)"
+msgstr "Hely (becsült)"
+
+msgid "Translation"
+msgstr "Fordítás"
+
+msgid "Categories"
+msgstr "Kategóriák"
+
+msgid "Kind of picture"
+msgstr "A kép fajtája"
+
+msgid "People"
+msgstr "Emberek"
+
+msgid "Quality"
+msgstr "Minőség"
+
+msgid "Personal data in the picture"
+msgstr "Személyes adat a képen"
+
+msgid "Text in the picture"
+msgstr "Szöveg a képen"
+
+msgid "One picture of a series"
+msgstr "Egy sorozat képe"
+
+msgid "The best picture of a series"
+msgstr "Egy sorozat legjobb képe"
+
+msgid "There are similar pictures"
+msgstr "Vannak hozzá hasonló képek"
+
+msgid "The best of several similar pictures"
+msgstr "A hasonló képek közül a legjobb"

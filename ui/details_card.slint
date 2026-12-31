@@ -3,16 +3,8 @@
 
 import { Icons } from "icons.slint";
 import { Button, LineEdit } from "std-widgets.slint";
-import { InfoCard, LinkChip } from "info_card.slint";
+import { InfoCard, InfoRow, LinkChip } from "info_card.slint";
 import { Tr, Theme } from "tr.slint";
-
-// One line: a heading ("camera") or a label key with its value. The key is translated by Tr.info-label, so Rust only sends keys
-// and values.
-export struct InfoRow {
-    key: string,
-    value: string,
-    heading: bool,
-}
 
 export struct DetailRow {
     key: string,

@@ -1,6 +1,6 @@
 // The building blocks of the properties panel.
 
-import { Theme } from "tr.slint";
+import { Tr, Theme } from "tr.slint";
 
 
 // A rounded box of the properties panel with a title line.
@@ -21,6 +21,24 @@ export component InfoCard inherits Rectangle {
 
         @children
     }
+}
+
+// One line: a heading ("camera") or a label key with its value. The key is translated by Tr.info-label, so Rust only sends keys
+// and values.
+export struct InfoRow {
+    key: string,
+    value: string,
+    heading: bool,
+}
+
+// "Place: Tihany", or only a label or a value.
+export component InfoText inherits Text {
+    in property <InfoRow> entry;
+    text: root.entry.key == "translation" ? root.entry.value
+        : root.entry.value == "" ? Tr.info-label(root.entry.key) : Tr.info-label(root.entry.key) + ": " + root.entry.value;
+    color: Theme.foreground;
+    font-size: 11px;
+    wrap: word-wrap;
 }
 
 // A small rounded text button (copy, map services).

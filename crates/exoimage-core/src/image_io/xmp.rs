@@ -28,6 +28,23 @@ pub const HIERARCHICAL: Property =
 /// digiKam: "Places/Hungary/Budapest".
 pub const TAGS_LIST: Property =
     Property { prefix: "digiKam", space: "http://www.digikam.org/ns/1.0/", name: "TagsList" };
+const PHOTOSHOP: &str = "http://ns.adobe.com/photoshop/1.0/";
+/// Town, region and country, as words.
+pub const PLACE: [Property; 3] = [
+    Property { prefix: "photoshop", space: PHOTOSHOP, name: "City" },
+    Property { prefix: "photoshop", space: PHOTOSHOP, name: "State" },
+    Property { prefix: "photoshop", space: PHOTOSHOP, name: "Country" },
+];
+/// How the picture came into being, as an address of the IPTC (".../screenCapture").
+pub const SOURCE: Property = Property {
+    prefix: "Iptc4xmpExt",
+    space: "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+    name: "DigitalSourceType",
+};
+const GOOGLE_CAMERA: &str = "http://ns.google.com/photos/1.0/camera/";
+/// The same for all pictures of a series; and "1" in the best one.
+pub const SERIES: Property = Property { prefix: "GCamera", space: GOOGLE_CAMERA, name: "BurstID" };
+pub const SERIES_BEST: Property = Property { prefix: "GCamera", space: GOOGLE_CAMERA, name: "BurstPrimary" };
 /// Windows' own copy of the rating, in percent.
 pub const WINDOWS_RATING: Property =
     Property { prefix: "MicrosoftPhoto", space: "http://ns.microsoft.com/photo/1.0/", name: "Rating" };
@@ -71,6 +88,17 @@ pub fn values(doc: &Document, property: &Property) -> Vec<String> {
     }
     found.retain(|value| !value.is_empty());
     found
+}
+
+/// The texts in other languages, as ("en", text). The text for all languages, written once more under its own language, is none.
+pub fn translations(doc: &Document, property: &Property) -> Vec<(String, String)> {
+    let main = values(doc, property).into_iter().next().unwrap_or_default();
+    let elements = descriptions(doc).flat_map(|node| node.children()).filter(|n| is_element(property, n));
+    let items = elements.flat_map(list_items).filter_map(|item| {
+        let language = language(&item).filter(|language| *language != "x-default")?;
+        Some((language.to_string(), all_text(item)))
+    });
+    items.filter(|(_, text)| !text.is_empty() && *text != main).collect()
 }
 
 /// The XMP text with other values. None: it cannot be read, or not be changed.
