@@ -121,8 +121,7 @@ pub fn connect(ui: &MainWindow) {
     let weak = ui.as_weak();
     ui.on_compare_wheel(move |side, delta, ctrl, x, y| {
         let Some(ui) = weak.upgrade() else { return };
-        let steps =
-            with_state(|st| wheel_steps(&mut st.wheel_sum, &mut st.wheel_time, delta, Instant::now()));
+        let steps = with_state(|st| st.wheel.add(delta, wheel_notch(delta), Instant::now()));
         if steps == 0 {
             return;
         }

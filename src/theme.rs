@@ -57,10 +57,21 @@ mod qt {
     cpp! {{
         // Slint's menus are windows of their own. Those that open from now on let a little of what is behind them through,
         // and none of them ends below the screen.
+        // Wayland: when the system does not answer to a frame within 100 ms, Qt takes the window for hidden. A redraw that
+        // was asked for meanwhile stays "pending" when it is back, and Qt drops every later one because of it: nothing
+        // that is switched shows until the window gets another size. QWidget::update() goes another way, and the frame
+        // it draws frees the pending one.
         struct SeeThroughMenus : QObject {
             bool on = false;
             bool eventFilter(QObject *object, QEvent *event) override {
                 const QEvent::Type why = event->type();
+                if (why == QEvent::Expose && object->isWindowType() && static_cast<QWindow *>(object)->isExposed()
+                    && QGuiApplication::platformName().startsWith(QLatin1String("wayland"))) {
+                    const auto widgets = QApplication::topLevelWidgets();
+                    for (QWidget *widget : widgets) {
+                        if (widget->windowHandle() == object) widget->update();
+                    }
+                }
                 if ((why == QEvent::Show || why == QEvent::Move || why == QEvent::Resize) && object->isWidgetType()) {
                     auto *widget = static_cast<QWidget *>(object);
                     if (widget->isWindow() && widget->isVisible() && widget->windowType() == Qt::Popup) exo_keep_on_screen(widget, why);

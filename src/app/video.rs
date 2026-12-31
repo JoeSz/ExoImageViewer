@@ -499,6 +499,17 @@ fn no_picture() {
     }
 }
 
+/// The player or a format has come (settings, page "Status"): the video that could not be shown is opened once more.
+pub fn try_again(ui: &MainWindow) {
+    let refused =
+        with_state(|st| st.video.as_ref().filter(|view| view.refused).map(|view| view.path.clone()));
+    if let Some(path) = refused.filter(|_| ui.get_player_missing() && crate::video::is_available()) {
+        // (One that runs already does not see new formats.)
+        with_state(|st| st.running.player = None);
+        show(ui, path);
+    }
+}
+
 /// It cannot be shown: None: because the plugin or mpv is missing.
 fn refuse(ui: &MainWindow, why: Option<String>) {
     ui.set_loading(false);
@@ -512,11 +523,17 @@ fn refuse(ui: &MainWindow, why: Option<String>) {
         name
     });
     let t = tr(ui);
+    let formats = why.is_some() && crate::video::lacks_formats();
+    ui.set_formats_missing(formats);
+    ui.set_player_missing(
+        formats || (why.is_none() && crate::video::missing() == Some(crate::video::Missing::Library)),
+    );
     ui.set_canvas_message(match why {
         None if crate::video::missing() == Some(crate::video::Missing::Plugin) => {
             t.invoke_video_needs_plugin(name.into())
         }
         None => t.invoke_video_needs_mpv(name.into()),
+        Some(_) if formats => t.invoke_video_needs_formats(name.into()),
         Some(why) => t.invoke_load_failed(name.into(), why.into()),
     });
 }

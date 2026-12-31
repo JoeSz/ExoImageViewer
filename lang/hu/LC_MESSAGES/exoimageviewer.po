@@ -2529,8 +2529,8 @@ msgstr "Szélesség × magasság képpontban"
 msgid "Length"
 msgstr "Hossz"
 
-msgid "{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program."
-msgstr "{}: ez videó. A lejátszásához mpv kell, ami nincs telepítve. A Beállítások → Állapot oldalon ott van, hogyan szerezheted be; a \"Megnyitás ezzel\" más programban nyitja meg."
+msgid "{} is a video. Playing it needs mpv, which is not installed yet. The button below helps with that; \"Open with\" opens it in another program."
+msgstr "{}: ez videó. A lejátszásához mpv kell, ami még nincs telepítve. Az alábbi gomb segít benne; a \"Megnyitás ezzel\" más programban nyitja meg."
 
 msgid "There is no picture in it."
 msgstr "Nincs benne kép."
@@ -2556,8 +2556,8 @@ msgstr "nincs meg"
 msgid "found, but it does not start: {}"
 msgstr "megvan, de nem indul el: {}"
 
-msgid "Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\"."
-msgstr "A lapozás kihagyja a videókat. Telepítsd az \"mpv\" csomagot (Debian, Ubuntu, Mint: \"libmpv2\"), aztán \"Újraellenőrzés\"."
+msgid "Videos are left out when paging. They need the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"). If you install it by hand, click \"Check again\" afterwards."
+msgstr "A lapozás kihagyja a videókat. Az \"mpv\" csomag kell hozzájuk (Debian, Ubuntu, Mint: \"libmpv2\"). Ha kézzel telepíted, utána kattints az \"Újraellenőrzés\" gombra."
 
 msgid "Videos are left out when paging. The button loads the player (libmpv 0.42, LGPL) from the mpv project into the folder below. Or put libmpv-2.dll there yourself, then \"Check again\"."
 msgstr "A lapozás kihagyja a videókat. A gomb letölti a lejátszót (libmpv 0.42, LGPL) az mpv projekt oldaláról az alábbi mappába. Vagy tedd oda magad a libmpv-2.dll fájlt, aztán \"Újraellenőrzés\"."
@@ -4057,3 +4057,36 @@ msgstr "Vannak hozzá hasonló képek"
 
 msgid "The best of several similar pictures"
 msgstr "A hasonló képek közül a legjobb"
+
+msgid "{} cannot be played. Fedora leaves out some video formats, among them HEVC, which many phones record. The button below adds them."
+msgstr "{} nem játszható le. A Fedora kihagy néhány videóformátumot, köztük a HEVC-t, amilyet sok telefon készít. Az alábbi gomb pótolja őket."
+
+msgid "Add the formats…"
+msgstr "Formátumok pótlása…"
+
+msgid "Missing video formats"
+msgstr "Hiányzó videóformátumok"
+
+msgid "Fedora leaves out HEVC and others. They come from RPM Fusion, which is added to the package sources. The system asks for your password. By hand, in a terminal: {}"
+msgstr "A Fedora kihagyja a HEVC-t és még néhányat. Az RPM Fusion csomagforrásból jönnek, amit a telepítés hozzáad a rendszerhez. A rendszer elkéri a jelszavadat. Kézzel, terminálban: {}"
+
+msgid "Install mpv"
+msgstr "Az mpv telepítése"
+
+msgid "The system asks for your password. By hand, in a terminal: {}"
+msgstr "A rendszer elkéri a jelszavadat. Kézzel, terminálban: {}"
+
+msgid "Installing…"
+msgstr "Telepítés folyamatban…"
+
+msgid "Install"
+msgstr "Telepítés"
+
+msgid "Copy command"
+msgstr "Parancs másolása"
+
+msgid "Get mpv…"
+msgstr "Az mpv beszerzése…"
+
+msgid "The installation did not work. Try the command above in a terminal: there it says why."
+msgstr "A telepítés nem sikerült. Próbáld ki a fenti parancsot terminálban, ott kiírja az okát."

@@ -2529,8 +2529,8 @@ msgstr "Breite × Höhe in Pixeln"
 msgid "Length"
 msgstr "Länge"
 
-msgid "{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program."
-msgstr "{} ist ein Video. Zum Abspielen wird mpv benötigt, das nicht installiert ist. Unter Einstellungen → Status steht, wie Sie es bekommen; mit \"Öffnen mit\" öffnen Sie es in einem anderen Programm."
+msgid "{} is a video. Playing it needs mpv, which is not installed yet. The button below helps with that; \"Open with\" opens it in another program."
+msgstr "{} ist ein Video. Zum Abspielen wird mpv benötigt, das noch nicht installiert ist. Die Schaltfläche unten hilft dabei; mit \"Öffnen mit\" öffnen Sie es in einem anderen Programm."
 
 msgid "There is no picture in it."
 msgstr "Es enthält kein Bild."
@@ -2556,8 +2556,8 @@ msgstr "nicht gefunden"
 msgid "found, but it does not start: {}"
 msgstr "gefunden, startet aber nicht: {}"
 
-msgid "Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\"."
-msgstr "Videos werden beim Blättern ausgelassen. Installieren Sie das Paket \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\") und klicken Sie dann auf \"Erneut prüfen\"."
+msgid "Videos are left out when paging. They need the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"). If you install it by hand, click \"Check again\" afterwards."
+msgstr "Videos werden beim Blättern ausgelassen. Sie brauchen das Paket \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"). Wenn Sie es von Hand installieren, klicken Sie danach auf \"Erneut prüfen\"."
 
 msgid "Videos are left out when paging. The button loads the player (libmpv 0.42, LGPL) from the mpv project into the folder below. Or put libmpv-2.dll there yourself, then \"Check again\"."
 msgstr "Beim Blättern werden Videos ausgelassen. Die Schaltfläche lädt den Player (libmpv 0.42, LGPL) vom mpv-Projekt in den Ordner unten. Oder legen Sie libmpv-2.dll selbst dort ab und klicken auf „Erneut prüfen“."
@@ -4057,3 +4057,36 @@ msgstr "Es gibt ähnliche Bilder"
 
 msgid "The best of several similar pictures"
 msgstr "Das beste von mehreren ähnlichen Bildern"
+
+msgid "{} cannot be played. Fedora leaves out some video formats, among them HEVC, which many phones record. The button below adds them."
+msgstr "{} kann nicht abgespielt werden. Fedora lässt einige Videoformate weg, darunter HEVC, das viele Handys aufnehmen. Die Schaltfläche unten ergänzt sie."
+
+msgid "Add the formats…"
+msgstr "Formate ergänzen…"
+
+msgid "Missing video formats"
+msgstr "Fehlende Videoformate"
+
+msgid "Fedora leaves out HEVC and others. They come from RPM Fusion, which is added to the package sources. The system asks for your password. By hand, in a terminal: {}"
+msgstr "Fedora lässt HEVC und einige andere weg. Sie kommen von RPM Fusion, das als Paketquelle hinzugefügt wird. Das System fragt nach Ihrem Passwort. Von Hand, in einem Terminal: {}"
+
+msgid "Install mpv"
+msgstr "mpv installieren"
+
+msgid "The system asks for your password. By hand, in a terminal: {}"
+msgstr "Das System fragt nach Ihrem Passwort. Von Hand, in einem Terminal: {}"
+
+msgid "Installing…"
+msgstr "Wird installiert…"
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Copy command"
+msgstr "Befehl kopieren"
+
+msgid "Get mpv…"
+msgstr "mpv holen…"
+
+msgid "The installation did not work. Try the command above in a terminal: there it says why."
+msgstr "Die Installation hat nicht geklappt. Führen Sie den Befehl oben in einem Terminal aus, dort steht der Grund."

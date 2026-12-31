@@ -176,7 +176,9 @@ RAW photos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) are shown at once and can be
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin **Video player** plays them; it comes with the program and uses **mpv** of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether both were found and how to get mpv (on Windows a button there loads it, 55 MB), **Settings → Plugins** switches the plugin off.
+Videos (MP4, MKV, WebM, MOV, AVI and more) lie between the pictures of a folder. The plugin **Video player** plays them; it comes with the program and uses **mpv** of your system. Without the plugin or mpv, videos are left out when paging, and everything else stays as it is. **Settings → Status** shows whether both were found and how to get mpv: a button there installs it (Linux) or loads it (Windows, 55 MB). **Settings → Plugins** switches the plugin off.
+
+Fedora leaves out some kinds of video, among them HEVC, which many phones record. The program then says so, and a button adds them from the package source RPM Fusion.
 
 - When you page to a video, a still picture of it is seen at once. If you stay for a second, the video runs through quickly without sound: 30 places, four in a second. A video of up to 10 seconds simply plays. To switch that off: **Settings → File types**.
 - **Space** or a click on the video plays it from the start, with sound. **Space** or a click again pauses it. At the end it goes back to the start. The line at the lower edge of the picture goes to any place; the square goes back to the start.

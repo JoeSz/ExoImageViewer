@@ -35,6 +35,8 @@ struct Source {
     types: Vec<String>,
     /// None: it needs no library. Otherwise its place, if it is there.
     library: Option<Option<PathBuf>>,
+    /// The file name of that library.
+    needs: Option<String>,
 }
 
 static SOURCE: RwLock<Option<Arc<Source>>> = RwLock::new(None);
@@ -53,6 +55,7 @@ pub fn use_plugin(plugin: Option<&Plugin>) -> bool {
             folder: plugin.folder.clone(),
             types: player.types.iter().map(|ending| ending.to_lowercase()).collect(),
             library: player.library.as_ref().map(find),
+            needs: player.library.as_ref().map(|library| library.file().to_string()),
         })
     });
     let mut source = SOURCE.write().unwrap_or_else(PoisonError::into_inner);
@@ -75,6 +78,23 @@ pub fn missing() -> Option<Missing> {
         Some(source) if source.library == Some(None) => Some(Missing::Library),
         Some(_) => None,
     }
+}
+
+/// The file name of the library that the plugin needs.
+#[cfg(target_os = "linux")]
+pub fn library_name() -> Option<String> {
+    source()?.needs.clone()
+}
+
+/// The system plays only some of the usual video formats, and it is known what adds the others.
+#[cfg(target_os = "linux")]
+pub fn lacks_formats() -> bool {
+    !crate::packages::missing_formats().is_empty()
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn lacks_formats() -> bool {
+    false
 }
 
 /// The place of the library that is used.

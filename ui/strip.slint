@@ -23,6 +23,8 @@ export component FilmStrip inherits Rectangle {
     in-out property <length> side: 84px;
     // The strip leaves at least so much for the image.
     in property <length> most-side: 400px;
+    // How far a turn of the mouse wheel goes.
+    in property <float> wheel-factor: 3;
     callback chosen(int);
     callback seen(first: int, count: int);
     callback side-dragged();
@@ -100,7 +102,7 @@ export component FilmStrip inherits Rectangle {
             }
         }
         scroll-event(event) => {
-            root.go-to(root.goal - (event.delta-y + event.delta-x) * 3, false);
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * root.wheel-factor, false);
             accept
         }
     }
@@ -176,7 +178,7 @@ export component FilmStrip inherits Rectangle {
             self.slide();
         }
         scroll-event(event) => {
-            root.go-to(root.goal - (event.delta-y + event.delta-x) * 3, false);
+            root.go-to(root.goal - (event.delta-y + event.delta-x) * root.wheel-factor, false);
             accept
         }
     }

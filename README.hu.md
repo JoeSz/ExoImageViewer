@@ -72,7 +72,7 @@ A [kiadások oldalán](https://github.com/JoeSz/ExoImageViewer/releases/latest):
 
 - **Windows:** csomagold ki a `.zip`-et, és indítsd az `exoimageviewer.exe`-t. A külön letölthető `.exe` ugyanaz a program a bővítmények (videó, AI) nélkül.
 - **Linux:** csomagold ki a `.tar.gz`-t, és indítsd az `exoimageviewer`-t; az `exoimageviewer.app` és a `plugins` mappa maradjon mellette. A rendszerből
-  Qt 6.8 vagy újabb kell hozzá: kipróbálva Ubuntu 26.04, Debian 13, Fedora 44, openSUSE Tumbleweed és Arch alatt. Ha valami hiányzik,
+  Qt 6.8 vagy újabb kell hozzá: kipróbálva Ubuntu 26.04, Fedora 44 és Arch alatt. Ha valami hiányzik,
   egy ablak megmondja, mit kell telepíteni.
 - **AppImage:** csak arra az esetre, ha a normál program nem indul el; saját Qt-t hoz magával. Előbb futtathatóvá kell tenni (`chmod +x FÁJL`).
 - **Windows, macOS:** a fájlok nincsenek aláírva. A rendszer az első indításkor rákérdezhet; a Smart App Control a Windowson

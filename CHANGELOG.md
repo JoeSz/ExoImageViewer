@@ -2,6 +2,13 @@
 
 The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
 
+## 0.48.1
+
+- Linux: a button installs mpv when it is missing for videos. The system asks for the password; the command can also be copied.
+- Fedora: a video in a format that Fedora leaves out (HEVC of many phones) says so, and a button adds the formats.
+- Repaired: under Wayland the window could stop showing changes (folder tree, "Only the picture", thumbnails …) until another picture was opened.
+- Repaired: under Linux the mouse wheel turned several pictures at once. Now one notch is one picture, also with wheels that report finer steps.
+
 ## 0.48.0
 
 - The description card also shows what other programs have written into the picture: title and description in a second language, the names of the place, and whether the picture is one of a series.

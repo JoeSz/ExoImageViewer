@@ -293,6 +293,13 @@ fn create() -> Result<HexWindow, slint::PlatformError> {
     on!(on_scrolled, |window, by| change(window, |shown, lines| {
         shown.top = shown.top.saturating_add_signed(i64::from(by)).min(shown.last_top(lines));
     }));
+    on!(on_wheel, |window, delta| {
+        // Three lines for a notch.
+        let steps = with_state(|st| st.wheel.add(delta, wheel_notch(delta), Instant::now()));
+        if steps != 0 {
+            window.invoke_scrolled(-3 * steps);
+        }
+    });
     on!(on_scroll_to, |window, place| change(window, |shown, lines| {
         shown.top = (shown.last_top(lines) as f64 * f64::from(place)).round() as u64;
     }));

@@ -86,6 +86,7 @@ export component HexWindow inherits Window {
     callback sized();
     // Lines down (negative: up).
     callback scrolled(int);
+    callback wheel(length);
     callback scroll-to(float);
     // 0 start, 1 end of the file.
     callback jump(int);
@@ -467,7 +468,7 @@ export component HexWindow inherits Window {
                                 self.tell(true);
                             }
                             scroll-event(event) => {
-                                root.scrolled(event.delta-y > 0 ? -3 : event.delta-y < 0 ? 3 : 0);
+                                root.wheel(event.delta-y);
                                 accept
                             }
                         }
@@ -507,7 +508,7 @@ export component HexWindow inherits Window {
                                 self.follow();
                             }
                             scroll-event(event) => {
-                                root.scrolled(event.delta-y > 0 ? -3 : event.delta-y < 0 ? 3 : 0);
+                                root.wheel(event.delta-y);
                                 accept
                             }
                         }

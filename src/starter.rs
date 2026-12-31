@@ -8,6 +8,7 @@
 
 mod window;
 
+use crate::packages;
 use std::ffi::{CStr, CString};
 use std::fs::File;
 use std::io::{IsTerminal, Read};
@@ -39,7 +40,7 @@ pub fn main() {
         Err(problem) => problem,
     };
     let code = problem.code();
-    let help = Help::new(&problem, Language::of_user(), &|name| in_path(name), &known_to_pacman);
+    let help = Help::new(&problem, Language::of_user(), &packages::in_path, &known_to_pacman);
     if tell(&help) {
         // Everything is there now: once more from the start.
         let err = Command::new(&own).args(std::env::args_os().skip(1)).exec();
@@ -227,7 +228,7 @@ impl Help {
                         .into(),
                 );
                 text.push(names.join("  "));
-                command = install_command(names, has, known);
+                command = packages::install_command(names, has, known);
                 if command.is_empty() {
                     text.push(
                         language
@@ -281,103 +282,12 @@ impl Help {
 
     /// Ready to be pasted into a terminal.
     fn command_line(&self) -> String {
-        if self.command.is_empty() {
-            return String::new();
-        }
-        let words = self.command.iter().map(|word| {
-            let plain = word.chars().all(|c| c.is_ascii_alphanumeric() || "-_.+/:".contains(c));
-            if plain {
-                word.clone()
-            } else {
-                format!("'{word}'")
-            }
-        });
-        format!("sudo {}", words.collect::<Vec<_>>().join(" "))
+        packages::command_line(&self.command)
     }
 
-    /// Runs the command as the administrator. In a terminal the package manager asks its own questions.
     fn install(&self, in_terminal: bool) -> bool {
-        let mut command = Command::new(if in_terminal { "sudo" } else { "pkexec" });
-        command.args(&self.command);
-        if !in_terminal {
-            // Nobody can answer there.
-            command.arg(if self.command[0] == "pacman" { "--noconfirm" } else { "-y" }).stdin(Stdio::null());
-        }
-        command.status().is_ok_and(|status| status.success())
+        packages::install(&self.command, in_terminal).is_ok_and(|status| status.success())
     }
-}
-
-/// Empty when it is not known how to get them.
-fn install_command(
-    names: &[String],
-    has: &dyn Fn(&str) -> bool,
-    known: &dyn Fn(&str) -> bool,
-) -> Vec<String> {
-    let words = |list: &[&str]| list.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
-    if has("pacman") {
-        let mut packages: Vec<&str> = names.iter().filter_map(|name| arch_package(name)).collect();
-        packages.sort_unstable();
-        packages.dedup();
-        packages.retain(|package| known(package));
-        return if packages.is_empty() {
-            Vec::new()
-        } else {
-            [words(&["pacman", "-S", "--needed"]), words(&packages)].concat()
-        };
-    }
-    // Debian, Ubuntu, Mint. (Where a package got another name, as libqt6core6t64, apt still knows the old one.)
-    if has("apt") {
-        let mut packages: Vec<String> = names.iter().filter_map(|name| debian_package(name)).collect();
-        packages.sort_unstable();
-        packages.dedup();
-        return if packages.is_empty() { packages } else { [words(&["apt", "install"]), packages].concat() };
-    }
-    // These two find a package by the library in it.
-    for manager in ["dnf", "zypper"] {
-        if has(manager) {
-            let wanted = names.iter().map(|name| format!("{name}()(64bit)"));
-            return words(&[manager, "install"]).into_iter().chain(wanted).collect();
-        }
-    }
-    Vec::new()
-}
-
-fn arch_package(library: &str) -> Option<&'static str> {
-    [
-        ("libQt6Svg", "qt6-svg"),
-        ("libQt6", "qt6-base"),
-        ("libturbojpeg", "libjpeg-turbo"),
-        ("libjpeg", "libjpeg-turbo"),
-        ("libfontconfig", "fontconfig"),
-        ("libstdc++", "libstdc++"),
-        ("libgcc_s", "libgcc"),
-    ]
-    .iter()
-    .find(|(start, _)| library.starts_with(start))
-    .map(|(_, package)| *package)
-}
-
-/// "libQt6Widgets.so.6" is in "libqt6widgets6".
-fn debian_package(library: &str) -> Option<String> {
-    if let Some(part) = library.strip_prefix("libQt6").and_then(|rest| rest.strip_suffix(".so.6")) {
-        return Some(format!("libqt6{}6", part.to_lowercase()));
-    }
-    [("libfontconfig", "libfontconfig1"), ("libstdc++", "libstdc++6"), ("libgcc_s", "libgcc-s1")]
-        .iter()
-        .find(|(start, _)| library.starts_with(start))
-        .map(|(_, package)| (*package).to_string())
-}
-
-/// Whether pacman still knows a package under this name.
-fn known_to_pacman(package: &str) -> bool {
-    let answer =
-        Command::new("pacman").args(["-Si", package]).stdout(Stdio::null()).stderr(Stdio::null()).status();
-    answer.is_ok_and(|status| status.success())
-}
-
-fn in_path(name: &str) -> bool {
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|folder| folder.join(name).is_file()))
 }
 
 /// Tells it where the user is: in the terminal or in a window. True: installed, try again.
@@ -413,6 +323,13 @@ fn ask(language: Language) -> bool {
     let mut answer = String::new();
     std::io::stdin().read_line(&mut answer).is_ok()
         && matches!(answer.trim().chars().next(), Some('i' | 'I' | 'j' | 'J' | 'y' | 'Y'))
+}
+
+/// Whether pacman still knows a package under this name.
+fn known_to_pacman(package: &str) -> bool {
+    let answer =
+        Command::new("pacman").args(["-Si", package]).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    answer.is_ok_and(|status| status.success())
 }
 
 #[cfg(test)]

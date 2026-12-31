@@ -176,7 +176,9 @@ RAW-Fotos (CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG) erscheinen sofort und lassen 
 
 ## Videos
 
-Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung **Videoplayer** spielt sie ab. Sie gehört zum Programm und benutzt **mpv** aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob beides da ist und wie Sie mpv bekommen. Unter Windows lädt eine Schaltfläche es dort herunter (55 MB). Unter **Einstellungen → Erweiterungen** schalten Sie die Erweiterung aus.
+Videos (MP4, MKV, WebM, MOV, AVI und andere) liegen zwischen den Bildern eines Ordners. Die Erweiterung **Videoplayer** spielt sie ab. Sie gehört zum Programm und benutzt **mpv** aus Ihrem System. Ohne die Erweiterung oder ohne mpv werden Videos beim Blättern ausgelassen, alles andere bleibt, wie es ist. Unter **Einstellungen → Status** sehen Sie, ob beides da ist und wie Sie mpv bekommen. Eine Schaltfläche installiert es dort (Linux) oder lädt es herunter (Windows, 55 MB). Unter **Einstellungen → Erweiterungen** schalten Sie die Erweiterung aus.
+
+Fedora lässt einige Videoarten weg, darunter HEVC, das viele Handys aufnehmen. Das Programm sagt es dann, und eine Schaltfläche ergänzt sie aus der Paketquelle RPM Fusion.
 
 - Wenn Sie zu einem Video blättern, sehen Sie sofort ein Standbild. Bleiben Sie eine Sekunde dort, läuft das Video schnell und ohne Ton durch: 30 Stellen, vier pro Sekunde. Ein Video bis 10 Sekunden wird einfach abgespielt. Abschalten können Sie das unter **Einstellungen → Dateitypen**.
 - Die **Leertaste** oder ein Klick auf das Video spielt es von Anfang an mit Ton ab. Noch einmal **Leertaste** oder Klick: Pause. Am Ende springt es an den Anfang zurück. Mit der Linie am unteren Bildrand springen Sie an jede Stelle, das Quadrat führt zurück zum Anfang.

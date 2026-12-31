@@ -1,11 +1,14 @@
 // The "Status" tab of the settings: what the program takes from the system, whether it is there, and how to get it.
 
 use super::*;
+use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 thread_local! {
     /// mpv is being loaded: the sign to stop.
     static LOADING: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+    /// The package manager is at work.
+    static INSTALLING: Cell<bool> = const { Cell::new(false) };
 }
 
 const MPV_PAGE: &str = "https://github.com/mpv-player/mpv/releases";
@@ -15,6 +18,12 @@ pub fn connect_settings(window: &SettingsWindow) {
     window.on_mpv_load(load_mpv);
     window.on_mpv_stop(|| {
         LOADING.with_borrow(|loading| loading.iter().for_each(|stop| stop.store(true, Ordering::Relaxed)));
+    });
+    window.on_mpv_install(install_mpv);
+    window.on_mpv_copy(|| {
+        with_state(|st| {
+            let _ = st.clipboard.copy_text(&install_line());
+        });
     });
     window.on_status_copy(|| {
         let text = with_window(|window| {
@@ -45,6 +54,8 @@ pub fn connect_settings(window: &SettingsWindow) {
 
 fn check_again() {
     let Some(ui) = editors::window() else { return };
+    #[cfg(target_os = "linux")]
+    crate::packages::ask_again();
     let other = plugins::offer(&ui);
     look(&ui);
     if other {
@@ -56,6 +67,72 @@ fn check_again() {
             strip::follow(&ui, st);
         });
     }
+    video::try_again(&ui);
+}
+
+/// Linux: what installs mpv here, or with mpv the video formats that the system leaves out. Empty when nothing is missing
+/// or the package manager is not known.
+#[cfg(target_os = "linux")]
+fn install_commands() -> Vec<Vec<String>> {
+    use crate::packages;
+    match crate::video::missing() {
+        None => return packages::missing_formats(),
+        Some(crate::video::Missing::Plugin) => return Vec::new(),
+        Some(crate::video::Missing::Library) => {}
+    }
+    let names = [crate::video::library_name().unwrap_or_default()];
+    // (Not asked whether pacman knows it: that takes time, and mpv is in the main packages of Arch.)
+    let command = packages::install_command(&names, &packages::in_path, &|_| true);
+    if command.is_empty() {
+        Vec::new()
+    } else {
+        vec![command]
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn install_line() -> String {
+    crate::packages::command_lines(&install_commands())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn install_line() -> String {
+    String::new()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn install_mpv() {}
+
+/// Installs mpv or the formats; the system asks for the password itself. It goes on when the settings are closed.
+#[cfg(target_os = "linux")]
+fn install_mpv() {
+    let (Some(ui), commands) = (editors::window(), install_commands()) else { return };
+    if commands.is_empty() || INSTALLING.replace(true) {
+        return;
+    }
+    with_window(|window| {
+        window.set_mpv_installing(true);
+        window.set_mpv_problem(SharedString::new());
+    });
+    let work = move || crate::packages::install_all(&commands);
+    in_thread(&ui, work, |ui, result| {
+        INSTALLING.set(false);
+        check_again();
+        // (126: the user has closed the question for the password.)
+        let failed = match result {
+            Ok(status) => !status.success() && status.code() != Some(126),
+            Err(_) => true,
+        };
+        let problem = if failed && !install_commands().is_empty() {
+            tr(ui).invoke_status_text("install-failed".into(), SharedString::new())
+        } else {
+            SharedString::new()
+        };
+        with_window(|window| {
+            window.set_mpv_installing(false);
+            window.set_mpv_problem(problem);
+        });
+    });
 }
 
 /// Loads mpv into its folder, in the background; it goes on when the settings are closed.
@@ -165,6 +242,9 @@ fn fill(ui: &MainWindow, version: Option<Result<String, String>>) {
         if LOADING.with_borrow(Option::is_some) && window.get_mpv_percent() < 0 {
             window.set_mpv_percent(0);
         }
+        window.set_mpv_command(install_line().into());
+        window.set_mpv_formats(missing.is_none());
+        window.set_mpv_installing(INSTALLING.get());
         window.set_mpv_folder(folder.map(|folder| folder.display().to_string()).unwrap_or_default().into());
     });
 }

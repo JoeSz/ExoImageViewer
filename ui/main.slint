@@ -245,6 +245,7 @@ export component MainWindow inherits Window {
     in property <string> loading-text;
     // Wheel step factor of the properties panel.
     in property <float> sidebar-wheel-factor: 1;
+    in property <float> strip-wheel-factor: 3;
     // Nothing is open and nothing is being opened: the canvas shows the start page.
     in property <bool> start-page;
     property <bool> start-shown: root.start-page && !root.has-image && !root.loading;
@@ -255,6 +256,11 @@ export component MainWindow inherits Window {
         && abs((canvas-touch.mouse-y - canvas.height / 2) / 1px) < root.start-height / 2px;
     // Text in the middle of the canvas (no image, loading, error); empty = none.
     in property <string> canvas-message;
+    // The message is about a video that needs mpv: a button leads to where it is installed.
+    in property <bool> player-missing;
+    // It is not mpv, but the format of the video.
+    in property <bool> formats-missing;
+    callback get-player();
     in property <string> status-left;
     // The parts of `status-left` (empty: it is a message).
     in property <[StatusPart]> status-parts;
@@ -3650,6 +3656,16 @@ export component MainWindow inherits Window {
                     }
                 }
 
+                if root.player-missing && root.video-open && root.canvas-message != "" && !root.loading: Button {
+                    x: (parent.width - self.width) / 2;
+                    y: min(parent.height - self.height - 8px, parent.height / 2 + 50px);
+                    primary: true;
+                    text: root.formats-missing ? @tr("Add the formats…") : @tr("Get mpv…");
+                    clicked => {
+                        root.get-player();
+                    }
+                }
+
                 // All frames of an animation, as wide as the image area.
                 frames-slider := AnimationSlider {
                     y: parent.height - self.height;
@@ -4508,6 +4524,7 @@ export component MainWindow inherits Window {
                 count: root.strip-count;
                 current: root.strip-current;
                 side <=> root.strip-side;
+                wheel-factor: root.strip-wheel-factor;
                 most-side: max(48px, min(400px, self.height + canvas.height - 160px));
                 chosen(place) => {
                     root.strip-chosen(place);

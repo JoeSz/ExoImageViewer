@@ -429,10 +429,13 @@ export global Tr {
 
     // Videos (task 49).
     public pure function video-needs-mpv(name: string) -> string {
-        @tr("{} is a video. Playing it needs mpv, which is not installed. Settings → Status says how to get it; \"Open with\" opens it in another program.", name)
+        @tr("{} is a video. Playing it needs mpv, which is not installed yet. The button below helps with that; \"Open with\" opens it in another program.", name)
     }
     public pure function video-needs-plugin(name: string) -> string {
         @tr("{} is a video. The plugin that plays videos is switched off or missing, see Settings → Plugins. \"Open with\" opens it in another program.", name)
+    }
+    public pure function video-needs-formats(name: string) -> string {
+        @tr("{} cannot be played. Fedora leaves out some video formats, among them HEVC, which many phones record. The button below adds them.", name)
     }
     public pure function video-without-picture() -> string {
         @tr("There is no picture in it.")
@@ -528,9 +531,10 @@ export global Tr {
             : key == "unusable" ? @tr("found, but it does not start: {}", detail)
             : key == "video-off" ? @tr("The plugin \"Video player\" is switched off: Settings → Plugins.")
             : key == "video-absent" ? @tr("The plugin \"Video player\" is missing. Its folder \"video-player\" belongs into the folder \"plugins\" beside the program; the download of the program contains it.")
-            : key == "mpv-linux" ? @tr("Videos are left out when paging. Install the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"), then \"Check again\".")
+            : key == "mpv-linux" ? @tr("Videos are left out when paging. They need the package \"mpv\" (Debian, Ubuntu, Mint: \"libmpv2\"). If you install it by hand, click \"Check again\" afterwards.")
             : key == "mpv-windows" ? @tr("Videos are left out when paging. The button loads the player (libmpv 0.42, LGPL) from the mpv project into the folder below. Or put libmpv-2.dll there yourself, then \"Check again\".")
             : key == "mpv-macos" ? @tr("Videos are left out when paging. Install mpv with Homebrew (brew install mpv), then \"Check again\".")
+            : key == "install-failed" ? @tr("The installation did not work. Try the command above in a terminal: there it says why.")
             : key == "spectacle-help" ? @tr("On KDE the monitors and windows are photographed with Spectacle: install the package \"spectacle\".")
             : detail
     }

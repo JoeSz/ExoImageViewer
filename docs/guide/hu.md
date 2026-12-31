@@ -177,7 +177,9 @@ A **Kockák mentése képként…** fordítva működik: minden kockából kül�
 
 ## Videók
 
-A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Videólejátszó** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. Windowson ott egy gomb le is tölti (55 MB). A bővítményt a **Beállítások → Bővítmények** oldalon kapcsolhatod ki.
+A videók (MP4, MKV, WebM, MOV, AVI és mások) a mappa képei között vannak. A **Videólejátszó** bővítmény játssza le őket: a programmal együtt jön, és a rendszered **mpv** lejátszóját használja. A bővítmény vagy az mpv nélkül a lapozás kihagyja a videókat, minden más ugyanúgy működik. A **Beállítások → Állapot** oldal mutatja, hogy mindkettő megvan-e, és hogyan szerezheted be az mpv-t. Ott egy gomb telepíti (Linux) vagy letölti (Windows, 55 MB). A bővítményt a **Beállítások → Bővítmények** oldalon kapcsolhatod ki.
+
+A Fedora néhány videófajtát kihagy, például a HEVC-t, amilyet sok telefon készít. A program ilyenkor szól, és egy gomb pótolja őket az RPM Fusion csomagforrásból.
 
 - Ha egy videóra lapozol, azonnal látszik belőle egy állókép. Ha egy másodpercig ott maradsz, a videó hang nélkül gyorsan végigpörög: 30 hely, másodpercenként négy. A legfeljebb 10 másodperces videó egyszerűen lefut. Kikapcsolni a **Beállítások → Fájltípusok** oldalon lehet.
 - A **szóköz** vagy egy kattintás a videóra az elejétől játssza le, hanggal. Újabb **szóköz** vagy kattintás: szünet. A végén visszaugrik az elejére. A kép alján lévő sávval bárhová ugorhatsz, a négyzet visszavisz az elejére.

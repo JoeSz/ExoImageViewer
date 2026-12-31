@@ -207,8 +207,7 @@ struct AppState {
     /// Last mouse position over the canvas, in physical pixels.
     pointer: Option<(f64, f64)>,
     /// Touchpad scrolling arrives in small pieces; they are added up to whole steps.
-    wheel_sum: f32,
-    wheel_time: Instant,
+    wheel: WheelSteps,
     /// Colour picker: the colour in the colour window, and whether it is held (a click on the image).
     picker_color: Option<[u8; 4]>,
     picker_frozen: bool,
@@ -426,8 +425,16 @@ pub fn run(
     strip::connect(&ui, &settings);
     tree::connect(&ui, &settings);
     ui.set_show_hud_position(settings.hud_position);
-    // Qt's wheel step in a scroll area is small compared with a web page.
-    ui.set_sidebar_wheel_factor(if cfg!(target_os = "linux") { 3.75 } else { 1.0 });
+    // The step of the wheel in the panel and in the strip: about that of a web page, whatever a notch is here.
+    let fine = wheel_notch(15.0) == 15.0;
+    ui.set_sidebar_wheel_factor(if fine {
+        3.75
+    } else if cfg!(target_os = "linux") {
+        0.75
+    } else {
+        1.0
+    });
+    ui.set_strip_wheel_factor(if !fine && cfg!(target_os = "linux") { 1.5 } else { 3.0 });
     ui.set_show_hud_date(settings.hud_date);
     let wallpaper_modes = crate::wallpaper::modes(crate::wallpaper::desktop());
     let flags: Vec<bool> = crate::wallpaper::ALL_MODES.iter().map(|m| wallpaper_modes.contains(m)).collect();
@@ -468,8 +475,7 @@ pub fn run(
             changing: None,
             press: None,
             pointer: None,
-            wheel_sum: 0.0,
-            wheel_time: Instant::now(),
+            wheel: WheelSteps::default(),
             picker_color: None,
             picker_frozen: false,
             zoom_label: String::new(),
@@ -1039,6 +1045,7 @@ fn connect_callbacks(ui: &MainWindow) {
     }));
     ui.on_open_browser(action(ui, open_browser));
     ui.on_open_settings(when_free(ui, |ui| options::open(ui, "")));
+    ui.on_get_player(when_free(ui, |ui| options::open(ui, "status")));
 
     // The keys 1 to 9: 100 % to 900 %; 0: the whole image.
     let weak = ui.as_weak();
@@ -3489,11 +3496,24 @@ fn change_view(ui: &MainWindow, mode: FitMode, f: impl FnOnce(&mut ViewState)) {
     });
 }
 
-/// A classic mouse wheel notch is 120 (Windows, X11). On Wayland Qt may pass a notch as a pixel value instead
-/// (e.g. 15 or 48), and a touchpad sends many small values.
+/// What the scrolling of a PDF counts with.
 const WHEEL_NOTCH: f32 = 120.0;
-/// Values at least this big come from a wheel notch: every such event is one step on its own.
+/// Smaller values come from a touchpad.
 const WHEEL_EVENT_MIN: f32 = 10.0;
+
+/// How much one notch of the mouse wheel is here. Slint gives 60 on Windows and macOS. Qt gives 120 on Wayland, and a wheel
+/// with a fine resolution sends that in pieces (eight times 15: joe's laptop, 2026-12-31). On X11 a whole notch is 15 pixels
+/// (libinput), with an older driver 120; the small values of a touchpad count as on Wayland.
+fn wheel_notch(delta: f32) -> f32 {
+    if !cfg!(target_os = "linux") {
+        60.0
+    } else if (WHEEL_EVENT_MIN..60.0).contains(&delta.abs()) && std::env::var_os("WAYLAND_DISPLAY").is_none()
+    {
+        15.0
+    } else {
+        120.0
+    }
+}
 
 fn wheel(ui: &MainWindow, delta: f32, ctrl: bool, shift: bool, x: f32, y: f32) {
     // The setting swaps the two.
@@ -3517,7 +3537,7 @@ fn wheel(ui: &MainWindow, delta: f32, ctrl: bool, shift: bool, x: f32, y: f32) {
         }
         return;
     }
-    let steps = with_state(|st| wheel_steps(&mut st.wheel_sum, &mut st.wheel_time, delta, Instant::now()));
+    let steps = with_state(|st| st.wheel.add(delta, wheel_notch(delta), Instant::now()));
     // A video: Shift jumps ten seconds, Ctrl a minute; down is on, as with the files. There is nothing to zoom, so the
     // wheel alone always goes to the next file.
     if ui.get_video_open() {
@@ -3557,23 +3577,35 @@ fn zoom_steps_per_notch(view: &ViewState) -> i32 {
     }
 }
 
-/// Turns one wheel event into whole steps (positive = wheel up). A notch-sized event is one step (several only
-/// for a really large value, e.g. 240 = two notches at once); small touchpad values are added up until they make
-/// a notch. A pause or a change of direction starts a new sum.
-fn wheel_steps(sum: &mut f32, last: &mut Instant, delta: f32, now: Instant) -> i32 {
-    if now.duration_since(*last) > Duration::from_millis(300) || *sum * delta < 0.0 {
-        *sum = 0.0;
+/// Turns the wheel events into whole steps.
+#[derive(Default)]
+struct WheelSteps {
+    sum: f32,
+    /// Those of this turn that were given already.
+    done: i32,
+    last: Option<Instant>,
+}
+
+impl WheelSteps {
+    /// The steps that this event brings (positive = wheel up). A turn of the wheel gives its first step at once, the next
+    /// ones as the notches come together, however many pieces they are sent in. The small values of a touchpad have to make
+    /// half a notch first. A pause or a change of direction starts a new turn.
+    fn add(&mut self, delta: f32, notch: f32, now: Instant) -> i32 {
+        let pause = self.last.is_none_or(|last| now.duration_since(last) > Duration::from_millis(300));
+        if pause || self.sum * delta < 0.0 {
+            (self.sum, self.done) = (0.0, 0);
+        }
+        self.last = Some(now);
+        self.sum += delta;
+        let mut steps = (self.sum / notch).round() as i32;
+        if steps == 0 && delta.abs() >= WHEEL_EVENT_MIN {
+            steps = delta.signum() as i32;
+        }
+        // (Never back within a turn: the first step may have come before its notch was full.)
+        let new = if delta < 0.0 { (steps - self.done).min(0) } else { (steps - self.done).max(0) };
+        self.done += new;
+        new
     }
-    *last = now;
-    if delta.abs() >= WHEEL_EVENT_MIN {
-        *sum = 0.0;
-        let notches = (delta.abs() / WHEEL_NOTCH).round().max(1.0) as i32;
-        return notches * delta.signum() as i32;
-    }
-    *sum += delta;
-    let steps = (*sum / (WHEEL_NOTCH / 2.0)).trunc() as i32;
-    *sum -= steps as f32 * (WHEEL_NOTCH / 2.0);
-    steps
 }
 
 /// Mouse like in the old JSImageViewer: left (or middle) = move the image, right drag = selection, right click
@@ -4604,23 +4636,60 @@ mod tests {
     #[test]
     fn wheel_every_notch_is_a_step() {
         let base = Instant::now();
-        let (mut sum, mut last) = (0.0, base);
-        let slow = |i: u64| base + Duration::from_secs(i);
-        // Wayland style small notches, slow: every one counts (this was the bug: they were summed and lost).
-        for i in 1..=3 {
-            assert_eq!(wheel_steps(&mut sum, &mut last, -15.0, slow(i)), -1);
+        let at = |ms: u64| base + Duration::from_millis(ms);
+        // Whole notches, slow and fast, on every system.
+        for notch in [15.0, 60.0, 120.0] {
+            let mut wheel = WheelSteps::default();
+            for i in 0..4 {
+                assert_eq!(wheel.add(-notch, notch, at(i * 1000)), -1);
+            }
+            for i in 0..4 {
+                assert_eq!(wheel.add(notch, notch, at(5000 + i * 30)), 1);
+            }
+            assert_eq!(wheel.add(2.0 * notch, notch, at(5150)), 2);
+            assert_eq!(wheel.add(-notch, notch, at(5160)), -1, "the other way at once");
         }
-        // Classic notches, fast.
-        let now = base + Duration::from_secs(10);
-        assert_eq!(wheel_steps(&mut sum, &mut last, 120.0, now), 1);
-        assert_eq!(wheel_steps(&mut sum, &mut last, 120.0, now), 1);
-        assert_eq!(wheel_steps(&mut sum, &mut last, 240.0, now), 2);
         // Touchpad: small values add up to one step.
-        let mut steps = 0;
-        for _ in 0..30 {
-            steps += wheel_steps(&mut sum, &mut last, 3.0, now);
-        }
-        assert_eq!(steps, 1);
+        let mut wheel = WheelSteps::default();
+        assert_eq!((0..30).map(|i| wheel.add(3.0, 120.0, at(i * 10))).sum::<i32>(), 1);
+    }
+
+    /// As measured on a laptop with Wayland: three notches of a wheel that sends each in pieces of 15.
+    #[test]
+    fn wheel_with_a_fine_resolution() {
+        let base = Instant::now();
+        let mut wheel = WheelSteps::default();
+        let mut turn = |events: &[(u64, f32)]| {
+            events
+                .iter()
+                .map(|(ms, delta)| wheel.add(*delta, 120.0, base + Duration::from_millis(*ms)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(turn(&[(1721, -30.0), (1780, -15.0), (1851, -15.0), (1851, -45.0)]), [-1, 0, 0, 0]);
+        let second = [
+            (2430, -30.0),
+            (2482, -15.0),
+            (2539, -15.0),
+            (2559, -15.0),
+            (2563, -15.0),
+            (2572, -15.0),
+            (2579, -15.0),
+        ];
+        assert_eq!(turn(&second).iter().sum::<i32>(), -1);
+        let third = [
+            (3328, -30.0),
+            (3425, -15.0),
+            (3477, -15.0),
+            (3491, -15.0),
+            (3497, -15.0),
+            (3508, -15.0),
+            (3557, -15.0),
+            (3558, -15.0),
+        ];
+        assert_eq!(turn(&third).iter().sum::<i32>(), -1);
+        // Turned on without a pause: a step for every notch.
+        let fast: Vec<(u64, f32)> = (0..40).map(|i| (9000 + i * 8, -15.0)).collect();
+        assert_eq!(turn(&fast).iter().sum::<i32>(), -5);
     }
 
     #[test]

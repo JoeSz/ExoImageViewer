@@ -72,7 +72,7 @@ Auf der [Seite der Veröffentlichungen](https://github.com/JoeSz/ExoImageViewer/
 
 - **Windows:** `.zip` entpacken und `exoimageviewer.exe` starten. Die einzelne `.exe` ist dasselbe Programm ohne die Erweiterungen (Videos, KI).
 - **Linux:** `.tar.gz` entpacken und `exoimageviewer` starten; `exoimageviewer.app` und `plugins` müssen daneben bleiben. Es braucht Qt 6.8
-  oder neuer aus dem System: ausprobiert unter Ubuntu 26.04, Debian 13, Fedora 44, openSUSE Tumbleweed und Arch. Fehlt etwas, sagt ein
+  oder neuer aus dem System: ausprobiert unter Ubuntu 26.04, Fedora 44 und Arch. Fehlt etwas, sagt ein
   Fenster, was zu installieren ist.
 - **AppImage:** nur für den Fall, dass das normale Programm nicht startet; es bringt sein eigenes Qt mit. Zuerst ausführbar machen (`chmod +x DATEI`).
 - **Windows, macOS:** Die Dateien sind nicht signiert. Das System kann beim ersten Start nachfragen; Windows mit Smart App Control

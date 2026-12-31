@@ -170,12 +170,19 @@ component StatusLine inherits VerticalLayout {
     Line { }
 }
 
-// Windows: loading mpv, or the folder to put it into by hand.
+// Windows: loading mpv, or the folder to put it into by hand. Linux: installing it with the package manager of the system.
 component MpvLoad inherits VerticalLayout {
     in property <string> folder;
     in property <string> size;
     in property <int> percent;
     in property <string> problem;
+    // Linux: the command, also for the terminal.
+    in property <string> command;
+    // It does not install mpv, but the formats that the system leaves out.
+    in property <bool> formats;
+    in property <bool> installing;
+    callback install();
+    callback copy();
     callback load();
     callback stop();
     callback open-folder();
@@ -195,8 +202,28 @@ component MpvLoad inherits VerticalLayout {
             }
         }
     }
+    if root.command != "": Setting {
+        name: root.formats ? @tr("Missing video formats") : @tr("Install mpv");
+        what: root.formats
+            ? @tr("Fedora leaves out HEVC and others. They come from RPM Fusion, which is added to the package sources. The system asks for your password. By hand, in a terminal: {}", root.command)
+            : @tr("The system asks for your password. By hand, in a terminal: {}", root.command);
+        Button {
+            primary: !root.installing;
+            enabled: !root.installing;
+            text: root.installing ? @tr("Installing…") : @tr("Install");
+            clicked => {
+                root.install();
+            }
+        }
+        Button {
+            text: @tr("Copy command");
+            clicked => {
+                root.copy();
+            }
+        }
+    }
     if root.problem != "": Hint {
-        text: @tr("Not loaded: {}", root.problem);
+        text: root.command != "" ? root.problem : @tr("Not loaded: {}", root.problem);
         bad: true;
     }
     if root.folder != "": PlaceLine {
@@ -415,6 +442,12 @@ export component SettingsWindow inherits Window {
     // -1: nothing is being loaded.
     in property <int> mpv-percent: -1;
     in property <string> mpv-problem;
+    // Linux: the command that installs it ("": nothing to do, or not known).
+    in property <string> mpv-command;
+    in property <bool> mpv-formats;
+    in property <bool> mpv-installing;
+    callback mpv-install();
+    callback mpv-copy();
     callback mpv-load();
     callback mpv-stop();
     callback status-check();
@@ -841,6 +874,15 @@ export component SettingsWindow inherits Window {
                     size: root.mpv-size;
                     percent: root.mpv-percent;
                     problem: root.mpv-problem;
+                    command: root.mpv-command;
+                    formats: root.mpv-formats;
+                    installing: root.mpv-installing;
+                    install => {
+                        root.mpv-install();
+                    }
+                    copy => {
+                        root.mpv-copy();
+                    }
                     load => {
                         root.mpv-load();
                     }
@@ -1142,6 +1184,15 @@ export component SettingsWindow inherits Window {
                 size: root.mpv-size;
                 percent: root.mpv-percent;
                 problem: root.mpv-problem;
+                command: root.mpv-command;
+                formats: root.mpv-formats;
+                installing: root.mpv-installing;
+                install => {
+                    root.mpv-install();
+                }
+                copy => {
+                    root.mpv-copy();
+                }
                 load => {
                     root.mpv-load();
                 }

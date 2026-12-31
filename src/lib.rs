@@ -59,6 +59,8 @@ mod model_program;
 mod models;
 mod outline;
 mod own_buttons;
+#[cfg(target_os = "linux")]
+mod packages;
 mod pdf;
 mod plugins;
 mod prefetch;
