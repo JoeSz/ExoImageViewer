@@ -45,7 +45,7 @@ The headings lead to the detailed description in the [user guide](docs/guide/en.
 | **[Screenshots](docs/guide/en.md#screenshots)** | All monitors in their real pixels, a window, an area, a series; ready next to the clock |
 | **[Encrypting and hiding](docs/guide/en.md#encrypt-and-hide)** | Files and folders with a password (format age), files hidden in pictures; encrypted pictures are shown and edited, decrypted only in the memory |
 | **[Files](docs/guide/en.md#files-other-programs-small-helpers)** | Ten favourite folders with one key, rename, trash, “Open with”, [printing](docs/guide/en.md#printing) with a preview, wallpaper, the bytes of a file |
-| **[Settings](docs/guide/en.md#the-settings-page-by-page)** | Toolbar, buttons of your own, skins, file types, plugins |
+| **[Settings](docs/guide/en.md#the-settings-page-by-page)** | Toolbar, buttons of your own, skins, size of the letters, an icon beside the clock, file types, plugins |
 
 ## How fast is it?
 

@@ -56,8 +56,8 @@ one-color = true          # alle Symbole des Skins werden in der Textfarbe gezei
   Programms, `[own-colors."midnight".dark]` mit denselben Namen wie hier, und wird nie in den Skin geschrieben.
 - Einen unbekannten Schlüssel übergeht das Programm. Ein Skin mit zu neuer `api` wird nicht verwendet, und die Einstellungen sagen das.
 
-Unter Linux bekommen auch Schaltflächen, Felder und Menüs die Farben des Skins. Unter Windows und macOS behalten sie die hellen oder dunklen Farben des Systems,
-alles andere bekommt die des Skins.
+Auch Schaltflächen und Menüs bekommen die Farben des Skins, unter Linux zusätzlich die Felder. Unter Windows und macOS behalten die Felder die hellen oder
+dunklen Farben des Systems.
 
 ## Symbole
 

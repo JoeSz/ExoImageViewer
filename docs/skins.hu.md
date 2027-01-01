@@ -56,8 +56,7 @@ one-color = true          # a skin minden ikonja a szöveg színével rajzolódi
   `[own-colors."midnight".dark]` alatt, ugyanezekkel a nevekkel, és sosem íródik be a skinbe.
 - Az ismeretlen kulcsot a program figyelmen kívül hagyja. A túl új `api` számú skint nem használja, és ezt a beállításokban kiírja.
 
-Linuxon a gombok, a mezők és a menük is a skin színeit kapják. Windowson és macOS-en ezek a rendszer világos vagy sötét színeit tartják meg, minden más
-a skinét kapja.
+A gombok és a menük is a skin színeit kapják, Linuxon a mezők is. Windowson és macOS-en a mezők a rendszer világos vagy sötét színeit tartják meg.
 
 ## Ikonok
 

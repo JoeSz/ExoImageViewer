@@ -45,7 +45,7 @@ A címek a [használati útmutató](docs/guide/hu.md) részletes leírásához v
 | **[Képernyőkép](docs/guide/hu.md#képernyőkép)** | Az összes monitor valódi képpontokban, egy ablak, egy terület, egy sorozat; készenlétben az óra mellett |
 | **[Titkosítás és rejtés](docs/guide/hu.md#titkosítás-és-rejtés)** | Fájlok és mappák jelszóval (age formátum), fájlok képekbe rejtve; a titkosított képek nézhetők és szerkeszthetők, visszafejtve csak a memóriában vannak |
 | **[Fájlok](docs/guide/hu.md#fájlok-más-programok-apró-segítségek)** | Tíz kedvenc mappa egy billentyűvel, átnevezés, Kuka, „Megnyitás ezzel”, [nyomtatás](docs/guide/hu.md#nyomtatás) előnézettel, háttérkép, egy fájl bájtjai |
-| **[Beállítások](docs/guide/hu.md#a-beállítások-oldalanként)** | Eszköztár, saját gombok, skinek, fájltípusok, bővítmények |
+| **[Beállítások](docs/guide/hu.md#a-beállítások-oldalanként)** | Eszköztár, saját gombok, skinek, betűméret, ikon az óra mellett, fájltípusok, bővítmények |
 
 ## Mennyire gyors?
 

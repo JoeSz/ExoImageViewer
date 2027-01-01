@@ -56,8 +56,8 @@ one-color = true          # all icons of the skin are drawn in the colour of the
   `[own-colors."midnight".dark]` with the same names as here, and never written into the skin.
 - A key that the program does not know is ignored. A skin with an `api` that is too new is not used, and the settings say so.
 
-On Linux the buttons, fields and menus take the colours of the skin, too. On Windows and macOS they keep the light or dark colours of the system, and
-everything else takes those of the skin.
+The buttons and menus take the colours of the skin, too, on Linux also the fields. On Windows and macOS the fields keep the light or dark colours of the
+system.
 
 ## Icons
 

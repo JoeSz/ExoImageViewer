@@ -45,7 +45,7 @@ Die Überschriften führen zur ausführlichen Beschreibung im [Benutzerhandbuch]
 | **[Bildschirmfotos](docs/guide/de.md#bildschirmfotos)** | Alle Monitore in ihren echten Pixeln, ein Fenster, ein Bereich, eine Serie; bereit neben der Uhr |
 | **[Verschlüsseln und verstecken](docs/guide/de.md#verschlüsseln-und-verstecken)** | Dateien und Ordner mit Passwort (Format age), Dateien in Bildern versteckt; verschlüsselte Bilder lassen sich ansehen und bearbeiten, entschlüsselt nur im Arbeitsspeicher |
 | **[Dateien](docs/guide/de.md#dateien-andere-programme-kleine-helfer)** | Zehn Lieblingsordner mit einer Taste, umbenennen, Papierkorb, „Öffnen mit“, [Drucken](docs/guide/de.md#drucken) mit Vorschau, Hintergrundbild, die Bytes einer Datei |
-| **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Werkzeugleiste, eigene Schaltflächen, Skins, Dateitypen, Erweiterungen |
+| **[Einstellungen](docs/guide/de.md#die-einstellungen-seite-für-seite)** | Werkzeugleiste, eigene Schaltflächen, Skins, Schriftgröße, Symbol neben der Uhr, Dateitypen, Erweiterungen |
 
 ## Wie schnell ist er?
 
