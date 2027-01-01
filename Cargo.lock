@@ -2189,8 +2189,10 @@ dependencies = [
 
 [[package]]
 name = "exocommon"
-version = "0.6.2"
+version = "0.8.2"
 dependencies = [
+ "exocommon-own-menus",
+ "exocommon-place",
  "flate2",
  "serde",
  "toml 1.2.3+spec-1.1.0",
@@ -2199,7 +2201,18 @@ dependencies = [
 
 [[package]]
 name = "exocommon-build"
-version = "0.6.2"
+version = "0.8.2"
+
+[[package]]
+name = "exocommon-own-menus"
+version = "0.7.2"
+
+[[package]]
+name = "exocommon-place"
+version = "0.8.2"
+dependencies = [
+ "toml 1.2.3+spec-1.1.0",
+]
 
 [[package]]
 name = "exoimage-core"
@@ -2243,7 +2256,7 @@ dependencies = [
 
 [[package]]
 name = "exoimageviewer"
-version = "0.49.0"
+version = "0.50.0"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -3342,8 +3355,6 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-winit"
 version = "1.19.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -3351,6 +3362,7 @@ dependencies = [
  "block2 0.6.2",
  "bytemuck",
  "cfg_aliases",
+ "exocommon-own-menus",
  "futures",
  "glutin",
  "glutin-winit",
@@ -5485,7 +5497,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.101.0",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -7500,7 +7512,7 @@ version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6f621388fa1ef631c2d6e6349da3c850ef3a06df6b8c883b4ae7073046cde8e"
 dependencies = [
- "skrifa 0.49.0",
+ "skrifa 0.50.0",
  "yazi",
  "zeno",
 ]
@@ -8853,7 +8865,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]

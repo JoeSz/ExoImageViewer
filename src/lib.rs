@@ -84,6 +84,7 @@ mod sealed;
 mod settings;
 mod shared_models;
 mod single_instance;
+mod storage;
 mod theme;
 mod thumbs;
 mod toolbar;
@@ -188,6 +189,7 @@ pub extern "C" fn exoimageviewer_main() -> i32 {
 pub fn main() -> anyhow::Result<()> {
     exocommon::own_menus();
     memory::give_back_large_blocks();
+    storage::wait_for_the_one_before();
     let passwords = sealed::from_input();
     let started = std::time::Instant::now();
     if app::timing() {
@@ -245,6 +247,9 @@ pub fn main() -> anyhow::Result<()> {
     } else {
         None
     };
+    // (Only now: a start that only hands over its file moves nothing.)
+    storage::begin();
+    let settings = settings::Settings::load();
     if let Some(passwords) = passwords {
         sealed::hand_over(&passwords);
     }
@@ -254,7 +259,12 @@ pub fn main() -> anyhow::Result<()> {
         None if cli.standby => app::StartTask::StandBy,
         None => app::StartTask::Screenshot(screenshot),
     };
-    app::run(settings, cli.file, listener, task, started)
+    app::run(settings, cli.file, listener, task, started)?;
+    storage::end();
+    if let Some(file) = app::starts_again() {
+        storage::start_again(file.as_deref())?;
+    }
+    Ok(())
 }
 
 fn picture_from_stdin(size: &str) -> anyhow::Result<image::RgbaImage> {

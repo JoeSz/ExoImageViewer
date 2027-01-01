@@ -33,14 +33,14 @@ pub const SECRET: &str = "secret-files";
 /// Those of this project: on until the user switches them off. All others are off until they are switched on.
 const OWN: [&str; 9] = [VIDEOS, IMAGE_AI, DOCUMENTS, LAYERS, TEXTS, ASSISTANT, IMAGE_EDIT, CLOUD, SECRET];
 
-/// The one where the user puts plugins: beside the settings.
+/// The one where the user puts plugins: with the settings.
 pub fn own_folder() -> Option<PathBuf> {
     own_folder_of("plugins")
 }
 
 /// The same for `kind`: "plugins" or "skins".
 pub fn own_folder_of(kind: &str) -> Option<PathBuf> {
-    Some(crate::settings::Settings::path().parent()?.join(kind))
+    Some(crate::storage::settings(kind))
 }
 
 /// Beside the program (for the AppImage: beside the file and inside it; in the app of macOS: with its other files).

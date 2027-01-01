@@ -520,6 +520,14 @@ export component MainWindow inherits Window {
     in property <int> strip-current;
     callback strip-toggled();
     callback strip-seen(int, int);
+    // It is still to be seen while it slides out; then `strip-gone`.
+    out property <bool> strip-there: strip-slide.shown;
+    callback strip-gone();
+    changed strip-there => {
+        if (!root.strip-there) {
+            root.strip-gone();
+        }
+    }
     callback strip-side-dragged();
     callback strip-side-chosen();
     callback strip-chosen(int);
@@ -836,14 +844,14 @@ export component MainWindow inherits Window {
     // The menu shortcuts come before the text fields in Slint, so they are switched off where they would take
     // letters, Delete or Ctrl+V away from one.
     property <bool> menu-keys: !root.modal;
-    // Alt + letter opens a menu (app/menu.rs). The marks: 0 none, 1 the letters are underlined, 2 "&" (Windows).
+    // Alt + letter opens a menu (app/menu.rs). While Alt is held the letters are underlined.
     property <[string]> menu-names: [@tr("File"), @tr("Edit"), @tr("View"), @tr("Image"), @tr("Tools"), @tr("Help")];
-    in-out property <int> menu-marks;
-    pure callback menu-title([string], int, int) -> string;
+    property <bool> menu-letters;
+    pure callback menu-title([string], int) -> string;
     pure callback menu-of-key([string], string) -> int;
     callback open-menu-at(length, length);
     pure function menu-name(index: int) -> string {
-        root.menu-marks == 0 ? root.menu-names[index] : root.menu-title(root.menu-names, index, root.menu-marks)
+        root.menu-letters ? root.menu-title(root.menu-names, index) : root.menu-names[index]
     }
     pure function menu-middle(index: int) -> length {
         (index > 0 ? file-name.place : 0px) + (index > 1 ? edit-name.place : 0px)
@@ -2379,14 +2387,12 @@ export component MainWindow inherits Window {
                 NumberEditing.active = false;
             } else {
                 root.magnifier-held(false);
-                if (root.menu-marks == 1) {
-                    root.menu-marks = 0;
-                }
+                root.menu-letters = false;
             }
         }
         key-released(event) => {
-            if (event.text == Key.Alt && root.menu-marks == 1) {
-                root.menu-marks = 0;
+            if (event.text == Key.Alt) {
+                root.menu-letters = false;
             }
             if (event.text == "z" || event.text == "Z") {
                 root.magnifier-held(false);
@@ -2481,14 +2487,14 @@ export component MainWindow inherits Window {
                 }
                 return reject;
             }
-            // The menus of the menu bar. (Windows does it itself: marks 2.)
-            if (root.menubar-visible && root.menu-marks < 2) {
+            // The menus of the menu bar.
+            if (root.menubar-visible) {
                 if (event.text == Key.Alt) {
-                    root.menu-marks = 1;
+                    root.menu-letters = true;
                 } else if (event.modifiers.alt && !event.modifiers.control && !event.modifiers.shift) {
                     let menu = root.menu-of-key(root.menu-names, event.text);
                     if (menu >= 0) {
-                        root.menu-marks = 0;
+                        root.menu-letters = false;
                         root.open-menu-at(root.menu-middle(menu), window-corner.bar / 2);
                         return accept;
                     }
@@ -3720,6 +3726,9 @@ export component MainWindow inherits Window {
                 }
 
                 if root.player-missing && root.video-open && root.canvas-message != "" && !root.loading: Button {
+                    // (Outside a layout it would fill the whole place and cover the message.)
+                    width: self.preferred-width;
+                    height: self.preferred-height;
                     x: (parent.width - self.width) / 2;
                     y: min(parent.height - self.height - 8px, parent.height / 2 + 50px);
                     primary: true;
@@ -4581,28 +4590,32 @@ export component MainWindow inherits Window {
             }
 
             // The small pictures of the folder: as wide as the window, also under the panel at the side.
-            if !root.fullscreen && root.show-strip: FilmStrip {
-                pictures: root.strip-pictures;
-                pictures-from: root.strip-pictures-from;
-                count: root.strip-count;
-                current: root.strip-current;
-                side <=> root.strip-side;
-                wheel-factor: root.strip-wheel-factor;
-                most-side: max(48px, min(400px, self.height + canvas.height - 160px));
-                chosen(place) => {
-                    root.strip-chosen(place);
-                }
-                seen(first, count) => {
-                    root.strip-seen(first, count);
-                }
-                side-dragged => {
-                    root.strip-side-dragged();
-                }
-                side-chosen => {
-                    root.strip-side-chosen();
-                }
-                hovered(name) => {
-                    ToolbarHint.text = name;
+            strip-slide := SlidePanel {
+                at-once: !root.started || root.fullscreen;
+                open: root.show-strip && !root.fullscreen;
+                if strip-slide.shown: FilmStrip {
+                    pictures: root.strip-pictures;
+                    pictures-from: root.strip-pictures-from;
+                    count: root.strip-count;
+                    current: root.strip-current;
+                    side <=> root.strip-side;
+                    wheel-factor: root.strip-wheel-factor;
+                    most-side: max(48px, min(400px, self.height + canvas.height - 160px));
+                    chosen(place) => {
+                        root.strip-chosen(place);
+                    }
+                    seen(first, count) => {
+                        root.strip-seen(first, count);
+                    }
+                    side-dragged => {
+                        root.strip-side-dragged();
+                    }
+                    side-chosen => {
+                        root.strip-side-chosen();
+                    }
+                    hovered(name) => {
+                        ToolbarHint.text = name;
+                    }
                 }
             }
 
@@ -4623,11 +4636,13 @@ export component MainWindow inherits Window {
                 // The place of the mouse changes its width all the time: everything on its right stands still.
                 Text {
                     text: root.status-right;
+                    font-size: Letters.status;
                     color: Theme.foreground;
                     vertical-alignment: center;
                 }
                 if root.series-running: Text {
                     text: root.series-text;
+                    font-size: Letters.status;
                     color: #e03030;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -4641,6 +4656,7 @@ export component MainWindow inherits Window {
                     background: stop-area.has-hover ? Theme.border : Theme.control-background;
                     stop-label := Text {
                         text: @tr("Stop");
+                        font-size: Letters.status;
                         color: Theme.control-foreground;
                     }
                     stop-area := TouchArea {
@@ -4681,10 +4697,12 @@ export component MainWindow inherits Window {
                     alignment: end;
                     Text {
                         text: "X";
+                        font-size: Letters.status;
                         color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
+                        letters: Letters.status;
                         label: @tr("Selection: left edge");
                         Tooltip {
                             text: @markdown("\{@tr("Selection: left edge")}");
@@ -4698,10 +4716,12 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "Y";
+                        font-size: Letters.status;
                         color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
+                        letters: Letters.status;
                         label: @tr("Selection: top edge");
                         Tooltip {
                             text: @markdown("\{@tr("Selection: top edge")}");
@@ -4717,6 +4737,7 @@ export component MainWindow inherits Window {
                         width: 4px;
                     }
                     NumberBox {
+                        letters: Letters.status;
                         label: @tr("Selection: width");
                         Tooltip {
                             text: @markdown("\{@tr("Selection: width")}");
@@ -4730,10 +4751,12 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "×";
+                        font-size: Letters.status;
                         color: Theme.foreground;
                         vertical-alignment: center;
                     }
                     NumberBox {
+                        letters: Letters.status;
                         label: @tr("Selection: height");
                         Tooltip {
                             text: @markdown("\{@tr("Selection: height")}");
@@ -4790,6 +4813,7 @@ export component MainWindow inherits Window {
                         height: parent.height;
                         vertical-alignment: center;
                         text <=> root.zoom-text;
+                        font-size: Letters.status;
                         color: Theme.control-foreground;
                         enabled: root.has-image && !root.video-open;
                         single-line: true;
@@ -4847,6 +4871,7 @@ export component MainWindow inherits Window {
                                     Text {
                                         x: 6px;
                                         text: choice;
+                                        font-size: Letters.status;
                                         color: Theme.foreground;
                                         vertical-alignment: center;
                                         font-weight: choice == root.zoom-text ? 700 : 400;

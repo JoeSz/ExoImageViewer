@@ -6,13 +6,18 @@ use super::*;
 use crate::image_io::{encode, SaveOptions};
 use crate::platform::KeepAwake;
 use crate::video::{
-    clock, next_of_tour, tour_place, tracks, Event, Player, Track, SHORT, TOUR_PICTURES, TOUR_STEP,
+    clock, next_of_tour, picture_format, tour_place, tracks, Event, Player, Track, SHORT, TOUR_PICTURES,
+    TOUR_STEP,
 };
 
 /// The tour begins after this time.
 const TOUR_AFTER: Duration = Duration::from_millis(1000);
 /// A file without a picture is given up after this time.
 const NO_PICTURE_AFTER: Duration = Duration::from_millis(1500);
+/// mpv says this of a file with sound alone, and of one whose picture it has no decoder for.
+const NOTHING_TO_PLAY: &str = "no audio or video data played";
+/// There is one in the file, but it does not come: a slow disk or a graphics card that first wakes up.
+const PICTURE_LATEST: Duration = Duration::from_secs(8);
 /// The player stays ready for the next video that long.
 const REST: Duration = Duration::from_secs(20);
 /// Up to this length (seconds) the tour goes to the exact places; in a long video that could take too long.
@@ -68,6 +73,8 @@ pub struct VideoView {
     mode: Mode,
     /// Sounds and subtitles.
     tracks: Vec<Track>,
+    /// The format of its picture; None: only sound.
+    picture: Option<String>,
     /// The ones the user has chosen, by number (subtitles 0: none); None: what mpv takes by itself.
     sound: Option<i32>,
     subtitles: Option<i32>,
@@ -193,6 +200,7 @@ pub fn show(ui: &MainWindow, path: PathBuf) {
             plays: false,
             mode: Mode::Still,
             tracks: Vec::new(),
+            picture: None,
             sound: None,
             subtitles: None,
             timer: slint::Timer::default(),
@@ -412,8 +420,9 @@ fn arrived(number: u64, event: Event) {
                     }
                 }
                 if !view.seen && view.size.0 < 1.0 {
-                    // The size may come a moment later; if it does not, there is only sound in it.
-                    view.timer.start(slint::TimerMode::SingleShot, NO_PICTURE_AFTER, no_picture);
+                    // The size may come a moment later.
+                    let wait = if view.picture.is_some() { PICTURE_LATEST } else { NO_PICTURE_AFTER };
+                    view.timer.start(slint::TimerMode::SingleShot, wait, no_picture);
                 }
                 fit(&ui, st);
             }
@@ -468,6 +477,7 @@ fn heard(ui: &MainWindow, view: &mut VideoView, name: &str, value: &str) {
         "container-fps" => view.rate = number,
         "track-list" => {
             view.tracks = tracks(value);
+            view.picture = picture_format(value);
             show_tracks(ui, view);
         }
         "video-codec" => view.video_codec = value.to_string(),
@@ -494,9 +504,16 @@ fn heard(ui: &MainWindow, view: &mut VideoView, name: &str, value: &str) {
 
 fn no_picture() {
     let Some(ui) = editors::window() else { return };
-    if with_state(|st| st.video.as_ref().is_some_and(|view| !view.seen && !view.refused)) {
-        refuse(&ui, Some(tr(&ui).invoke_video_without_picture().into()));
-    }
+    let waits = with_state(|st| {
+        st.video.as_ref().filter(|view| !view.seen && !view.refused).map(|view| view.picture.clone())
+    });
+    let Some(picture) = waits else { return };
+    let t = tr(&ui);
+    let why = match picture {
+        Some(format) => t.invoke_video_not_unpacked(format.into()),
+        None => t.invoke_video_without_picture(),
+    };
+    refuse(&ui, Some(why.into()));
 }
 
 /// The player or a format has come (settings, page "Status"): the video that could not be shown is opened once more.
@@ -534,6 +551,7 @@ fn refuse(ui: &MainWindow, why: Option<String>) {
         }
         None => t.invoke_video_needs_mpv(name.into()),
         Some(_) if formats => t.invoke_video_needs_formats(name.into()),
+        Some(why) if why == NOTHING_TO_PLAY => t.invoke_load_failed(name.into(), t.invoke_video_nothing()),
         Some(why) => t.invoke_load_failed(name.into(), why.into()),
     });
 }
@@ -557,9 +575,19 @@ fn tell(ui: &MainWindow, st: &mut AppState) {
         Mode::Own if runs => 3,
         Mode::Own => 4,
     });
-    ui.set_video_part((view.time / view.duration.max(0.001)).clamp(0.0, 1.0) as f32);
-    ui.set_video_clock(clock(view.time).into());
+    let time = shown_time(view.mode, view.duration, view.time);
+    ui.set_video_part((time / view.duration.max(0.001)).clamp(0.0, 1.0) as f32);
+    ui.set_video_clock(clock(time).into());
     ui.set_video_length(clock(view.duration).into());
+}
+
+/// The place on the line. In the tour that of its picture: mpv first tells the place that was asked for and then that of the
+/// full picture before it, and the line would jump to and fro.
+fn shown_time(mode: Mode, duration: f64, time: f64) -> f64 {
+    match mode {
+        Mode::Tour(picture) => tour_place(duration, picture).unwrap_or(time),
+        _ => time,
+    }
 }
 
 /// The size of the pictures: as large as the window allows, also above their own size.
@@ -962,5 +990,20 @@ mod tests {
         assert_eq!(place_in_window((1920.0, 1080.0), (960.0, 1000.0)), (0, 230, 960, 540));
         assert_eq!(place_in_window((100.0, 100.0), (400.0, 300.0)), (50, 0, 300, 300), "also larger");
         assert_eq!(place_in_window((9000.0, 1.0), (300.0, 300.0)), (0, 149, 300, 1));
+    }
+
+    #[test]
+    fn the_line_only_goes_on_in_the_tour() {
+        // What mpv tells in a video with a full picture every ten seconds.
+        let told = |picture: u32| {
+            let asked = tour_place(240.0, picture).unwrap();
+            [asked, (asked / 10.0).floor() * 10.0]
+        };
+        let shown: Vec<f64> = (0..TOUR_PICTURES)
+            .flat_map(|picture| told(picture).map(|time| shown_time(Mode::Tour(picture), 240.0, time)))
+            .collect();
+        assert!(shown.is_sorted());
+        assert_eq!(shown_time(Mode::Tour(0), 5.0, 2.5), 2.5, "a short one plays");
+        assert_eq!(shown_time(Mode::Own, 240.0, 17.0), 17.0);
     }
 }

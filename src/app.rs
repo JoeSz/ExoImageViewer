@@ -622,6 +622,10 @@ pub fn run(
     ui.show()?;
     tray::show(&ui);
     step(started, "shown");
+    if let Some(told) = crate::storage::told(exocommon::words::language(&shown_language())) {
+        // (Nothing to be answered: it may come with every picture as long as an old window is open.)
+        ui.set_info_note(told.into());
+    }
     if fit_window_to_images && !wayland_session() {
         // A position given before the window existed may be ignored (Windows): place it once more now.
         let weak = ui.as_weak();
@@ -659,7 +663,13 @@ pub fn run(
     Ok(())
 }
 
+/// The program was ended only to start again: with this file, if one was open.
+pub fn starts_again() -> Option<Option<PathBuf>> {
+    AGAIN.take()
+}
+
 thread_local! {
+    static AGAIN: std::cell::Cell<Option<Option<PathBuf>>> = const { std::cell::Cell::new(None) };
     /// Later starts come to this program.
     static SERVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
@@ -1294,7 +1304,7 @@ fn guarded(ui: &MainWindow, action: AfterAsk) {
     if notes::keep_open(ui) || details::keep_open(ui) {
         return;
     }
-    if matches!(action, AfterAsk::Close | AfterAsk::Quit) {
+    if matches!(action, AfterAsk::Close | AfterAsk::Quit | AfterAsk::Restart) {
         if !hex_window::may_quit(ui) {
             return;
         }
@@ -1834,7 +1844,7 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
             with_state(|st| st.folder.as_mut().is_some_and(|folder| folder.select(&path)));
             show_path(ui, path);
         }
-        AfterAsk::Close | AfterAsk::Quit => {
+        AfterAsk::Close | AfterAsk::Quit | AfterAsk::Restart => {
             if batch_blocks_closing(ui) {
                 return;
             }
@@ -1851,6 +1861,9 @@ fn run_action(ui: &MainWindow, action: AfterAsk) {
                     refresh(ui);
                 }
                 return;
+            }
+            if action == AfterAsk::Restart {
+                AGAIN.set(Some(with_state(|st| current_file(st))));
             }
             let _ = ui.hide();
             let _ = slint::quit_event_loop();

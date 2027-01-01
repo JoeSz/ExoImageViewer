@@ -45,6 +45,19 @@ fn setup_folder() -> Option<PathBuf> {
     usual_setup_folder()
 }
 
+/// The data of the program may get another place: ComfyUI stays (src/storage.rs), so its folder is written down now.
+pub fn stays_where_it_is() {
+    let home = crate::storage::data_home();
+    let with_the_data = |folder: &PathBuf| folder.starts_with(&home) && comfy_setup::is_there(folder);
+    let Some(folder) = setup_folder().filter(with_the_data) else { return };
+    with_state(|st| {
+        st.settings.image_editor.program_folder = folder.display().to_string();
+        if let Err(err) = st.settings.save() {
+            eprintln!("exoimageviewer: could not save the settings: {err:#}");
+        }
+    });
+}
+
 /// Beside the common folder for models, never in it: it is a program of many thousand files, and people save their models.
 fn usual_setup_folder() -> Option<PathBuf> {
     // (Version 0.41 put it there.)
@@ -510,6 +523,7 @@ fn connect_start(window: &SettingsWindow) {
 pub fn fill(window: &SettingsWindow) {
     let settings = with_state(|st| st.settings.image_editor.clone());
     window.set_editor_state(0);
+    window.set_editor_place(settings.place.as_str().into());
     window.set_editor_starting(false);
     window.set_editor_starter(settings.starter.as_str().into());
     window.set_editor_starts_by_itself(settings.starts_by_itself);

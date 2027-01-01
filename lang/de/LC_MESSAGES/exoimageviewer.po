@@ -2715,8 +2715,8 @@ msgstr "Pinsel"
 msgid "Remove it"
 msgstr "Entfernen"
 
-msgid "Beside the program"
-msgstr "Neben das Programm"
+msgid "With the data"
+msgstr "Zu den Daten"
 
 msgid "{}: no text was found."
 msgstr "{}: Es wurde kein Text gefunden."
@@ -3921,6 +3921,12 @@ msgstr "Strg+Umschalt+B öffnet darin den Ordner des Bildes."
 msgid "Exact colours"
 msgstr "Exakte Farben"
 
+msgid "What you set here, own icons of the toolbar, own plugins and skins."
+msgstr "Was Sie hier einstellen, eigene Symbole der Werkzeugleiste, eigene Erweiterungen und Skins."
+
+msgid "Models of the AI plugins, Ollama, mpv: what was loaded. ComfyUI stays where it is. Much of it takes a while at the next start."
+msgstr "Modelle der KI-Erweiterungen, Ollama und mpv, also was das Programm geladen hat. ComfyUI bleibt, wo es ist. Ist es viel, dauert der nächste Start länger."
+
 msgid "File of the settings"
 msgstr "Datei der Einstellungen"
 
@@ -4084,3 +4090,18 @@ msgstr "mpv holen…"
 
 msgid "The installation did not work. Try the command above in a terminal: there it says why."
 msgstr "Die Installation hat nicht geklappt. Führen Sie den Befehl oben in einem Terminal aus, dort steht der Grund."
+
+msgid "{} (local)"
+msgstr "{} (lokal)"
+
+msgid "{} (network)"
+msgstr "{} (Netzwerk)"
+
+msgid "{} (internet)"
+msgstr "{} (Internet)"
+
+msgid "Its picture ({}) did not come: the file may be damaged, or this system cannot unpack the format."
+msgstr "Das Bild darin ({}) kam nicht: Die Datei ist vielleicht beschädigt, oder dieses System kann das Format nicht entpacken."
+
+msgid "there is only sound in it, or this system cannot unpack its picture."
+msgstr "Sie enthält nur Ton, oder dieses System kann das Bild darin nicht entpacken."

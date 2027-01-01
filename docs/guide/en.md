@@ -202,7 +202,7 @@ Fedora leaves out some kinds of video, among them HEVC, which many phones record
 - **Remove an object** (208 MB): a panel opens at the bottom. Paint over the object with the left mouse button, or draw a line around it, then press **Enter**. The program works out what could be behind it. Paint over its shadow, too. The panel stays open for the next one; **Ctrl+Z** first takes back the marks, then what was removed. The right mouse button moves the picture, the wheel zooms. Smaller objects go without a trace, with a very large one the new part can be a little blurred.
 - **Noise and JPEG faults** (77 MB): takes away the grain of photos made in the dark and the blocks of strongly compressed JPEG files. **Gentle** leaves a little grain, which looks more natural. If you first **select a part** with the right mouse button, only that is cleaned, and it is done much sooner: without a graphics card a large photo takes several minutes.
 - **Read the text** (82 MB): finds and reads the text in the picture, also at an angle or upright, and shows it in a window from which it can be copied. Columns come one after the other, tables row by row. With a selection only that part is read. It is meant for languages with Latin letters, not for handwriting, and important numbers should always be checked.
-- With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins → AI image tools** you can choose the processor, and the **folder of the models**. Normally it is `models` beside the program: carry the whole folder to another computer, and the models are there, too.
+- With a suitable graphics card it works on that, otherwise on the processor. At the end the status bar says which one it was. On the page **Settings → Plugins → AI image tools** you can choose the processor, and the **folder of the models**. Normally it is `models` with the data of the program (**Settings → Storage**). If the data are beside the program, carry the whole folder to another computer, and the models are there, too.
 
 ### Change a part
 
@@ -390,14 +390,19 @@ exoimageviewer --no-gui --batch-recipe "For the web 1920" ~/Pictures/holiday
 | **Stand-by** | the keys for each kind of screenshot |
 | **Favourite folders** | the ten folders for **Ctrl** and **Alt** with a number |
 | **System** | start menu and “Open with”, and in which file the settings are |
-| **Plugins** | switches them on and off; below it every plugin that has something to set has a page of its own |
+| **Plugins** | switches them on and off; below it every plugin that has something to set has a page of its own. Those of the AI say where they work: "(local)", or "(internet)" when you have chosen a model there |
+| **Storage** | where the settings and the data of the program are |
 | **Status** | what the program uses from the system, whether it is there, and how to get it |
 
 **The icon beside the clock** is off at first. Switch it on in **Settings → General**, and the program stays there when you close its window: the next picture opens faster. There is always one window then, and a new picture opens in it. A click on the icon brings the window back, **Quit** in its menu or **Ctrl+Q** ends the program. When the window is closed, the passwords of encrypted pictures are forgotten. The icon can be drawn in one colour that fits to the taskbar, always light, always dark, or coloured. Some desktops (GNOME) need an extension for such icons; without it the program ends with its window.
 
 Without the icon, **Several windows at once** decides: on, every start opens a window of its own; off, a new picture opens in the window that is there.
 
-**Where the settings are:** in a file beside the program. If there is none, but one in your own folder (`~/.config/exoimageviewer`, on Windows `%APPDATA%\exoimageviewer`), that one is used.
+**Where the program keeps its things:** in two folders, which you choose in **Settings → Storage**: one for the settings (with own icons, plugins and skins), one for the data (loaded models, Ollama, mpv). Each can be beside the program in `exo-data`, in your own folder for programs, or in any other one. If you change a place, the program asks whether what is there shall come along, and makes the change at its next start. The old files stay until you delete them on that page.
+
+- **From an older version** everything comes along by itself at the first start. Close all windows of the old version before it. If one is open, everything stays at the old place, and the move is made at the next start.
+- **After that an older version** does not find the models any more, and it has the settings of before.
+- **Models in a common folder** (`~/.ai`) are not touched, and ComfyUI always stays where it is: it does not run any more after a move.
 
 ![Choosing the buttons of the toolbar](pictures/toolbar-en.webp)
 
@@ -471,7 +476,7 @@ exoimageviewer --no-gui --batch ~/Pictures/holiday --batch-recursive --batch-res
 
 JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (the photos of iPhones), AVIF, JPEG XL, SVG, PSD and PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu and the RAW files named above. TGA, QOI, PNM, DDS, OpenEXR and Radiance HDR as well. A JPEG may be called `.jpg`, `.jpeg`, `.jpe` or `.jfif`, and a picture without an extension is recognised, too. It saves JPEG, PNG, WebP, BMP, TIFF and ICO. An ICO file gets several sizes, from 16 to at most 256 pixels. HEIC and AVIF are only opened: a changed picture is saved in one of the other formats, and **Batch processing (B)** turns a whole folder of iPhone photos into JPEG files (choose JPEG as the format there).
 
-**Files with layers** (Photoshop, Krita, OpenRaster, GIMP) are shown as the finished picture, the layers themselves cannot be changed here. A plugin that comes with the program reads them: **Settings → Plugins → Photoshop, Krita, GIMP**. Photoshop and Krita save the finished picture beside the layers; if somebody has switched that off ("Maximize compatibility" in Photoshop), the file cannot be shown. GIMP does not save it, so the viewer puts the layers together itself: opacity, masks, groups and the layer modes. Two things are missing: the filters that GIMP 3 keeps beside a layer, and the mode "Colour erase".
+**Files with layers** (Photoshop, Krita, OpenRaster, GIMP) are shown as the finished picture, the layers themselves cannot be changed here. A plugin that comes with the program reads them: **Photoshop, Krita, GIMP** in **Settings → Plugins**. Photoshop and Krita save the finished picture beside the layers; if somebody has switched that off ("Maximize compatibility" in Photoshop), the file cannot be shown. GIMP does not save it, so the viewer puts the layers together itself: opacity, masks, groups and the layer modes. Two things are missing: the filters that GIMP 3 keeps beside a layer, and the mode "Colour erase".
 
 ### Are the colours right?
 
@@ -522,7 +527,7 @@ The normal program is two files in one folder: `exoimageviewer`, which you start
 
 ### Where are the settings?
 
-Beside the program: `exoimageviewer-settings-linux.toml` or `exoimageviewer-settings-windows.toml`. If the folder of the program is write-protected, they are with the settings of the user: `~/.config/exoimageviewer/settings.toml` on Linux, `%APPDATA%\exoimageviewer\settings.toml` on Windows. **Settings → System** shows the exact place.
+Usually beside the program, in `exo-data/viewer/settings`. If nothing can be written there, in your own folder: `~/.config/exo/viewer` on Linux, `%APPDATA%\exo\viewer` on Windows. The file is called `settings-linux.toml` or `settings-windows.toml`. You see and change the place in **Settings → Storage**.
 
 ### How much memory does it use?
 

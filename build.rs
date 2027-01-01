@@ -28,6 +28,11 @@ fn main() {
             // In an AppImage the libraries lie beside the program. (DT_RPATH, not DT_RUNPATH: it also counts for
             // the libraries that those libraries need.) A folder that is not there does no harm.
             println!("cargo:rustc-link-arg-cdylib=-Wl,--disable-new-dtags,-rpath,$ORIGIN");
+            // What Qt itself loads (its part for X11 or Wayland) asks only the started program. Without this it takes the newer Qt of
+            // the system to our older one, and there is no window.
+            println!(
+                "cargo:rustc-link-arg-bins=-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/exoimageviewer"
+            );
             build_qt_part();
         }
         _ => {}

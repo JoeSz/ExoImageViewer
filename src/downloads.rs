@@ -1,6 +1,6 @@
 // Plugins of this project that do not come with the program, because they are large: they are loaded down when the user
 // presses the button in Settings → Plugins. Such a plugin has its usual place, "plugins/NAME" with its plugin.toml, which comes
-// with the program; what was loaded lies in the folder "downloaded" in there.
+// with the program; what was loaded lies in a folder "downloaded" with the data of the program.
 //
 // The file belongs to the same release as this program: its size and sum are built in (tools/plugin-zip.sh), so nothing else
 // can come. A program that was built without them does not offer it.
@@ -10,7 +10,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::models::{ModelFile, Part};
 
-/// The folder in that of the plugin.
+/// The name of the folder with what was loaded.
 const FOLDER: &str = "downloaded";
 
 /// Each with its plugin.toml, and with "text-documents-linux-x86_64.zip: where the program begins in it, its packed size, its
@@ -36,15 +36,16 @@ pub struct Offer {
     pub file: ModelFile,
 }
 
-/// Where the loaded part of this plugin goes: beside the settings, because it can always be written there. (Usually that is the
-/// folder of the program, so it is the one with plugin.toml; not for an AppImage, which is only one file.)
-fn folder_for(id: &str) -> Option<PathBuf> {
-    Some(crate::plugins::own_folder()?.join(id).join(FOLDER))
+/// Where the loaded part of this plugin goes: to the data of the program, because it can always be written there.
+fn folder_for(id: &str) -> PathBuf {
+    crate::storage::data("plugins").join(id).join(FOLDER)
 }
 
-/// Where the loaded part of a plugin may be. `plugin`: its folder.
+/// Where the loaded part of a plugin may be: the newest place first. Up to version 0.49 it was in the folder of the plugin (`plugin`), or
+/// in that of the user's own plugins.
 pub fn folders_of(plugin: &Path, id: &str) -> Vec<PathBuf> {
-    std::iter::once(plugin.join(FOLDER)).chain(folder_for(id)).collect()
+    let own = crate::plugins::own_folder().map(|own| own.join(id).join(FOLDER));
+    [folder_for(id), plugin.join(FOLDER)].into_iter().chain(own).collect()
 }
 
 /// This program was loaded, it did not come with the viewer.
@@ -84,7 +85,7 @@ pub fn is_other(offer: &Offer, program: &Path) -> bool {
 
 /// Loads it into its place, also over an older one. Waits: not on the UI thread; its program must not run.
 pub fn load(offer: &Offer, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {
-    load_into(offer, &folder_for(offer.id).ok_or("no folder")?, report, stop)
+    load_into(offer, &folder_for(offer.id), report, stop)
 }
 
 fn load_into(offer: &Offer, folder: &Path, report: &dyn Fn(u64), stop: &AtomicBool) -> Result<(), String> {

@@ -3,6 +3,7 @@
 
 import { Theme } from "tr.slint";
 import { Letters } from "letters.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 
 // The main window must not take the keys as shortcuts while a number is typed (Delete = trash).
@@ -20,6 +21,7 @@ export component NumberBox inherits Rectangle {
     // The field shows 10 ^ value with two decimals (gamma).
     in property <bool> powered;
     in property <string> label;
+    in property <length> letters: ExoLook.size;
     // The new value; the owner sets `value`.
     callback typed(float);
 
@@ -77,6 +79,7 @@ export component NumberBox inherits Rectangle {
         horizontal-alignment: right;
         vertical-alignment: center;
         single-line: true;
+        font-size: root.letters;
         color: Theme.control-foreground;
         accessible-label: root.label;
         edited => {

@@ -1,18 +1,13 @@
 // Alt + letter opens a menu of the menu bar. Every menu gets the first letter of its name that no earlier menu has, in
 // every language, so there is nothing to translate.
 //
-// Windows: the menu bar is the one of the system, "&" in front of the letter is enough. Linux: the menu bar is drawn by
-// Slint, which knows nothing like that: while Alt is held the letters are underlined, and the menu is opened by a click
-// on its name that nobody made.
+// The menu bar is drawn by Slint (since version 0.49 on Windows, too: `exocommon::own_menus`), which knows nothing like that: while Alt
+// is held the letters are underlined, and the menu is opened by a click on its name that nobody made.
 
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::Model;
 
 use super::*;
-
-/// `menu-marks` in ui/main.slint.
-const PLAIN: i32 = 0;
-const SYSTEM: i32 = 2;
 
 /// Number of the character in each name; None: all of its letters are taken.
 fn letters(names: &[String]) -> Vec<Option<usize>> {
@@ -29,17 +24,14 @@ fn letters(names: &[String]) -> Vec<Option<usize>> {
     names.iter().map(&mut letter_of).collect()
 }
 
-/// The name as the menu bar shows it.
-fn marked(names: &[String], index: usize, marks: i32) -> String {
+/// The name with a line under its letter.
+fn marked(names: &[String], index: usize) -> String {
     let Some(name) = names.get(index) else { return String::new() };
-    let Some(at) = letters(names)[index].filter(|_| marks != PLAIN) else { return name.clone() };
+    let Some(at) = letters(names)[index] else { return name.clone() };
     let mut text = String::new();
     for (i, c) in name.chars().enumerate() {
-        if i == at && marks == SYSTEM {
-            text.push('&');
-        }
         text.push(c);
-        if i == at && marks != SYSTEM {
+        if i == at {
             // A line under the letter before it.
             text.push('\u{332}');
         }
@@ -62,13 +54,8 @@ fn plain(names: &ModelRc<SharedString>) -> Vec<String> {
 }
 
 pub fn connect(ui: &MainWindow) {
-    ui.on_menu_title(|names, index, marks| {
-        marked(&plain(&names), usize::try_from(index).unwrap_or(0), marks).into()
-    });
+    ui.on_menu_title(|names, index| marked(&plain(&names), usize::try_from(index).unwrap_or(0)).into());
     ui.on_menu_of_key(|names, key| menu_of(&plain(&names), &key).map_or(-1, |index| index as i32));
-    if cfg!(target_os = "windows") {
-        ui.set_menu_marks(SYSTEM);
-    }
     let weak = ui.as_weak();
     ui.on_open_menu_at(move |x, y| {
         let weak = weak.clone();
@@ -95,17 +82,17 @@ mod tests {
     #[test]
     fn every_menu_has_its_own_letter() {
         let hu = names("Fájl Szerkesztés Nézet Kép Eszközök Súgó");
-        let all = |names: &[String], marks| {
-            (0..names.len()).map(|i| marked(names, i, marks)).collect::<Vec<_>>().join(" ")
+        // ("_" behind the letter, for the line under it.)
+        let all = |names: &[String]| {
+            let all = (0..names.len()).map(|i| marked(names, i)).collect::<Vec<_>>().join(" ");
+            all.replace('\u{332}', "_")
         };
-        assert_eq!(all(&hu, SYSTEM), "&Fájl &Szerkesztés &Nézet &Kép &Eszközök Sú&gó");
-        assert_eq!(all(&hu, PLAIN), hu.join(" "));
+        assert_eq!(all(&hu), "F_ájl S_zerkesztés N_ézet K_ép E_szközök Súg_ó");
         let de = names("Datei Bearbeiten Ansicht Bild Werkzeuge Hilfe");
-        assert_eq!(all(&de, SYSTEM), "&Datei &Bearbeiten &Ansicht B&ild &Werkzeuge &Hilfe");
-        assert_eq!(marked(&de, 3, 1), "Bi\u{332}ld");
+        assert_eq!(all(&de), "D_atei B_earbeiten A_nsicht Bi_ld W_erkzeuge H_ilfe");
         // Nothing left for the last one.
-        assert_eq!(all(&names("A B ab"), SYSTEM), "&A &B ab");
-        assert_eq!(marked(&de, 9, SYSTEM), "");
+        assert_eq!(all(&names("A B ab")), "A_ B_ ab");
+        assert_eq!(marked(&de, 9), "");
     }
 
     #[test]

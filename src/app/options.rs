@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use exocommon::settings::Maker;
+use exocommon::storage::{Pressed, StoragePage};
 use exocommon::{words, Event, Kind, Settings as Lines, Value};
 use slint::Model;
 
@@ -13,6 +14,8 @@ use crate::{ExoSettings, SettingsText};
 
 thread_local! {
     static OPTIONS: RefCell<Option<ExoSettings>> = const { RefCell::new(None) };
+    /// What the page "Storage" remembers while the window is open.
+    static STORAGE: RefCell<StoragePage> = RefCell::default();
 }
 
 /// In the order of the list; "" = that of the system.
@@ -356,11 +359,35 @@ fn list(all: &mut Lines, ui: &MainWindow, window: &SettingsWindow, now: &Setting
     for row in window.get_plugins().iter() {
         // (The one that is open stays, also when it was just switched off.)
         let key = page_of(&row.id);
-        if (row.on && row.problem.is_empty()) || open == key {
+        if row.has_page && (row.on || open == key) {
             all.page(&key, row.name, plugin_icon(&row.id)).below().own("plugin");
         }
     }
-    all.common("status").group().own("status").also(&["mpv"]);
+    storage_page(all, &t, spoken);
+    all.common("status").own("status").also(&["mpv"]);
+}
+
+/// It counts at once, without "OK": the page itself asks, and the change is made at the next start.
+fn storage_page(all: &mut Lines, t: &SettingsText, spoken: usize) {
+    let (settings, data) = (t.get_storage_settings(), t.get_storage_data());
+    crate::storage::with(|storage| {
+        STORAGE.with_borrow(|page| {
+            page.list(all.common("storage").group(), spoken, storage, [settings.as_str(), data.as_str()]);
+        });
+    });
+}
+
+fn storage_pressed(ui: &MainWindow, key: &str, button: usize) {
+    if key == "storage-take:data" && button < 2 {
+        image_editor::stays_where_it_is();
+    }
+    let done =
+        crate::storage::with(|storage| STORAGE.with_borrow_mut(|page| page.pressed(key, button, storage)));
+    if done == Pressed::Restart {
+        guarded(ui, AfterAsk::Restart);
+    } else {
+        relist();
+    }
 }
 
 /// The styles of Qt (Linux). A chosen one that is not there now stays chosen.
@@ -497,6 +524,24 @@ fn hear(options: &ExoSettings, event: Event) {
     skins::hear(&ui, options, &event);
     match event {
         Event::Draft { .. } => options.edit(follow),
+        Event::Changed { key, value } if key.starts_with("storage") => {
+            crate::storage::with(|storage| {
+                STORAGE.with_borrow_mut(|page| page.changed(&key, &value, storage));
+            });
+            relist();
+        }
+        Event::Browse { key } if key.starts_with("storage") => {
+            let Some(kind) = STORAGE.with_borrow(|page| page.browses(&key)) else { return };
+            let now = crate::storage::with(|storage| storage.folder(kind).display().to_string());
+            if let Some(folder) = choose_folder(&now, None) {
+                crate::storage::with(|storage| {
+                    STORAGE.with_borrow_mut(|page| page.named(kind, &folder, storage));
+                });
+                relist();
+            }
+        }
+        Event::Pressed { key, button } if key.starts_with("storage") => storage_pressed(&ui, &key, button),
+        Event::Close => _ = STORAGE.take(),
         Event::Browse { key } => browse(options, &key),
         Event::Pressed { key, button } => match key.as_str() {
             "integration" => toggle_integration(&ui),

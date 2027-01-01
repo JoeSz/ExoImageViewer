@@ -93,6 +93,8 @@ export struct PluginRow {
     own: bool,
     // The names of its actions.
     offers: string,
+    // There is something to set: only then it has a page of its own.
+    has-page: bool,
     // Not found by what is typed into the search field.
     hidden: bool,
     load: LoadRow,
@@ -306,6 +308,20 @@ export component SettingsWindow inherits Window {
             root.editor-look(false);
         }
     }
+    // Where the AI works: on this computer, or where the chosen model is.
+    pure function with-place(plugin: PluginRow) -> string {
+        let place = plugin.id == "ai-image-edit" ? root.editor-place
+            : plugin.id != "ai-assistant" ? ""
+            : root.assistant-models-far[root.assistant-model] || root.assistant-translators-far[root.assistant-translator] ? "internet"
+            : root.assistant-place;
+        !plugin.own || (plugin.id != "ai-assistant" && plugin.id != "ai-image-edit" && plugin.id != "image-ai") ? plugin.name
+            : place == "internet" ? @tr("{} (internet)", plugin.name)
+            : place == "network" ? @tr("{} (network)", plugin.name) : @tr("{} (local)", plugin.name)
+    }
+    // The heading of its page.
+    pure function title-of(plugin: PluginRow) -> string {
+        plugin.version == "" ? root.with-place(plugin) : root.with-place(plugin) + " v" + plugin.version
+    }
     pure function about-plugin(plugin: PluginRow) -> string {
         plugin.problem != "" ? @tr("Cannot be used: {}", plugin.problem)
             : plugin.library ? @tr("Library: runs inside the viewer. If it crashes, the viewer closes, too.")
@@ -331,7 +347,7 @@ export component SettingsWindow inherits Window {
     // 0 = the graphics card if possible, 1 = the processor.
     in-out property <int> models-device;
     callback models-folder-edited();
-    callback models-beside();
+    callback models-usual();
     callback model-load(int);
     callback model-stop(int);
     callback model-remove(int);
@@ -342,6 +358,9 @@ export component SettingsWindow inherits Window {
     in-out property <int> assistant-server;
     in property <string> assistant-server-url;
     in property <string> assistant-place;
+    // Which of `assistant-models` and `assistant-translators` are in a cloud, also those that a server here only passes on.
+    in property <[bool]> assistant-models-far;
+    in property <[bool]> assistant-translators-far;
     in property <[string]> assistant-models;
     in-out property <int> assistant-model;
     in property <[string]> assistant-translators;
@@ -820,7 +839,7 @@ export component SettingsWindow inherits Window {
                                 root.plugin-remove(plugin.id);
                             }
                         }
-                        if plugin.load.there && plugin.on && plugin.problem == "": Button {
+                        if plugin.load.there && plugin.on && plugin.has-page: Button {
                             text: @tr("Settings");
                             clicked => {
                                 root.open-plugin(index);
@@ -838,6 +857,9 @@ export component SettingsWindow inherits Window {
                             }
                         }
                     }
+                    if plugin.on && !plugin.own && plugin.offers != "": Hint {
+                        text: @tr("In the menu Tools → Plugins: {}", plugin.offers);
+                    }
                     if plugin.load.problem != "": Hint {
                         text: @tr("Not loaded: {}", plugin.load.problem);
                         bad: true;
@@ -848,7 +870,7 @@ export component SettingsWindow inherits Window {
 
         if Exo.own == "plugin": VerticalLayout {
             Setting {
-                name: root.shown-plugin.version == "" ? root.shown-plugin.name : root.shown-plugin.name + " " + root.shown-plugin.version;
+                name: root.title-of(root.shown-plugin);
                 what: root.about-plugin(root.shown-plugin);
                 bad: root.shown-plugin.problem != "";
                 Toggle {
@@ -859,9 +881,6 @@ export component SettingsWindow inherits Window {
                         root.plugins-switched();
                     }
                 }
-            }
-            if root.shown-plugin.offers != "" && root.models.length == 0 && root.shown-plugin.id != "ai-assistant" && root.shown-plugin.id != "ai-image-edit" && root.shown-plugin.id != "cloud-services": Hint {
-                text: @tr("In the menu Tools → Plugins: {}", root.shown-plugin.offers);
             }
             if root.shown-plugin.id == "video-player" && root.shown-plugin.own: VerticalLayout {
                 Switch {
@@ -1144,9 +1163,9 @@ export component SettingsWindow inherits Window {
                         }
                     }
                     Button {
-                        text: @tr("Beside the program");
+                        text: @tr("With the data");
                         clicked => {
-                            root.models-beside();
+                            root.models-usual();
                         }
                     }
                 }

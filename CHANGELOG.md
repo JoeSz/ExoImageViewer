@@ -2,6 +2,22 @@
 
 The newest version is on top. What a function does in detail: [user guide](docs/guide/en.md).
 
+## 0.50.0
+
+- **Settings → Storage:** you choose where the settings and where the data of the program (models, Ollama, mpv) are: beside the program in `exo-data`, in your own folder, or anywhere else. What is there comes along by itself at the first start of this version.
+- **Close all windows of an older version before the first start.** An older version does not find the models any more after it.
+- Settings: only plugins with something to set have a page of their own. The others are switched on and off in the list of **Plugins**.
+- The pages of the AI plugins say where they work: "AI assistant (local) v1.1.0", or "(internet)" when a model there is chosen.
+- The thumbnail strip slides in and out like the panels at the sides.
+- The letters of the status bar are smaller.
+- Repaired: during the quick silent run through a video its line jumped to and fro.
+- Repaired: a video whose picture came late or could not be unpacked was said to have no picture. The viewer waits longer now and names the format.
+- Repaired: the AppImage opened no window on systems with a newer Qt than its own (Arch, Garuda).
+- Repaired: on Windows the names of the menus had a "&" in them. Alt and the underlined letter opens a menu there, too.
+- Repaired: on Linux the text of the button on the start page could hardly be read under the mouse.
+- Repaired: the button "Get mpv…" covered the message above it.
+- Windows: a long menu may hang out of the window. All systems: an entry keeps its colour while its inner menu is open.
+
 ## 0.49.0
 
 - **An icon beside the clock**, off at first (**Settings → General**). With it the program stays there when its window is closed, and the next picture opens faster, always in the same window. The icon is drawn in one colour that fits to the taskbar, or light, dark or coloured.

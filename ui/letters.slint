@@ -6,4 +6,6 @@ import { ExoLook } from "@exo/settings.slint";
 export global Letters {
     // (Smaller letters do not make the fields smaller: the mouse has to hit them.)
     out property <float> part: max(1, ExoLook.size / 14px);
+    // The status bar: smaller than the rest, like in ExoImageBrowser.
+    out property <length> status: ExoLook.size - 2px;
 }

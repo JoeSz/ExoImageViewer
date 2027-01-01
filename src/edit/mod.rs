@@ -54,6 +54,8 @@ pub enum AfterAsk {
     Close,
     /// The program ends, whatever the settings say.
     Quit,
+    /// It ends and starts again with the same picture.
+    Restart,
     /// Show the clipboard image (Ctrl+V).
     Paste,
     /// Show the screenshot just taken.

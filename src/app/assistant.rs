@@ -620,6 +620,7 @@ pub fn fill(window: &SettingsWindow) {
     window.set_cloud_new(false);
     let place = |all: &[&str], one: &str| all.iter().position(|other| *other == one).unwrap_or(0) as i32;
     window.set_assistant_state(0);
+    window.set_assistant_place(settings.place.as_str().into());
     window.set_assistant_language(place(&LANGUAGES, &settings.language));
     window.set_assistant_side(SIDES.iter().position(|side| *side == settings.side).unwrap_or(1) as i32);
     window.set_assistant_reach(place(&REACHES, &settings.reach));
@@ -739,6 +740,11 @@ fn fill_models(window: &SettingsWindow, server: &Server, eyes: &str, words: &str
     window.set_assistant_translators(ModelRc::new(VecModel::from(translators)));
     window.set_assistant_translator(words as i32);
     window.set_assistant_place(server.place.as_str().into());
+    let clouds = |seeing| server.usable(seeing, far).into_iter().map(|model| !model.cloud.is_empty());
+    window.set_assistant_models_far(ModelRc::new(VecModel::from_iter(clouds(true))));
+    // (The first two are no models.)
+    let translators = [false; 2].into_iter().chain(clouds(false));
+    window.set_assistant_translators_far(ModelRc::new(VecModel::from_iter(translators)));
     window.set_assistant_server_url(server.url.as_str().into());
     // (The others have "/v1" in their address.)
     window.set_ollama_runs(server.place != "internet" && !server.url.contains("/v1"));

@@ -1,4 +1,5 @@
 import { Palette } from "std-widgets.slint";
+import { ExoLook } from "@exo/settings.slint";
 
 // The colours of a skin (src/skin.rs); a transparent one: as without a skin.
 export struct SkinColors {
@@ -23,7 +24,8 @@ export global Theme {
     out property <brush> control-background: root.skin.button.alpha > 0 ? root.skin.button : Palette.control-background;
     out property <brush> control-foreground: root.skin.text.alpha > 0 ? root.skin.text : Palette.control-foreground;
     out property <brush> accent-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.accent-background;
-    out property <brush> accent-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.accent-foreground;
+    // (Not that of the system: under Qt it is a blue one, which cannot be read on the accent.)
+    out property <brush> accent-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : ExoLook.on-accent;
     out property <brush> selection-background: root.skin.accent.alpha > 0 ? root.skin.accent : Palette.selection-background;
     out property <brush> selection-foreground: root.skin.accent-text.alpha > 0 ? root.skin.accent-text : Palette.selection-foreground;
     out property <brush> border: root.skin.border.alpha > 0 ? root.skin.border : Palette.border;
@@ -445,6 +447,12 @@ export global Tr {
     }
     public pure function video-without-picture() -> string {
         @tr("There is no picture in it.")
+    }
+    public pure function video-nothing() -> string {
+        @tr("there is only sound in it, or this system cannot unpack its picture.")
+    }
+    public pure function video-not-unpacked(format: string) -> string {
+        @tr("Its picture ({}) did not come: the file may be damaged, or this system cannot unpack the format.", format == "" ? "?" : format)
     }
     public pure function opening-window() -> string {
         @tr("The frame opens in a new window…")

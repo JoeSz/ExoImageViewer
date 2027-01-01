@@ -62,6 +62,12 @@ pub fn connect(ui: &MainWindow) {
     });
 }
 
+/// Whether there is something to set (ui/settings_window.slint, "plugin"): only then it has a page in the settings.
+fn has_settings(plugin: &Plugin) -> bool {
+    use crate::plugins::{ASSISTANT, IMAGE_EDIT, VIDEOS};
+    !plugin.models.is_empty() || [ASSISTANT, IMAGE_EDIT, VIDEOS].contains(&plugin.id.as_str())
+}
+
 pub fn switched(settings: &Settings) -> Switched {
     Switched { on: settings.plugins.clone(), off: settings.plugins_off.clone() }
 }
@@ -96,6 +102,7 @@ pub fn offer(ui: &MainWindow) -> bool {
     let (mut actions, mut rows, mut with_models) = (Vec::new(), Vec::new(), Vec::new());
     let names: Vec<PluginName> = on
         .iter()
+        .filter(|plugin| has_settings(plugin))
         .map(|plugin| PluginName {
             id: plugin.id.as_str().into(),
             name: crate::plugins::in_language(&plugin.names, &plugin.name, &language).into(),
@@ -262,7 +269,7 @@ fn told_first(plugin: &Plugin, st: &AppState) -> Vec<(&'static str, String)> {
     if plugin.models.is_empty() {
         return Vec::new();
     }
-    let folder = models::folder_now(st).join(&plugin.id);
+    let folder = crate::models::of_plugin(&models::folder_now(st), &plugin.id);
     let device = if st.settings.models_on_processor { "processor" } else { "graphics" };
     vec![("models", folder.display().to_string()), ("device", device.into())]
 }
@@ -735,6 +742,7 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 name: crate::plugins::in_language(&plugin.names, &plugin.name, &language).into(),
                 version: plugin.version.as_str().into(),
                 library: plugin.kind == Kind::Library,
+                has_page: has_settings(&plugin) && (own || !plugin.models.is_empty()),
                 problem: SharedString::new(),
                 on: switched_on,
                 own,
@@ -753,6 +761,7 @@ pub fn fill_settings(window: &SettingsWindow, switched: &Switched) {
                 id,
                 version: SharedString::new(),
                 library: false,
+                has_page: false,
                 problem: if problem == crate::plugins::OLDER {
                     window.global::<Tr>().invoke_plugin_older()
                 } else {
@@ -826,4 +835,20 @@ pub fn take_settings(ui: &MainWindow, window: &SettingsWindow) -> bool {
     image_editor::take(window);
     with_state(|st| (st.settings.plugins, st.settings.plugins_off) = (on, off));
     offer(ui)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plugins::{ASSISTANT, IMAGE_AI, IMAGE_EDIT, VIDEOS};
+
+    #[test]
+    fn only_plugins_with_settings_have_a_page() {
+        let all: Vec<Plugin> =
+            crate::plugins::all().into_iter().filter_map(|found| found.plugin.ok()).collect();
+        let with_page = [ASSISTANT, IMAGE_AI, IMAGE_EDIT, VIDEOS];
+        for plugin in &all {
+            assert_eq!(has_settings(plugin), with_page.contains(&plugin.id.as_str()), "{}", plugin.id);
+        }
+    }
 }

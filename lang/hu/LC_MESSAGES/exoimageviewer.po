@@ -2715,8 +2715,8 @@ msgstr "Ecset"
 msgid "Remove it"
 msgstr "Eltüntetés"
 
-msgid "Beside the program"
-msgstr "A program mellé"
+msgid "With the data"
+msgstr "Az adatok közé"
 
 msgid "{}: no text was found."
 msgstr "{}: nincs benne szöveg."
@@ -3921,6 +3921,12 @@ msgstr "A Ctrl+Shift+B ebben nyitja meg a kép mappáját."
 msgid "Exact colours"
 msgstr "Pontos színek"
 
+msgid "What you set here, own icons of the toolbar, own plugins and skins."
+msgstr "Amit itt beállítasz, az eszköztár saját ikonjai, a saját bővítmények és skinek."
+
+msgid "Models of the AI plugins, Ollama, mpv: what was loaded. ComfyUI stays where it is. Much of it takes a while at the next start."
+msgstr "Az AI-bővítmények modelljei, az Ollama és az mpv, vagyis amit a program letöltött. A ComfyUI a helyén marad. Ha sok van belőlük, a következő indítás tovább tart."
+
 msgid "File of the settings"
 msgstr "A beállítások fájlja"
 
@@ -4084,3 +4090,18 @@ msgstr "Az mpv beszerzése…"
 
 msgid "The installation did not work. Try the command above in a terminal: there it says why."
 msgstr "A telepítés nem sikerült. Próbáld ki a fenti parancsot terminálban, ott kiírja az okát."
+
+msgid "{} (local)"
+msgstr "{} (helyi)"
+
+msgid "{} (network)"
+msgstr "{} (hálózat)"
+
+msgid "{} (internet)"
+msgstr "{} (internet)"
+
+msgid "Its picture ({}) did not come: the file may be damaged, or this system cannot unpack the format."
+msgstr "A képe ({}) nem jött meg: lehet, hogy sérült a fájl, vagy ez a rendszer nem tudja kibontani a formátumot."
+
+msgid "there is only sound in it, or this system cannot unpack its picture."
+msgstr "csak hang van benne, vagy ez a rendszer nem tudja kibontani a képét."

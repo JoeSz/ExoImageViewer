@@ -203,7 +203,7 @@ A **Kép → AI** menü kis neurális hálókkal dolgozik: nagyít, és közben 
 - **Tárgy eltüntetése** (208 MB): alul megnyílik egy panel. Fesd át a tárgyat a bal egérgombbal, vagy rajzold körbe, majd nyomj **Entert**. A program kitalálja, mi lehet mögötte. Az árnyékát is fesd át. A panel nyitva marad, jöhet a következő; a **Ctrl+Z** előbb a jelölést, aztán az eltüntetést vonja vissza. A jobb egérgomb mozgatja a képet, a görgő nagyít. A kisebb tárgyak nyomtalanul eltűnnek, egy nagyon nagynál a pótolt rész kicsit elmosódott lehet.
 - **Zaj és JPEG-hibák** (77 MB): eltünteti a sötétben készült fotók szemcséit és az erősen tömörített JPEG-ek kockáit. Az **enyhe** meghagy egy kis szemcsét, így természetesebb. Ha előbb **kijelölsz egy részt** a jobb egérgombbal, csak azt javítja, és sokkal hamarabb kész: videókártya nélkül egy nagy fotó több percig tart.
 - **Szöveg kiolvasása** (82 MB): megkeresi és kiolvassa a képen lévő szöveget, a ferdét és a függőlegest is, és egy ablakban adja, ahonnan másolható. A hasábokat egymás után, a táblázatokat soronként. Ha kijelölsz egy részt, csak azt olvassa. Latin betűs nyelvekhez való, a magyar ő és ű betűknél szótár is segít. Kézírásra nem való, és fontos számokat mindig ellenőrizz.
-- Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények → AI-képjavító** oldalon a processzor is kiválasztható, és ott állítható a **modellek mappája** is. Alapból a program melletti `models` mappa: ha az egész mappát átviszed másik gépre, a modellek is ott lesznek.
+- Ha van megfelelő videókártya, azzal számol, különben a processzorral. A végén az állapotsor kiírja, melyik volt. A **Beállítások → Bővítmények → AI-képjavító** oldalon a processzor is kiválasztható, és ott állítható a **modellek mappája** is. Alapból a program adatai közötti `models` mappa (**Beállítások → Tárolás**). Ha az adatok a program mellett vannak, és az egész mappát átviszed másik gépre, a modellek is ott lesznek.
 
 ### Egy rész átrajzolása
 
@@ -391,14 +391,19 @@ A **Ctrl+,** nyitja meg. Amit választasz, az **OK** után érvényes; csak a sk
 | **Készenlét** | billentyűk mindegyik fajta képernyőképhez |
 | **Kedvenc mappák** | a tíz mappa a **Ctrl** és az **Alt** + szám billentyűkhöz |
 | **Rendszer** | Start menü és „Megnyitás ezzel”, és hogy melyik fájlban vannak a beállítások |
-| **Bővítmények** | itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van |
+| **Bővítmények** | itt kapcsolod ki és be őket; alatta minden bővítménynek, amin van mit állítani, saját oldala van. Az AI-bővítményeké azt is kiírja, hol dolgoznak: „(helyi)”, vagy „(internet)”, ha ottani modellt választottál |
+| **Tárolás** | hol vannak a program beállításai és adatai |
 | **Állapot** | mit használ a program a rendszerből, megvan-e, és hogyan szerezhető be |
 
 **Az óra melletti ikon** alapból ki van kapcsolva. Kapcsold be a **Beállítások → Általános** oldalon, és a program ott marad, amikor bezárod az ablakát: a következő kép gyorsabban nyílik meg. Ilyenkor mindig egy ablak van, az új kép is abban nyílik meg. Az ikonra kattintva visszajön az ablak, a menüjében a **Kilépés** vagy a **Ctrl+Q** fejezi be a programot. Az ablak bezárásakor a titkosított képek jelszavait elfelejti. Az ikon lehet egyszínű és a tálcához igazodó, mindig világos, mindig sötét vagy színes. Egyes asztali környezetekhez (GNOME) bővítmény kell az ilyen ikonokhoz; anélkül a program az ablakával együtt kilép.
 
 Ikon nélkül a **Több ablak egyszerre** dönt: bekapcsolva minden indítás új ablakot nyit, kikapcsolva az új kép a meglévő ablakban nyílik meg.
 
-**Hol vannak a beállítások:** egy fájlban a program mellett. Ha ott nincs, de a saját mappádban van (`~/.config/exoimageviewer`, Windowson `%APPDATA%\exoimageviewer`), akkor azt használja.
+**Hol tartja a program a dolgait:** két mappában, amelyeket a **Beállítások → Tárolás** oldalon választhatsz meg. Az egyikben a beállítások vannak (a saját ikonokkal, bővítményekkel és skinekkel), a másikban az adatok (letöltött modellek, Ollama, mpv). Mindkettő lehet a program mellett az `exo-data` mappában, a felhasználói mappádban vagy bárhol máshol. Ha átírsz egy helyet, a program megkérdezi, átvigye-e a meglévőket, és a következő indításkor vált. A régi fájlok megmaradnak, amíg azon az oldalon le nem törlöd őket.
+
+- **Régebbi verzióról** az első indításkor minden magától átkerül. Előtte zárd be a régi verzió minden ablakát. Ha valamelyik nyitva van, minden a régi helyén marad, és a program a következő indításkor viszi át.
+- **Egy régebbi verzió ezután** már nem találja meg a modelleket, és a korábbi beállításokkal indul.
+- **A közös mappában** (`~/.ai`) lévő modellekhez nem nyúl, a ComfyUI pedig mindig a helyén marad, mert áthelyezés után nem indulna el.
 
 ![Az eszköztár gombjainak kiválasztása](pictures/toolbar-hu.webp)
 
@@ -472,7 +477,7 @@ Az `--integrate` és a `--remove-integration` (Linux) felveszi a programot a Sta
 
 JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (az iPhone-ok fotói), AVIF, JPEG XL, SVG, PSD és PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu és a fent felsorolt RAW fájlok. TGA, QOI, PNM, DDS, OpenEXR és Radiance HDR is. A JPEG-et `.jpg`, `.jpeg`, `.jpe` és `.jfif` néven is felismeri, és azt a képet is, aminek nincs kiterjesztése. Menteni JPEG, PNG, WebP, BMP, TIFF és ICO formátumba tud. Egy ICO fájlba több méret kerül, 16-tól legfeljebb 256 képpontig. A HEIC és az AVIF csak megnyitható: a megváltoztatott kép a többi formátum egyikében menthető, a **Kötegelt feldolgozás (B)** pedig egy egész mappányi iPhone-fotóból JPEG-et készít (ott a formátumnál a JPEG-et válaszd).
 
-**A réteges fájloknak** (Photoshop, Krita, OpenRaster, GIMP) a kész képét látod, a rétegeket itt nem lehet külön szerkeszteni. Egy bővítmény olvassa őket, ami a programmal jön: **Beállítások → Bővítmények → Photoshop, Krita, GIMP**. A Photoshop és a Krita a kész képet is elmenti a rétegek mellé; ha valaki ezt kikapcsolta (a Photoshopban „Maximize compatibility”), a fájl nem mutatható meg. A GIMP nem menti el, ezért a rétegeket a néző rakja össze: átlátszóság, maszkok, csoportok és rétegmódok. Két dolog hiányzik: a szűrők, amelyeket a GIMP 3 a réteg mellett tárol, és a „Szín törlése” mód.
+**A réteges fájloknak** (Photoshop, Krita, OpenRaster, GIMP) a kész képét látod, a rétegeket itt nem lehet külön szerkeszteni. Egy bővítmény olvassa őket, ami a programmal jön: a **Photoshop, Krita, GIMP** (**Beállítások → Bővítmények**). A Photoshop és a Krita a kész képet is elmenti a rétegek mellé; ha valaki ezt kikapcsolta (a Photoshopban „Maximize compatibility”), a fájl nem mutatható meg. A GIMP nem menti el, ezért a rétegeket a néző rakja össze: átlátszóság, maszkok, csoportok és rétegmódok. Két dolog hiányzik: a szűrők, amelyeket a GIMP 3 a réteg mellett tárol, és a „Szín törlése” mód.
 
 ### Jók a színek?
 
@@ -523,7 +528,7 @@ A normál program két fájl egy mappában: az `exoimageviewer`, ezt indítod, �
 
 ### Hol vannak a beállítások?
 
-A program mellett: `exoimageviewer-settings-linux.toml` vagy `exoimageviewer-settings-windows.toml`. Ha a program mappája írásvédett, a felhasználó beállításai között: Linuxon `~/.config/exoimageviewer/settings.toml`, Windowson `%APPDATA%\exoimageviewer\settings.toml`. A pontos helyet a **Beállítások → Rendszer** oldal mutatja.
+Általában a program mellett, az `exo-data/viewer/settings` mappában. Ha oda nem lehet írni, a saját mappádban: Linuxon `~/.config/exo/viewer`, Windowson `%APPDATA%\exo\viewer`. A fájl neve `settings-linux.toml` vagy `settings-windows.toml`. A helyét a **Beállítások → Tárolás** oldalon látod, és ott is változtathatod meg.
 
 ### Mennyi memóriát használ?
 

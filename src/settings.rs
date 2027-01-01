@@ -1,5 +1,4 @@
-// Program settings, kept as a TOML file beside the program (exoimageviewer-settings-linux.toml). Where nothing can be
-// written there (/usr/bin, /Applications): in the user's settings folder, ~/.config/exoimageviewer/settings.toml on Linux.
+// Program settings, kept as a TOML file, settings-linux.toml. In which folder: src/storage.rs.
 //
 // Rules: a missing file or a missing key means "use the default"; unknown keys are ignored (an older program
 // can read a newer file); a damaged file is kept as settings.toml.broken-<time> and the defaults are used.
@@ -8,7 +7,6 @@ pub use exoimage_core::image_io::PngLevel;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
@@ -606,24 +604,9 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Where the settings file lives: beside the program, unless there are only some in the folder of the user (the rule of all Exo
-    /// programs: exocommon, place.rs).
+    /// Where the settings file lives (src/storage.rs).
     pub fn path() -> PathBuf {
-        static PLACE: OnceLock<PathBuf> = OnceLock::new();
-        let find = || {
-            // (For trials: not the settings of the user.)
-            if let Some(path) = std::env::var_os("EXOIMAGEVIEWER_SETTINGS").filter(|path| !path.is_empty()) {
-                return path.into();
-            }
-            let home = exocommon::place::user_folder("exoimageviewer").join("settings.toml");
-            if cfg!(test) {
-                return home;
-            }
-            // (The name has the system in it: one folder may be used by two of them.)
-            let name = format!("exoimageviewer-settings-{}.toml", std::env::consts::OS);
-            exocommon::place::choose(&name, &home, "")
-        };
-        PLACE.get_or_init(find).clone()
+        crate::storage::settings_file()
     }
 
     /// Loads the settings. Never fails: problems are reported on stderr and the defaults are used.

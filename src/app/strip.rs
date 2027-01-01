@@ -47,6 +47,7 @@ pub fn connect(ui: &MainWindow, settings: &Settings) {
         });
         with_state(|st| follow(&ui, st));
     });
+    ui.on_strip_gone(action(ui, |ui| with_state(|st| follow(ui, st))));
     let weak = ui.as_weak();
     ui.on_strip_side_dragged(move || {
         // Sharper pictures when the mouse rests for a moment.
@@ -82,7 +83,8 @@ pub fn connect(ui: &MainWindow, settings: &Settings) {
 pub fn follow(ui: &MainWindow, st: &AppState) {
     let folder = st.folder.as_ref().filter(|folder| !folder.is_empty());
     STRIP.with_borrow_mut(|strip| {
-        if !ui.get_show_strip() {
+        // (It keeps its pictures until it has slid out.)
+        if !ui.get_show_strip() && !ui.get_strip_there() {
             if strip.take().is_some() {
                 ui.set_strip_pictures(ModelRc::default());
                 ui.set_strip_count(0);

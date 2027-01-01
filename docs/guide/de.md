@@ -202,7 +202,7 @@ Fedora lässt einige Videoarten weg, darunter HEVC, das viele Handys aufnehmen. 
 - **Objekt entfernen** (208 MB): Unten öffnet sich ein Feld. Übermalen Sie das Objekt mit der linken Maustaste oder ziehen Sie eine Linie darum, dann drücken Sie **Enter**. Das Programm errät, was dahinter sein könnte. Übermalen Sie auch den Schatten. Das Feld bleibt für das nächste offen; **Strg+Z** nimmt zuerst die Markierung zurück, dann das Entfernen. Die rechte Maustaste bewegt das Bild, das Mausrad zoomt. Kleinere Objekte verschwinden spurlos, bei einem sehr großen kann der neue Teil etwas unscharf sein.
 - **Rauschen und JPEG-Fehler** (77 MB): entfernt das Korn von Fotos aus der Dunkelheit und die Klötzchen stark komprimierter JPEG-Dateien. **Sanft** lässt ein wenig Korn stehen, das wirkt natürlicher. Wenn Sie vorher mit der rechten Maustaste **einen Teil auswählen**, wird nur dieser gesäubert, und es geht viel schneller: Ohne Grafikkarte dauert ein großes Foto mehrere Minuten.
 - **Text auslesen** (82 MB): findet und liest den Text im Bild, auch schräg oder senkrecht, und zeigt ihn in einem Fenster, aus dem Sie ihn kopieren können. Spalten kommen nacheinander, Tabellen Zeile für Zeile. Mit einer Auswahl wird nur dieser Teil gelesen. Gedacht für Sprachen mit lateinischen Buchstaben, nicht für Handschrift; wichtige Zahlen sollten Sie immer prüfen.
-- Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen → KI-Bildwerkzeuge** können Sie den Prozessor wählen und den **Ordner der Modelle** ändern. Üblich ist `models` neben dem Programm: Nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.
+- Mit einer passenden Grafikkarte rechnet es dort, sonst auf dem Prozessor. Am Ende steht in der Statusleiste, womit. Auf der Seite **Einstellungen → Erweiterungen → KI-Bildwerkzeuge** können Sie den Prozessor wählen und den **Ordner der Modelle** ändern. Üblich ist `models` bei den Daten des Programms (**Einstellungen → Speicherorte**). Liegen die Daten neben dem Programm und nehmen Sie den ganzen Ordner auf einen anderen Computer mit, sind auch die Modelle dabei.
 
 ### Einen Teil ändern
 
@@ -390,14 +390,19 @@ exoimageviewer --no-gui --batch-recipe "Fürs Web 1920" ~/Bilder/urlaub
 | **Bereitschaft** | die Tasten für jede Art von Bildschirmfoto |
 | **Lieblingsordner** | die zehn Ordner für **Strg** und **Alt** mit einer Zahl |
 | **System** | Startmenü und „Öffnen mit“, und in welcher Datei die Einstellungen stehen |
-| **Erweiterungen** | hier schalten Sie sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite |
+| **Erweiterungen** | hier schalten Sie sie ein und aus; darunter hat jede Erweiterung, bei der es etwas einzustellen gibt, eine eigene Seite. Bei denen der KI steht dort auch, wo sie arbeiten: „(lokal)“, oder „(Internet)“, wenn Sie dort ein Modell gewählt haben |
+| **Speicherorte** | wo die Einstellungen und die Daten des Programms liegen |
 | **Status** | was das Programm vom System benutzt, ob es vorhanden ist und wie Sie es bekommen |
 
 **Das Symbol neben der Uhr** ist zuerst ausgeschaltet. Schalten Sie es unter **Einstellungen → Allgemein** ein, und das Programm bleibt dort, wenn Sie sein Fenster schließen: Das nächste Bild öffnet sich schneller. Dann gibt es immer ein Fenster, auch ein neues Bild öffnet sich darin. Ein Klick auf das Symbol holt das Fenster zurück, **Beenden** in seinem Menü oder **Strg+Q** beendet das Programm. Beim Schließen des Fensters werden die Passwörter verschlüsselter Bilder vergessen. Das Symbol kann einfarbig sein und zur Taskleiste passen, immer hell, immer dunkel oder farbig. Manche Desktops (GNOME) brauchen für solche Symbole eine Erweiterung; ohne sie endet das Programm mit seinem Fenster.
 
 Ohne das Symbol entscheidet **Mehrere Fenster gleichzeitig**: Eingeschaltet öffnet jeder Start ein eigenes Fenster, ausgeschaltet öffnet sich ein neues Bild im vorhandenen Fenster.
 
-**Wo die Einstellungen sind:** in einer Datei neben dem Programm. Gibt es dort keine, aber eine in Ihrem eigenen Ordner (`~/.config/exoimageviewer`, unter Windows `%APPDATA%\exoimageviewer`), wird diese benutzt.
+**Wo das Programm seine Sachen aufbewahrt:** in zwei Ordnern, die Sie unter **Einstellungen → Speicherorte** wählen. In einem liegen die Einstellungen (mit eigenen Symbolen, Erweiterungen und Skins), im anderen die Daten (geladene Modelle, Ollama, mpv). Jeder kann neben dem Programm in `exo-data` liegen, in Ihrem eigenen Ordner für Programme oder an einem beliebigen anderen Ort. Ändern Sie einen Ort, fragt das Programm, ob das Vorhandene mitkommen soll, und wechselt beim nächsten Start. Die alten Dateien bleiben, bis Sie sie auf dieser Seite löschen.
+
+- **Aus einer älteren Version** kommt beim ersten Start alles von selbst mit. Schließen Sie vorher alle Fenster der alten Version. Ist noch eines offen, bleibt alles am alten Ort und wird beim nächsten Start verschoben.
+- **Eine ältere Version** findet die Modelle danach nicht mehr und startet mit den früheren Einstellungen.
+- **Modelle in einem gemeinsamen Ordner** (`~/.ai`) werden nicht angerührt, und ComfyUI bleibt immer, wo es ist: Nach einem Umzug würde es nicht mehr starten.
 
 ![Die Schaltflächen der Werkzeugleiste auswählen](pictures/toolbar-de.webp)
 
@@ -471,7 +476,7 @@ exoimageviewer --no-gui --batch ~/Bilder/urlaub --batch-recursive --batch-resize
 
 JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, HEIC (die Fotos von iPhones), AVIF, JPEG XL, SVG, PSD und PSB (Photoshop), KRA (Krita), ORA (OpenRaster), XCF (GIMP), PDF, DjVu und die oben genannten RAW-Dateien. Außerdem TGA, QOI, PNM, DDS, OpenEXR und Radiance HDR. JPEG-Dateien erkennt es als `.jpg`, `.jpeg`, `.jpe` und `.jfif`, und auch Bilder ohne Dateiendung. Speichern kann es als JPEG, PNG, WebP, BMP, TIFF und ICO. Eine ICO-Datei enthält mehrere Größen, von 16 bis höchstens 256 Pixel. HEIC und AVIF werden nur geöffnet: Ein geändertes Bild speichern Sie in einem der anderen Formate, und die **Stapelverarbeitung (B)** macht aus einem ganzen Ordner mit iPhone-Fotos JPEG-Dateien (wählen Sie dort als Format JPEG).
 
-**Dateien mit Ebenen** (Photoshop, Krita, OpenRaster, GIMP) sehen Sie als fertiges Bild; die Ebenen selbst lassen sich hier nicht bearbeiten. Eine Erweiterung, die zum Programm gehört, liest sie: **Einstellungen → Erweiterungen → Photoshop, Krita, GIMP**. Photoshop und Krita speichern das fertige Bild neben den Ebenen; ist das ausgeschaltet („Kompatibilität maximieren“ in Photoshop), kann die Datei nicht gezeigt werden. GIMP speichert es nicht, deshalb setzt der Betrachter die Ebenen selbst zusammen: Deckkraft, Masken, Gruppen und Ebenenmodi. Zwei Dinge fehlen: die Filter, die GIMP 3 neben einer Ebene aufbewahrt, und der Modus „Farbe entfernen“.
+**Dateien mit Ebenen** (Photoshop, Krita, OpenRaster, GIMP) sehen Sie als fertiges Bild; die Ebenen selbst lassen sich hier nicht bearbeiten. Eine Erweiterung, die zum Programm gehört, liest sie: **Photoshop, Krita, GIMP** unter **Einstellungen → Erweiterungen**. Photoshop und Krita speichern das fertige Bild neben den Ebenen; ist das ausgeschaltet („Kompatibilität maximieren“ in Photoshop), kann die Datei nicht gezeigt werden. GIMP speichert es nicht, deshalb setzt der Betrachter die Ebenen selbst zusammen: Deckkraft, Masken, Gruppen und Ebenenmodi. Zwei Dinge fehlen: die Filter, die GIMP 3 neben einer Ebene aufbewahrt, und der Modus „Farbe entfernen“.
 
 ### Stimmen die Farben?
 
@@ -522,7 +527,7 @@ Das normale Programm besteht aus zwei Dateien in einem Ordner: `exoimageviewer`,
 
 ### Wo liegen die Einstellungen?
 
-Neben dem Programm: `exoimageviewer-settings-linux.toml` oder `exoimageviewer-settings-windows.toml`. Ist der Ordner des Programms schreibgeschützt, liegen sie bei den Einstellungen des Benutzers: unter Linux `~/.config/exoimageviewer/settings.toml`, unter Windows `%APPDATA%\exoimageviewer\settings.toml`. **Einstellungen → System** zeigt den genauen Ort.
+Üblicherweise neben dem Programm, in `exo-data/viewer/settings`. Kann dort nichts geschrieben werden, in Ihrem eigenen Ordner: unter Linux `~/.config/exo/viewer`, unter Windows `%APPDATA%\exo\viewer`. Die Datei heißt `settings-linux.toml` oder `settings-windows.toml`. Sie sehen und ändern den Ort unter **Einstellungen → Speicherorte**.
 
 ### Wie viel Speicher braucht es?
 

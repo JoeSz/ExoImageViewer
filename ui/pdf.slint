@@ -48,6 +48,7 @@ export component PdfBar inherits HorizontalLayout {
             width: parent.width - 8px;
             height: 100%;
             text: root.page;
+            font-size: Letters.status;
             input-type: InputType.number;
             color: Theme.control-foreground;
             horizontal-alignment: right;
@@ -73,6 +74,7 @@ export component PdfBar inherits HorizontalLayout {
     }
     Text {
         text: "/ " + root.pages;
+        font-size: Letters.status;
         horizontal-stretch: 0;
         color: Theme.foreground;
         vertical-alignment: center;

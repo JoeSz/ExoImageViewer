@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           git clone --quiet https://github.com/JoeSz/exocommon.git ../exocommon
-          git -C ../exocommon checkout --quiet 7770d85
+          git -C ../exocommon checkout --quiet 8f16b05
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -151,7 +151,7 @@ jobs:
         shell: bash
         run: |
           git clone --quiet https://github.com/JoeSz/exocommon.git ../exocommon
-          git -C ../exocommon checkout --quiet 7770d85
+          git -C ../exocommon checkout --quiet 8f16b05
 
       - name: Tools (nasm for libjpeg-turbo)
         run: brew install nasm

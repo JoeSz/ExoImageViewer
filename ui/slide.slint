@@ -4,6 +4,8 @@
 // `if slide.shown: ThePanel { }`; it is there until it has slid out.
 export component SlidePanel inherits Rectangle {
     in property <bool> open;
+    // No animation: when the program starts, and in full screen.
+    in property <bool> at-once;
     // Follows `open` a moment later, when what is in the panel has been made: that takes a while, and after a menu the
     // clock of the animations is behind, too. The animation would be over before its first picture.
     property <bool> slides-in;
@@ -15,10 +17,10 @@ export component SlidePanel inherits Rectangle {
         }
     }
     // 0 = away, 1 = all there.
-    out property <float> part: root.slides-in ? 1 : 0;
+    out property <float> part: (root.at-once ? root.open : root.slides-in) ? 1 : 0;
     out property <bool> shown: root.open || root.slides-in || root.part > 0;
     animate part {
-        duration: 200ms;
+        duration: root.at-once ? 0ms : 200ms;
         easing: ease-in-out;
     }
     height: content.preferred-height * root.part;

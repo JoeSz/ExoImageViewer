@@ -181,9 +181,9 @@ fn folders(name: &str) -> Vec<PathBuf> {
     folders
 }
 
-/// The folder beside the settings file where a library put there by hand is found.
+/// The folder with the data of the program where a library put there by hand is found.
 pub fn own_folder(name: &str) -> Option<PathBuf> {
-    Some(crate::settings::Settings::path().parent()?.join(name))
+    Some(crate::storage::data(name))
 }
 
 /// Linux: the system's list of all libraries, for one in an unusual folder.
@@ -497,6 +497,18 @@ pub fn tracks(list: &str) -> Vec<Track> {
     list.iter().filter_map(track).collect()
 }
 
+/// The format of the moving picture, from the same list; None: there is only sound in it (and perhaps the cover of a record).
+pub fn picture_format(list: &str) -> Option<String> {
+    let list: Vec<serde_json::Value> = serde_json::from_str(list).unwrap_or_default();
+    let is = |track: &serde_json::Value, key: &str| {
+        track.get(key).and_then(serde_json::Value::as_bool) == Some(true)
+    };
+    let moving = list.iter().find(|track| {
+        track.get("type").and_then(|kind| kind.as_str()) == Some("video") && !is(track, "albumart")
+    })?;
+    Some(moving.get("codec").and_then(|codec| codec.as_str()).unwrap_or_default().to_string())
+}
+
 /// A language by its own name; one that is not known here stays as it is in the file.
 fn language(code: &str) -> &str {
     const NAMES: &[(&str, &str)] = &[
@@ -629,6 +641,20 @@ mod tests {
             ]
         );
         assert!(tracks("").is_empty() && tracks("{}").is_empty());
+    }
+
+    #[test]
+    fn sound_alone_has_no_picture() {
+        assert_eq!(
+            picture_format(r#"[{"type":"audio","codec":"aac"},{"type":"video","codec":"hevc"}]"#),
+            Some("hevc".into())
+        );
+        assert_eq!(picture_format(r#"[{"type":"video"}]"#), Some(String::new()));
+        assert_eq!(
+            picture_format(r#"[{"type":"audio"},{"type":"video","codec":"mjpeg","albumart":true}]"#),
+            None
+        );
+        assert_eq!(picture_format(""), None);
     }
 
     #[test]

@@ -26,7 +26,7 @@ thread_local! {
 /// The pictures are kept beside the settings: the start does not look into programs, and they are there after a move to
 /// another computer.
 fn icon_file(id: u32) -> Option<PathBuf> {
-    Some(Settings::path().parent()?.join("toolbar-icons").join(format!("{id}.png")))
+    Some(crate::storage::settings("toolbar-icons").join(format!("{id}.png")))
 }
 
 fn keys(own: &[OwnButton]) -> Vec<String> {

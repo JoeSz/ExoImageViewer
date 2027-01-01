@@ -36,7 +36,7 @@ const WAITING: i32 = 3;
 
 /// Where the models of this plugin are.
 pub fn folder_of(plugin: &Plugin) -> PathBuf {
-    with_state(|st| folder_now(st)).join(&plugin.id)
+    crate::models::of_plugin(&with_state(|st| folder_now(st)), &plugin.id)
 }
 
 /// The folder for all models as it is set now.
@@ -60,9 +60,9 @@ pub fn connect_settings(window: &SettingsWindow) {
         }
     });
     let weak = window.as_weak();
-    window.on_models_beside(move || {
+    window.on_models_usual(move || {
         if let Some(window) = weak.upgrade() {
-            window.set_models_folder(crate::models::beside_the_program().display().to_string().into());
+            window.set_models_folder(crate::models::usual_folder().display().to_string().into());
             window.invoke_models_folder_edited();
         }
     });
