@@ -18,7 +18,7 @@ There are two kinds:
 | If it crashes | only the action fails | the viewer closes, too |
 | Languages | any | any with a C interface |
 
-Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each.
+Both examples in the folder [plugins](../plugins) (`example-program`, `example-library`) do the same, one of each kind. They are a single source file each. The first one comes with the program: **Settings → Plugins → Example plugin**, off until you switch it on.
 
 ## plugin.toml
 

@@ -18,7 +18,7 @@ Es gibt zwei Arten:
 | Bei einem Absturz | schlägt nur die Aktion fehl | schließt sich auch der Bildbetrachter |
 | Sprachen | jede | jede mit einer C-Schnittstelle |
 
-Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei.
+Die beiden Beispiele im Ordner [plugins](../plugins) (`example-program`, `example-library`) tun dasselbe, eines von jeder Art. Jedes ist eine einzige Quelldatei. Das erste kommt mit dem Programm: **Einstellungen → Erweiterungen → Beispiel-Erweiterung**, ausgeschaltet, bis Sie es einschalten.
 
 ## plugin.toml
 

@@ -8,6 +8,8 @@ The newest version is on top. What a function does in detail: [user guide](docs/
 - **Close all windows of an older version before the first start.** An older version does not find the models any more after it.
 - Settings: only plugins with something to set have a page of their own. The others are switched on and off in the list of **Plugins**.
 - The pages of the AI plugins say where they work: "AI assistant (local) v1.1.0", or "(internet)" when a model there is chosen.
+- An **example plugin** lies among the others, switched off, for those who want to write one of their own.
+- For developers: [building the program step by step](docs/developer/building.en.md) and [the source code](docs/developer/code.en.md), in three languages.
 - The thumbnail strip slides in and out like the panels at the sides.
 - The letters of the status bar are smaller.
 - Repaired: during the quick silent run through a video its line jumped to and fro.

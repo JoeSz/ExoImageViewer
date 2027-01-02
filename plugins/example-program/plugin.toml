@@ -1,6 +1,8 @@
+# Comes with ExoImageViewer to show how a plugin is made (docs/plugins.md). It is off until somebody switches it on.
 api = 2
 type = "program"
-name = "Example (program)"
+name = "Example plugin"
+names = { de = "Beispiel-Erweiterung", hu = "Példabővítmény" }
 version = "1.0.0"
 file = "example-program"
 keep_running = true
@@ -8,14 +10,17 @@ keep_running = true
 [[action]]
 id = "negative"
 label = "Negative of the selection"
+labels = { de = "Negativ der Auswahl", hu = "A kijelölt rész negatívja" }
 input = "selection"
 
 [[action]]
 id = "describe"
 label = "Size and place of the file"
+labels = { de = "Größe und Ort der Datei", hu = "A fájl mérete és helye" }
 output = "text"
 
 [[action]]
 id = "slow"
 label = "Ten seconds of nothing"
+labels = { de = "Zehn Sekunden nichts", hu = "Tíz másodperc semmi" }
 output = "none"

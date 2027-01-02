@@ -88,11 +88,12 @@ In jedem Download stecken die Erweiterungen für sein System; nur die einzelne `
 |---|---|
 | Videoplayer, KI-Bildwerkzeuge, KI-Assistent, KI-Bildbearbeitung, Cloud-Dienste (OpenAI mit Schlüssel, Ihr ChatGPT-Abo), Verschlüsseln und Verstecken, PDF und DjVu | in jedem Download |
 | Textdokumente (Word, Excel, PowerPoint, E-Books …) | **Einstellungen → Erweiterungen → Laden** |
+| Beispiel-Erweiterung für alle, die selbst eine schreiben möchten | in jedem Download, **ausgeschaltet**, bis Sie sie einschalten |
 | Die von anderen oder Ihre eigene | in den Ordner, den **Einstellungen → Erweiterungen → Ordner öffnen** zeigt; wie man eine schreibt: [für Entwickler](docs/developer/de.md#eine-erste-erweiterung) |
 
 ## Für Entwickler
 
-Wie man ihn baut, wie er aufgebaut ist, wie man ihn testet: **[docs/developer/de.md](docs/developer/de.md)**. Was sich hinzufügen lässt: [Erweiterungen](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md) ohne Programmieren, [Übersetzungen](docs/developer/de.md#texte-und-sprachen); was sich geändert hat: [CHANGELOG.md](CHANGELOG.md) (auf Englisch).
+**[Bauen](docs/developer/building.de.md)** unter Ubuntu, Fedora und Arch, Schritt für Schritt · **[der Quellcode](docs/developer/code.de.md)**: was wo steht · **[für Entwickler](docs/developer/de.md)**: Überblick, Testen, eine erste Erweiterung. Was sich hinzufügen lässt: [Erweiterungen](docs/plugins.de.md) in jeder Programmiersprache, [Skins](docs/skins.de.md) ohne Programmieren, [Übersetzungen](docs/developer/de.md#texte-und-sprachen); was sich geändert hat: [CHANGELOG.md](CHANGELOG.md) (auf Englisch).
 
 Er gehört zusammen mit dem [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser) (Fotos ordnen und suchen) und [ExoMotion](https://github.com/JoeSz/ExoMotion) (Videos und Bildschirmaufnahme). Jedes der Programme läuft auch allein.
 

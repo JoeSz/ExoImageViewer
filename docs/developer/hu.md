@@ -10,7 +10,9 @@ Hogy mit tud a felhasználóinak, az a [használati útmutatóban](../guide/hu.m
 | … hogy új funkciója legyen, a program módosítása nélkül | [Az első bővítmény](#az-első-bővítmény), aztán [Bővítmény írása](../plugins.hu.md) |
 | … hogy más színei és ikonjai legyenek | [Skin készítése](../skins.hu.md) (programozás nélkül) |
 | … lefordítani a saját nyelvemre | [Szövegek és nyelvek](#szövegek-és-nyelvek) |
-| … lefordítani a forráskódot vagy módosítani a programot | [Fordítás](#fordítás) és ami utána jön |
+| … lefordítani a forráskódot | [Fordítás lépésről lépésre](building.hu.md) |
+| … megérteni a kódot | [A forráskód](code.hu.md) |
+| … módosítani magát a programot | [A részei](#a-részei), aztán [A program módosítása](#a-program-módosítása) |
 | … hibát jelenteni | [Hibák és javaslatok](#hibák-és-javaslatok) |
 
 ## A részei
@@ -41,6 +43,8 @@ flowchart LR
 
 A `src/main.rs` és a `src/starter.rs` csak az a kis fájl, amire rákattintanak. Linuxon ez futás közben tölti be magát a programot (`exoimageviewer.app`, egy könyvtár), így akkor is tud szólni, ha hiányzik a Qt.
 
+Bővebben, az összes fájllal: **[A forráskód](code.hu.md)**.
+
 ### Hogyan kerül egy kép a képernyőre
 
 1. A `src/folder.rs` tudja, milyen képek vannak a mappában, és milyen sorrendben.
@@ -56,31 +60,25 @@ Az új fájl először a régi mellé íródik ki, és csak utána, egy lépésb
 
 ## Fordítás
 
-Friss, stabil Rust kell hozzá ([rustup](https://rustup.rs)). Linuxon Qt 6 is a fejlécfájljaival, egy C++-fordító, clang, cmake és libjpeg-turbo.
+**[Fordítás lépésről lépésre](building.hu.md)**: az Ubuntu, a Fedora és az Arch csomagjai egy-egy sorban, a windowsos program, macOS, mennyi ideig tart, és mit jelentenek a szokásos hibák.
 
-Arch Linux:
+Röviden, ha a csomagok és a Rust már megvannak:
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
-rustup default stable
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
-target/debug/exoimageviewer kep.jpg
+target/debug/exoimageviewer docs/guide/pictures
 ```
 
-Az `exocommon` az összes Exo program közös beállítás-ablaka; a projekt mappája mellett kell lennie.
-
-(Linuxon a `cargo run` önmagában nem teszi a program könyvtárát az indító mellé.)
-
-Debian 13, Windows és macOS: minden lépés a [.github/workflows/build.yml](../../.github/workflows/build.yml) fájlban van, az összes csomag nevével. Ha a rendszerben nincs libjpeg-turbo 3, így fordítsd: `TURBOJPEG_SOURCE=vendor` és `--features bundled-jpeg`. A windowsos program Linuxon is lefordul: `--target x86_64-pc-windows-gnu`.
+Az `exocommon` az, ami az összes Exo programban közös, például a beállítások ablaka; a projekt mappája mellett kell lennie. Az Ubuntuban és a Debianban nincs libjpeg-turbo 3: ott `TURBOJPEG_SOURCE=vendor` és `--features bundled-jpeg` is kell.
 
 A bővítmények a programmal együtt fordulnak. Fejlesztés közben külön programokként a `target/debug` mappában vannak; a program mindegyiket maga mellett, a `plugins/NÉV` mappában keresi, a `plugin.toml` fájljával együtt. Így kerül a legegyszerűbben minden a helyére:
 
 ```bash
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/exoimageviewer/ : a program a bővítményeivel és a skinjeivel, futásra készen, és a .tar.gz
+bash tools/pack-linux.sh          # dist/linux/exoimageviewer/ : a program a bővítményeivel és a skinjeivel, futásra készen, és a .tar.gz
 ```
 
 ## Tesztelés
@@ -149,7 +147,7 @@ Bővítmény bármilyen nyelven írható. Ez Pythonban van, Linuxra és macOS-re
 
 ![Az új bővítmény válaszolt](pictures/plugin-hu.webp)
 
-Egy bővítmény módosíthatja is a képet, megkaphatja csak a kijelölt részt vagy azt, amit a felhasználó befestett, letölthet modelleket, vagy egészen új fájlfajtákat nyithat meg. Mindez az összes üzenettel és mindegyik fajtához példával a **[Bővítmény írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-program](../../plugins/example-program) és a [plugins/example-library](../../plugins/example-library) mappák.
+Egy bővítmény módosíthatja is a képet, megkaphatja csak a kijelölt részt vagy azt, amit a felhasználó befestett, letölthet modelleket, vagy egészen új fájlfajtákat nyithat meg. Mindez az összes üzenettel és mindegyik fajtához példával a **[Bővítmény írása](../plugins.hu.md)** oldalon van. Kiindulásnak jók a [plugins/example-program](../../plugins/example-program) és a [plugins/example-library](../../plugins/example-library) mappák; [így fordíthatók le](building.hu.md#a-példabővítmények).
 
 ![A bővítmények oldala](../guide/pictures/plugins-hu.webp)
 

@@ -9,10 +9,10 @@ description = "Fast image viewer with zoom, selection, crop and multi-monitor sc
 publish = false
 default-run = "exoimageviewer"
 
-# The plugins that come with the program are built with it.
+# The plugins that come with the program are built with it. (The example lies among them, too; it is off until somebody switches it on.)
 [workspace]
 members = ["crates/exoimage-core", "crates/layered", "plugins/video-player", "plugins/image-ai", "plugins/document-host", "plugins/pdf-djvu", "plugins/layered-pictures", "plugins/text-documents", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files", "plugins/example-program"]
-default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/layered-pictures", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files"]
+default-members = [".", "crates/exoimage-core", "plugins/video-player", "plugins/image-ai", "plugins/pdf-djvu", "plugins/layered-pictures", "plugins/ai-assistant", "plugins/ai-image-edit", "plugins/cloud-services", "plugins/secret-files", "plugins/example-program"]
 
 # The program is a library; on Linux the small program "exoimageviewer" loads it at run time (src/starter.rs).
 [lib]

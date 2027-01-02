@@ -10,7 +10,9 @@ Was es für seine Benutzer tut, steht im [Benutzerhandbuch](../guide/de.md).
 | … eine Funktion hinzufügen, ohne das Programm zu ändern | [Eine erste Erweiterung](#eine-erste-erweiterung), dann [Eine Erweiterung schreiben](../plugins.de.md) |
 | … Farben und Symbole ändern | [Einen Skin erstellen](../skins.de.md) (ohne Programmieren) |
 | … es in meine Sprache übersetzen | [Texte und Sprachen](#texte-und-sprachen) |
-| … es bauen oder das Programm selbst ändern | [Bauen](#bauen) und alles danach |
+| … es bauen | [Bauen, Schritt für Schritt](building.de.md) |
+| … den Code verstehen | [Der Quellcode](code.de.md) |
+| … das Programm selbst ändern | [Die Teile](#die-teile), dann [Das Programm ändern](#das-programm-ändern) |
 | … einen Fehler melden | [Fehler und Vorschläge](#fehler-und-vorschläge) |
 
 ## Die Teile
@@ -41,6 +43,8 @@ flowchart LR
 
 `src/main.rs` und `src/starter.rs` sind nur die kleine Datei, die angeklickt wird. Unter Linux lädt sie das eigentliche Programm (`exoimageviewer.app`, eine Bibliothek) erst beim Start, damit sie noch etwas sagen kann, wenn Qt fehlt.
 
+Mehr darüber, mit allen Dateien: **[Der Quellcode](code.de.md)**.
+
 ### Wie ein Bild auf den Bildschirm kommt
 
 1. `src/folder.rs` kennt die Bilder des Ordners und ihre Reihenfolge.
@@ -56,31 +60,25 @@ Eine neue Datei wird zuerst neben die alte geschrieben und tritt erst dann in ei
 
 ## Bauen
 
-Nötig ist ein aktuelles stabiles Rust ([rustup](https://rustup.rs)). Unter Linux außerdem Qt 6 mit seinen Header-Dateien, ein C++-Compiler, clang, cmake und libjpeg-turbo.
+**[Bauen, Schritt für Schritt](building.de.md)**: die Pakete für Ubuntu, Fedora und Arch in je einer Zeile, das Programm für Windows, macOS, wie lange es dauert und was die üblichen Fehler bedeuten.
 
-Arch Linux:
+Kurz gesagt, wenn die Pakete und Rust schon da sind:
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
-rustup default stable
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
-target/debug/exoimageviewer bild.jpg
+target/debug/exoimageviewer docs/guide/pictures
 ```
 
-`exocommon` ist das gemeinsame Einstellungsfenster aller Exo-Programme; es muss neben dem Ordner des Projekts liegen.
-
-(Unter Linux legt `cargo run` allein die Bibliothek des Programms nicht neben den Starter.)
-
-Debian 13, Windows und macOS: Jeder Schritt steht in [.github/workflows/build.yml](../../.github/workflows/build.yml), mit den Namen aller Pakete. Hat das System kein libjpeg-turbo 3, bauen Sie mit `TURBOJPEG_SOURCE=vendor` und `--features bundled-jpeg`. Auch das Programm für Windows lässt sich unter Linux bauen, mit `--target x86_64-pc-windows-gnu`.
+`exocommon` ist das, was alle Exo-Programme gemeinsam haben, zum Beispiel das Einstellungsfenster; es muss neben dem Ordner des Projekts liegen. Ubuntu und Debian haben kein libjpeg-turbo 3: dort mit `TURBOJPEG_SOURCE=vendor` und `--features bundled-jpeg`.
 
 Die Erweiterungen werden zusammen mit dem Programm gebaut. Während der Arbeit liegen sie als einzelne Programme in `target/debug`; das Programm sucht jede neben sich in `plugins/NAME`, zusammen mit ihrer `plugin.toml`. So kommt am einfachsten alles an seinen Platz:
 
 ```bash
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/exoimageviewer/ : das Programm mit Erweiterungen und Skins, startbereit, und das .tar.gz
+bash tools/pack-linux.sh          # dist/linux/exoimageviewer/ : das Programm mit Erweiterungen und Skins, startbereit, und das .tar.gz
 ```
 
 ## Testen
@@ -149,7 +147,7 @@ Eine Erweiterung lässt sich in jeder Sprache schreiben. Diese ist in Python, f�
 
 ![Die neue Erweiterung hat geantwortet](pictures/plugin-de.webp)
 
-Eine Erweiterung kann auch das Bild ändern, nur den ausgewählten Teil bekommen oder das, was der Benutzer übermalt hat, Modelle laden oder ganz neue Arten von Dateien öffnen. All das steht mit jeder Nachricht und einem Beispiel für jede Art in **[Eine Erweiterung schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-program](../../plugins/example-program) und [plugins/example-library](../../plugins/example-library).
+Eine Erweiterung kann auch das Bild ändern, nur den ausgewählten Teil bekommen oder das, was der Benutzer übermalt hat, Modelle laden oder ganz neue Arten von Dateien öffnen. All das steht mit jeder Nachricht und einem Beispiel für jede Art in **[Eine Erweiterung schreiben](../plugins.de.md)**. Als Anfang eignen sich die Ordner [plugins/example-program](../../plugins/example-program) und [plugins/example-library](../../plugins/example-library); [so werden sie gebaut](building.de.md#die-beispiel-erweiterungen).
 
 ![Die Seite der Erweiterungen](../guide/pictures/plugins-de.webp)
 

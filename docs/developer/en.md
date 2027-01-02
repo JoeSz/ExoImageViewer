@@ -10,7 +10,9 @@ What the program does for its users is in the [user guide](../guide/en.md).
 | … add a function without touching the program | [A first plugin](#a-first-plugin), then [Writing a plugin](../plugins.md) |
 | … change colours and icons | [Making a skin](../skins.md) (no programming) |
 | … translate it into my language | [Texts and languages](#texts-and-languages) |
-| … build it, or change the program itself | [Building](#building) and everything after it |
+| … build it | [Building, step by step](building.en.md) |
+| … understand the code | [The source code](code.en.md) |
+| … change the program itself | [The parts](#the-parts), then [Changing the program](#changing-the-program) |
 | … report a fault | [Faults and proposals](#faults-and-proposals) |
 
 ## The parts
@@ -41,6 +43,8 @@ flowchart LR
 
 `src/main.rs` and `src/starter.rs` are only the small file that is clicked. On Linux it loads the program itself (`exoimageviewer.app`, a library) when it runs, so that it can still say something when Qt is missing.
 
+More about it, with every file: **[The source code](code.en.md)**.
+
 ### How a picture gets onto the screen
 
 1. `src/folder.rs` knows the pictures of the folder and their order.
@@ -56,31 +60,25 @@ A new file is first written beside the old one and only then takes its place, in
 
 ## Building
 
-You need a current stable Rust ([rustup](https://rustup.rs)). On Linux also Qt 6 with its headers, a C++ compiler, clang, cmake and libjpeg-turbo.
+**[Building, step by step](building.en.md)**: the packages for Ubuntu, Fedora and Arch in one line each, the program for Windows, macOS, how long it takes, and what the usual errors mean.
 
-Arch Linux:
+In short, on a system with the packages and Rust on it:
 
 ```bash
-sudo pacman -S --needed rustup base-devel clang cmake pkgconf qt6-base qt6-svg qt6-wayland libjpeg-turbo
-rustup default stable
 git clone https://github.com/JoeSz/exocommon.git
 git clone https://github.com/JoeSz/ExoImageViewer.git
 cd ExoImageViewer
 QMAKE=/usr/bin/qmake6 cargo build
-target/debug/exoimageviewer picture.jpg
+target/debug/exoimageviewer docs/guide/pictures
 ```
 
-`exocommon` is the settings window that all Exo programs share; it has to lie beside the folder of the project.
-
-(`cargo run` alone does not put the library of the program beside the starter on Linux.)
-
-Debian 13, Windows and macOS: every step is in [.github/workflows/build.yml](../../.github/workflows/build.yml), with all packages by name. If the system has no libjpeg-turbo 3, build with `TURBOJPEG_SOURCE=vendor` and `--features bundled-jpeg`. The program for Windows is also built on Linux, with `--target x86_64-pc-windows-gnu`.
+`exocommon` is what all Exo programs share, for example the settings window; it has to lie beside the folder of the project. Ubuntu and Debian have no libjpeg-turbo 3: there with `TURBOJPEG_SOURCE=vendor` and `--features bundled-jpeg`.
 
 The plugins are built together with the program. While you work on them they lie as single programs in `target/debug`; the program looks for each in `plugins/NAME` beside itself, together with its `plugin.toml`. The easiest way to get all of it into place:
 
 ```bash
 QMAKE=/usr/bin/qmake6 cargo build --release
-tools/pack-linux.sh          # dist/linux/exoimageviewer/ : the program with its plugins and skins, ready to run, and the .tar.gz
+bash tools/pack-linux.sh          # dist/linux/exoimageviewer/ : the program with its plugins and skins, ready to run, and the .tar.gz
 ```
 
 ## Testing
@@ -147,7 +145,7 @@ A plugin can be written in any language. This one is in Python, for Linux and ma
 
 ![The new plugin has answered](pictures/plugin-en.webp)
 
-A plugin can also change the picture, get only the selected part or what the user has painted over, load models, or open whole new kinds of files. All of that, with every message and an example for each kind, is in **[Writing a plugin](../plugins.md)**. The folders [plugins/example-program](../../plugins/example-program) and [plugins/example-library](../../plugins/example-library) can be taken as a beginning.
+A plugin can also change the picture, get only the selected part or what the user has painted over, load models, or open whole new kinds of files. All of that, with every message and an example for each kind, is in **[Writing a plugin](../plugins.md)**. The folders [plugins/example-program](../../plugins/example-program) and [plugins/example-library](../../plugins/example-library) can be taken as a beginning; [how to build them](building.en.md#the-example-plugins).
 
 ![The page of the plugins](../guide/pictures/plugins-en.webp)
 

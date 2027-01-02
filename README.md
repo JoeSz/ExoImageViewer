@@ -88,11 +88,12 @@ Each download has the plugins for its system in it; only the single `.exe` has n
 |---|---|
 | Video player, AI image tools, AI assistant, AI image editor, cloud services (OpenAI with a key, your ChatGPT plan), encrypting and hiding files, PDF and DjVu | in every download |
 | Text documents (Word, Excel, PowerPoint, e-books …) | **Settings → Plugins → Load down** |
+| Example plugin, for those who want to write one | in every download, **switched off** until you turn it on |
 | Plugins of others, or your own | into the folder that **Settings → Plugins → Open folder** shows; how to write one: [for developers](docs/developer/en.md#a-first-plugin) |
 
 ## For developers
 
-How to build it, how it is put together, how to test: **[docs/developer/en.md](docs/developer/en.md)**. How to add something to it: [plugins](docs/plugins.md) in any language, [skins](docs/skins.md) without programming, [translations](docs/developer/en.md#texts-and-languages); what has changed: [CHANGELOG.md](CHANGELOG.md).
+**[Building it](docs/developer/building.en.md)** on Ubuntu, Fedora and Arch, step by step · **[the source code](docs/developer/code.en.md)**: what is where · **[for developers](docs/developer/en.md)**: the overview, testing, a first plugin. How to add something to it: [plugins](docs/plugins.md) in any language, [skins](docs/skins.md) without programming, [translations](docs/developer/en.md#texts-and-languages); what has changed: [CHANGELOG.md](CHANGELOG.md).
 
 It belongs together with [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser) (sorting and searching photos) and [ExoMotion](https://github.com/JoeSz/ExoMotion) (videos and screen recording). Each of them works alone, too.
 

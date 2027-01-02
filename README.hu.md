@@ -88,11 +88,12 @@ Minden letöltésben benne vannak a saját rendszeréhez való bővítmények, c
 |---|---|
 | Videólejátszó, AI-képjavító, AI-asszisztens, AI-képszerkesztő, felhős szolgáltatások (OpenAI kulccsal, a ChatGPT-csomagod), titkosítás és rejtés, PDF és DjVu | benne van minden letöltésben |
 | Szöveges dokumentumok (Word, Excel, PowerPoint, e-könyv …) | **Beállítások → Bővítmények → Letöltés** |
+| Példabővítmény annak, aki sajátot szeretne írni | minden letöltésben, **kikapcsolva**, amíg be nem kapcsolod |
 | Másoké, vagy a sajátod | abba a mappába, amit a **Beállítások → Bővítmények → Mappa megnyitása** mutat; hogyan készül: [fejlesztőknek](docs/developer/hu.md#az-első-bővítmény) |
 
 ## Fejlesztőknek
 
-Hogyan fordítható le, hogyan épül fel, hogyan tesztelhető: **[docs/developer/hu.md](docs/developer/hu.md)**. Amivel bővíthető: [bővítmények](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md) programozás nélkül, [fordítások](docs/developer/hu.md#szövegek-és-nyelvek); a változások: [CHANGELOG.md](CHANGELOG.md) (angolul).
+**[Fordítás](docs/developer/building.hu.md)** Ubuntun, Fedorán és Archon, lépésről lépésre · **[a forráskód](docs/developer/code.hu.md)**: mi hol van · **[fejlesztőknek](docs/developer/hu.md)**: áttekintés, tesztelés, az első bővítmény. Amivel bővíthető: [bővítmények](docs/plugins.hu.md) bármilyen nyelven, [skinek](docs/skins.hu.md) programozás nélkül, [fordítások](docs/developer/hu.md#szövegek-és-nyelvek); a változások: [CHANGELOG.md](CHANGELOG.md) (angolul).
 
 Két másik programmal tartozik össze: [ExoImageBrowser](https://github.com/JoeSz/ExoImageBrowser) (fotók rendezése és keresése) és [ExoMotion](https://github.com/JoeSz/ExoMotion) (videók és képernyőfelvétel). Mindegyik magában is működik.
 

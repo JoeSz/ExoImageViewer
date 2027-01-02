@@ -18,7 +18,7 @@ Két fajtája van:
 | Ha összeomlik | csak a művelet nem sikerül | a néző is bezárul |
 | Nyelvek | bármi | bármi, aminek van C-felülete |
 
-A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl.
+A [plugins](../plugins) mappa két példája (`example-program`, `example-library`) ugyanazt csinálja, mindkét fajtából egy. Mindegyik egyetlen forrásfájl. Az első a programmal együtt jön: **Beállítások → Bővítmények → Példabővítmény**, kikapcsolva, amíg be nem kapcsolod.
 
 ## plugin.toml
 
