@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: enlarges pictures with small neural networks, on this computer only"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "image-ai"

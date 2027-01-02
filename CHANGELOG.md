@@ -9,6 +9,7 @@ The newest version is on top. What a function does in detail: [user guide](docs/
 - Settings: only plugins with something to set have a page of their own. The others are switched on and off in the list of **Plugins**.
 - The pages of the AI plugins say where they work: "AI assistant (local) v1.1.0", or "(internet)" when a model there is chosen.
 - An **example plugin** lies among the others, switched off, for those who want to write one of their own.
+- Windows: the program and every plugin say in the properties of the file what they are (name, version, licence), and that they need no special rights.
 - For developers: [building the program step by step](docs/developer/building.en.md) and [the source code](docs/developer/code.en.md), in three languages.
 - The thumbnail strip slides in and out like the panels at the sides.
 - The letters of the status bar are smaller.

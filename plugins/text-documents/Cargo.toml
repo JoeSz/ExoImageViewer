@@ -7,6 +7,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: shows text files, web pages, office files and e-books page by page"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "text-documents"

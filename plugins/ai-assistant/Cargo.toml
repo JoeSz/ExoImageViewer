@@ -7,6 +7,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: title, description and tags of a picture from a language model on this computer"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "ai-assistant"

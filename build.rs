@@ -1,6 +1,8 @@
 // Build script: runs before the Rust code is compiled.
 // It turns the .slint UI files into Rust code and bundles the .po translations into the binary.
 
+include!("build_windows.rs");
+
 fn main() {
     // Linux: "qt" = drawn by the Qt style of the desktop (Breeze on KDE), at run time. Not "native": Slint 1.19 looks
     // for the answer of its Qt part in a folder that newer versions of cargo name differently, and then takes Fluent
@@ -23,7 +25,7 @@ fn main() {
     slint_build::compile_with_config("ui/main.slint", config).expect("Slint UI build failed");
 
     match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
-        Ok("windows") => embed_windows_icon(),
+        Ok("windows") => describe_the_program(),
         Ok("linux") => {
             // In an AppImage the libraries lie beside the program. (DT_RPATH, not DT_RUNPATH: it also counts for
             // the libraries that those libraries need.) A folder that is not there does no harm.
@@ -54,35 +56,13 @@ fn build_qt_part() {
     config.build("src/theme.rs");
 }
 
-/// The program icon into the Windows exe (Explorer, Total Commander, Start menu shortcut): the resource script is
-/// compiled with MinGW's windres into an object file that is linked into the program.
-fn embed_windows_icon() {
-    println!("cargo:rerun-if-changed=ui/icons/own/exoimageviewer.rc");
+/// The program icon (Explorer, Total Commander, Start menu, taskbar) and the description into the Windows exe.
+fn describe_the_program() {
+    println!("cargo:rerun-if-changed=build_windows.rs");
     println!("cargo:rerun-if-changed=ui/icons/own/exoimageviewer.ico");
-    let out =
-        std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("exoimageviewer-icon.o");
-    // Cross-compiling from Linux: x86_64-w64-mingw32-windres; on Windows with MinGW: windres. WINDRES overrides.
-    let windres = std::env::var("WINDRES").unwrap_or_else(|_| {
-        if cfg!(windows) {
-            "windres".into()
-        } else {
-            "x86_64-w64-mingw32-windres".into()
-        }
-    });
-    let status = std::process::Command::new(&windres)
-        .args([
-            "--input-format=rc",
-            "--output-format=coff",
-            "-I",
-            "ui/icons/own",
-            "ui/icons/own/exoimageviewer.rc",
-            "-o",
-        ])
-        .arg(&out)
-        .status();
-    match status {
-        Ok(s) if s.success() => println!("cargo:rustc-link-arg-bins={}", out.display()),
-        // No icon is no reason to fail the build.
-        _ => println!("cargo:warning=windres ({windres}) not available: the exe gets no icon"),
-    }
+    let icon = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"))
+        .join("ui/icons/own/exoimageviewer.ico");
+    // (A backslash would begin a special character there.)
+    let icon = icon.display().to_string().replace('\\', "/");
+    describe_for_windows("ExoImageViewer: fast image viewer", &format!("1 ICON \"{icon}\""));
 }

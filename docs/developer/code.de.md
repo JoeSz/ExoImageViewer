@@ -253,7 +253,7 @@ Jeder Ordner hat eine `plugin.toml`, die sagt, was die Erweiterung kann, und ein
 
 | Wo | Was |
 |---|---|
-| `build.rs` | macht aus `ui/` Rust-Code, baut die Übersetzungen ein, übersetzt die wenigen Zeilen C++ für Qt, fügt unter Windows das Symbol hinzu |
+| `build.rs` | macht aus `ui/` Rust-Code, baut die Übersetzungen ein, übersetzt die wenigen Zeilen C++ für Qt, fügt unter Windows das Symbol und die Beschreibung der exe hinzu (`build_windows.rs`, auch für die Erweiterungen) |
 | `lang/` | die Übersetzungen |
 | `tools/` | das Programm für jedes System verpacken |
 | `tests/fixtures/` | Antworten des KDE-Desktops für die Tests (Anordnungen von Monitoren) |

@@ -253,7 +253,7 @@ A `main.slint` a főablak, és messze a legnagyobb fájl: menük, eszköztár, v
 
 | Hol | Mi |
 |---|---|
-| `build.rs` | Rust-kódot készít az `ui/` mappából, befordítja a nyelveket, lefordítja a Qt-hoz tartozó néhány sor C++-t, Windowson hozzáteszi az ikont |
+| `build.rs` | Rust-kódot készít az `ui/` mappából, befordítja a nyelveket, lefordítja a Qt-hoz tartozó néhány sor C++-t, Windowson hozzáteszi az exe ikonját és leírását (`build_windows.rs`, a bővítményekhez is) |
 | `lang/` | a fordítások |
 | `tools/` | a program csomagolása az egyes rendszerekre |
 | `tests/fixtures/` | a KDE válaszai a tesztekhez (monitorok elrendezése) |

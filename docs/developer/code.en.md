@@ -253,7 +253,7 @@ Each folder has a `plugin.toml`, which says what the plugin can do, and a `main.
 
 | Where | What |
 |---|---|
-| `build.rs` | turns `ui/` into Rust code, builds the translations in, compiles the few lines of C++ for Qt, adds the icon on Windows |
+| `build.rs` | turns `ui/` into Rust code, builds the translations in, compiles the few lines of C++ for Qt, adds the icon and the description of the exe on Windows (`build_windows.rs`, also for the plugins) |
 | `lang/` | the translations |
 | `tools/` | packing the program for each system |
 | `tests/fixtures/` | answers of the KDE desktop for the tests (layouts of monitors) |

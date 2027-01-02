@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: plays videos with the mpv library of the system"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "video-player"

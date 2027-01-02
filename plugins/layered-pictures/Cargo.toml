@@ -6,6 +6,7 @@ edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Plugin of ExoImageViewer: opens the files of Photoshop, Krita, OpenRaster and GIMP"
 publish = false
+build = "../build.rs"
 
 [[bin]]
 name = "layered-pictures"
